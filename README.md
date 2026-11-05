@@ -18,11 +18,12 @@ content is included yet.
 
 ## Development on Windows (PowerShell)
 
-Set `JAVA_HOME` to the **JDK root directory**, not its `bin` directory or `java.exe`.
-For this machine, Java 17 is in `D:\bin`, so the JDK root is `D:\`:
+Install a JDK 17 and set `JAVA_HOME` to its **root directory**, not `bin` or
+`java.exe`. On this development machine the root is `D:\` (its Java executables
+are in `D:\bin`); on other machines substitute the JDK 17 installation directory.
 
 ```powershell
-$env:JAVA_HOME = 'D:\'
+$env:JAVA_HOME = 'D:\'  # Example for this computer; replace with your JDK 17 root
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 .\gradlew.bat --version
 .\gradlew.bat clean build
@@ -51,10 +52,12 @@ URLs. The default without this flag is the official Minecraft asset server:
 ```
 
 The mirror is not operated by Mojang; ForgeGradle verifies cached asset hashes.
-If the mirror is unavailable, omit the flag and use the official server with the
-proxy above. [BMCLAPI](https://github.com/bangbang93/openbmclapi) documents its
-service. Output jars are written to `build/libs/`. The development client
-uses `run/`; close its window to finish `runClient`. `runServer` is also available
+If the mirror is unavailable, omit the flag and use the official server with
+an optional local proxy as shown above. [BMCLAPI](https://github.com/bangbang93/openbmclapi)
+documents its service.
+
+Output jars are written to `build/libs/`. The development client uses `run/`;
+close its window to finish `runClient`. `runServer` is also available
 and requires accepting Minecraft's EULA yourself before running a server.
 
 On Linux/macOS, configure your own JDK 17 installation and use `./gradlew` instead.
@@ -70,12 +73,21 @@ On Linux/macOS, configure your own JDK 17 installation and use `./gradlew` inste
 Future assets belong under `src/main/resources/assets/thekerllos/`; recipes, loot
 and other data belong under `src/main/resources/data/thekerllos/`.
 
-## Notices
+## License and third-party notices
 
-`LICENSE.txt` and `CREDITS.txt` are notices distributed with the Forge MDK. They
-are not a declaration that this mod's own code is LGPL. The mod metadata currently
-says `All Rights Reserved`; the project's licensing policy still needs a separate
-decision by its author.
+The Kerllos's original mod code and documentation are licensed under the
+[MIT License](LICENSE), © 2026 AndrewNovKerllos. The mod jar includes a copy at
+`META-INF/licenses/thekerllos-LICENSE.txt`, and Forge's mod metadata also says
+`MIT`. Anyone redistributing a copy or substantial portion must keep the MIT
+copyright and license notice.
+
+The [third-party notices](THIRD_PARTY_NOTICES.md) retain the
+[Forge MDK license](third_party/forge/LICENSE.txt) and
+[Forge credits](third_party/forge/CREDITS.txt) **separately**, and identify
+Gradle Wrapper and Minecraft dependencies. They do not make this mod's original
+code LGPL, nor relicense Forge, Minecraft, MCP data, or other people's work as MIT. If future
+features include third-party code or assets, verify their terms and preserve
+all required attributions before redistributing them.
 
 Local tool memory, build outputs, IDE configuration, and game run directories must
 not be committed.

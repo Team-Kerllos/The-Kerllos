@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
 import com.mojang.logging.LogUtils;
