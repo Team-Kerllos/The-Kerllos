@@ -70,11 +70,18 @@ public class HeartOfAncientPlantsItem extends Item {
         }
         if (!player.level().isClientSide && player.level() instanceof ServerLevel serverLevel) {
             final boolean added = addFriendlyUnit(stack, target);
+            // NBT edits on the held stack do not auto-sync; force the inventory
+            // change through so the client tooltip shows the new count.
+            player.getInventory().setChanged();
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                serverPlayer.containerMenu.broadcastChanges();
+            }
             final int count = getFriendlyUuids(stack).size();
             final String message = added
                     ? "已标记友方单位：当前 " + count + " 个"
                     : "该单位已在友方列表：共 " + count + " 个";
-            player.displayClientMessage(Component.literal(message), true);
+            player.displayClientMessage(Component.literal(message)
+                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), true);
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                     target.getX(), target.getY() + target.getBbHeight() * 0.6d, target.getZ(),
                     8, 0.3d, 0.4d, 0.3d, 0.0d);
