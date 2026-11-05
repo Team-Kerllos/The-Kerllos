@@ -61,6 +61,19 @@ public class KerllosBladeItem extends SwordItem {
         super(tier, attackDamage, attackSpeed, properties);
     }
 
+    /**
+     * Charge progress (0..1) when the player is holding this blade in use;
+     * zero when not charging. Used by client-side camera effects.
+     */
+    public static float getChargeProgress(final Player player) {
+        if (!player.isUsingItem() || !(player.getUseItem().getItem() instanceof KerllosBladeItem)) {
+            return 0.0f;
+        }
+        final ItemStack stack = player.getUseItem();
+        final int used = stack.getUseDuration() - player.getUseItemRemainingTicks();
+        return Math.min(1.0f, used / (float) CHARGE_TICKS);
+    }
+
     @Override
     public boolean hurtEnemy(final ItemStack stack, final LivingEntity target, final LivingEntity attacker) {
         target.setTicksFrozen(FREEZE_TICKS);

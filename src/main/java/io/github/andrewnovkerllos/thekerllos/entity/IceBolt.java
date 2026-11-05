@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
@@ -103,6 +105,33 @@ public class IceBolt extends ThrowableItemProjectile {
             return;
         }
         super.tick();
+        if (level().isClientSide) {
+            addTrailParticles();
+        }
+    }
+
+    /** Light snowflake trail sampled along the movement since last tick. */
+    private void addTrailParticles() {
+        for (int i = 1; i <= 2; i++) {
+            final double t = i / 2.0d;
+            level().addParticle(ParticleTypes.SNOWFLAKE,
+                    net.minecraft.util.Mth.lerp(t, this.xo, this.getX()),
+                    net.minecraft.util.Mth.lerp(t, this.yo, this.getY()),
+                    net.minecraft.util.Mth.lerp(t, this.zo, this.getZ()),
+                    0.0d, 0.0d, 0.0d);
+        }
+    }
+
+    /** Snow burst wherever the bolt lands, on any hit type. */
+    @Override
+    protected void onHit(final net.minecraft.world.phys.HitResult result) {
+        super.onHit(result);
+        if (level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(),
+                    12, 0.2d, 0.2d, 0.2d, 0.1d);
+            serverLevel.sendParticles(ParticleTypes.CLOUD, getX(), getY(), getZ(),
+                    4, 0.15d, 0.15d, 0.15d, 0.02d);
+        }
     }
 
     @Override
