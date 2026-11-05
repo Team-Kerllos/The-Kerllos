@@ -2,7 +2,6 @@
   "item.thekerllos.kerllos_blade": "冰之刃",
   "item.thekerllos.ice_bolt": "冰弹",
   "item.thekerllos.heart_of_ancient_plants": "古植之心",
-  "item.thekerllos.heart_of_ancient_plants.allies": "友方单位：%s",
   "entity.thekerllos.ice_bolt": "冰弹",
   "itemGroup.thekerllos": "凯尔洛斯"
 }

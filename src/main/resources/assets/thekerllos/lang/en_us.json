@@ -2,7 +2,6 @@
   "item.thekerllos.kerllos_blade": "Blade of Ice",
   "item.thekerllos.ice_bolt": "Ice Bolt",
   "item.thekerllos.heart_of_ancient_plants": "Heart of Ancient Plants",
-  "item.thekerllos.heart_of_ancient_plants.allies": "Friendly units: %s",
   "entity.thekerllos.ice_bolt": "Ice Bolt",
   "itemGroup.thekerllos": "The Kerllos"
 }

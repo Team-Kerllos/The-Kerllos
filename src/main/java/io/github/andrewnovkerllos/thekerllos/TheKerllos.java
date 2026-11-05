@@ -49,8 +49,9 @@ public final class TheKerllos {
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
 
     /**
-     * Heart of Ancient Plants: right-click unfolds a 40-block domain with
-     * regeneration for allies and poison/wither for hostile creatures.
+     * Heart of Ancient Plants: right-click unfolds a 20-block domain that heals
+     * the user and non-hostile creatures with Regeneration V while poisoning
+     * and withering hostile creatures. Crops inside are instantly grown.
      */
     public static final RegistryObject<Item> HEART_OF_ANCIENT_PLANTS = ITEMS.register("heart_of_ancient_plants",
             () -> new HeartOfAncientPlantsItem(new Item.Properties()));
