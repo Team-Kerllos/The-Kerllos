@@ -85,11 +85,18 @@ public class IceBolt extends ThrowableItemProjectile {
     public void tick() {
         if (isOrbiting()) {
             if (getOwner() instanceof LivingEntity owner && owner.isAlive()) {
-                this.orbitAngle += ORBIT_SPIN_RADIANS_PER_TICK;
-                setPos(owner.getX() + Math.cos(this.orbitAngle) * ORBIT_RADIUS,
-                        owner.getEyeY() + ORBIT_HEIGHT_OFFSET,
-                        owner.getZ() + Math.sin(this.orbitAngle) * ORBIT_RADIUS);
-                setDeltaMovement(Vec3.ZERO);
+                // Refresh render-lerp anchors on both sides; skipping the normal tick
+                // leaves them stale, which makes the client flicker between positions.
+                this.xo = this.getX();
+                this.yo = this.getY();
+                this.zo = this.getZ();
+                if (!level().isClientSide) {
+                    this.orbitAngle += ORBIT_SPIN_RADIANS_PER_TICK;
+                    setPos(owner.getX() + Math.cos(this.orbitAngle) * ORBIT_RADIUS,
+                            owner.getEyeY() + ORBIT_HEIGHT_OFFSET,
+                            owner.getZ() + Math.sin(this.orbitAngle) * ORBIT_RADIUS);
+                    setDeltaMovement(Vec3.ZERO);
+                }
             } else {
                 discard();
             }
