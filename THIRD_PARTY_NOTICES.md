@@ -1,27 +1,9 @@
-# Third-party notices
+# 第三方声明
 
-The repository's root [MIT license](LICENSE) covers the project's original
-contributions, **not** code, data, or assets owned by Minecraft, Minecraft Forge,
-Gradle, or other third parties.
+仓库根目录的 [MIT 许可证](LICENSE) 仅覆盖本项目的原创内容，**不涵盖** Minecraft、Minecraft Forge、Gradle 或其他第三方拥有的代码、数据或素材。
 
-- **Minecraft Forge MDK:** the unmodified Forge license text and credits shipped
-  with the MDK are archived in
-  [third_party/forge/LICENSE.txt](third_party/forge/LICENSE.txt) and
-  [third_party/forge/CREDITS.txt](third_party/forge/CREDITS.txt). Those notices
-  concern Forge and its included third-party material; ordinary dependence on
-  Forge does not make this mod's original code subject to the Forge LGPL.
-- **Gradle Wrapper:** `gradlew`, `gradlew.bat`, and
-  `gradle/wrapper/gradle-wrapper.jar` originate from the Gradle distribution.
-  Gradle's licensing information is available at
-  <https://gradle.org/licensing/>; the wrapper scripts contain Apache License 2.0
-  copyright headers. The root MIT license does not relicense Gradle.
-- **Minecraft and Mojang mappings:** Minecraft is downloaded as a build/runtime
-  dependency and is not distributed in this repository. Refer to
-  <https://www.minecraft.net/en-us/eula> and
-  <https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md> for their
-  respective terms. The Forge MDK notices also describe limitations on MCP data
-  redistribution; do not copy Forge/Minecraft/MCP source or assets into mod
-  releases without checking the applicable permissions.
+- **Minecraft Forge MDK**：随 MDK 分发的 Forge 许可证原文与致谢原文归档于 [third_party/forge/LICENSE.txt](third_party/forge/LICENSE.txt) 和 [third_party/forge/CREDITS.txt](third_party/forge/CREDITS.txt)。这些声明针对 Forge 及其包含的第三方内容；对 Forge 的普通依赖不会使模组的原创代码受 Forge LGPL 约束。
+- **Gradle Wrapper**：`gradlew`、`gradlew.bat` 与 `gradle/wrapper/gradle-wrapper.jar` 来自 Gradle 发行版。Gradle 的许可信息见 <https://gradle.org/licensing/>；wrapper 脚本自带 Apache License 2.0 版权头。根目录的 MIT 许可不会改变 Gradle 的授权。
+- **Minecraft 与 Mojang 映射**：Minecraft 以构建/运行依赖的形式下载，本仓库不分发其内容。相关条款见 <https://www.minecraft.net/en-us/eula> 与 <https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md>。Forge MDK 声明中也说明了 MCP 数据的再分发限制；在未核对相应许可之前，请勿把 Forge/Minecraft/MCP 的源码或素材复制进模组发布物。
 
-For each future vendored library, code fragment, sound, image, or texture, record
-its origin and applicable license here before distributing it.
+未来引入的每一个第三方库、代码片段、音效、图片或贴图，请在分发前在此记录其来源与适用许可。
