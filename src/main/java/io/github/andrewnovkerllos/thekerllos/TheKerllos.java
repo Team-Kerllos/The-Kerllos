@@ -2,12 +2,13 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tiers;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -17,6 +18,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import org.slf4j.Logger;
 
 /** Entry point for The Kerllos. Content registrations will be added as features are developed. */
@@ -27,31 +29,35 @@ public final class TheKerllos {
 
     /** Items are registered under the "thekerllos" namespace. */
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    /** The dedicated "Kerllos" creative tab for all mod content. */
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     /**
-     * Basic sword with no special behaviour. Total attack damage is the iron tier
-     * bonus (2) plus the constructor value (4), giving the requested 6 damage.
+     * Kerllos Blade: iron-grade sword dealing 6 total damage. Chills the target
+     * on hit and fires snowballs after a two-second charged right click.
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("kerllos_blade",
-            () -> new SwordItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
+            () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
+
+    /** Creative tab named "凯尔洛斯" whose icon is the blade texture for now. */
+    public static final RegistryObject<CreativeModeTab> KERLLOS_TAB = CREATIVE_MODE_TABS.register("kerllos",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.thekerllos"))
+                    .icon(() -> new ItemStack(KERLLOS_BLADE.get()))
+                    .displayItems((parameters, output) -> output.accept(KERLLOS_BLADE.get()))
+                    .build());
 
     public TheKerllos() {
-        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        final IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::commonSetup);
-        modEventBus.addListener(this::addCreative);
 
         ITEMS.register(modEventBus);
+        CREATIVE_MODE_TABS.register(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         LOGGER.info("The Kerllos common setup complete");
-    }
-
-    /** Shows the blade in the vanilla combat creative tab so it is easy to find in game. */
-    private void addCreative(final BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
-            event.accept(KERLLOS_BLADE);
-        }
     }
 
     /** Client-only lifecycle hooks are kept separate from the common mod entry point. */
