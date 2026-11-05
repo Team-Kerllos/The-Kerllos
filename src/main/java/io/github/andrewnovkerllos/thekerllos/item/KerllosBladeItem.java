@@ -39,8 +39,8 @@ public class KerllosBladeItem extends SwordItem {
     private static final int SLOWNESS_DURATION_TICKS = 20;
     /** Right-click hold time required to fire the volley (0.8 seconds). */
     private static final int CHARGE_TICKS = 16;
-    /** Cooldown applied after a successful charge (0.5 seconds). */
-    private static final int VOLLEY_COOLDOWN_TICKS = 10;
+    /** Cooldown applied after a successful charge (1.5 seconds). */
+    private static final int VOLLEY_COOLDOWN_TICKS = 30;
     /** Orbiting bolts summoned during the charge. */
     private static final int ORBIT_BOLT_COUNT = 4;
     /** Follow-up bolts fired from the hand after the orbiting ones launch. */

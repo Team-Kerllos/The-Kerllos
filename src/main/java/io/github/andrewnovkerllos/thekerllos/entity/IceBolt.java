@@ -27,10 +27,10 @@ public class IceBolt extends ThrowableItemProjectile {
 
     private static final EntityDataAccessor<Boolean> DATA_ORBITING =
             SynchedEntityData.defineId(IceBolt.class, EntityDataSerializers.BOOLEAN);
-    private static final double ORBIT_RADIUS = 1.2d;
+    private static final double ORBIT_RADIUS = 2.5d;
     private static final double ORBIT_HEIGHT_OFFSET = -0.2d;
-    /** Orbit spin speed in radians per tick (about 1.4 revolutions per second). */
-    private static final float ORBIT_SPIN_RADIANS_PER_TICK = 0.55f;
+    /** Orbit spin speed in radians per tick (about 0.5 revolutions per second). */
+    private static final float ORBIT_SPIN_RADIANS_PER_TICK = 0.2f;
 
     private float orbitAngle;
 
