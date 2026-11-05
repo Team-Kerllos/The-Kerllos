@@ -98,6 +98,13 @@ public class IceBolt extends ThrowableItemProjectile {
                             owner.getEyeY() + ORBIT_HEIGHT_OFFSET,
                             owner.getZ() + Math.sin(this.orbitAngle) * ORBIT_RADIUS);
                     setDeltaMovement(Vec3.ZERO);
+                } else if (this.tickCount % 2 == 0) {
+                    // Sparse ice-chip particles drifting off each orbiting bolt.
+                    level().addParticle(ParticleTypes.SNOWFLAKE,
+                            getX() + (Math.random() - 0.5d) * 0.3d,
+                            getY() + (Math.random() - 0.5d) * 0.3d,
+                            getZ() + (Math.random() - 0.5d) * 0.3d,
+                            0.0d, -0.04d, 0.0d);
                 }
             } else {
                 discard();
