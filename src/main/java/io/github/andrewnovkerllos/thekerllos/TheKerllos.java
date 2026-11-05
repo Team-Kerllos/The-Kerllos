@@ -22,6 +22,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
+import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import org.slf4j.Logger;
 
@@ -48,6 +49,13 @@ public final class TheKerllos {
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
 
     /**
+     * Heart of Ancient Plants: right-click unfolds a 40-block domain with
+     * regeneration for allies and poison/wither for hostile creatures.
+     */
+    public static final RegistryObject<Item> HEART_OF_ANCIENT_PLANTS = ITEMS.register("heart_of_ancient_plants",
+            () -> new HeartOfAncientPlantsItem(new Item.Properties()));
+
+    /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
      */
@@ -67,7 +75,10 @@ public final class TheKerllos {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.thekerllos"))
                     .icon(() -> new ItemStack(KERLLOS_BLADE.get()))
-                    .displayItems((parameters, output) -> output.accept(KERLLOS_BLADE.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(KERLLOS_BLADE.get());
+                        output.accept(HEART_OF_ANCIENT_PLANTS.get());
+                    })
                     .build());
 
     public TheKerllos() {
