@@ -44,7 +44,7 @@ public final class TheKerllos {
      * Kerllos Blade: iron-grade sword dealing 6 total damage. Chills the target
      * on hit and fires ice bolts after a charged right click.
      */
-    public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("kerllos_blade",
+    public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("ice_blade",
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
 
     /**
