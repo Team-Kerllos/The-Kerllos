@@ -6,55 +6,14 @@
 
 模组仍在开发中，目前包含冰之刃（蓄力发射冰弹）与古植之心（领域效果、农作物催熟）两件物品，并已加入凯尔洛斯创造栏。暂未发布正式版本。
 
-## 版本
+## 玩法内容
 
-- Minecraft: **1.20.1**
-- Forge: **47.3.0**
-- Java: **JDK 17**
-- Gradle Wrapper: **8.8**
-- 模组 ID: `thekerllos`
+- **冰之刃**：铁级剑（6 点攻击伤害），普攻附带冻结与缓慢；右键蓄力后召唤环绕冰弹，蓄满可沿准星发射并连射，命中冻结目标。
+- **古植之心**：右键展开 20 格领域，治愈自己与非敌对生物（生命恢复 V），对敌对生物施加中毒与凋零，并瞬间催熟范围内的农作物。
 
-## Windows 开发环境（PowerShell）
+## 开发
 
-安装 JDK 17 后，把 `JAVA_HOME` 指向 JDK 的**根目录**，而不是 `bin` 目录或 `java.exe`。本机 Java 17 位于 `D:\bin`，因此 JDK 根目录是 `D:\`；其他电脑请替换成自己的 JDK 17 安装目录。
-
-```powershell
-$env:JAVA_HOME = 'D:\'  # 本机示例，请替换为你的 JDK 17 根目录
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-.\gradlew.bat --version
-.\gradlew.bat clean build
-.\gradlew.bat runClient
-```
-
-首次构建会下载 Gradle、Forge 与 Minecraft 依赖，需要联网。Java 不会自动使用 Windows 系统代理，如果直连超时，请只在当前终端临时设置代理（端口换成你自己的代理端口，本机当前使用 `127.0.0.1:7890`）：
-
-```powershell
-$env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=7890 -Dhttp.nonProxyHosts=localhost|127.*'
-```
-
-直连正常的网络无需上述设置；在当前终端移除该设置可运行 `Remove-Item Env:JAVA_TOOL_OPTIONS`。
-
-如需使用**Minecraft 游戏资源**的第三方国内镜像（例如首次 `runClient` 时），有一个可选的 Gradle 参数，只切换 ForgeGradle 的 `downloadAssets` 任务；Mojang 的资源索引和其他依赖仓库仍保持官方地址。不带该参数时默认使用 Minecraft 官方资源服务器：
-
-```powershell
-.\gradlew.bat runClient '-PminecraftAssetsRepository=https://bmclapi2.bangbang93.com/assets/'
-```
-
-该镜像并非 Mojang 官方运营；ForgeGradle 会对缓存资源校验哈希。镜像不可用时去掉参数，配合上面的代理走官方源即可。镜像服务说明见 [BMCLAPI](https://github.com/bangbang93/openbmclapi)。
-
-构建产物 jar 输出到 `build/libs/`。开发客户端使用 `run/` 目录，关闭游戏窗口即结束 `runClient`。`runServer` 同样可用，运行前需自行接受 Minecraft EULA。
-
-Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
-
-## 目录结构
-
-- `src/main/java/io/github/andrewnovkerllos/thekerllos/`：Java 代码
-- `src/main/resources/META-INF/mods.toml`：Forge 模组元数据
-- `src/main/resources/pack.mcmeta`：资源包描述
-- `gradle.properties`：模组标识与依赖版本
-- `build.gradle`：构建与开发运行配置
-
-后续贴图放在 `src/main/resources/assets/thekerllos/`，配方、战利品等数据放在 `src/main/resources/data/thekerllos/`。
+版本、开发环境配置与目录结构见 [开发指南](DEVELOPMENT.md)。
 
 ## 许可与第三方声明
 
