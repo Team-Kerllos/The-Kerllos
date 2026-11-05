@@ -45,6 +45,8 @@ public class IceBolt extends ThrowableItemProjectile {
 
     @Override
     protected void defineSynchedData() {
+        // Super defines the rendered item stack data; without it the client crashes on render.
+        super.defineSynchedData();
         this.entityData.define(DATA_ORBITING, Boolean.FALSE);
     }
 
