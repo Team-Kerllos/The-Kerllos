@@ -1,4 +1,6 @@
 {
   "item.thekerllos.kerllos_blade": "Blade of Ice",
+  "item.thekerllos.ice_bolt": "Ice Bolt",
+  "entity.thekerllos.ice_bolt": "Ice Bolt",
   "itemGroup.thekerllos": "The Kerllos"
 }

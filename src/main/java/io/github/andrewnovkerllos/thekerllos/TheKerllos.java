@@ -2,8 +2,11 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +21,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import org.slf4j.Logger;
 
@@ -29,16 +33,34 @@ public final class TheKerllos {
 
     /** Items are registered under the "thekerllos" namespace. */
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    /** Entities registered under the "thekerllos" namespace. */
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     /**
      * Kerllos Blade: iron-grade sword dealing 6 total damage. Chills the target
-     * on hit and fires snowballs after a two-second charged right click.
+     * on hit and fires ice bolts after a charged right click.
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("kerllos_blade",
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
+
+    /**
+     * Render-only item giving the ice bolt projectile its in-flight texture.
+     * It is not obtainable and never appears in any creative tab.
+     */
+    public static final RegistryObject<Item> ICE_BOLT = ITEMS.register("ice_bolt",
+            () -> new Item(new Item.Properties()));
+
+    /** Ice bolt projectile entity. */
+    public static final RegistryObject<EntityType<IceBolt>> ICE_BOLT_ENTITY = ENTITIES.register("ice_bolt",
+            () -> EntityType.Builder.<IceBolt>of(IceBolt::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("ice_bolt"));
 
     /** Creative tab named "凯尔洛斯" whose icon is the blade texture for now. */
     public static final RegistryObject<CreativeModeTab> KERLLOS_TAB = CREATIVE_MODE_TABS.register("kerllos",
@@ -53,6 +75,7 @@ public final class TheKerllos {
         modEventBus.addListener(this::commonSetup);
 
         ITEMS.register(modEventBus);
+        ENTITIES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
     }
 
@@ -69,6 +92,11 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onClientSetup(final FMLClientSetupEvent event) {
             LOGGER.info("The Kerllos client setup complete");
+        }
+
+        @SubscribeEvent
+        public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
         }
     }
 }
