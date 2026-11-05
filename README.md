@@ -85,9 +85,9 @@ The [third-party notices](THIRD_PARTY_NOTICES.md) retain the
 [Forge MDK license](third_party/forge/LICENSE.txt) and
 [Forge credits](third_party/forge/CREDITS.txt) **separately**, and identify
 Gradle Wrapper and Minecraft dependencies. They do not make this mod's original
-code LGPL, nor relicense Forge, Minecraft, MCP data, or other people's work as MIT. If future
-features include third-party code or assets, verify their terms and preserve
-all required attributions before redistributing them.
+code LGPL, nor relicense Forge, Minecraft, MCP data, or other people's work as MIT.
+If future features include third-party code or assets, verify their terms and
+preserve all required attributions before redistributing them.
 
 Local tool memory, build outputs, IDE configuration, and game run directories must
 not be committed.
