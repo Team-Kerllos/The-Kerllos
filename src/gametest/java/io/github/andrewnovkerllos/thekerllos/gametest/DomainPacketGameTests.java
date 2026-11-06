@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.network.DomainSyncPacket;
+import io.github.andrewnovkerllos.thekerllos.network.CurseSmokePacket;
 import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -39,6 +40,33 @@ public final class DomainPacketGameTests {
             buffer.release();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void curseSmokePacketRoundTripsIncludingRemoval(final GameTestHelper helper) {
+        final UUID targetUuid = UUID.fromString("97584880-986f-43ec-9956-6ec12b277bb3");
+        final CurseSmokePacket marked = new CurseSmokePacket(targetUuid, 32167,
+                new ResourceLocation("minecraft", "the_nether"), (1L << 40) + 300);
+        final CurseSmokePacket removed = new CurseSmokePacket(targetUuid, marked.entityId(), marked.dimension(), 0);
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            CurseSmokePacket.encode(marked, buffer);
+            CurseSmokePacket.encode(removed, buffer);
+            assertSmokePacket(helper, marked, CurseSmokePacket.decode(buffer));
+            assertSmokePacket(helper, removed, CurseSmokePacket.decode(buffer));
+            helper.assertFalse(buffer.isReadable(), "Smoke decoder must consume exactly both messages");
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
+    private static void assertSmokePacket(final GameTestHelper helper, final CurseSmokePacket expected,
+                                          final CurseSmokePacket actual) {
+        helper.assertTrue(expected.targetUuid().equals(actual.targetUuid()), "Smoke target UUID must round-trip");
+        helper.assertTrue(expected.entityId() == actual.entityId(), "Smoke entity ID must round-trip");
+        helper.assertTrue(expected.dimension().equals(actual.dimension()), "Smoke dimension must round-trip");
+        helper.assertTrue(expected.expiresAt() == actual.expiresAt(), "Smoke expiry/removal zero must round-trip");
     }
 
     private static void assertPacket(final GameTestHelper helper, final DomainSyncPacket expected,

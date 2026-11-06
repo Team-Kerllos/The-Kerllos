@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
@@ -38,6 +40,11 @@ public final class TheKerllos {
     /** Entities registered under the "thekerllos" namespace. */
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+    public static final DeferredRegister<ParticleType<?>> PARTICLES =
+            DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, MODID);
+    public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
+            PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
+
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -52,7 +59,7 @@ public final class TheKerllos {
     /**
      * Heart of Ancient Plants: right-click unfolds a 20-block domain that heals
      * the user and non-hostile creatures with Regeneration V while poisoning
-     * hostile creatures for fifteen seconds. Crops inside are instantly grown.
+     * and withering hostile creatures for fifteen seconds. Crops inside are instantly grown.
      */
     public static final RegistryObject<Item> HEART_OF_ANCIENT_PLANTS = ITEMS.register("heart_of_ancient_plants",
             () -> new HeartOfAncientPlantsItem(new Item.Properties()));
@@ -90,6 +97,7 @@ public final class TheKerllos {
 
         ITEMS.register(modEventBus);
         ENTITIES.register(modEventBus);
+        PARTICLES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
     }
 

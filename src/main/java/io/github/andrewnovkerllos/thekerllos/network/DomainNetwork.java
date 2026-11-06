@@ -13,10 +13,11 @@ import java.util.function.Consumer;
 
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static Consumer<DomainSyncPacket> clientReceiver = packet -> { };
+    private static Consumer<CurseSmokePacket> smokeReceiver = packet -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -32,12 +33,29 @@ public final class DomainNetwork {
                 .decoder(DomainSyncPacket::decode)
                 .consumerMainThread((packet, context) -> clientReceiver.accept(packet))
                 .add();
+        CHANNEL.messageBuilder(CurseSmokePacket.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CurseSmokePacket::encode)
+                .decoder(CurseSmokePacket::decode)
+                .consumerMainThread((packet, context) -> smokeReceiver.accept(packet))
+                .add();
         registered = true;
     }
 
     /** Installed only by the Dist.CLIENT setup subscriber. Handler runs on the client main thread. */
     public static void setClientReceiver(final Consumer<DomainSyncPacket> receiver) {
         clientReceiver = receiver;
+    }
+
+    public static void setSmokeReceiver(final Consumer<CurseSmokePacket> receiver) {
+        smokeReceiver = receiver;
+    }
+
+    public static void send(final ServerPlayer player, final CurseSmokePacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendTracking(final net.minecraft.world.entity.Entity target, final CurseSmokePacket packet) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> target), packet);
     }
 
     public static void send(final ServerPlayer player, final DomainSyncPacket packet) {

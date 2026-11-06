@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+/** Reads the actual shipped language JSON; never relies on the server's current locale. */
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class LanguageResourceGameTests {
+    private LanguageResourceGameTests() {
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void everyRegisteredItemHasChineseAndEnglishNames(final GameTestHelper helper) {
+        final JsonObject chinese = language(helper, "zh_cn");
+        final JsonObject english = language(helper, "en_us");
+        helper.assertFalse(TheKerllos.ITEMS.getEntries().isEmpty(), "Item registration must be populated");
+        for (final RegistryObject<Item> registration : TheKerllos.ITEMS.getEntries()) {
+            final String actualKey = registration.get().getDescriptionId();
+            assertTranslation(helper, chinese, actualKey, "zh_cn");
+            assertTranslation(helper, english, actualKey, "en_us");
+        }
+        final String bladeKey = TheKerllos.KERLLOS_BLADE.get().getDescriptionId();
+        helper.assertTrue("item.thekerllos.ice_blade".equals(bladeKey), "Ice blade translation must follow its registered ID");
+        helper.assertTrue("冰之刃".equals(chinese.get(bladeKey).getAsString()), "Chinese ice blade name must be 冰之刃");
+        helper.assertFalse(chinese.has("item.thekerllos.kerllos_blade"), "Chinese language file must not retain the old blade ID");
+        helper.assertFalse(english.has("item.thekerllos.kerllos_blade"), "English language file must not retain the old blade ID");
+        helper.succeed();
+    }
+
+    private static JsonObject language(final GameTestHelper helper, final String locale) {
+        final String path = "/assets/" + TheKerllos.MODID + "/lang/" + locale + ".json";
+        try (InputStream stream = LanguageResourceGameTests.class.getResourceAsStream(path)) {
+            helper.assertTrue(stream != null, "Missing actual language resource " + path);
+            try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                return JsonParser.parseReader(reader).getAsJsonObject();
+            }
+        } catch (final IOException exception) {
+            helper.fail("Cannot read language resource " + path + ": " + exception.getMessage());
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private static void assertTranslation(final GameTestHelper helper, final JsonObject language,
+                                          final String key, final String locale) {
+        final JsonElement value = language.get(key);
+        helper.assertTrue(value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
+                        && !value.getAsString().isBlank(),
+                locale + " must contain a nonblank translation for registered item " + key);
+    }
+}

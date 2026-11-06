@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.client;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.network.CurseSmokePacket;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SmokeParticle;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Small, target-bound smoke emission independent of server particle packets. */
+@Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
+public final class CurseSmokeParticles {
+    private static final int MAX_TARGETS = 128;
+    private static final int EMIT_INTERVAL_TICKS = 4;
+    private static final double VIEW_DISTANCE_SQUARED = 48.0d * 48.0d;
+    private static final Map<UUID, CurseSmokePacket> TARGETS = new LinkedHashMap<>();
+    private static final List<LivingEntity> VISIBLE = new ArrayList<>(MAX_TARGETS);
+    private static ClientLevel currentLevel;
+
+    private CurseSmokeParticles() {
+    }
+
+    @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    public static final class ClientSetup {
+        private ClientSetup() {
+        }
+
+        @SubscribeEvent
+        public static void onClientSetup(final FMLClientSetupEvent event) {
+            event.enqueueWork(() -> DomainNetwork.setSmokeReceiver(CurseSmokeParticles::accept));
+        }
+
+        @SubscribeEvent
+        public static void registerProviders(final RegisterParticleProvidersEvent event) {
+            event.registerSpriteSet(TheKerllos.CURSE_SMOKE.get(), sprites ->
+                    (type, level, x, y, z, vx, vy, vz) -> new DarkSmoke(level, x, y, z, vx, vy, vz, sprites));
+        }
+    }
+
+    public static void accept(final CurseSmokePacket packet) {
+        final ClientLevel level = Minecraft.getInstance().level;
+        ensureLevel(level);
+        if (level == null || !level.dimension().location().equals(packet.dimension())) {
+            return;
+        }
+        if (packet.expiresAt() == 0) {
+            TARGETS.remove(packet.targetUuid());
+            return;
+        }
+        final long now = level.getGameTime();
+        // Permit a modest server/client clock offset, while bounding local lifetime to 300 ticks.
+        if (packet.entityId() < 0 || packet.expiresAt() <= now || packet.expiresAt() > now + 600) {
+            return;
+        }
+        TARGETS.remove(packet.targetUuid());
+        if (TARGETS.size() >= MAX_TARGETS) {
+            TARGETS.remove(TARGETS.keySet().iterator().next());
+        }
+        TARGETS.put(packet.targetUuid(), new CurseSmokePacket(packet.targetUuid(), packet.entityId(),
+                packet.dimension(), Math.min(packet.expiresAt(), now + 300)));
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(final TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        final Minecraft minecraft = Minecraft.getInstance();
+        final ClientLevel level = minecraft.level;
+        ensureLevel(level);
+        if (level == null || minecraft.isPaused()) {
+            return;
+        }
+        final long now = level.getGameTime();
+        final Entity camera = minecraft.getCameraEntity();
+        VISIBLE.clear();
+        final Iterator<CurseSmokePacket> iterator = TARGETS.values().iterator();
+        while (iterator.hasNext()) {
+            final CurseSmokePacket packet = iterator.next();
+            if (now >= packet.expiresAt()) {
+                iterator.remove();
+                continue;
+            }
+            final Entity entity = level.getEntity(packet.entityId());
+            // Tracking packets can arrive before an entity spawn. Keep bounded pending state until expiry.
+            if (entity == null) {
+                continue;
+            }
+            if (!entity.getUUID().equals(packet.targetUuid()) || !(entity instanceof LivingEntity living)
+                    || !living.isAlive() || living.isRemoved()) {
+                iterator.remove();
+                continue;
+            }
+            if (camera != null && camera.distanceToSqr(entity) <= VIEW_DISTANCE_SQUARED) {
+                VISIBLE.add(living);
+            }
+        }
+        if (now % EMIT_INTERVAL_TICKS != 0 || VISIBLE.isEmpty()) {
+            VISIBLE.clear();
+            return;
+        }
+        final ParticleStatus setting = minecraft.options.particles().get();
+        final int budget = setting == ParticleStatus.ALL ? 32 : setting == ParticleStatus.DECREASED ? 16 : 4;
+        final int count = Math.min(budget, VISIBLE.size());
+        final int first = (int) Math.floorMod(now / EMIT_INTERVAL_TICKS * budget, (long) VISIBLE.size());
+        for (int i = 0; i < count; i++) {
+            final LivingEntity target = VISIBLE.get((first + i) % VISIBLE.size());
+            final double x = target.getX() + (level.random.nextDouble() - 0.5d) * target.getBbWidth();
+            final double y = target.getY() + target.getBbHeight() * (0.25d + level.random.nextDouble() * 0.6d);
+            final double z = target.getZ() + (level.random.nextDouble() - 0.5d) * target.getBbWidth();
+            level.addParticle(TheKerllos.CURSE_SMOKE.get(), true, x, y, z,
+                    (level.random.nextDouble() - 0.5d) * 0.015d,
+                    0.025d + level.random.nextDouble() * 0.02d,
+                    (level.random.nextDouble() - 0.5d) * 0.015d);
+        }
+        VISIBLE.clear();
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(final LevelEvent.Unload event) {
+        if (event.getLevel() == currentLevel) {
+            clear();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDisconnect(final ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+    }
+
+    private static void ensureLevel(final ClientLevel level) {
+        if (level != currentLevel) {
+            clear();
+            currentLevel = level;
+        }
+    }
+
+    private static void clear() {
+        TARGETS.clear();
+        VISIBLE.clear();
+        currentLevel = null;
+    }
+
+    /** Vanilla animated smoke sprites and upward physics, tinted dark green; not emissive dust. */
+    private static final class DarkSmoke extends SmokeParticle {
+        DarkSmoke(final ClientLevel level, final double x, final double y, final double z,
+                  final double vx, final double vy, final double vz, final SpriteSet sprites) {
+            super(level, x, y, z, vx, vy, vz, 1.15f, sprites);
+            final float shade = 0.8f + random.nextFloat() * 0.2f;
+            setColor(0.10f * shade, 0.30f * shade, 0.12f * shade);
+            setLifetime(24 + random.nextInt(16));
+            setAlpha(0.70f);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            setAlpha(0.70f * Math.max(0.0f, 1.0f - age / (float) lifetime));
+        }
+
+        @Override
+        public ParticleRenderType getRenderType() {
+            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        }
+    }
+}

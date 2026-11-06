@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -211,7 +212,7 @@ public final class ItemAbilityGameTests {
         assertEffect(helper, player, MobEffects.REGENERATION, 4, 300);
         assertEffect(helper, pig, MobEffects.REGENERATION, 4, 300);
         assertEffect(helper, enemy, MobEffects.POISON, 1, 300);
-        helper.assertFalse(enemy.hasEffect(MobEffects.WITHER), "The heart must not apply Wither");
+        assertEffect(helper, enemy, MobEffects.WITHER, 1, 300);
         helper.assertFalse(outside.hasEffect(MobEffects.REGENERATION), "Circle-exterior creatures must not be healed");
         helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()),
                 "Use must apply the item cooldown");
@@ -220,6 +221,43 @@ public final class ItemAbilityGameTests {
         outside.discard();
         player.discard();
         helper.succeed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 80)
+    public static void heartWitherDamagesPoisonImmuneZombifiedPiglin(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final ZombifiedPiglin target = helper.spawnWithNoFreeWill(
+                EntityType.ZOMBIFIED_PIGLIN, new Vec3(27.5, 2, 24.5));
+        final ZombifiedPiglin control = helper.spawnWithNoFreeWill(
+                EntityType.ZOMBIFIED_PIGLIN, new Vec3(44.5, 2, 44.5));
+        target.setNoGravity(true);
+        control.setNoGravity(true);
+        // Identical shaded, stationary environments exclude daylight/fall/contact damage.
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                helper.setBlock(27 + dx, 5, 24 + dz, Blocks.STONE);
+                helper.setBlock(44 + dx, 5, 44 + dz, Blocks.STONE);
+            }
+        }
+        final float targetHealth = target.getHealth();
+        final float controlHealth = control.getHealth();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()));
+        TheKerllos.HEART_OF_ANCIENT_PLANTS.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertFalse(target.hasEffect(MobEffects.POISON), "Vanilla undead poison immunity must remain intact");
+        assertEffect(helper, target, MobEffects.WITHER, 1, 300);
+        helper.assertFalse(control.hasEffect(MobEffects.WITHER), "Circle-exterior control must receive no Wither");
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(target.isAlive(), "The target must survive long enough to measure damage");
+            helper.assertTrue(target.getHealth() < targetHealth, "Wither must actually damage the poison-immune target");
+            helper.assertTrue(control.getHealth() == controlHealth, "Environmental damage must not explain the result");
+            helper.assertFalse(target.isOnFire(), "Daylight or fire must not explain the target's damage");
+            helper.assertFalse(target.hasEffect(MobEffects.POISON), "The target must remain immune to Poison");
+            helper.assertTrue(target.hasEffect(MobEffects.WITHER), "Wither must remain active after 45 ticks");
+            target.discard();
+            control.discard();
+            player.discard();
+            helper.succeed();
+        });
     }
 
     private static void switchHotbar(final FakePlayer player, final int slot) {

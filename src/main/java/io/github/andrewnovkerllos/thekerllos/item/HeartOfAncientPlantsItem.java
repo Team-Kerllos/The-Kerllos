@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.CurseSmokeManager;
 import io.github.andrewnovkerllos.thekerllos.DomainExpansionManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +22,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** One-shot circular blessing: Regeneration V / Poison II for fifteen seconds. */
+/** One-shot circular blessing: Regeneration V / Poison II + Wither II for fifteen seconds. */
 public class HeartOfAncientPlantsItem extends Item {
     public static final double DOMAIN_RADIUS = 20.0d;
     private static final int EFFECT_DURATION_TICKS = 300;
@@ -55,8 +56,17 @@ public class HeartOfAncientPlantsItem extends Item {
         for (final LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 candidate -> candidate != player && candidate.isAlive()
                         && insideCircle(candidate.getX(), candidate.getZ(), center))) {
-            target.addEffect(new MobEffectInstance(target instanceof Enemy ? MobEffects.POISON : MobEffects.REGENERATION,
-                    EFFECT_DURATION_TICKS, target instanceof Enemy ? 1 : 4), player);
+            if (target instanceof Enemy) {
+                final boolean poisoned = target.addEffect(
+                        new MobEffectInstance(MobEffects.POISON, EFFECT_DURATION_TICKS, 1), player);
+                final boolean withered = target.addEffect(
+                        new MobEffectInstance(MobEffects.WITHER, EFFECT_DURATION_TICKS, 1), player);
+                if (poisoned || withered) {
+                    CurseSmokeManager.mark(level, target, EFFECT_DURATION_TICKS);
+                }
+            } else {
+                target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
+            }
         }
         growCropsInRange(level, center);
         DomainExpansionManager.start(level, center);
