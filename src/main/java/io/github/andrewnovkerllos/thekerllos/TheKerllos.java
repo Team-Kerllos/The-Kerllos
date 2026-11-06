@@ -24,6 +24,7 @@ import net.minecraftforge.registries.RegistryObject;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import org.slf4j.Logger;
 
 /** Entry point for The Kerllos. Content registrations will be added as features are developed. */
@@ -42,7 +43,7 @@ public final class TheKerllos {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     /**
-     * Kerllos Blade: iron-grade sword dealing 6 total damage. Chills the target
+     * Kerllos Blade: an iron-grade sword. Chills the target
      * on hit and fires ice bolts after a charged right click.
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("ice_blade",
@@ -51,7 +52,7 @@ public final class TheKerllos {
     /**
      * Heart of Ancient Plants: right-click unfolds a 20-block domain that heals
      * the user and non-hostile creatures with Regeneration V while poisoning
-     * and withering hostile creatures. Crops inside are instantly grown.
+     * hostile creatures for fifteen seconds. Crops inside are instantly grown.
      */
     public static final RegistryObject<Item> HEART_OF_ANCIENT_PLANTS = ITEMS.register("heart_of_ancient_plants",
             () -> new HeartOfAncientPlantsItem(new Item.Properties()));
@@ -84,6 +85,7 @@ public final class TheKerllos {
 
     public TheKerllos() {
         final IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        DomainNetwork.register();
         modEventBus.addListener(this::commonSetup);
 
         ITEMS.register(modEventBus);

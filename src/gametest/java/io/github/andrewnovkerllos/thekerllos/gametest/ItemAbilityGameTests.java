@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Server integration tests: only loaded by the gametest source set/run. */
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class ItemAbilityGameTests {
+    private static final String ARENA = "ability_arena";
+    private static final Map<UUID, List<Spawn>> SPAWNS = new HashMap<>();
+    private static final List<FreezeProbe> FREEZE_PROBES = new ArrayList<>();
+
+    private ItemAbilityGameTests() {
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 30)
+    public static void iceBoltDisappearsOnBlockImpact(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
+        helper.setBlock(10, 3, 8, Blocks.STONE);
+        final IceBolt bolt = new IceBolt(helper.getLevel(), player);
+        bolt.setPos(player.getX(), player.getY() + 0.5, player.getZ());
+        bolt.setNoGravity(true);
+        bolt.launch(new Vec3(1, 0, 0));
+        helper.assertTrue(helper.getLevel().addFreshEntity(bolt), "Ice bolt must spawn");
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(bolt.isRemoved(), "Ice bolt must disappear after hitting the wall");
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 30)
+    public static void iceBoltDisappearsOnEntityImpact(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 8.5));
+        pig.setNoGravity(true);
+        final float health = pig.getHealth();
+        final IceBolt bolt = new IceBolt(helper.getLevel(), player);
+        bolt.setPos(player.getX(), player.getY() + 0.4, player.getZ());
+        bolt.setNoGravity(true);
+        bolt.launch(new Vec3(1, 0, 0));
+        helper.assertTrue(helper.getLevel().addFreshEntity(bolt), "Ice bolt must spawn");
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(bolt.isRemoved(), "Ice bolt must disappear after hitting a living entity");
+            helper.assertTrue(pig.getHealth() < health, "The impact must actually damage the target");
+            // GameTest callbacks can run before the END-phase restore (vanilla subtracts 2).
+            helper.assertTrue(pig.getTicksFrozen() >= 138, "Impact must start the full freeze hold");
+            pig.discard();
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 30)
+    public static void switchingHotbarCancelsAllOrbiters(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final List<Spawn> spawns = record(player);
+        for (int attempt = 0; attempt < 3; attempt++) {
+            player.getInventory().selected = 0;
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
+            TheKerllos.KERLLOS_BLADE.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.isUsingItem(), "Blade use must begin charging");
+            // Exercise the same packet-handler path as a real hotbar switch; do NOT call releaseUsing.
+            switchHotbar(player, 1);
+            helper.assertTrue(player.getInventory().selected == 1, "The actual hotbar slot must change");
+            helper.assertFalse(player.isUsingItem(), "Switching slots must stop using the blade");
+        }
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(spawns.size() == 12, "Three attempts must each spawn exactly four orbiters");
+            helper.assertTrue(spawns.stream().allMatch(spawn -> spawn.bolt.isRemoved()),
+                    "Switching slots must not leave orbiters behind");
+            cleanup(player, spawns);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 40)
+    public static void changingSelectedStackIsCaughtByServerTick(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
+        final List<Spawn> spawns = record(player);
+        TheKerllos.KERLLOS_BLADE.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(spawns.size() == 4, "A charge must create four orbiters");
+        // Simulate an inventory mutation that bypasses stopUsingItem and its callback.
+        player.getInventory().selected = 1;
+        helper.assertTrue(player.isUsingItem(), "This test must bypass the normal stop-use callback");
+        helper.runAfterDelay(2, () -> helper.assertTrue(
+                spawns.stream().allMatch(spawn -> spawn.bolt.isRemoved()),
+                "Real server ticks must reclaim orbiters whose charging stack no longer matches"));
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(spawns.size() == 4, "An invalidated charge must never produce follow-up shots");
+            cleanup(player, spawns);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 80)
+    public static void fullChargeLaunchesFourAndTenFollowups(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        player.setXRot(-90); // Fire upward so terrain cannot remove projectiles before assertions.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
+        final List<Spawn> spawns = record(player);
+        TheKerllos.KERLLOS_BLADE.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(spawns.size() == 4, "Charge must start with four orbiters");
+        final List<IceBolt> originals = spawns.stream().map(spawn -> spawn.bolt).toList();
+        // FakePlayer.tick is a no-op and it has no socket. Drive the real vanilla Player tick
+        // through doTick once per server tick; production ability events are NOT called by tests.
+        helper.onEachTick(player::doTick);
+        helper.runAfterDelay(20, () -> {
+            helper.assertFalse(player.isUsingItem(), "A completed charge must stop item use");
+            helper.assertTrue(originals.stream().allMatch(bolt -> !bolt.isOrbiting() && !bolt.isRemoved()),
+                    "Successful completion must launch, not cancel, the original four bolts");
+            // Switching after launch is explicitly allowed to continue the original caster's volley.
+            switchHotbar(player, 1);
+            helper.assertTrue(player.getInventory().selected == 1, "The actual hotbar slot must change");
+        });
+        helper.runAfterDelay(42, () -> {
+            helper.assertTrue(spawns.size() == 14, "One completed charge must produce four plus ten bolts");
+            for (int i = 5; i < spawns.size(); i++) {
+                helper.assertTrue(spawns.get(i).tick - spawns.get(i - 1).tick == 2,
+                        "Follow-up shots must be two server ticks apart");
+            }
+            helper.assertTrue(spawns.stream().allMatch(spawn -> spawn.bolt.getOwner() == player),
+                    "Every shot must retain the original caster");
+            cleanup(player, spawns);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void iceBoltFreezeHolds140ForSixtyTicksThenThaws(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(26.5, 2, 24.5));
+        pig.setNoGravity(true);
+        final IceBolt bolt = new IceBolt(helper.getLevel(), player);
+        bolt.setPos(player.getX(), player.getY() + 0.4, player.getZ());
+        bolt.setNoGravity(true);
+        bolt.launch(new Vec3(1, 0, 0));
+        final FreezeProbe probe = new FreezeProbe(pig, bolt);
+        FREEZE_PROBES.add(probe);
+        helper.assertTrue(helper.getLevel().addFreshEntity(bolt), "Ice bolt must spawn");
+        helper.runAfterDelay(70, () -> {
+            helper.assertTrue(probe.startedAt >= 0, "A real projectile impact must start the freeze observation");
+            helper.assertTrue(probe.failure == null, "Freeze hold failed: " + probe.failure);
+            helper.assertTrue(probe.samples >= 59, "Must observe the full sixty-tick hold, not only one frame");
+            helper.assertTrue(pig.getTicksFrozen() < 140, "Vanilla thaw must resume after the sixty-tick hold");
+            FREEZE_PROBES.remove(probe);
+            pig.discard();
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 30)
+    public static void heartMaturesCropsAndAppliesOnlyIntendedEffects(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final BlockPos cropPos = new BlockPos(26, 2, 24);
+        final BlockPos outsideCircle = new BlockPos(43, 2, 43);
+        helper.setBlock(cropPos.below(), Blocks.FARMLAND.defaultBlockState());
+        helper.setBlock(cropPos, Blocks.WHEAT.defaultBlockState());
+        helper.setBlock(outsideCircle.below(), Blocks.FARMLAND.defaultBlockState());
+        helper.setBlock(outsideCircle, Blocks.WHEAT.defaultBlockState());
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(22.5, 2, 24.5));
+        final Creeper enemy = helper.spawnWithNoFreeWill(EntityType.CREEPER, new Vec3(28.5, 2, 24.5));
+        final Pig outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(43.5, 2, 43.5));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()));
+        TheKerllos.HEART_OF_ANCIENT_PLANTS.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        // These effects are intentionally one-shot. Check immediately, before vanilla decrements durations.
+        helper.assertTrue(((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(cropPos)),
+                "A new wheat crop inside the domain must become fully mature in one use");
+        helper.assertTrue(((CropBlock) Blocks.WHEAT).getAge(helper.getBlockState(outsideCircle)) == 0,
+                "A crop in the AABB corner outside the circle must remain unchanged");
+        assertEffect(helper, player, MobEffects.REGENERATION, 4, 300);
+        assertEffect(helper, pig, MobEffects.REGENERATION, 4, 300);
+        assertEffect(helper, enemy, MobEffects.POISON, 1, 300);
+        helper.assertFalse(enemy.hasEffect(MobEffects.WITHER), "The heart must not apply Wither");
+        helper.assertFalse(outside.hasEffect(MobEffects.REGENERATION), "Circle-exterior creatures must not be healed");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()),
+                "Use must apply the item cooldown");
+        pig.discard();
+        enemy.discard();
+        outside.discard();
+        player.discard();
+        helper.succeed();
+    }
+
+    private static void switchHotbar(final FakePlayer player, final int slot) {
+        // FakePlayerNetHandler overrides handleSetCarriedItem with an empty body.
+        // Use the real vanilla handler for this one input, then restore the no-network handler.
+        final ServerGamePacketListenerImpl original = player.connection;
+        try {
+            final ServerGamePacketListenerImpl vanilla = new ServerGamePacketListenerImpl(
+                    player.serverLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+            vanilla.handleSetCarriedItem(new ServerboundSetCarriedItemPacket(slot));
+        } finally {
+            player.connection = original;
+        }
+    }
+
+    private static FakePlayer player(final GameTestHelper helper, final Vec3 relative) {
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "ability-test"));
+        final Vec3 pos = helper.absoluteVec(relative);
+        player.setPos(pos.x, pos.y, pos.z);
+        player.setNoGravity(true);
+        return player;
+    }
+
+    private static List<Spawn> record(final FakePlayer player) {
+        final List<Spawn> spawns = new ArrayList<>();
+        SPAWNS.put(player.getUUID(), spawns);
+        return spawns;
+    }
+
+    private static void cleanup(final FakePlayer player, final List<Spawn> spawns) {
+        player.stopUsingItem();
+        for (final Spawn spawn : spawns) {
+            spawn.bolt.discard();
+        }
+        SPAWNS.remove(player.getUUID());
+        player.discard();
+    }
+
+    private static void assertEffect(final GameTestHelper helper, final LivingEntity entity,
+                                     final net.minecraft.world.effect.MobEffect effect,
+                                     final int amplifier, final int duration) {
+        final MobEffectInstance instance = entity.getEffect(effect);
+        helper.assertTrue(instance != null, "Expected effect " + effect.getDescriptionId());
+        helper.assertTrue(instance.getAmplifier() == amplifier, "Wrong amplifier for " + effect.getDescriptionId());
+        helper.assertTrue(instance.getDuration() == duration, "Wrong duration for " + effect.getDescriptionId());
+    }
+
+    private record Spawn(IceBolt bolt, long tick) {
+    }
+
+    private static final class FreezeProbe {
+        final LivingEntity target;
+        final IceBolt impactBolt;
+        long startedAt = -1;
+        int samples;
+        String failure;
+
+        FreezeProbe(final LivingEntity target, final IceBolt impactBolt) {
+            this.target = target;
+            this.impactBolt = impactBolt;
+        }
+    }
+
+    /** Observes production events without invoking handlers or reproducing their state machine. */
+    @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
+    public static final class Observers {
+        private Observers() {
+        }
+
+        @SubscribeEvent
+        public static void onEntityJoin(final EntityJoinLevelEvent event) {
+            if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof IceBolt bolt
+                    && bolt.getOwner() != null) {
+                final List<Spawn> list = SPAWNS.get(bolt.getOwner().getUUID());
+                if (list != null) {
+                    list.add(new Spawn(bolt, level.getGameTime()));
+                }
+            }
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void onServerTick(final TickEvent.ServerTickEvent event) {
+            if (event.phase != TickEvent.Phase.END) {
+                return;
+            }
+            final Iterator<FreezeProbe> iterator = FREEZE_PROBES.iterator();
+            while (iterator.hasNext()) {
+                final FreezeProbe probe = iterator.next();
+                if (probe.startedAt < 0) {
+                    if (!probe.impactBolt.isRemoved()) {
+                        continue;
+                    }
+                    probe.startedAt = probe.target.level().getGameTime();
+                }
+                final long age = probe.target.level().getGameTime() - probe.startedAt;
+                if (probe.target.isRemoved() || age >= 60) {
+                    iterator.remove();
+                } else {
+                    probe.samples++;
+                    if (probe.target.getTicksFrozen() != 140 && probe.failure == null) {
+                        probe.failure = "age=" + age + ", frozen=" + probe.target.getTicksFrozen();
+                    }
+                }
+            }
+        }
+
+        @SubscribeEvent
+        public static void onServerStopped(final ServerStoppedEvent event) {
+            SPAWNS.clear();
+            FREEZE_PROBES.clear();
+        }
+    }
+}

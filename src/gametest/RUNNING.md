@@ -1,0 +1,54 @@
+# 物品能力 GameTest 回归测试
+
+此目录只属于 `gametest` sourceSet。普通 `runClient`、`runServer`、`runData` 的 mod sources 只有 `main`；仅 `runGameTestServer` 加载测试类和结构。发布 `jar` 不包含测试类、测试观察器或测试结构。
+
+## 运行
+
+在仓库根目录使用 JDK 17：
+
+```powershell
+$env:JAVA_HOME = 'D:\'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+.\gradlew.bat compileGametestJava runGameTestServer --offline
+```
+
+依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
+
+预期：执行下列八个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
+
+构建发布包后可检查测试隔离：
+
+```powershell
+D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
+    Select-String 'gametest|ability_arena'
+```
+
+预期无输出。不要把 `src/gametest` 添加到 `sourceSets.main` 或 common run 的 sources。
+
+## 覆盖与预期
+
+| 测试 | 实际动作与断言 |
+| --- | --- |
+| `iceBoltDisappearsOnBlockImpact` | 向石墙发射真实冰弹，由 ServerLevel 推进碰撞，三 tick 后必须销毁。 |
+| `iceBoltDisappearsOnEntityImpact` | 向无 AI 的猪发射真实冰弹，必须伤害目标、开始完全冻结并销毁冰弹。 |
+| `switchingHotbarCancelsAllOrbiters` | 连续三轮通过 Item.use 蓄力，再走实际切槽包处理路径；共生成12个环绕弹，最终全部销毁，不手调 releaseUsing。 |
+| `changingSelectedStackIsCaughtByServerTick` | 直接变更selected绕过停止回调，真实服务器tick仍须回收四个环绕弹，且等待超过蓄力时长后不能产生后续发射。 |
+| `fullChargeLaunchesFourAndTenFollowups` | Item.use 后推进原生玩家 tick，原始四弹必须发射而非被取消；发射后切槽仍完成10发连射；实际实体生成事件总计14弹，后续各相隔2服务器 tick。 |
+| `iceBoltFreezeHolds140ForSixtyTicksThenThaws` | 真实冰弹碰撞猪后，于同次 ServerTick END LOWEST 开始观测60 tick 有效窗口内始终140，窗口后自然解冻，不改变普攻语义。 |
+| `heartMaturesCropsAndAppliesOnlyIntendedEffects` | 一次使用使圆内新小麦成熟；圆外角落作物不变、生物不获恢复；本人及猪恢复V 300 tick，苦力怕中毒II 300 tick，无凋零且冷却生效。 |
+| `domainPacketRoundTripsIncludingCancellation` | 实际编码解码活动包和 duration=0 取消包，核实 UUID、维度、负数/小数坐标、64位开始时间、时长、半径、高度、扩张时间和完全消费字节；ByteBuf 在 finally 释放。 |
+
+古植之心效果是一次性施加，持续时间在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
+
+## 环境与测试方法
+
+- 测试使用自带 `thekerllos:ability_arena` 模板，关闭类名前缀。结构48×12×48，仅有石地板；领域位于结构中心，避免影响相邻测试。
+- Forge 47.3.0 mapped/universal JAR 中未发现可直接依赖的 `data/forge/structures/empty.nbt`，因此提交标准 gzip NBT 模板。`generate_template.py` 可用 Python 3 标准库确定性重建；**运行测试不需要 Python**。
+- 测试 FakePlayer 不加入玩家列表或世界实体列表。其 `tick()` 为空且没有真实网络连接，因此正常蓄满测试每服务器 tick 调用一次原生 `ServerPlayer.doTick()` 推进蓄力，避免自动 tick 加手动 tick 的双重推进。真实猪、冰弹仍由 ServerLevel 推进。
+- FakePlayerNetHandler 的 `handleSetCarriedItem()` 是空实现。切槽测试临时构造原生 `ServerGamePacketListenerImpl` 处理实际切槽包，然后在 finally 还原 FakePlayer handler；同时断言实际栏位变化和使用停止，不能用 FakePlayer 的空回调冒充切槽。另有不经回调的 tick 兜底测试。
+- 测试专用观察器只记录实体生成及冻结值，不调用生产服务器 tick 处理器、不访问私有状态。冻结在 END LOWEST 采样，因为原版 aiStep 会先减2，生产管理器在 END 恢复140；其他阶段可能暂时看到138。
+- GameTestHelper、注解、FakePlayer、切槽包处理与冻结计时所需 API 均按 Minecraft 1.20.1 / Forge 47.3.0 核实。
+
+## 局限
+
+这些是服务端行为及序列化回归测试，不覆盖客户端 FOV、领域视觉效果、真实网络断连/维度切换或多人负载。仍需客户端验收与性能分析。包往返测试也不代表客户端接收与渲染链路已经验证。

@@ -42,6 +42,15 @@ $env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhtt
 
 Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
+## 回归测试
+
+```powershell
+.\gradlew.bat build
+.\gradlew.bat runGameTestServer
+```
+
+GameTest 使用独立的 `run-gametest/` 世界，覆盖冰弹碰撞销毁、取消蓄力、连射间隔、冻结持续时间、古植之心效果与催熟、领域包序列化。测试源码和结构资源不会进入发布 JAR；完整说明见 [物品能力回归测试](src/gametest/RUNNING.md)。客户端视觉与真实多人性能仍需使用 `runClient` 单独验证。
+
 ## 目录结构
 
 - `src/main/java/io/github/andrewnovkerllos/thekerllos/`：Java 代码

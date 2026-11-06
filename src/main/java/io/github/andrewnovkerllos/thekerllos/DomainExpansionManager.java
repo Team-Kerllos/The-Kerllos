@@ -1,101 +1,152 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
+import io.github.andrewnovkerllos.thekerllos.network.DomainSyncPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
-/**
- * Server-side manager for Heart of Ancient Plants domains. Each domain expands
- * its particle ring from the center to the full radius, then keeps the ring
- * slowly revolving along the boundary at about four blocks of particle height
- * until the domain expires. Green firework-styled particles on a wider ring.
- */
+/** Server metadata only: effects are one-shot; all particle simulation lives on the client. */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DomainExpansionManager {
+    private static final int DOMAIN_DURATION_TICKS = 300;
+    private static final int EXPAND_TICKS = 40;
+    private static final float RADIUS = 20.0f;
+    private static final float HEIGHT = 15.0f;
+    private static final int MAX_DOMAINS = 128;
+    private static final int VISIBILITY_CHECK_INTERVAL = 20;
+    // Sphere around the column midpoint includes the full 20-radius, 15-high visual plus viewing margin.
+    private static final double VIEW_DISTANCE_SQUARED = 96.0d * 96.0d;
+    private static final List<ActiveDomain> ACTIVE_DOMAINS = new ArrayList<>();
+
     private DomainExpansionManager() {
     }
 
-    private static final List<ActiveDomain> ACTIVE_DOMAINS = new ArrayList<>();
-
-    /** Ticks for the ring to reach the full radius (40 ticks = 2 s). */
-    private static final int EXPAND_TICKS = 40;
-    /** Total domain lifetime (300 ticks = 15 s, matching the item cooldown). */
-    private static final int DOMAIN_DURATION_TICKS = 300;
-    /** Particle sample points sent per tick (denser ring on the 20-block radius). */
-    private static final int RING_POINTS_PER_TICK = 32;
-    /** Global ring rotation per tick once expanded (slow boundary revolution). */
-    private static final float BOUNDARY_ROTATION_PER_TICK = 0.02f;
-    /** Particle column height above the center's ground level. */
-    private static final double PARTICLE_HEIGHT = 4.0d;
-    /** Bright green spark color for the firework-styled particles. */
-    private static final Vector3f GREEN_SPARK = new Vector3f(0.25f, 0.9f, 0.4f);
-    private static final ParticleOptions GREEN_DUST = new DustParticleOptions(GREEN_SPARK, 1.0f);
-
-    /** Starts a new domain expansion at the given center. */
     public static void start(final ServerLevel level, final Vec3 center) {
-        ACTIVE_DOMAINS.add(new ActiveDomain(level, center));
+        if (ACTIVE_DOMAINS.size() >= MAX_DOMAINS) {
+            final ActiveDomain evicted = ACTIVE_DOMAINS.remove(0);
+            final DomainSyncPacket stop = evicted.packet(0);
+            // Include players who previously saw this domain but have since left its visible range.
+            for (final ServerPlayer player : evicted.level.players()) {
+                DomainNetwork.send(player, stop);
+            }
+        }
+        final ActiveDomain domain = new ActiveDomain(level, center);
+        ACTIVE_DOMAINS.add(domain);
+        syncNewObservers(domain);
     }
 
     @SubscribeEvent
     public static void onServerTick(final TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ACTIVE_DOMAINS.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END) {
             return;
         }
         final Iterator<ActiveDomain> iterator = ACTIVE_DOMAINS.iterator();
         while (iterator.hasNext()) {
             final ActiveDomain domain = iterator.next();
-            domain.tick++;
-            if (domain.tick > DOMAIN_DURATION_TICKS) {
+            if (domain.level.getGameTime() - domain.startTime >= DOMAIN_DURATION_TICKS) {
                 iterator.remove();
                 continue;
             }
-            renderRing(domain);
-        }
-    }
-
-    private static void renderRing(final ActiveDomain domain) {
-        final double radius = domain.tick <= EXPAND_TICKS
-                ? 20.0d * domain.tick / (double) EXPAND_TICKS
-                : 20.0d;
-        final double baseAngle = domain.tick * BOUNDARY_ROTATION_PER_TICK;
-        for (int i = 0; i < RING_POINTS_PER_TICK; i++) {
-            final double angle = baseAngle + i * (Math.PI * 2.0d / RING_POINTS_PER_TICK);
-            final double x = domain.center.x + Math.cos(angle) * radius;
-            final double z = domain.center.z + Math.sin(angle) * radius;
-            final double y = domain.center.y + Math.random() * PARTICLE_HEIGHT;
-            // Main ring: colorable green sparks (dust). Every fourth point is a
-            // firework spark for the rocket-flash feel.
-            final ParticleOptions particle = (i % 4 == 0)
-                    ? ParticleTypes.FIREWORK
-                    : GREEN_DUST;
-            try {
-                domain.level.sendParticles(particle, x, y, z, 1, 0.0d, 0.0d, 0.0d, 0.0d);
-            } catch (final Exception ignored) {
-                // Level unloaded mid-domain; the timeout above removes it anyway.
+            if (++domain.visibilityTicks >= VISIBILITY_CHECK_INTERVAL) {
+                domain.visibilityTicks = 0;
+                syncNewObservers(domain);
             }
         }
     }
 
-    /** One active domain instance. */
+    /** Once per second per active domain, not once per particle/tick. Only newcomers get a packet. */
+    private static void syncNewObservers(final ActiveDomain domain) {
+        final Set<UUID> visible = new HashSet<>();
+        DomainSyncPacket packet = null;
+        for (final ServerPlayer player : domain.level.players()) {
+            if (player.distanceToSqr(domain.center.x, domain.center.y + HEIGHT * 0.5d, domain.center.z)
+                    > VIEW_DISTANCE_SQUARED) {
+                continue;
+            }
+            final UUID id = player.getUUID();
+            visible.add(id);
+            if (domain.observers.add(id)) {
+                if (packet == null) {
+                    packet = domain.packet(DOMAIN_DURATION_TICKS);
+                }
+                DomainNetwork.send(player, packet);
+            }
+        }
+        domain.observers.retainAll(visible);
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(final LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            ACTIVE_DOMAINS.removeIf(domain -> domain.level == level);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(final ServerStoppedEvent event) {
+        ACTIVE_DOMAINS.clear();
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(final PlayerEvent.PlayerLoggedInEvent event) {
+        forgetObserver(event);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(final PlayerEvent.PlayerLoggedOutEvent event) {
+        forgetObserver(event);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(final PlayerEvent.PlayerRespawnEvent event) {
+        forgetObserver(event);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(final PlayerEvent.PlayerChangedDimensionEvent event) {
+        forgetObserver(event);
+    }
+
+    private static void forgetObserver(final PlayerEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            for (final ActiveDomain domain : ACTIVE_DOMAINS) {
+                domain.observers.remove(player.getUUID());
+            }
+        }
+    }
+
     private static final class ActiveDomain {
+        final UUID id = UUID.randomUUID();
         final ServerLevel level;
         final Vec3 center;
-        int tick;
+        final long startTime;
+        final Set<UUID> observers = new HashSet<>();
+        int visibilityTicks;
 
         ActiveDomain(final ServerLevel level, final Vec3 center) {
             this.level = level;
             this.center = center;
+            this.startTime = level.getGameTime();
+        }
+
+        DomainSyncPacket packet(final int duration) {
+            return new DomainSyncPacket(id, level.dimension().location(), center, startTime,
+                    duration, RADIUS, HEIGHT, EXPAND_TICKS);
         }
     }
 }

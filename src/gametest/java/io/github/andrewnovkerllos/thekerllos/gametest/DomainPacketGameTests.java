@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.network.DomainSyncPacket;
+import io.netty.buffer.Unpooled;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class DomainPacketGameTests {
+    private DomainPacketGameTests() {
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void domainPacketRoundTripsIncludingCancellation(final GameTestHelper helper) {
+        final UUID id = UUID.fromString("3b68145b-261c-494b-9f25-76726564e384");
+        final DomainSyncPacket active = new DomainSyncPacket(id, new ResourceLocation("minecraft", "the_nether"),
+                new Vec3(-123.25, 64.5, 987.75), (1L << 40) + 123, 300, 20.0f, 4.0f, 40);
+        final DomainSyncPacket cancelled = new DomainSyncPacket(id, active.dimension(), active.center(),
+                active.startTime(), 0, active.radius(), active.height(), active.expandTicks());
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            // Two adjacent messages also catch incomplete reads/extra writes, not only value loss.
+            DomainSyncPacket.encode(active, buffer);
+            DomainSyncPacket.encode(cancelled, buffer);
+            assertPacket(helper, active, DomainSyncPacket.decode(buffer));
+            assertPacket(helper, cancelled, DomainSyncPacket.decode(buffer));
+            helper.assertFalse(buffer.isReadable(), "Decoder must consume exactly both encoded packets");
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
+    private static void assertPacket(final GameTestHelper helper, final DomainSyncPacket expected,
+                                     final DomainSyncPacket actual) {
+        helper.assertTrue(expected.id().equals(actual.id()), "Domain UUID must round-trip");
+        helper.assertTrue(expected.dimension().equals(actual.dimension()), "Dimension must round-trip");
+        helper.assertTrue(expected.center().equals(actual.center()), "Fractional/negative center must round-trip");
+        helper.assertTrue(expected.startTime() == actual.startTime(), "64-bit start time must round-trip");
+        helper.assertTrue(expected.duration() == actual.duration(), "Duration/cancellation zero must round-trip");
+        helper.assertTrue(expected.radius() == actual.radius(), "Radius must round-trip");
+        helper.assertTrue(expected.height() == actual.height(), "Height must round-trip");
+        helper.assertTrue(expected.expandTicks() == actual.expandTicks(), "Expansion ticks must round-trip");
+    }
+}

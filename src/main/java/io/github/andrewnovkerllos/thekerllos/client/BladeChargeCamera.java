@@ -34,7 +34,9 @@ public final class BladeChargeCamera {
     public static void onComputeFov(final ComputeFovModifierEvent event) {
         final float progress = KerllosBladeItem.getChargeProgress(event.getPlayer());
         if (progress > 0.0f) {
-            event.setNewFovModifier(event.getFovModifier() * (1.0f - MAX_FOV_PULL * progress));
+            final float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
+            event.setNewFovModifier(event.getNewFovModifier()
+                    * (1.0f - MAX_FOV_PULL * progress * effectScale));
         }
     }
 
