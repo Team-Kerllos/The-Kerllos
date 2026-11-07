@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.github.andrewnovkerllos.thekerllos.MysticLeafDrops;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import net.minecraft.core.BlockPos;
@@ -303,6 +304,56 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(result.is(TheKerllos.FROST_STEEL_INGOT.get()),
                 "The recipe must output a frost steel ingot");
         helper.assertTrue(result.getCount() == 1, "The recipe must output exactly one ingot");
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 40)
+    public static void spruceLeavesYieldMysticLeafOnlyWithShears(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
+        player.getAbilities().instabuild = false;
+        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
+        helper.setBlock(new BlockPos(10, 3, 8), Blocks.SPRUCE_LEAVES);
+        final net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(pos).inflate(8.0d);
+
+        // Bare hand must never produce a leaf.
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        for (int i = 0; i < 60; i++) {
+            MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
+                    Blocks.SPRUCE_LEAVES.defaultBlockState(), player));
+        }
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+                        item -> item.getItem().is(TheKerllos.MYSTIC_LEAF.get())).isEmpty(),
+                "Breaking leaves without shears must not drop a mystic leaf");
+
+        // Shears: 120 independent 15% rolls, so a zero-drop outcome is effectively impossible.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.SHEARS));
+        for (int i = 0; i < 120; i++) {
+            MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
+                    Blocks.SPRUCE_LEAVES.defaultBlockState(), player));
+        }
+        final List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+                item -> item.getItem().is(TheKerllos.MYSTIC_LEAF.get()));
+        helper.assertTrue(!drops.isEmpty(), "Shearing spruce leaves must sometimes drop a mystic leaf");
+        for (final ItemEntity drop : drops) {
+            drop.discard();
+        }
+        player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 20)
+    public static void mysticLeafFortuneMatchesVanillaOreBounds(final GameTestHelper helper) {
+        final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(20261108L);
+        int max = 0;
+        for (int i = 0; i < 2000; i++) {
+            final int rolled = MysticLeafDrops.applyFortune(random, 1, 3);
+            helper.assertTrue(rolled >= 1, "Fortune must never reduce a drop below one");
+            helper.assertTrue(rolled <= 4, "Fortune III must cap at the vanilla ore-drop x4 multiplier");
+            max = Math.max(max, rolled);
+        }
+        helper.assertTrue(max == 4, "Fortune III must be able to reach x4 like vanilla ores");
+        helper.assertTrue(MysticLeafDrops.applyFortune(random, 1, 0) == 1,
+                "Without Fortune the drop count must stay at one");
         helper.succeed();
     }
 

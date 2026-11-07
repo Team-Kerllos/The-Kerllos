@@ -72,6 +72,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> FROST_STEEL_INGOT = ITEMS.register("frost_steel_ingot",
             () -> new Item(new Item.Properties()));
 
+    /** Mystic leaf: shearing oak leaves (5%) or spruce leaves (15%), Fortune scales the count. */
+    public static final RegistryObject<Item> MYSTIC_LEAF = ITEMS.register("mystic_leaf",
+            () -> new Item(new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -97,6 +101,7 @@ public final class TheKerllos {
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
+                        output.accept(MYSTIC_LEAF.get());
                     })
                     .build());
 
