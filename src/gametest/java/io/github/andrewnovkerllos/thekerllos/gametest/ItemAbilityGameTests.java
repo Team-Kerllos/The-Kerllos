@@ -193,7 +193,7 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 30)
+    @GameTest(template = ARENA, timeoutTicks = 80)
     public static void heartMaturesCropsAndAppliesOnlyIntendedEffects(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
         final BlockPos cropPos = new BlockPos(26, 2, 24);
@@ -207,23 +207,31 @@ public final class ItemAbilityGameTests {
         final Pig outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(43.5, 2, 43.5));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()));
         TheKerllos.HEART_OF_ANCIENT_PLANTS.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        // These effects are intentionally one-shot. Check immediately, before vanilla decrements durations.
+        // Each pulse lasts three seconds. Check immediately, before vanilla decrements durations.
         helper.assertTrue(((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(cropPos)),
                 "A new wheat crop inside the domain must become fully mature in one use");
         helper.assertTrue(((CropBlock) Blocks.WHEAT).getAge(helper.getBlockState(outsideCircle)) == 0,
                 "A crop in the AABB corner outside the circle must remain unchanged");
-        assertEffect(helper, player, MobEffects.REGENERATION, 4, 300);
-        assertEffect(helper, pig, MobEffects.REGENERATION, 4, 300);
-        assertEffect(helper, enemy, MobEffects.POISON, 1, 300);
-        assertEffect(helper, enemy, MobEffects.WITHER, 1, 300);
+        assertEffect(helper, player, MobEffects.REGENERATION, 4, 60);
+        assertEffect(helper, pig, MobEffects.REGENERATION, 4, 60);
+        assertEffect(helper, enemy, MobEffects.POISON, 1, 60);
+        assertEffect(helper, enemy, MobEffects.WITHER, 1, 60);
         helper.assertFalse(outside.hasEffect(MobEffects.REGENERATION), "Circle-exterior creatures must not be healed");
         helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()),
                 "Use must apply the item cooldown");
-        pig.discard();
-        enemy.discard();
-        outside.discard();
-        player.discard();
-        helper.succeed();
+        // After 25 ticks the domain must have pulsed again: an unrefreshed three-second effect
+        // would be down to ~35 ticks, a refreshed one is back near 60.
+        helper.runAfterDelay(25, () -> {
+            final MobEffectInstance refreshed = pig.getEffect(MobEffects.REGENERATION);
+            helper.assertTrue(refreshed != null, "The domain must re-apply effects while it persists");
+            helper.assertTrue(refreshed.getDuration() > 45,
+                    "The effect must have been refreshed by a later pulse, not left to run down");
+            pig.discard();
+            enemy.discard();
+            outside.discard();
+            player.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = ARENA, timeoutTicks = 80)
@@ -247,7 +255,7 @@ public final class ItemAbilityGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()));
         TheKerllos.HEART_OF_ANCIENT_PLANTS.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertFalse(target.hasEffect(MobEffects.POISON), "Vanilla undead poison immunity must remain intact");
-        assertEffect(helper, target, MobEffects.WITHER, 1, 300);
+        assertEffect(helper, target, MobEffects.WITHER, 1, 60);
         helper.assertFalse(control.hasEffect(MobEffects.WITHER), "Circle-exterior control must receive no Wither");
         helper.runAfterDelay(45, () -> {
             helper.assertTrue(target.isAlive(), "The target must survive long enough to measure damage");

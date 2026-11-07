@@ -22,10 +22,11 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** One-shot circular blessing: Regeneration V / Poison II + Wither II for fifteen seconds. */
+/** Pulsing circular domain: friendlies heal, hostiles wither, re-applied every second for three seconds. */
 public class HeartOfAncientPlantsItem extends Item {
     public static final double DOMAIN_RADIUS = 20.0d;
-    private static final int EFFECT_DURATION_TICKS = 300;
+    /** Each pulse applies a three-second effect; the next pulse lands after one second. */
+    public static final int EFFECT_DURATION_TICKS = 60;
     private static final int COOLDOWN_TICKS = 300;
     private static final int CROP_SCAN_Y_DOWN = 3;
     private static final int CROP_SCAN_Y_UP = 6;
@@ -49,27 +50,36 @@ public class HeartOfAncientPlantsItem extends Item {
 
     private void unfoldDomain(final ServerLevel level, final Player player) {
         final Vec3 center = player.position();
-        // Preserve the original vertical reach; only horizontal radius is made circular.
-        final AABB area = player.getBoundingBox().inflate(DOMAIN_RADIUS);
+        applyDomainPulse(level, center, player);
+        // The caster always gets the first pulse, even if not yet present in the entity list.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
-        // Apply once on activation. The visual domain does not refresh effects.
+        growCropsInRange(level, center);
+        DomainExpansionManager.start(level, center);
+    }
+
+    /**
+     * One pulse of the domain: friendlies (including the caster) get Regeneration V,
+     * hostiles get Poison II + Wither II, all for {@link #EFFECT_DURATION_TICKS}.
+     * Called once on activation and then once per second by {@link DomainExpansionManager}.
+     */
+    public static void applyDomainPulse(final ServerLevel level, final Vec3 center, final Player source) {
+        // Preserve the original vertical reach; only horizontal radius is made circular.
+        final AABB area = new AABB(center.x - DOMAIN_RADIUS, center.y - DOMAIN_RADIUS, center.z - DOMAIN_RADIUS,
+                center.x + DOMAIN_RADIUS, center.y + DOMAIN_RADIUS, center.z + DOMAIN_RADIUS);
         for (final LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                candidate -> candidate != player && candidate.isAlive()
-                        && insideCircle(candidate.getX(), candidate.getZ(), center))) {
+                candidate -> candidate.isAlive() && insideCircle(candidate.getX(), candidate.getZ(), center))) {
             if (target instanceof Enemy) {
                 final boolean poisoned = target.addEffect(
-                        new MobEffectInstance(MobEffects.POISON, EFFECT_DURATION_TICKS, 1), player);
+                        new MobEffectInstance(MobEffects.POISON, EFFECT_DURATION_TICKS, 1), source);
                 final boolean withered = target.addEffect(
-                        new MobEffectInstance(MobEffects.WITHER, EFFECT_DURATION_TICKS, 1), player);
+                        new MobEffectInstance(MobEffects.WITHER, EFFECT_DURATION_TICKS, 1), source);
                 if (poisoned || withered) {
                     CurseSmokeManager.mark(level, target, EFFECT_DURATION_TICKS);
                 }
             } else {
-                target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
+                target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), source);
             }
         }
-        growCropsInRange(level, center);
-        DomainExpansionManager.start(level, center);
     }
 
     private static boolean insideCircle(final double x, final double z, final Vec3 center) {

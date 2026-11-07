@@ -29,6 +29,8 @@ public final class DomainExpansionManager {
     private static final float HEIGHT = 50.0f;
     private static final int MAX_DOMAINS = 128;
     private static final int VISIBILITY_CHECK_INTERVAL = 20;
+    /** Effects pulse once per second for three seconds each. */
+    private static final int EFFECT_PULSE_INTERVAL = 20;
     // Sphere around the column midpoint includes the full 20-radius, 50-high visual plus viewing margin.
     private static final double VIEW_DISTANCE_SQUARED = 128.0d * 128.0d;
     private static final List<ActiveDomain> ACTIVE_DOMAINS = new ArrayList<>();
@@ -65,6 +67,11 @@ public final class DomainExpansionManager {
             if (++domain.visibilityTicks >= VISIBILITY_CHECK_INTERVAL) {
                 domain.visibilityTicks = 0;
                 syncNewObservers(domain);
+            }
+            if (++domain.pulseTicks >= EFFECT_PULSE_INTERVAL) {
+                domain.pulseTicks = 0;
+                io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem
+                        .applyDomainPulse(domain.level, domain.center, null);
             }
         }
     }
@@ -137,6 +144,7 @@ public final class DomainExpansionManager {
         final long startTime;
         final Set<UUID> observers = new HashSet<>();
         int visibilityTicks;
+        int pulseTicks;
 
         ActiveDomain(final ServerLevel level, final Vec3 center) {
             this.level = level;
