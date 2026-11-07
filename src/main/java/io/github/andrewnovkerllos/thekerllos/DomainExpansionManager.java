@@ -26,11 +26,11 @@ public final class DomainExpansionManager {
     private static final int DOMAIN_DURATION_TICKS = 300;
     private static final int EXPAND_TICKS = 40;
     private static final float RADIUS = 20.0f;
-    private static final float HEIGHT = 15.0f;
+    private static final float HEIGHT = 50.0f;
     private static final int MAX_DOMAINS = 128;
     private static final int VISIBILITY_CHECK_INTERVAL = 20;
-    // Sphere around the column midpoint includes the full 20-radius, 15-high visual plus viewing margin.
-    private static final double VIEW_DISTANCE_SQUARED = 96.0d * 96.0d;
+    // Sphere around the column midpoint includes the full 20-radius, 50-high visual plus viewing margin.
+    private static final double VIEW_DISTANCE_SQUARED = 128.0d * 128.0d;
     private static final List<ActiveDomain> ACTIVE_DOMAINS = new ArrayList<>();
 
     private DomainExpansionManager() {

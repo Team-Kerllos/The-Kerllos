@@ -32,7 +32,8 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class CurseSmokeParticles {
     private static final int MAX_TARGETS = 128;
-    private static final int EMIT_INTERVAL_TICKS = 4;
+    private static final int EMIT_INTERVAL_TICKS = 3;
+    private static final int PUFFS_PER_TARGET = 3;
     private static final double VIEW_DISTANCE_SQUARED = 48.0d * 48.0d;
     private static final Map<UUID, CurseSmokePacket> TARGETS = new LinkedHashMap<>();
     private static final List<LivingEntity> VISIBLE = new ArrayList<>(MAX_TARGETS);
@@ -41,21 +42,14 @@ public final class CurseSmokeParticles {
     private CurseSmokeParticles() {
     }
 
-    @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static final class ClientSetup {
-        private ClientSetup() {
-        }
+    /** Called from the main mod client-setup hook, which is known to run on both sides. */
+    public static void installReceiver() {
+        DomainNetwork.setSmokeReceiver(CurseSmokeParticles::accept);
+    }
 
-        @SubscribeEvent
-        public static void onClientSetup(final FMLClientSetupEvent event) {
-            event.enqueueWork(() -> DomainNetwork.setSmokeReceiver(CurseSmokeParticles::accept));
-        }
-
-        @SubscribeEvent
-        public static void registerProviders(final RegisterParticleProvidersEvent event) {
-            event.registerSpriteSet(TheKerllos.CURSE_SMOKE.get(), sprites ->
-                    (type, level, x, y, z, vx, vy, vz) -> new DarkSmoke(level, x, y, z, vx, vy, vz, sprites));
-        }
+    public static void registerProviders(final RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(TheKerllos.CURSE_SMOKE.get(), sprites ->
+                (type, level, x, y, z, vx, vy, vz) -> new DarkSmoke(level, x, y, z, vx, vy, vz, sprites));
     }
 
     public static void accept(final CurseSmokePacket packet) {
@@ -121,18 +115,22 @@ public final class CurseSmokeParticles {
             return;
         }
         final ParticleStatus setting = minecraft.options.particles().get();
-        final int budget = setting == ParticleStatus.ALL ? 32 : setting == ParticleStatus.DECREASED ? 16 : 4;
-        final int count = Math.min(budget, VISIBLE.size());
-        final int first = (int) Math.floorMod(now / EMIT_INTERVAL_TICKS * budget, (long) VISIBLE.size());
+        final int budget = setting == ParticleStatus.ALL ? 96 : setting == ParticleStatus.DECREASED ? 48 : 12;
+        // Several fast-rising puffs per target read as a real plume instead of a faint wisp.
+        final int maxTargets = Math.max(1, budget / PUFFS_PER_TARGET);
+        final int count = Math.min(maxTargets, VISIBLE.size());
+        final int first = (int) Math.floorMod(now / EMIT_INTERVAL_TICKS * (long) maxTargets, (long) VISIBLE.size());
         for (int i = 0; i < count; i++) {
             final LivingEntity target = VISIBLE.get((first + i) % VISIBLE.size());
-            final double x = target.getX() + (level.random.nextDouble() - 0.5d) * target.getBbWidth();
-            final double y = target.getY() + target.getBbHeight() * (0.25d + level.random.nextDouble() * 0.6d);
-            final double z = target.getZ() + (level.random.nextDouble() - 0.5d) * target.getBbWidth();
-            level.addParticle(TheKerllos.CURSE_SMOKE.get(), true, x, y, z,
-                    (level.random.nextDouble() - 0.5d) * 0.015d,
-                    0.025d + level.random.nextDouble() * 0.02d,
-                    (level.random.nextDouble() - 0.5d) * 0.015d);
+            for (int puff = 0; puff < PUFFS_PER_TARGET; puff++) {
+                final double x = target.getX() + (level.random.nextDouble() - 0.5d) * (target.getBbWidth() + 0.4d);
+                final double y = target.getY() + target.getBbHeight() * (0.2d + level.random.nextDouble() * 0.7d);
+                final double z = target.getZ() + (level.random.nextDouble() - 0.5d) * (target.getBbWidth() + 0.4d);
+                level.addParticle(TheKerllos.CURSE_SMOKE.get(), true, x, y, z,
+                        (level.random.nextDouble() - 0.5d) * 0.05d,
+                        0.16d + level.random.nextDouble() * 0.14d,
+                        (level.random.nextDouble() - 0.5d) * 0.05d);
+            }
         }
         VISIBLE.clear();
     }
@@ -162,21 +160,22 @@ public final class CurseSmokeParticles {
         currentLevel = null;
     }
 
-    /** Vanilla animated smoke sprites and upward physics, tinted dark green; not emissive dust. */
+    /** Vanilla animated smoke sprites and upward physics, tinted in varied greens. */
     private static final class DarkSmoke extends SmokeParticle {
         DarkSmoke(final ClientLevel level, final double x, final double y, final double z,
                   final double vx, final double vy, final double vz, final SpriteSet sprites) {
-            super(level, x, y, z, vx, vy, vz, 1.15f, sprites);
-            final float shade = 0.8f + random.nextFloat() * 0.2f;
-            setColor(0.10f * shade, 0.30f * shade, 0.12f * shade);
-            setLifetime(24 + random.nextInt(16));
-            setAlpha(0.70f);
+            super(level, x, y, z, vx, vy, vz, 1.8f, sprites);
+            // Mix deep forest green with brighter leaf green so the plume has depth.
+            final float shade = 0.7f + random.nextFloat() * 0.6f;
+            setColor(0.08f * shade, 0.55f * shade, 0.14f * shade);
+            setLifetime(30 + random.nextInt(21));
+            setAlpha(0.85f);
         }
 
         @Override
         public void tick() {
             super.tick();
-            setAlpha(0.70f * Math.max(0.0f, 1.0f - age / (float) lifetime));
+            setAlpha(0.85f * Math.max(0.0f, 1.0f - age / (float) lifetime));
         }
 
         @Override

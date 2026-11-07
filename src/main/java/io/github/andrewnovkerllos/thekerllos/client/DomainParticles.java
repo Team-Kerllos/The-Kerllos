@@ -9,7 +9,6 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -33,8 +32,13 @@ public final class DomainParticles {
     private static final double DOMAIN_VIEW_DISTANCE_SQUARED = 96.0d * 96.0d;
     private static final double PARTICLE_VIEW_DISTANCE_SQUARED = 64.0d * 64.0d;
     private static final double ROTATION_PER_TICK = 0.02d;
-    private static final ParticleOptions GREEN_DUST =
-            new DustParticleOptions(new Vector3f(0.25f, 0.9f, 0.4f), 1.0f);
+    /** Several greens so the ring reads as foliage rather than a flat neon line. */
+    private static final ParticleOptions[] GREENS = {
+            new DustParticleOptions(new Vector3f(0.08f, 0.45f, 0.12f), 1.25f),
+            new DustParticleOptions(new Vector3f(0.16f, 0.70f, 0.22f), 1.25f),
+            new DustParticleOptions(new Vector3f(0.26f, 0.92f, 0.34f), 1.20f),
+            new DustParticleOptions(new Vector3f(0.42f, 1.00f, 0.48f), 1.10f),
+    };
     private static final Map<UUID, DomainSyncPacket> DOMAINS = new LinkedHashMap<>();
     private static final List<DomainSyncPacket> VISIBLE = new ArrayList<>(MAX_DOMAINS);
     private static ClientLevel currentLevel;
@@ -80,7 +84,7 @@ public final class DomainParticles {
                 && Math.abs(packet.center().y) <= 30_000_000
                 && packet.duration() > 0 && packet.duration() <= 300
                 && Float.isFinite(packet.radius()) && packet.radius() > 0 && packet.radius() <= 20
-                && Float.isFinite(packet.height()) && packet.height() > 0 && packet.height() <= 15
+                && Float.isFinite(packet.height()) && packet.height() > 0 && packet.height() <= 50
                 && packet.expandTicks() > 0 && packet.expandTicks() <= packet.duration();
     }
 
@@ -112,8 +116,8 @@ public final class DomainParticles {
             return;
         }
         final ParticleStatus setting = minecraft.options.particles().get();
-        final int budget = setting == ParticleStatus.ALL ? 128 : setting == ParticleStatus.DECREASED ? 64 : 16;
-        final int perDomain = Math.min(setting == ParticleStatus.MINIMAL ? 4 : 32,
+        final int budget = setting == ParticleStatus.ALL ? 256 : setting == ParticleStatus.DECREASED ? 96 : 24;
+        final int perDomain = Math.min(setting == ParticleStatus.MINIMAL ? 8 : 72,
                 Math.max(1, budget / VISIBLE.size()));
         int remaining = budget;
         // Rotate priority when many domains compete for the minimal particle budget.
@@ -141,8 +145,9 @@ public final class DomainParticles {
                 continue;
             }
             // Explicit range and setting budgets above replace the vanilla 32-block particle limiter.
-            level.addParticle((age + i) % 4 == 0 ? ParticleTypes.FIREWORK : GREEN_DUST,
-                    true, x, y, z, 0.0d, 0.0d, 0.0d);
+            // Greens only: no white sparks on the boundary.
+            final ParticleOptions green = GREENS[(int) Math.floorMod(now + i * 7L, (long) GREENS.length)];
+            level.addParticle(green, true, x, y, z, 0.0d, 0.0d, 0.0d);
         }
     }
 

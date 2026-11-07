@@ -114,6 +114,14 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onClientSetup(final FMLClientSetupEvent event) {
             LOGGER.info("The Kerllos client setup complete");
+            // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
+            io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
+        }
+
+        @SubscribeEvent
+        public static void onRegisterParticleProviders(
+                final net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+            io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
         }
 
         @SubscribeEvent
