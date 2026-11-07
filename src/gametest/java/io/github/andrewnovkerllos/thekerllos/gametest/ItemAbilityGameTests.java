@@ -286,6 +286,18 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = ARENA, timeoutTicks = 20)
+    public static void frostSteelRecipeIsRegistered(final GameTestHelper helper) {
+        final var recipe = helper.getLevel().getRecipeManager()
+                .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "frost_steel_ingot"));
+        helper.assertTrue(recipe.isPresent(), "The frost steel recipe must be loaded from data");
+        final ItemStack result = recipe.get().getResultItem(helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(TheKerllos.FROST_STEEL_INGOT.get()),
+                "The recipe must output a frost steel ingot");
+        helper.assertTrue(result.getCount() == 1, "The recipe must output exactly one ingot");
+        helper.succeed();
+    }
+
     private static void switchHotbar(final FakePlayer player, final int slot) {
         // FakePlayerNetHandler overrides handleSetCarriedItem with an empty body.
         // Use the real vanilla handler for this one input, then restore the no-network handler.

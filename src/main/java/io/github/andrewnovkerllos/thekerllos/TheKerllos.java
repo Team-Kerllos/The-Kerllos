@@ -68,6 +68,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> ICE_SHARD = ITEMS.register("ice_shard",
             () -> new Item(new Item.Properties()));
 
+    /** Frost steel ingot: crafted from a ring of eight ice shards around an iron ingot. */
+    public static final RegistryObject<Item> FROST_STEEL_INGOT = ITEMS.register("frost_steel_ingot",
+            () -> new Item(new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -92,6 +96,7 @@ public final class TheKerllos {
                         output.accept(KERLLOS_BLADE.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
+                        output.accept(FROST_STEEL_INGOT.get());
                     })
                     .build());
 
