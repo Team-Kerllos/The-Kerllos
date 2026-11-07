@@ -20,11 +20,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -258,6 +261,29 @@ public final class ItemAbilityGameTests {
             player.discard();
             helper.succeed();
         });
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 40)
+    public static void blueIceYieldsIceShard(final GameTestHelper helper) {
+        final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
+        // Survival player: the drop hook intentionally skips creative instabuild.
+        player.getAbilities().instabuild = false;
+        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
+        helper.setBlock(new BlockPos(10, 3, 8), Blocks.BLUE_ICE);
+        // 120 independent 15% rolls: the chance of zero drops is 0.85^120, far below test flakiness.
+        for (int i = 0; i < 120; i++) {
+            MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
+                    Blocks.BLUE_ICE.defaultBlockState(), player));
+        }
+        final List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(8.0d),
+                item -> item.getItem().is(TheKerllos.ICE_SHARD.get()));
+        helper.assertTrue(!drops.isEmpty(), "Breaking blue ice must sometimes drop an ice shard");
+        for (final ItemEntity drop : drops) {
+            drop.discard();
+        }
+        player.discard();
+        helper.succeed();
     }
 
     private static void switchHotbar(final FakePlayer player, final int slot) {

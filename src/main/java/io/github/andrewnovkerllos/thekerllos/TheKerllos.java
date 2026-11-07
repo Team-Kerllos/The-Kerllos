@@ -64,6 +64,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> HEART_OF_ANCIENT_PLANTS = ITEMS.register("heart_of_ancient_plants",
             () -> new HeartOfAncientPlantsItem(new Item.Properties()));
 
+    /** Ice shard: drops from packed ice (5%) and blue ice (15%). */
+    public static final RegistryObject<Item> ICE_SHARD = ITEMS.register("ice_shard",
+            () -> new Item(new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -87,6 +91,7 @@ public final class TheKerllos {
                     .displayItems((parameters, output) -> {
                         output.accept(KERLLOS_BLADE.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
+                        output.accept(ICE_SHARD.get());
                     })
                     .build());
 
