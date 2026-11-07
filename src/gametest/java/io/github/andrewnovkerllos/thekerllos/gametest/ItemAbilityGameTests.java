@@ -308,7 +308,7 @@ public final class ItemAbilityGameTests {
     }
 
     @GameTest(template = ARENA, timeoutTicks = 40)
-    public static void spruceLeavesYieldMysticLeafOnlyWithShears(final GameTestHelper helper) {
+    public static void mysticLeafDropsFromShearedLeaves(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
         player.getAbilities().instabuild = false;
         final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
@@ -321,20 +321,35 @@ public final class ItemAbilityGameTests {
             MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
                     Blocks.SPRUCE_LEAVES.defaultBlockState(), player));
         }
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+        helper.assertFalse(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
                         item -> item.getItem().is(TheKerllos.MYSTIC_LEAF.get())).isEmpty(),
                 "Breaking leaves without shears must not drop a mystic leaf");
 
-        // Shears: 120 independent 15% rolls, so a zero-drop outcome is effectively impossible.
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.SHEARS));
+
+        // Common leaves (birch here) at 5%: 300 rolls make a zero-drop outcome essentially impossible.
+        helper.setBlock(new BlockPos(10, 3, 8), Blocks.BIRCH_LEAVES);
+        for (int i = 0; i < 300; i++) {
+            MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
+                    Blocks.BIRCH_LEAVES.defaultBlockState(), player));
+        }
+        final List<ItemEntity> common = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+                item -> item.getItem().is(TheKerllos.MYSTIC_LEAF.get()));
+        helper.assertTrue(!common.isEmpty(), "Shearing birch leaves must sometimes drop a mystic leaf");
+        for (final ItemEntity drop : common) {
+            drop.discard();
+        }
+
+        // Spruce at 15%: 120 rolls is already decisive.
+        helper.setBlock(new BlockPos(10, 3, 8), Blocks.SPRUCE_LEAVES);
         for (int i = 0; i < 120; i++) {
             MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
                     Blocks.SPRUCE_LEAVES.defaultBlockState(), player));
         }
-        final List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+        final List<ItemEntity> spruce = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
                 item -> item.getItem().is(TheKerllos.MYSTIC_LEAF.get()));
-        helper.assertTrue(!drops.isEmpty(), "Shearing spruce leaves must sometimes drop a mystic leaf");
-        for (final ItemEntity drop : drops) {
+        helper.assertTrue(!spruce.isEmpty(), "Shearing spruce leaves must sometimes drop a mystic leaf");
+        for (final ItemEntity drop : spruce) {
             drop.discard();
         }
         player.discard();

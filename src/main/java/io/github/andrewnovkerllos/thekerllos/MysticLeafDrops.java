@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,12 +17,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Mystic leaf drops: shearing oak leaves has a 5% chance, spruce leaves 15%.
+ * Mystic leaf drops: shearing any leaf except spruce has a 5% chance, spruce leaves 15%.
  * Fortune follows the vanilla ore-drop formula, so extra drops scale like mined ores.
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class MysticLeafDrops {
-    private static final float OAK_LEAVES_CHANCE = 0.05f;
+    private static final float COMMON_LEAVES_CHANCE = 0.05f;
     private static final float SPRUCE_LEAVES_CHANCE = 0.15f;
 
     private MysticLeafDrops() {
@@ -34,10 +35,12 @@ public final class MysticLeafDrops {
         }
         final BlockState state = event.getState();
         final float chance;
-        if (state.is(Blocks.OAK_LEAVES)) {
-            chance = OAK_LEAVES_CHANCE;
-        } else if (state.is(Blocks.SPRUCE_LEAVES)) {
+        if (state.is(Blocks.SPRUCE_LEAVES)) {
             chance = SPRUCE_LEAVES_CHANCE;
+        } else if (state.is(BlockTags.LEAVES)) {
+            // Every other leaf block (oak, birch, jungle, acacia, dark oak, mangrove,
+            // cherry, azalea, flowering azalea) shares the common rate.
+            chance = COMMON_LEAVES_CHANCE;
         } else {
             return;
         }
