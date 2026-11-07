@@ -127,9 +127,9 @@ public final class CurseSmokeParticles {
                 final double y = target.getY() + target.getBbHeight() * (0.2d + level.random.nextDouble() * 0.7d);
                 final double z = target.getZ() + (level.random.nextDouble() - 0.5d) * (target.getBbWidth() + 0.4d);
                 level.addParticle(TheKerllos.CURSE_SMOKE.get(), true, x, y, z,
-                        (level.random.nextDouble() - 0.5d) * 0.05d,
-                        0.16d + level.random.nextDouble() * 0.14d,
-                        (level.random.nextDouble() - 0.5d) * 0.05d);
+                        (level.random.nextDouble() - 0.5d) * 0.04d,
+                        0.40d + level.random.nextDouble() * 0.25d,
+                        (level.random.nextDouble() - 0.5d) * 0.04d);
             }
         }
         VISIBLE.clear();
@@ -168,7 +168,7 @@ public final class CurseSmokeParticles {
             // Mix deep forest green with brighter leaf green so the plume has depth.
             final float shade = 0.7f + random.nextFloat() * 0.6f;
             setColor(0.08f * shade, 0.55f * shade, 0.14f * shade);
-            setLifetime(30 + random.nextInt(21));
+            setLifetime(55 + random.nextInt(26));
             setAlpha(0.85f);
         }
 
