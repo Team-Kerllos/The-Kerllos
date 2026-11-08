@@ -86,6 +86,26 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void talentPersistsPerPlayer(final GameTestHelper helper) {
+        final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-test"));
+        final var reforge = io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.class;
+        final var talent = io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.class;
+
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.getTalent(player) == 0,
+                "A fresh player must start with no talent");
+        io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.setTalent(player,
+                io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.SOURCE);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.getTalent(player) == 1,
+                "Talent must survive a write/read round trip in persistent data");
+        io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.setTalent(player,
+                io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.NONE);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.getTalent(player) == 0,
+                "Resetting the talent must allow another badge use");
+        player.discard();
+        helper.succeed();
+    }
+
     private ManaGameTests() {
     }
 

@@ -48,6 +48,11 @@ public final class ManaReforge {
      * so the badge is not consumed.
      */
     public static boolean reforge(final ServerPlayer player) {
+        if (getTalent(player) != ManaTalent.NONE.id()) {
+            player.sendSystemMessage(Component.literal("您已确定资质方向，每个存档只能使用一次；"
+                    + "需先用 /mana talent reset <玩家> 重置天赋后才能再次使用"));
+            return false;
+        }
         final CompoundTag tag = ManaStorage.playerTag(player);
         final int minimum = ManaStorage.playerMin();
         final int poolMax = ManaStorage.playerMax();
