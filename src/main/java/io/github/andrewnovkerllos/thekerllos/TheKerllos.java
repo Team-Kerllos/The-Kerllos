@@ -25,6 +25,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
+import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
@@ -85,6 +86,11 @@ public final class TheKerllos {
     public static final RegistryObject<Item> REDGLOW_MIXED_DUST = ITEMS.register("redglow_mixed_dust",
             () -> new Item(new Item.Properties()));
 
+    /** Powered redglow dust: same material, permanently glinting for display only (no enchantment). */
+    public static final RegistryObject<Item> POWERED_REDGLOW_MIXED_DUST =
+            ITEMS.register("powered_redglow_mixed_dust",
+                    () -> new GlintingItem(new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -113,6 +119,7 @@ public final class TheKerllos {
                         output.accept(FROST_STEEL_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
                         output.accept(REDGLOW_MIXED_DUST.get());
+                        output.accept(POWERED_REDGLOW_MIXED_DUST.get());
                     })
                     .build());
 

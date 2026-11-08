@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thekerllos:item/powered_redglow_mixed_dust"
+  }
+}

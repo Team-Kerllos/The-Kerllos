@@ -106,6 +106,17 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void poweredDustGlintsWithoutEnchantments(final GameTestHelper helper) {
+        final ItemStack plain = new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get());
+        final ItemStack powered = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+        helper.assertTrue(!plain.hasFoil(), "The plain dust must not glint");
+        helper.assertTrue(powered.hasFoil(), "The powered dust must always show the glint");
+        helper.assertTrue(!powered.isEnchanted(), "The glint must be cosmetic, not a real enchantment");
+        helper.assertTrue(powered.getEnchantmentTags().isEmpty(), "No enchantment data may be written");
+        helper.succeed();
+    }
+
     private ManaGameTests() {
     }
 
