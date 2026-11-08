@@ -77,9 +77,13 @@ public final class TheKerllos {
     public static final RegistryObject<Item> MYSTIC_LEAF = ITEMS.register("mystic_leaf",
             () -> new Item(new Item.Properties()));
 
-    /** Primal badge: held for three seconds, re-rolls mana1..3 to 200 total and fixes the talent. */
+    /** Primal badge: right-click re-rolls mana1..3 to a 200 total and fixes the talent, once per save. */
     public static final RegistryObject<Item> PRIMAL_BADGE = ITEMS.register("primal_badge",
             () -> new PrimalBadgeItem(new Item.Properties().stacksTo(1)));
+
+    /** Redglow mixed dust: crafting material only; no recipe or use has been assigned yet. */
+    public static final RegistryObject<Item> REDGLOW_MIXED_DUST = ITEMS.register("redglow_mixed_dust",
+            () -> new Item(new Item.Properties()));
 
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
@@ -108,6 +112,7 @@ public final class TheKerllos {
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
+                        output.accept(REDGLOW_MIXED_DUST.get());
                     })
                     .build());
 
