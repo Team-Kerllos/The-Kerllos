@@ -21,6 +21,41 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class ManaGameTests {
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void tooltipLinesUseTheFourColours(final GameTestHelper helper) {
+        final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
+        final CompoundTag tag = ManaStorage.itemTag(stack);
+        ManaStorage.set(tag, ManaAttribute.MANA1, 225);
+        ManaStorage.set(tag, ManaAttribute.MANA2, 11);
+        ManaStorage.set(tag, ManaAttribute.MANA3, 40);
+        ManaStorage.set(tag, ManaAttribute.MANA4, 7);
+
+        final java.util.List<net.minecraft.network.chat.Component> lines =
+                io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
+                        ManaStorage.peekItemTag(stack));
+        helper.assertTrue(lines.size() == 4, "Every non-empty mana pool must produce four lines");
+        helper.assertTrue(lines.get(0).getString().equals("本源之力:225"),
+                "mana1 line text must be 本源之力:225");
+        helper.assertTrue(lines.get(1).getString().equals("虚无之力:11"), "mana2 line text");
+        helper.assertTrue(lines.get(2).getString().equals("衍构之力:40"), "mana3 line text");
+        helper.assertTrue(lines.get(3).getString().equals("第四态之力:7"), "mana4 line text");
+        helper.assertTrue(lines.get(0).getStyle().isBold(), "mana lines must be bold");
+        helper.assertTrue(lines.get(0).getStyle().getColor() != null
+                        && lines.get(0).getStyle().getColor().getValue() == 0xFFD700,
+                "mana1 must use the gold colour");
+        helper.assertTrue(lines.get(1).getStyle().getColor().getValue() == 0xAAAAAA,
+                "mana2 must use grey");
+        helper.assertTrue(lines.get(2).getStyle().getColor().getValue() == 0xFF8C00,
+                "mana3 must use orange");
+        helper.assertTrue(lines.get(3).getStyle().getColor().getValue() == 0xFFFFFF,
+                "mana4 must use white");
+
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
+                        new CompoundTag()).isEmpty(),
+                "Items without mana must not gain tooltip lines");
+        helper.succeed();
+    }
+
     private ManaGameTests() {
     }
 
