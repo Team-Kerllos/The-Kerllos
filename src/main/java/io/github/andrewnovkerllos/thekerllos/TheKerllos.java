@@ -108,12 +108,25 @@ public final class TheKerllos {
     public TheKerllos() {
         final IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         DomainNetwork.register();
+        TheKerllosConfig.register();
         modEventBus.addListener(this::commonSetup);
 
         ITEMS.register(modEventBus);
         ENTITIES.register(modEventBus);
         PARTICLES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+    }
+
+    /** Game-bus hooks that only exist on the logical server. */
+    @Mod.EventBusSubscriber(modid = MODID)
+    public static final class ServerEvents {
+        private ServerEvents() {
+        }
+
+        @SubscribeEvent
+        public static void onRegisterCommands(final net.minecraftforge.event.RegisterCommandsEvent event) {
+            io.github.andrewnovkerllos.thekerllos.command.ManaCommand.register(event.getDispatcher());
+        }
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

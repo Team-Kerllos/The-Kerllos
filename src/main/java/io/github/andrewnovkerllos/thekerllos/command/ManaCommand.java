@@ -1,0 +1,461 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * /mana — reads and edits the four mana variables on players and items.
+ * Ranges, caps and permission levels all come from the config file.
+ */
+public final class ManaCommand {
+    private ManaCommand() {
+    }
+
+    public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("mana")
+                .requires(source -> source.hasPermission(TheKerllosConfig.VIEW_PERMISSION.get()))
+                .executes(context -> showSelf(context.getSource()))
+                .then(Commands.literal("rules").executes(context -> rules(context.getSource())))
+                .then(Commands.literal("get")
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> show(context.getSource(),
+                                        EntityArgument.getPlayer(context, "target")))))
+                .then(Commands.literal("set")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(playerSet()))
+                .then(Commands.literal("add")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(playerDelta("add")))
+                .then(Commands.literal("sub")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(playerDelta("sub")))
+                .then(Commands.literal("setall")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(setAll()))
+                .then(Commands.literal("reset")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> reset(context.getSource(),
+                                        EntityArgument.getPlayer(context, "target")))))
+                .then(Commands.literal("item")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .executes(context -> itemShow(context.getSource(), "mainhand"))
+                        .then(Commands.literal("get")
+                                .executes(context -> itemShow(context.getSource(), "mainhand"))
+                                .then(Commands.argument("slot", StringArgumentType.word())
+                                        .executes(context -> itemShow(context.getSource(),
+                                                StringArgumentType.getString(context, "slot")))))
+                        .then(itemSet())
+                        .then(itemDelta("add"))
+                        .then(itemDelta("sub"))
+                        .then(Commands.literal("reset")
+                                .executes(context -> itemReset(context.getSource(), "mainhand"))
+                                .then(Commands.argument("slot", StringArgumentType.word())
+                                        .executes(context -> itemReset(context.getSource(),
+                                                StringArgumentType.getString(context, "slot"))))))
+                .then(Commands.literal("transfer")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(Commands.literal("to_item").then(transfer("to_item")))
+                        .then(Commands.literal("to_player").then(transfer("to_player")))));
+    }
+
+    // ---------------------------------------------------------------- player branches
+
+    private static ArgumentBuilder<CommandSourceStack, ?> playerSet() {
+        return Commands.argument("attribute", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .then(Commands.argument("value", IntegerArgumentType.integer())
+                        .executes(context -> selfSet(context))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> setOther(context))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> playerDelta(final String mode) {
+        return Commands.argument("attribute", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                        .executes(context -> selfDelta(context, mode))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> deltaOther(context, mode))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> setAll() {
+        return Commands.argument("mana1", IntegerArgumentType.integer())
+                .then(Commands.argument("mana2", IntegerArgumentType.integer())
+                        .then(Commands.argument("mana3", IntegerArgumentType.integer())
+                                .then(Commands.argument("mana4", IntegerArgumentType.integer())
+                                        .executes(context -> setAllSelf(context))
+                                        .then(Commands.argument("target", EntityArgument.player())
+                                                .executes(context -> setAllOther(context))))));
+    }
+
+    private static int showSelf(final CommandSourceStack source) {
+        try {
+            return show(source, source.getPlayerOrException());
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal("/mana 需要由玩家执行，或用 /mana get <玩家> 指定目标"));
+            return 0;
+        }
+    }
+
+    private static int show(final CommandSourceStack source, final ServerPlayer player) {
+        final CompoundTag tag = ManaStorage.playerTag(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的 Mana："
+                + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
+        return 1;
+    }
+
+    private static int rules(final CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal(
+                "玩家四项总和上限 " + ManaStorage.playerMax() + "，单项最低 " + ManaStorage.playerMin()
+                        + "；物品单项最低 " + ManaStorage.itemMin()
+                        + (ManaStorage.itemCapped() ? "，总和上限 " + ManaStorage.itemMax() : "，总和无上限")
+                        + "；修改权限等级 " + TheKerllosConfig.MODIFY_PERMISSION.get()
+                        + "，查看权限等级 " + TheKerllosConfig.VIEW_PERMISSION.get()), false);
+        return 1;
+    }
+
+    private static int selfSet(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return applySet(context.getSource(), context.getSource().getPlayerOrException(),
+                attribute(context), IntegerArgumentType.getInteger(context, "value"));
+    }
+
+    private static int setOther(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return applySet(context.getSource(), EntityArgument.getPlayer(context, "target"),
+                attribute(context), IntegerArgumentType.getInteger(context, "value"));
+    }
+
+    private static int applySet(final CommandSourceStack source, final ServerPlayer player,
+                                final ManaAttribute attribute, final int value) {
+        final CompoundTag tag = ManaStorage.playerTag(player);
+        final String rejection = ManaStorage.reject(tag, attribute, value,
+                ManaStorage.playerMin(), ManaStorage.playerMax(), true);
+        if (rejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        final int before = ManaStorage.get(tag, attribute);
+        ManaStorage.set(tag, attribute, value);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " "
+                + attribute.displayName() + "：" + before + " → " + value
+                + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    private static int selfDelta(final CommandContext<CommandSourceStack> context, final String mode)
+            throws CommandSyntaxException {
+        return applyDelta(context.getSource(), context.getSource().getPlayerOrException(),
+                attribute(context), IntegerArgumentType.getInteger(context, "value"), mode);
+    }
+
+    private static int deltaOther(final CommandContext<CommandSourceStack> context, final String mode)
+            throws CommandSyntaxException {
+        return applyDelta(context.getSource(), EntityArgument.getPlayer(context, "target"),
+                attribute(context), IntegerArgumentType.getInteger(context, "value"), mode);
+    }
+
+    private static int applyDelta(final CommandSourceStack source, final ServerPlayer player,
+                                  final ManaAttribute attribute, final int amount, final String mode) {
+        final CompoundTag tag = ManaStorage.playerTag(player);
+        final int before = ManaStorage.get(tag, attribute);
+        final long target = "sub".equals(mode) ? (long) before - amount : (long) before + amount;
+        final int value = (int) Math.max(ManaStorage.playerMin(), Math.min(Integer.MAX_VALUE, target));
+        final String rejection = ManaStorage.reject(tag, attribute, value,
+                ManaStorage.playerMin(), ManaStorage.playerMax(), true);
+        if (rejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        ManaStorage.set(tag, attribute, value);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " "
+                + attribute.displayName() + "：" + before + " → " + value
+                + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    private static int setAllSelf(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return applySetAll(context.getSource(), context.getSource().getPlayerOrException(), context);
+    }
+
+    private static int setAllOther(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return applySetAll(context.getSource(), EntityArgument.getPlayer(context, "target"), context);
+    }
+
+    private static int applySetAll(final CommandSourceStack source, final ServerPlayer player,
+                                   final CommandContext<CommandSourceStack> context) {
+        final int[] values = new int[]{
+                IntegerArgumentType.getInteger(context, "mana1"),
+                IntegerArgumentType.getInteger(context, "mana2"),
+                IntegerArgumentType.getInteger(context, "mana3"),
+                IntegerArgumentType.getInteger(context, "mana4")};
+        long sum = 0L;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] < ManaStorage.playerMin()) {
+                source.sendFailure(Component.literal("无法执行："
+                        + ManaAttribute.values()[i].displayName() + " 不能低于 " + ManaStorage.playerMin()));
+                return 0;
+            }
+            sum += values[i];
+        }
+        if (sum > ManaStorage.playerMax()) {
+            source.sendFailure(Component.literal("无法执行：四项合计 " + sum
+                    + " 超过上限 " + ManaStorage.playerMax()));
+            return 0;
+        }
+        final CompoundTag tag = ManaStorage.playerTag(player);
+        for (int i = 0; i < values.length; i++) {
+            ManaStorage.set(tag, ManaAttribute.values()[i], values[i]);
+        }
+        final long total = sum;
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 已设为 "
+                + describe(tag) + "（总 " + total + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    private static int reset(final CommandSourceStack source, final ServerPlayer player) {
+        final CompoundTag tag = ManaStorage.playerTag(player);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            ManaStorage.set(tag, attribute, ManaStorage.playerMin());
+        }
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项 Mana 已归零"), true);
+        return 1;
+    }
+
+    // ---------------------------------------------------------------- item branches
+
+    private static ArgumentBuilder<CommandSourceStack, ?> itemSet() {
+        return Commands.literal("set")
+                .then(Commands.argument("attribute", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                        .then(Commands.argument("value", IntegerArgumentType.integer())
+                                .executes(context -> itemApplySet(context, "mainhand"))
+                                .then(Commands.argument("slot", StringArgumentType.word())
+                                        .executes(context -> itemApplySet(context,
+                                                StringArgumentType.getString(context, "slot"))))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> itemDelta(final String mode) {
+        return Commands.literal(mode)
+                .then(Commands.argument("attribute", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                        .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                                .executes(context -> itemApplyDelta(context, mode, "mainhand"))
+                                .then(Commands.argument("slot", StringArgumentType.word())
+                                        .executes(context -> itemApplyDelta(context, mode,
+                                                StringArgumentType.getString(context, "slot"))))));
+    }
+
+    private static int itemShow(final CommandSourceStack source, final String slot) {
+        try {
+            final ServerPlayer player = source.getPlayerOrException();
+            final ItemStack stack = resolveSlot(player, slot);
+            if (stack.isEmpty()) {
+                source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+                return 0;
+            }
+            final CompoundTag tag = ManaStorage.peekItemTag(stack);
+            source.sendSuccess(() -> Component.literal("物品[" + slot + "] " + stack.getHoverName().getString()
+                    + "：" + describe(tag) + "（总 " + ManaStorage.total(tag)
+                    + (ManaStorage.itemCapped() ? " / " + ManaStorage.itemMax() : "，无上限") + "）"), false);
+            return 1;
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal("/mana item 需要由玩家执行"));
+            return 0;
+        }
+    }
+
+    private static int itemApplySet(final CommandContext<CommandSourceStack> context, final String slot)
+            throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = source.getPlayerOrException();
+        final ItemStack stack = resolveSlot(player, slot);
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+            return 0;
+        }
+        final ManaAttribute attribute = attribute(context);
+        final int value = IntegerArgumentType.getInteger(context, "value");
+        final CompoundTag tag = ManaStorage.itemTag(stack);
+        final String rejection = ManaStorage.reject(tag, attribute, value, ManaStorage.itemMin(),
+                ManaStorage.itemCapped() ? ManaStorage.itemMax() : Integer.MAX_VALUE, ManaStorage.itemCapped());
+        if (rejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        final int before = ManaStorage.get(tag, attribute);
+        ManaStorage.set(tag, attribute, value);
+        source.sendSuccess(() -> Component.literal("物品 " + attribute.displayName() + "：" + before
+                + " → " + value + "（总 " + ManaStorage.total(tag) + "）"), true);
+        return 1;
+    }
+
+    private static int itemApplyDelta(final CommandContext<CommandSourceStack> context, final String mode,
+                                      final String slot) throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = source.getPlayerOrException();
+        final ItemStack stack = resolveSlot(player, slot);
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+            return 0;
+        }
+        final ManaAttribute attribute = attribute(context);
+        final int amount = IntegerArgumentType.getInteger(context, "value");
+        final CompoundTag tag = ManaStorage.itemTag(stack);
+        final int before = ManaStorage.get(tag, attribute);
+        final long target = "sub".equals(mode) ? (long) before - amount : (long) before + amount;
+        final int value = (int) Math.max(ManaStorage.itemMin(), Math.min(Integer.MAX_VALUE, target));
+        final String rejection = ManaStorage.reject(tag, attribute, value, ManaStorage.itemMin(),
+                ManaStorage.itemCapped() ? ManaStorage.itemMax() : Integer.MAX_VALUE, ManaStorage.itemCapped());
+        if (rejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        ManaStorage.set(tag, attribute, value);
+        source.sendSuccess(() -> Component.literal("物品 " + attribute.displayName() + "：" + before
+                + " → " + value + "（总 " + ManaStorage.total(tag) + "）"), true);
+        return 1;
+    }
+
+    private static int itemReset(final CommandSourceStack source, final String slot) {
+        try {
+            final ServerPlayer player = source.getPlayerOrException();
+            final ItemStack stack = resolveSlot(player, slot);
+            if (stack.isEmpty()) {
+                source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+                return 0;
+            }
+            final CompoundTag tag = ManaStorage.itemTag(stack);
+            for (final ManaAttribute attribute : ManaAttribute.values()) {
+                ManaStorage.set(tag, attribute, ManaStorage.itemMin());
+            }
+            source.sendSuccess(() -> Component.literal("物品[" + slot + "] 的四项 Mana 已归零"), true);
+            return 1;
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal("/mana item 需要由玩家执行"));
+            return 0;
+        }
+    }
+
+    // ---------------------------------------------------------------- transfer
+
+    private static ArgumentBuilder<CommandSourceStack, ?> transfer(final String mode) {
+        return Commands.argument("attribute", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                        .executes(context -> applyTransfer(context, mode, "mainhand"))
+                        .then(Commands.argument("slot", StringArgumentType.word())
+                                .executes(context -> applyTransfer(context, mode,
+                                        StringArgumentType.getString(context, "slot")))));
+    }
+
+    private static int applyTransfer(final CommandContext<CommandSourceStack> context, final String mode,
+                                     final String slot) throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = source.getPlayerOrException();
+        final ItemStack stack = resolveSlot(player, slot);
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+            return 0;
+        }
+        final ManaAttribute attribute = attribute(context);
+        final int requested = IntegerArgumentType.getInteger(context, "amount");
+        final CompoundTag playerTag = ManaStorage.playerTag(player);
+        final CompoundTag itemTag = ManaStorage.itemTag(stack);
+        final boolean toItem = "to_item".equals(mode);
+        final CompoundTag from = toItem ? playerTag : itemTag;
+        final CompoundTag to = toItem ? itemTag : playerTag;
+        final int available = Math.max(0, ManaStorage.get(from, attribute) - ManaStorage.playerMin());
+        final int space = Math.max(0, valueCeiling(to, attribute, !toItem) - ManaStorage.get(to, attribute));
+        final int moved = Math.min(requested, Math.min(available, space));
+        if (moved <= 0) {
+            source.sendFailure(Component.literal("无法转移：" + (available <= 0
+                    ? "来源没有足够的 " + attribute.displayName() : "目标剩余空间不足")));
+            return 0;
+        }
+        ManaStorage.set(from, attribute, ManaStorage.get(from, attribute) - moved);
+        ManaStorage.set(to, attribute, ManaStorage.get(to, attribute) + moved);
+        source.sendSuccess(() -> Component.literal("已转移 " + moved + " 点 " + attribute.displayName()
+                + (toItem ? " 到物品[" + slot + "]" : " 到 " + player.getGameProfile().getName())
+                + "（玩家总 " + ManaStorage.total(playerTag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    /** Highest value the attribute may take, honouring the pool cap when one is configured. */
+    private static int valueCeiling(final CompoundTag tag, final ManaAttribute attribute,
+                                    final boolean playerSide) {
+        if (!playerSide && !ManaStorage.itemCapped()) {
+            return Integer.MAX_VALUE;
+        }
+        final int poolMax = playerSide ? ManaStorage.playerMax() : ManaStorage.itemMax();
+        return Math.max(0, poolMax - ManaStorage.totalExcept(tag, attribute));
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static ManaAttribute attribute(final CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final String raw = StringArgumentType.getString(context, "attribute");
+        final ManaAttribute attribute = ManaAttribute.byName(raw);
+        if (attribute == null) {
+            throw new SimpleCommandExceptionType(
+                    Component.literal("未知属性：" + raw + "（可用 mana1 / mana2 / mana3 / mana4）")).create();
+        }
+        return attribute;
+    }
+
+    private static String describe(final CompoundTag tag) {
+        final StringBuilder builder = new StringBuilder();
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (builder.length() > 0) {
+                builder.append(" / ");
+            }
+            builder.append(attribute.id().substring(4)).append('=').append(ManaStorage.get(tag, attribute));
+        }
+        return builder.toString();
+    }
+
+    /** Resolves mainhand / offhand / hotbar.N / container.N to the live inventory stack. */
+    private static ItemStack resolveSlot(final ServerPlayer player, final String rawSlot)
+            throws CommandSyntaxException {
+        final String slot = rawSlot.toLowerCase(java.util.Locale.ROOT);
+        if ("mainhand".equals(slot) || "hand".equals(slot)) {
+            return player.getMainHandItem();
+        }
+        if ("offhand".equals(slot)) {
+            return player.getOffhandItem();
+        }
+        try {
+            if (slot.startsWith("hotbar.")) {
+                final int index = Integer.parseInt(slot.substring("hotbar.".length())) - 1;
+                if (index >= 0 && index < 9) {
+                    return player.getInventory().getItem(index);
+                }
+            } else if (slot.startsWith("container.")) {
+                final int index = Integer.parseInt(slot.substring("container.".length()));
+                if (index >= 0 && index < 36) {
+                    return player.getInventory().getItem(9 + index);
+                }
+            }
+        } catch (final NumberFormatException ignored) {
+            // falls through to the error below
+        }
+        throw new SimpleCommandExceptionType(Component.literal("未知槽位：" + rawSlot)).create();
+    }
+}
