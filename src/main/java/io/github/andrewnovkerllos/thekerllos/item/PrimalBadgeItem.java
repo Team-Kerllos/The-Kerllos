@@ -4,51 +4,32 @@ package io.github.andrewnovkerllos.thekerllos.item;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /**
- * 原初徽章：长按 3 秒后重铸玩家的本源/虚无/衍构三项，并确定天赋方向。一次性消耗。
+ * 原初徽章：右键立即重铸玩家的本源/虚无/衍构三项，并确定天赋方向。一次性消耗。
  */
 public class PrimalBadgeItem extends Item {
-    /** Hold time in ticks (three seconds). */
-    public static final int USE_TICKS = 60;
-
     public PrimalBadgeItem(final Properties properties) {
         super(properties);
     }
 
     @Override
-    public int getUseDuration(final ItemStack stack) {
-        return USE_TICKS;
-    }
-
-    @Override
-    public UseAnim getUseAnimation(final ItemStack stack) {
-        return UseAnim.BOW;
-    }
-
-    @Override
     public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand hand) {
-        return ItemUtils.startUsingInstantly(level, player, hand);
-    }
-
-    @Override
-    public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity entity) {
-        if (!level.isClientSide && entity instanceof ServerPlayer player) {
-            if (ManaReforge.reforge(player) && !player.getAbilities().instabuild) {
+        final ItemStack stack = player.getItemInHand(hand);
+        if (level instanceof ServerLevel && player instanceof ServerPlayer serverPlayer) {
+            if (ManaReforge.reforge(serverPlayer) && !serverPlayer.getAbilities().instabuild) {
                 stack.shrink(1);
             }
         }
-        return stack;
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
