@@ -26,6 +26,7 @@ import net.minecraftforge.registries.RegistryObject;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
+import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import org.slf4j.Logger;
 
@@ -76,6 +77,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> MYSTIC_LEAF = ITEMS.register("mystic_leaf",
             () -> new Item(new Item.Properties()));
 
+    /** Primal badge: held for three seconds, re-rolls mana1..3 to 200 total and fixes the talent. */
+    public static final RegistryObject<Item> PRIMAL_BADGE = ITEMS.register("primal_badge",
+            () -> new PrimalBadgeItem(new Item.Properties().stacksTo(1)));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -91,17 +96,18 @@ public final class TheKerllos {
                     .updateInterval(1)
                     .build("ice_bolt"));
 
-    /** Creative tab named "凯尔洛斯" whose icon is the blade texture for now. */
+    /** Creative tab named "凯尔洛斯"; its icon is the primal badge artwork. */
     public static final RegistryObject<CreativeModeTab> KERLLOS_TAB = CREATIVE_MODE_TABS.register("kerllos",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.thekerllos"))
-                    .icon(() -> new ItemStack(KERLLOS_BLADE.get()))
+                    .icon(() -> new ItemStack(PRIMAL_BADGE.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(KERLLOS_BLADE.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
+                        output.accept(PRIMAL_BADGE.get());
                     })
                     .build());
 

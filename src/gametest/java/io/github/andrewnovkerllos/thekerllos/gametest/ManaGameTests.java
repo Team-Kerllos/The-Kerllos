@@ -56,6 +56,36 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void reforgeRollsAreDistinctAndSumToTwoHundred(final GameTestHelper helper) {
+        final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(777L);
+        for (int i = 0; i < 500; i++) {
+            final int[] rolled = io.github.andrewnovkerllos.thekerllos.mana.ManaReforge
+                    .rollDistinct(random, 200);
+            helper.assertTrue(rolled[0] + rolled[1] + rolled[2] == 200,
+                    "A reforge roll must always total exactly 200");
+            helper.assertTrue(rolled[0] != rolled[1] && rolled[1] != rolled[2] && rolled[0] != rolled[2],
+                    "The three reforged values must be pairwise different");
+            helper.assertTrue(rolled[0] >= 0 && rolled[1] >= 0 && rolled[2] >= 0,
+                    "Reforged values must never be negative");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void talentIdsMapToTheThreeNatures(final GameTestHelper helper) {
+        final var talent = io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.class;
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(1)
+                == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.SOURCE, "talent 1 is 本源");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(2)
+                == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.VOID, "talent 2 is 虚无");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(3)
+                == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.CONSTRUCT, "talent 3 is 衍构");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(0)
+                == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.NONE, "talent 0 means unset");
+        helper.succeed();
+    }
+
     private ManaGameTests() {
     }
 

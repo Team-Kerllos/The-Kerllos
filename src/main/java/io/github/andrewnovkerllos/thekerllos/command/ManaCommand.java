@@ -10,7 +10,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -73,7 +75,16 @@ public final class ManaCommand {
                 .then(Commands.literal("transfer")
                         .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .then(Commands.literal("to_item").then(transfer("to_item")))
-                        .then(Commands.literal("to_player").then(transfer("to_player")))));
+                        .then(Commands.literal("to_player").then(transfer("to_player"))))
+                .then(Commands.literal("talent")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(context -> talentReset(context))))
+                        .then(Commands.argument("direction", IntegerArgumentType.integer(1, 3))
+                                .executes(context -> talentApply(context, true))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(context -> talentApply(context, false))))));
     }
 
     // ---------------------------------------------------------------- player branches
@@ -117,8 +128,12 @@ public final class ManaCommand {
 
     private static int show(final CommandSourceStack source, final ServerPlayer player) {
         final CompoundTag tag = ManaStorage.playerTag(player);
+        final ManaTalent talent = ManaTalent.byId(ManaReforge.getTalent(player));
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的 Mana："
                 + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
+        if (talent != ManaTalent.NONE) {
+            source.sendSuccess(() -> Component.literal("天赋：").append(talent.coloredName()), false);
+        }
         return 1;
     }
 
@@ -394,6 +409,27 @@ public final class ManaCommand {
         source.sendSuccess(() -> Component.literal("已转移 " + moved + " 点 " + attribute.displayName()
                 + (toItem ? " 到物品[" + slot + "]" : " 到 " + player.getGameProfile().getName())
                 + "（玩家总 " + ManaStorage.total(playerTag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    // ---------------------------------------------------------------- talent
+
+    private static int talentReset(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer target = EntityArgument.getPlayer(context, "target");
+        ManaReforge.setTalent(target, ManaTalent.NONE);
+        source.sendSuccess(() -> Component.literal(target.getGameProfile().getName() + " 的天赋已归零"), true);
+        return 1;
+    }
+
+    private static int talentApply(final CommandContext<CommandSourceStack> context, final boolean self)
+            throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer target = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
+        final ManaTalent talent = ManaTalent.byId(IntegerArgumentType.getInteger(context, "direction"));
+        ManaReforge.setTalent(target, talent);
+        source.sendSuccess(() -> Component.literal(target.getGameProfile().getName() + " 的天赋已设为 ")
+                .append(talent.coloredName()), true);
         return 1;
     }
 
