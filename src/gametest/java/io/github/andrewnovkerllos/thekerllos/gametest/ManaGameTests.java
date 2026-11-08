@@ -117,6 +117,33 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void reforgeOverwritesInsteadOfAdding(final GameTestHelper helper) {
+        final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
+        final CompoundTag tag = ManaStorage.itemTag(stack);
+        // Deliberately high starting values: an additive implementation would blow past the roll.
+        ManaStorage.set(tag, ManaAttribute.MANA1, 900);
+        ManaStorage.set(tag, ManaAttribute.MANA2, 800);
+        ManaStorage.set(tag, ManaAttribute.MANA3, 700);
+        ManaStorage.set(tag, ManaAttribute.MANA4, 55);
+
+        final int[] rolled = {50, 120, 30};
+        final var talent = io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.applyRoll(tag, rolled, 0);
+
+        helper.assertTrue(ManaStorage.get(tag, ManaAttribute.MANA1) == 50,
+                "Reforge must overwrite mana1, not add to the old value");
+        helper.assertTrue(ManaStorage.get(tag, ManaAttribute.MANA2) == 120,
+                "Reforge must overwrite mana2");
+        helper.assertTrue(ManaStorage.get(tag, ManaAttribute.MANA3) == 30,
+                "Reforge must overwrite mana3");
+        helper.assertTrue(ManaStorage.get(tag, ManaAttribute.MANA4) == 55,
+                "Reforge must never touch mana4");
+        helper.assertTrue(ManaStorage.total(tag) == 255, "Total is the roll plus the untouched mana4");
+        helper.assertTrue(talent == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.VOID,
+                "The highest value (mana2 = 120) must decide the talent");
+        helper.succeed();
+    }
+
     private ManaGameTests() {
     }
 

@@ -129,7 +129,7 @@ public final class ManaCommand {
     private static int show(final CommandSourceStack source, final ServerPlayer player) {
         final CompoundTag tag = ManaStorage.playerTag(player);
         final ManaTalent talent = ManaTalent.byId(ManaReforge.getTalent(player));
-        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的 Mana："
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值："
                 + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
         if (talent != ManaTalent.NONE) {
             source.sendSuccess(() -> Component.literal("天赋：").append(talent.coloredName()), false);
@@ -249,7 +249,7 @@ public final class ManaCommand {
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             ManaStorage.set(tag, attribute, ManaStorage.playerMin());
         }
-        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项 Mana 已归零"), true);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值已归零"), true);
         return 1;
     }
 
@@ -360,7 +360,7 @@ public final class ManaCommand {
             for (final ManaAttribute attribute : ManaAttribute.values()) {
                 ManaStorage.set(tag, attribute, ManaStorage.itemMin());
             }
-            source.sendSuccess(() -> Component.literal("物品[" + slot + "] 的四项 Mana 已归零"), true);
+            source.sendSuccess(() -> Component.literal("物品[" + slot + "] 的四项魔力值已归零"), true);
             return 1;
         } catch (final CommandSyntaxException exception) {
             source.sendFailure(Component.literal("/mana item 需要由玩家执行"));

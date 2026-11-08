@@ -3,18 +3,24 @@ package io.github.andrewnovkerllos.thekerllos.mana;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 
 /**
- * The primal badge reforge: mana1/mana2/mana3 are re-rolled to three distinct values whose sum is
- * exactly {@link #REFORGE_TOTAL}. The highest of the three decides the player's talent.
+ * The primal badge reforge: mana1/mana2/mana3 are <b>overwritten</b> (never added to) with three
+ * distinct values whose sum is exactly {@link #REFORGE_TOTAL}. The highest one decides the talent.
  */
 public final class ManaReforge {
     /** Fixed budget shared by the three natures; mana4 is never touched. */
     public static final int REFORGE_TOTAL = 200;
+    /** Radius of the punishment blast when the badge cannot take effect. */
+    public static final float FAILURE_EXPLOSION_RADIUS = 4.0f;
     private static final String TALENT_KEY = "thekerllos:talent";
     private static final int MAX_ATTEMPTS = 64;
+    private static final ManaAttribute[] REFORGED = {
+            ManaAttribute.MANA1, ManaAttribute.MANA2, ManaAttribute.MANA3};
 
     private ManaReforge() {
     }
@@ -44,13 +50,30 @@ public final class ManaReforge {
     }
 
     /**
-     * Applies a reforge. Returns false (and explains why) when the pool rules cannot accommodate it,
-     * so the badge is not consumed.
+     * Overwrites mana1..3 with the rolled values (plus the configured minimum) and returns the
+     * talent of the highest one. Existing values are replaced, never incremented.
+     */
+    public static ManaTalent applyRoll(final CompoundTag tag, final int[] rolled, final int minimum) {
+        int bestIndex = 0;
+        int bestValue = Integer.MIN_VALUE;
+        for (int i = 0; i < REFORGED.length; i++) {
+            final int value = rolled[i] + minimum;
+            ManaStorage.set(tag, REFORGED[i], value);
+            if (value > bestValue) {
+                bestValue = value;
+                bestIndex = i;
+            }
+        }
+        return ManaTalent.byAttribute(REFORGED[bestIndex]);
+    }
+
+    /**
+     * Applies a reforge. When the badge cannot take effect the player is blown up on the spot
+     * instead of receiving a chat error.
      */
     public static boolean reforge(final ServerPlayer player) {
         if (getTalent(player) != ManaTalent.NONE.id()) {
-            player.sendSystemMessage(Component.literal("您已确定资质方向，每个存档只能使用一次；"
-                    + "需先用 /mana talent reset <玩家> 重置天赋后才能再次使用"));
+            detonate(player);
             return false;
         }
         final CompoundTag tag = ManaStorage.playerTag(player);
@@ -59,30 +82,12 @@ public final class ManaReforge {
         final int fourth = ManaStorage.get(tag, ManaAttribute.MANA4);
 
         final int budget = REFORGE_TOTAL - minimum * 3;
-        if (budget < 3) {
-            player.sendSystemMessage(Component.literal("无法重铸：最低值配置过高，三项无法互不相等"));
-            return false;
-        }
-        if (fourth + REFORGE_TOTAL > poolMax) {
-            player.sendSystemMessage(Component.literal("无法重铸：第四态之力已占用过多额度（上限 "
-                    + poolMax + "），先降低它再试"));
+        if (budget < 3 || fourth + REFORGE_TOTAL > poolMax) {
+            detonate(player);
             return false;
         }
 
-        final int[] rolled = rollDistinct(player.getRandom(), budget);
-        final ManaAttribute[] attributes = {ManaAttribute.MANA1, ManaAttribute.MANA2, ManaAttribute.MANA3};
-        int best = -1;
-        int bestValue = -1;
-        for (int i = 0; i < attributes.length; i++) {
-            final int value = rolled[i] + minimum;
-            ManaStorage.set(tag, attributes[i], value);
-            if (value > bestValue) {
-                bestValue = value;
-                best = i;
-            }
-        }
-
-        final ManaTalent talent = ManaTalent.byAttribute(attributes[best]);
+        final ManaTalent talent = applyRoll(tag, rollDistinct(player.getRandom(), budget), minimum);
         setTalent(player, talent);
         player.sendSystemMessage(Component.literal("您为")
                 .append(talent.coloredName())
@@ -91,5 +96,12 @@ public final class ManaReforge {
                 + " / 虚无之力 " + ManaStorage.get(tag, ManaAttribute.MANA2)
                 + " / 衍构之力 " + ManaStorage.get(tag, ManaAttribute.MANA3)));
         return true;
+    }
+
+    /** Punishment for using the badge when it cannot take effect. */
+    private static void detonate(final ServerPlayer player) {
+        final ServerLevel level = player.serverLevel();
+        level.explode(player, player.getX(), player.getY() + 0.5d, player.getZ(),
+                FAILURE_EXPLOSION_RADIUS, false, Level.ExplosionInteraction.MOB);
     }
 }
