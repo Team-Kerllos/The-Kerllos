@@ -46,6 +46,8 @@ public final class BasinGameTests {
                 "The basin must be waterloggable");
         helper.assertTrue(read.getFluidState().isSource() && read.getFluidState().isEmpty() == false,
                 "A waterlogged basin must report a water source fluid state");
+        helper.assertTrue(shape.toAabbs().size() > 1,
+                "The bowl opening must be carved out of the collision, leaving a rim");
         helper.succeed();
     }
 

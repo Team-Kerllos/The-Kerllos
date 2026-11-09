@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -36,8 +37,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-    /** Full block collision as requested, even though the model is hollow on top. */
-    private static final VoxelShape SHAPE = Shapes.block();
+    /** Full block footprint, with the 8x8 bowl opening above y=12/16 carved out. */
+    private static final VoxelShape SHAPE = Shapes.join(Shapes.block(),
+            Shapes.box(4.0d / 16.0d, 12.0d / 16.0d, 4.0d / 16.0d,
+                    12.0d / 16.0d, 1.0d, 12.0d / 16.0d),
+            BooleanOp.ONLY_FIRST);
 
     public SourceEnrichmentBasinBlock(final Properties properties) {
         super(properties);
@@ -115,7 +119,9 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
                         player.drop(removed, false);
                     }
                 } else {
-                    Block.popResource(level, pos.above(), removed);
+                    // Dropped at the player's feet rather than on the shelf, so it cannot be
+                    // mistaken for an item still on display.
+                    player.drop(removed, false);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
