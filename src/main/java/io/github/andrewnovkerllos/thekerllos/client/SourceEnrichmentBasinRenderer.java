@@ -50,10 +50,12 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
             case WEST -> poseStack.translate(-(CENTER - SHELF_DEPTH), 0.0d, 0.0d);
             default -> poseStack.translate(0.0d, 0.0d, -(CENTER - SHELF_DEPTH));
         }
+        // Blockstate "y" rotations and Axis.YP run in opposite directions, so the item has to be
+        // turned by the negated angle; otherwise the +-90 cases end up 180 degrees off (mirrored).
         poseStack.mulPose(Axis.YP.rotationDegrees(switch (facing) {
-            case EAST -> 90.0f;
+            case EAST -> -90.0f;
             case SOUTH -> 180.0f;
-            case WEST -> 270.0f;
+            case WEST -> 90.0f;
             default -> 0.0f;
         }));
         poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
