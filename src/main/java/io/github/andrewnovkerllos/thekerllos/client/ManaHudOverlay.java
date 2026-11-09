@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.compat.CuriosCompat;
+import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -42,9 +43,11 @@ public final class ManaHudOverlay {
     private static final int BAR_WIDTH = 176;
     private static final int BAR_HEIGHT = 8;
     private static final int FRAMES = 12;
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private static int cachedTick = Integer.MIN_VALUE;
     private static boolean cachedEquipped;
+    private static boolean loggedActive;
 
     private ManaHudOverlay() {
     }
@@ -52,6 +55,7 @@ public final class ManaHudOverlay {
     @SubscribeEvent
     public static void onRegisterOverlays(final RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "mana_hud", ManaHudOverlay::render);
+        LOGGER.info("Kerllos mana HUD overlay registered");
     }
 
     private static void render(final ForgeGui gui, final GuiGraphics graphics, final float partialTick,
@@ -110,6 +114,10 @@ public final class ManaHudOverlay {
             cachedEquipped = player.getMainHandItem().is(TheKerllos.MANA_LENS_TAG)
                     || player.getOffhandItem().is(TheKerllos.MANA_LENS_TAG)
                     || CuriosCompat.hasInKerllosSlot(player, TheKerllos.MANA_LENS_TAG);
+            if (cachedEquipped != loggedActive) {
+                loggedActive = cachedEquipped;
+                LOGGER.info("Kerllos mana HUD active: {}", cachedEquipped);
+            }
         }
         return cachedEquipped;
     }

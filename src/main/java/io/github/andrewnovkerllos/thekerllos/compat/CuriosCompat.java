@@ -6,6 +6,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
+import org.slf4j.Logger;
+import com.mojang.logging.LogUtils;
 
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -21,6 +23,7 @@ import java.util.Optional;
  */
 public final class CuriosCompat {
     private static final String SLOT = "kerllos";
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static Method getInventory;
     private static Method resolve;
@@ -65,6 +68,7 @@ public final class CuriosCompat {
         } catch (final Throwable throwable) {
             // Curios changed its API or is in a broken state: disable quietly instead of spamming.
             failed = true;
+            LOGGER.warn("Curios lookup failed; the Kerllos curio slot will be ignored", throwable);
         }
         return false;
     }
