@@ -36,11 +36,11 @@ public final class ManaHudOverlay {
     /** Slightly lifted theme colours so the numbers stay readable on the dark plate. */
     private static final int[] TEXT_COLORS = {0xFF6EF5C8, 0xFF9484F0, 0xFFFF7878, 0xFFFFFFFF};
 
-    private static final int WIDTH = 190;
+    private static final int WIDTH = 142;
     private static final int HEIGHT = 28;
     private static final int BAR_X = 7;
     private static final int BAR_Y = 15;
-    private static final int BAR_WIDTH = 176;
+    private static final int BAR_WIDTH = 128;
     private static final int BAR_HEIGHT = 8;
     private static final int FRAMES = 12;
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
