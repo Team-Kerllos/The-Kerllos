@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -28,7 +29,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity {
         this.held = stack;
         setChanged();
         if (level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            // UPDATE_CLIENTS only: neighbours do not care, but every tracking client must
+            // redraw, including when the shelf becomes empty again.
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(),
+                    Block.UPDATE_CLIENTS);
         }
     }
 
@@ -49,9 +53,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag() {
         final CompoundTag tag = super.getUpdateTag();
-        if (!held.isEmpty()) {
-            tag.put(TAG_HELD, held.save(new CompoundTag()));
-        }
+        // Always write the key, even for an empty shelf, so removing an item explicitly
+        // clears it on the client instead of leaving the old stack rendered.
+        tag.put(TAG_HELD, held.save(new CompoundTag()));
         return tag;
     }
 

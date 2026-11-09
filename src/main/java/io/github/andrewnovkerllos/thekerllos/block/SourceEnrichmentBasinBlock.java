@@ -37,8 +37,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-    /** Full block footprint, with the 8x8 bowl opening above y=12/16 carved out. */
-    private static final VoxelShape SHAPE = Shapes.join(Shapes.block(),
+    /**
+     * Collision hugs the 12x12 model footprint (2px inset on all four horizontal sides),
+     * with the 8x8 bowl opening above y=12/16 carved out.
+     */
+    private static final VoxelShape SHAPE = Shapes.join(
+            Shapes.box(2.0d / 16.0d, 0.0d, 2.0d / 16.0d, 14.0d / 16.0d, 1.0d, 14.0d / 16.0d),
             Shapes.box(4.0d / 16.0d, 12.0d / 16.0d, 4.0d / 16.0d,
                     12.0d / 16.0d, 1.0d, 12.0d / 16.0d),
             BooleanOp.ONLY_FIRST);

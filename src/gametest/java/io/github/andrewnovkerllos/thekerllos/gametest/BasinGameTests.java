@@ -32,12 +32,12 @@ public final class BasinGameTests {
         helper.setBlock(pos, state);
 
         final VoxelShape shape = helper.getBlockState(pos).getShape(helper.getLevel(), helper.absolutePos(pos));
-        helper.assertTrue(shape.min(Direction.Axis.X) == 0.0d && shape.max(Direction.Axis.X) == 1.0d,
-                "Collision must span the full block on X");
+        helper.assertTrue(shape.min(Direction.Axis.X) == 2.0d / 16.0d && shape.max(Direction.Axis.X) == 14.0d / 16.0d,
+                "Collision must hug the model by being inset 2px on X");
         helper.assertTrue(shape.min(Direction.Axis.Y) == 0.0d && shape.max(Direction.Axis.Y) == 1.0d,
-                "Collision must span the full block on Y");
-        helper.assertTrue(shape.min(Direction.Axis.Z) == 0.0d && shape.max(Direction.Axis.Z) == 1.0d,
-                "Collision must span the full block on Z");
+                "Collision must keep the full height on Y");
+        helper.assertTrue(shape.min(Direction.Axis.Z) == 2.0d / 16.0d && shape.max(Direction.Axis.Z) == 14.0d / 16.0d,
+                "Collision must hug the model by being inset 2px on Z");
 
         final BlockState read = helper.getBlockState(pos);
         helper.assertTrue(read.getValue(SourceEnrichmentBasinBlock.FACING) == Direction.EAST,
