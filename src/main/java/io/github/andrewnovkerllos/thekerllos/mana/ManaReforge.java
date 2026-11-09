@@ -34,6 +34,17 @@ public final class ManaReforge {
     }
 
     /**
+     * A player whose four values are all zero loses the talent: there is no mana left to be
+     * aligned with. Call this after anything that can empty the pool.
+     */
+    public static void clearTalentIfPoolEmpty(final ServerPlayer player) {
+        if (getTalent(player) != ManaTalent.NONE.id()
+                && ManaStorage.total(ManaStorage.playerTag(player)) <= 0) {
+            setTalent(player, ManaTalent.NONE);
+        }
+    }
+
+    /**
      * Three distinct values that add up to {@code total}.
      * Falls back to a fixed split if the random draw keeps colliding.
      */

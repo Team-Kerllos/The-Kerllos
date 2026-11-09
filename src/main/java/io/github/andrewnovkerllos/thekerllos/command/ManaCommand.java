@@ -168,6 +168,7 @@ public final class ManaCommand {
         }
         final int before = ManaStorage.get(tag, attribute);
         ManaStorage.set(tag, attribute, value);
+        ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " "
                 + attribute.displayName() + "：" + before + " → " + value
                 + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), true);
@@ -199,6 +200,7 @@ public final class ManaCommand {
             return 0;
         }
         ManaStorage.set(tag, attribute, value);
+        ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " "
                 + attribute.displayName() + "：" + before + " → " + value
                 + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), true);
@@ -238,6 +240,7 @@ public final class ManaCommand {
         for (int i = 0; i < values.length; i++) {
             ManaStorage.set(tag, ManaAttribute.values()[i], values[i]);
         }
+        ManaReforge.clearTalentIfPoolEmpty(player);
         final long total = sum;
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 已设为 "
                 + describe(tag) + "（总 " + total + " / " + ManaStorage.playerMax() + "）"), true);
@@ -249,6 +252,8 @@ public final class ManaCommand {
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             ManaStorage.set(tag, attribute, ManaStorage.playerMin());
         }
+        // All four values are min (normally zero), so the talent goes with them.
+        ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值已归零"), true);
         return 1;
     }
@@ -406,6 +411,7 @@ public final class ManaCommand {
         }
         ManaStorage.set(from, attribute, ManaStorage.get(from, attribute) - moved);
         ManaStorage.set(to, attribute, ManaStorage.get(to, attribute) + moved);
+        ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal("已转移 " + moved + " 点 " + attribute.displayName()
                 + (toItem ? " 到物品[" + slot + "]" : " 到 " + player.getGameProfile().getName())
                 + "（玩家总 " + ManaStorage.total(playerTag) + " / " + ManaStorage.playerMax() + "）"), true);
