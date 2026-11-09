@@ -42,9 +42,9 @@ $env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhtt
 
 Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
-## 魔力值指令
+## 指令
 
-`/mana` 的完整用法（变量、配置、子命令、天赋与返回值）见 [魔力值指令](docs/mana-command.md)。
+本模组所有指令的用法集中在 [指令文档](docs/command.md)；目前包含 `/mana` 的完整说明（变量、配置、子命令、天赋与返回值）。
 
 ## 回归测试
 
