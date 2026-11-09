@@ -35,6 +35,7 @@ import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
+import io.github.andrewnovkerllos.thekerllos.item.SourceManaLensItem;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import org.slf4j.Logger;
 
@@ -103,6 +104,10 @@ public final class TheKerllos {
             ITEMS.register("powered_redglow_mixed_dust",
                     () -> new GlintingItem(new Item.Properties()));
 
+    /** Source mana lens: worn in the Curios charm slot; its effect is not designed yet. */
+    public static final RegistryObject<Item> SOURCE_MANA_LENS = ITEMS.register("source_mana_lens",
+            () -> new SourceManaLensItem(new Item.Properties()));
+
     /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
             BLOCKS.register("smoothstone_source_enrichment_basin",
@@ -149,6 +154,7 @@ public final class TheKerllos {
                         output.accept(REDGLOW_MIXED_DUST.get());
                         output.accept(POWERED_REDGLOW_MIXED_DUST.get());
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
+                        output.accept(SOURCE_MANA_LENS.get());
                     })
                     .build());
 
