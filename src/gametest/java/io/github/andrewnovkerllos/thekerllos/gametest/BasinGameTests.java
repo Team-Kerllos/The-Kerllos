@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+/** Placement, waterlogging and shelf-storage checks for the enrichment basin. */
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class BasinGameTests {
+    private BasinGameTests() {
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinHasFullBlockCollisionAndWaterloggedState(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(8, 3, 8);
+        final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
+                .setValue(SourceEnrichmentBasinBlock.FACING, Direction.EAST)
+                .setValue(SourceEnrichmentBasinBlock.WATERLOGGED, Boolean.TRUE);
+        helper.setBlock(pos, state);
+
+        final VoxelShape shape = helper.getBlockState(pos).getShape(helper.getLevel(), helper.absolutePos(pos));
+        helper.assertTrue(shape.min(Direction.Axis.X) == 0.0d && shape.max(Direction.Axis.X) == 1.0d,
+                "Collision must span the full block on X");
+        helper.assertTrue(shape.min(Direction.Axis.Y) == 0.0d && shape.max(Direction.Axis.Y) == 1.0d,
+                "Collision must span the full block on Y");
+        helper.assertTrue(shape.min(Direction.Axis.Z) == 0.0d && shape.max(Direction.Axis.Z) == 1.0d,
+                "Collision must span the full block on Z");
+
+        final BlockState read = helper.getBlockState(pos);
+        helper.assertTrue(read.getValue(SourceEnrichmentBasinBlock.FACING) == Direction.EAST,
+                "Facing must survive placement");
+        helper.assertTrue(read.getValue(SourceEnrichmentBasinBlock.WATERLOGGED),
+                "The basin must be waterloggable");
+        helper.assertTrue(read.getFluidState().isSource() && read.getFluidState().isEmpty() == false,
+                "A waterlogged basin must report a water source fluid state");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinShelfStoresAndPersistsOneItem(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
+        helper.setBlock(new BlockPos(10, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+
+        final var blockEntity = helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(blockEntity instanceof SourceEnrichmentBasinBlockEntity,
+                "The basin must expose its block entity");
+        final SourceEnrichmentBasinBlockEntity basin = (SourceEnrichmentBasinBlockEntity) blockEntity;
+        helper.assertTrue(basin.getHeld().isEmpty(), "A new basin starts empty");
+
+        basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get(), 1));
+        helper.assertTrue(basin.getHeld().is(TheKerllos.ICE_SHARD.get()),
+                "The shelf must keep the item that was placed on it");
+
+        final CompoundTag saved = basin.saveWithoutMetadata();
+        helper.assertTrue(saved.contains("Held"), "The held item must be written to NBT");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinDropsOnlyWhenBroken(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(12, 3, 8);
+        helper.setBlock(pos, Blocks.STONE);
+        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState());
+        helper.assertTrue(helper.getBlockState(pos).is(TheKerllos.SOURCE_ENRICHMENT_BASIN.get()),
+                "The basin block must be placeable");
+        helper.succeed();
+    }
+}

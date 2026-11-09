@@ -13,6 +13,11 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,6 +28,8 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
@@ -42,6 +49,11 @@ public final class TheKerllos {
     /** Entities registered under the "thekerllos" namespace. */
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+    /** Blocks registered under the "thekerllos" namespace. */
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
+    /** Block entities registered under the "thekerllos" namespace. */
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MODID);
     public static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, MODID);
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
@@ -91,6 +103,21 @@ public final class TheKerllos {
             ITEMS.register("powered_redglow_mixed_dust",
                     () -> new GlintingItem(new Item.Properties()));
 
+    /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
+    public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
+            BLOCKS.register("smoothstone_source_enrichment_basin",
+                    () -> new SourceEnrichmentBasinBlock(BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
+                            .noOcclusion()));
+
+    public static final RegistryObject<Item> SOURCE_ENRICHMENT_BASIN_ITEM =
+            ITEMS.register("smoothstone_source_enrichment_basin",
+                    () -> new BlockItem(SOURCE_ENRICHMENT_BASIN.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<SourceEnrichmentBasinBlockEntity>>
+            SOURCE_ENRICHMENT_BASIN_BE = BLOCK_ENTITY_TYPES.register("smoothstone_source_enrichment_basin",
+            () -> BlockEntityType.Builder.of(SourceEnrichmentBasinBlockEntity::new,
+                    SOURCE_ENRICHMENT_BASIN.get()).build(null));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -120,6 +147,7 @@ public final class TheKerllos {
                         output.accept(MYSTIC_LEAF.get());
                         output.accept(REDGLOW_MIXED_DUST.get());
                         output.accept(POWERED_REDGLOW_MIXED_DUST.get());
+                        output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                     })
                     .build());
 
@@ -131,6 +159,8 @@ public final class TheKerllos {
 
         ITEMS.register(modEventBus);
         ENTITIES.register(modEventBus);
+        BLOCKS.register(modEventBus);
+        BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
     }
@@ -173,6 +203,8 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerBlockEntityRenderer(SOURCE_ENRICHMENT_BASIN_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
         }
     }
 }
