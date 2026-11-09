@@ -68,21 +68,26 @@ public final class ManaHudOverlay {
 
         // Default anchor: directly right of the hotbar, vertically centred on it.
         // When the GUI is too narrow for the strip to fit beside the hotbar, fall back to sitting above it.
+        // The configured offsets are added afterwards so the player can always nudge the strip,
+        // including further down when the default already rests at the bottom edge.
         final int offsetX = TheKerllosConfig.HUD_X_OFFSET.get();
         final int offsetY = TheKerllosConfig.HUD_Y_OFFSET.get();
-        final int besideX = screenWidth / 2 + 91 + 4 + offsetX;
+        final int besideX = screenWidth / 2 + 91 + 4;
         final boolean fitsBeside = besideX + WIDTH + 2 <= screenWidth;
         int x;
         int y;
         if (fitsBeside) {
             x = besideX;
-            y = screenHeight - 22 + (22 - HEIGHT) / 2 + offsetY;
+            y = screenHeight - 22 + (22 - HEIGHT) / 2;
         } else {
-            x = screenWidth / 2 + 91 - WIDTH + offsetX;
-            y = screenHeight - 22 - HEIGHT - 4 + offsetY;
+            x = screenWidth / 2 + 91 - WIDTH;
+            y = screenHeight - 22 - HEIGHT - 4;
         }
+        // Keep the default on screen; offsets then move it freely (reset in the config screen).
         x = Math.max(2, Math.min(x, screenWidth - WIDTH - 2));
         y = Math.max(2, Math.min(y, screenHeight - HEIGHT - 2));
+        x += offsetX;
+        y += offsetY;
 
         graphics.blit(PANEL, x, y, WIDTH, HEIGHT, 0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
