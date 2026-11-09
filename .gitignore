@@ -28,3 +28,10 @@ mcmodsrepo
 forge*changelog.txt
 
 .dsh-meow/
+
+# local working artifacts
+.preview/
+.bb-open.png
+.bb-shot.png
+*.bbmodel
+
