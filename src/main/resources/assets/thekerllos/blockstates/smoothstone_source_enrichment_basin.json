@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin"
+    },
+    "facing=east": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin",
+      "y": 270
+    }
+  }
+}
