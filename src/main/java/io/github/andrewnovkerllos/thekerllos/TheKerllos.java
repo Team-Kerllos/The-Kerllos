@@ -45,6 +45,10 @@ public final class TheKerllos {
     public static final String MODID = "thekerllos";
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /** Items in this tag enable the mana HUD while held or worn in the Kerllos curio slot. */
+    public static final net.minecraft.tags.TagKey<Item> MANA_LENS_TAG =
+            net.minecraft.tags.ItemTags.create(new net.minecraft.resources.ResourceLocation(MODID, "mana_lens"));
+
     /** Items are registered under the "thekerllos" namespace. */
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
     /** Entities registered under the "thekerllos" namespace. */
@@ -182,6 +186,40 @@ public final class TheKerllos {
         public static void onRegisterCommands(final net.minecraftforge.event.RegisterCommandsEvent event) {
             io.github.andrewnovkerllos.thekerllos.command.ManaCommand.register(event.getDispatcher());
         }
+
+        @SubscribeEvent
+        public static void onLogin(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onRespawn(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onChangedDimension(
+                final net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onLogout(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+            io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.forget(event.getEntity().getUUID());
+        }
+
+        @SubscribeEvent
+        public static void onServerTick(final net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+                io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.tick(event.getServer());
+            }
+        }
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
@@ -199,6 +237,8 @@ public final class TheKerllos {
             LOGGER.info("The Kerllos client setup complete");
             // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
+            io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
+                    io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
         }
 
         @SubscribeEvent
@@ -212,6 +252,18 @@ public final class TheKerllos {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
             event.registerBlockEntityRenderer(SOURCE_ENRICHMENT_BASIN_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
+        }
+    }
+
+    /** Client game-bus hooks: plain events, not the mod setup bus. */
+    @Mod.EventBusSubscriber(modid = MODID, value = Dist.CLIENT)
+    public static final class ClientGameEvents {
+        private ClientGameEvents() {
+        }
+
+        @SubscribeEvent
+        public static void onLoggingOut(final net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+            io.github.andrewnovkerllos.thekerllos.client.ClientManaState.clear();
         }
     }
 }

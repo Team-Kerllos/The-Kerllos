@@ -18,6 +18,7 @@ public final class DomainNetwork {
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static Consumer<DomainSyncPacket> clientReceiver = packet -> { };
     private static Consumer<CurseSmokePacket> smokeReceiver = packet -> { };
+    private static Consumer<ManaSyncPacket> manaReceiver = packet -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -38,6 +39,11 @@ public final class DomainNetwork {
                 .decoder(CurseSmokePacket::decode)
                 .consumerMainThread((packet, context) -> smokeReceiver.accept(packet))
                 .add();
+        CHANNEL.messageBuilder(ManaSyncPacket.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ManaSyncPacket::encode)
+                .decoder(ManaSyncPacket::decode)
+                .consumerMainThread((packet, context) -> manaReceiver.accept(packet))
+                .add();
         registered = true;
     }
 
@@ -50,6 +56,10 @@ public final class DomainNetwork {
         smokeReceiver = receiver;
     }
 
+    public static void setManaReceiver(final Consumer<ManaSyncPacket> receiver) {
+        manaReceiver = receiver;
+    }
+
     public static void send(final ServerPlayer player, final CurseSmokePacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
@@ -59,6 +69,10 @@ public final class DomainNetwork {
     }
 
     public static void send(final ServerPlayer player, final DomainSyncPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void send(final ServerPlayer player, final ManaSyncPacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 }

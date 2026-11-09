@@ -39,6 +39,19 @@ public final class TheKerllosConfig {
                     "负数表示无上限（默认 -1），改成 0 或正数即可限制物品。")
             .defineInRange("itemMax", -1, -1, Integer.MAX_VALUE);
 
+    /** 客户端 HUD 配置：只影响本地显示，不会发给服务器。 */
+    private static final ForgeConfigSpec.Builder CLIENT_BUILDER = new ForgeConfigSpec.Builder();
+
+    public static final ForgeConfigSpec.IntValue HUD_X_OFFSET = CLIENT_BUILDER
+            .comment("魔力 HUD 相对默认位置（快捷栏右端上方）的水平偏移，单位 GUI 像素，正数向右。")
+            .defineInRange("hudXOffset", 0, -2000, 2000);
+
+    public static final ForgeConfigSpec.IntValue HUD_Y_OFFSET = CLIENT_BUILDER
+            .comment("魔力 HUD 相对默认位置的垂直偏移，单位 GUI 像素，正数向下。")
+            .defineInRange("hudYOffset", 0, -2000, 2000);
+
+    public static final ForgeConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private TheKerllosConfig() {
@@ -46,5 +59,6 @@ public final class TheKerllosConfig {
 
     public static void register() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC, "thekerllos.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "thekerllos-client.toml");
     }
 }

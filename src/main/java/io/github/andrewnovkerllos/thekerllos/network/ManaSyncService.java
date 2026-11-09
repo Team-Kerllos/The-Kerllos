@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.network;
+
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Pushes the player's own mana to their client, at most once per second.
+ *
+ * <p>Player persistent data is not part of the vanilla player sync, so the HUD cannot read it on
+ * the client; this keeps a cached copy there instead.</p>
+ */
+public final class ManaSyncService {
+    private static final Map<UUID, Long> LAST_SENT = new HashMap<>();
+
+    private ManaSyncService() {
+    }
+
+    public static void tick(final MinecraftServer server) {
+        if (server.getTickCount() % 20 != 0) {
+            return;
+        }
+        for (final ServerPlayer player : server.getPlayerList().getPlayers()) {
+            sendIfChanged(player);
+        }
+    }
+
+    /** Unconditional push, used on login, respawn and dimension changes. */
+    public static void send(final ServerPlayer player) {
+        final int[] values = snapshot(player);
+        final int max = ManaStorage.playerMax();
+        DomainNetwork.send(player, new ManaSyncPacket(values[0], values[1], values[2], values[3], max));
+        LAST_SENT.put(player.getUUID(), key(values, max));
+    }
+
+    public static void sendIfChanged(final ServerPlayer player) {
+        final int[] values = snapshot(player);
+        final int max = ManaStorage.playerMax();
+        final long current = key(values, max);
+        final Long previous = LAST_SENT.get(player.getUUID());
+        if (previous == null || previous != current) {
+            send(player);
+        }
+    }
+
+    public static void forget(final UUID playerId) {
+        LAST_SENT.remove(playerId);
+    }
+
+    private static int[] snapshot(final Player player) {
+        final CompoundTag tag = ManaStorage.playerTag(player);
+        final int[] values = new int[ManaAttribute.values().length];
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            values[attribute.ordinal()] = Math.max(0, ManaStorage.get(tag, attribute));
+        }
+        return values;
+    }
+
+    private static long key(final int[] values, final int max) {
+        long hash = max;
+        for (final int value : values) {
+            hash = hash * 31L + value;
+        }
+        return hash;
+    }
+}
