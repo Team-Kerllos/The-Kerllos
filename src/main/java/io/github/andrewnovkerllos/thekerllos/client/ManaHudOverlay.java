@@ -66,9 +66,23 @@ public final class ManaHudOverlay {
             return;
         }
 
-        // Anchored to the right end of the hotbar, sitting just above it; adjusted by the client config.
-        final int x = screenWidth / 2 + 91 - WIDTH + TheKerllosConfig.HUD_X_OFFSET.get();
-        final int y = screenHeight - 22 - HEIGHT - 4 + TheKerllosConfig.HUD_Y_OFFSET.get();
+        // Default anchor: directly right of the hotbar, vertically centred on it.
+        // When the GUI is too narrow for the strip to fit beside the hotbar, fall back to sitting above it.
+        final int offsetX = TheKerllosConfig.HUD_X_OFFSET.get();
+        final int offsetY = TheKerllosConfig.HUD_Y_OFFSET.get();
+        final int besideX = screenWidth / 2 + 91 + 4 + offsetX;
+        final boolean fitsBeside = besideX + WIDTH + 2 <= screenWidth;
+        int x;
+        int y;
+        if (fitsBeside) {
+            x = besideX;
+            y = screenHeight - 22 + (22 - HEIGHT) / 2 + offsetY;
+        } else {
+            x = screenWidth / 2 + 91 - WIDTH + offsetX;
+            y = screenHeight - 22 - HEIGHT - 4 + offsetY;
+        }
+        x = Math.max(2, Math.min(x, screenWidth - WIDTH - 2));
+        y = Math.max(2, Math.min(y, screenHeight - HEIGHT - 2));
 
         graphics.blit(PANEL, x, y, WIDTH, HEIGHT, 0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
@@ -82,6 +96,7 @@ public final class ManaHudOverlay {
 
         int cumulative = 0;
         int previous = 0;
+        int cursor = BAR_X + 2;
         for (int i = 0; i < values.length; i++) {
             final int value = Math.max(0, values[i]);
             cumulative += value;
@@ -91,21 +106,25 @@ public final class ManaHudOverlay {
                 graphics.blit(FILLS[i], x + BAR_X + previous, y + BAR_Y, segment, BAR_HEIGHT,
                         0.0F, (float) (frame * BAR_HEIGHT), segment, BAR_HEIGHT, BAR_WIDTH, FRAMES * BAR_HEIGHT);
             }
-            drawValue(graphics, minecraft, x, y, i, value, previous, segment);
+            cursor = drawValue(graphics, minecraft, x, y, i, value, previous, segment, cursor);
             previous = end;
         }
     }
 
-    private static void drawValue(final GuiGraphics graphics, final Minecraft minecraft, final int x, final int y,
-                                  final int index, final int value, final int start, final int segment) {
+    /** Draws one value label and returns the next free x so neighbouring labels never overlap. */
+    private static int drawValue(final GuiGraphics graphics, final Minecraft minecraft, final int x, final int y,
+                                 final int index, final int value, final int start, final int segment,
+                                 final int cursor) {
+        if (value <= 0) {
+            return cursor;
+        }
         final String text = Integer.toString(value);
         final int textWidth = minecraft.font.width(text);
-        final int center = segment > 0
-                ? BAR_X + start + segment / 2
-                : BAR_X + (index + 1) * BAR_WIDTH / 4 - BAR_WIDTH / 8;
-        int textX = center - textWidth / 2;
-        textX = Math.max(2, Math.min(textX, WIDTH - 2 - textWidth));
+        int textX = BAR_X + start + (segment - textWidth) / 2;
+        textX = Math.max(textX, cursor);
+        textX = Math.min(textX, WIDTH - 2 - textWidth);
         graphics.drawString(minecraft.font, text, x + textX, y + 4, TEXT_COLORS[index], true);
+        return textX + textWidth + 3;
     }
 
     private static boolean equipped(final LocalPlayer player) {

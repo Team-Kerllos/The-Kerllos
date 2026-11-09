@@ -43,11 +43,11 @@ public final class TheKerllosConfig {
     private static final ForgeConfigSpec.Builder CLIENT_BUILDER = new ForgeConfigSpec.Builder();
 
     public static final ForgeConfigSpec.IntValue HUD_X_OFFSET = CLIENT_BUILDER
-            .comment("魔力 HUD 相对默认位置（快捷栏右端上方）的水平偏移，单位 GUI 像素，正数向右。")
+            .comment("魔力 HUD 相对默认位置（快捷栏正右方、与快捷栏垂直居中）的水平偏移，单位 GUI 像素，正数向右。")
             .defineInRange("hudXOffset", 0, -2000, 2000);
 
     public static final ForgeConfigSpec.IntValue HUD_Y_OFFSET = CLIENT_BUILDER
-            .comment("魔力 HUD 相对默认位置的垂直偏移，单位 GUI 像素，正数向下。")
+            .comment("魔力 HUD 相对默认位置（快捷栏正右方、与快捷栏垂直居中）的垂直偏移，单位 GUI 像素，正数向下。")
             .defineInRange("hudYOffset", 0, -2000, 2000);
 
     public static final ForgeConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
