@@ -28,6 +28,10 @@ public final class ManaTooltipText {
         final ManaAttribute[] attributes = ManaAttribute.values();
         for (int i = 0; i < attributes.length; i++) {
             final int value = ManaStorage.get(tag, attributes[i]);
+            // The fourth state is rare: only mention it when the item actually carries some.
+            if (attributes[i] == ManaAttribute.MANA4 && value <= 0) {
+                continue;
+            }
             final int color = COLORS[i];
             lines.add(Component.literal(attributes[i].displayName() + ":" + value)
                     .withStyle(style -> style.withColor(TextColor.fromRgb(color)).withBold(true)));

@@ -166,6 +166,10 @@ public final class TheKerllos {
         final IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         DomainNetwork.register();
         TheKerllosConfig.register();
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == Dist.CLIENT) {
+            // Kept in a client-only class so the dedicated server never resolves Screen.
+            io.github.andrewnovkerllos.thekerllos.client.ClientConfigScreens.register();
+        }
         modEventBus.addListener(this::commonSetup);
 
         ITEMS.register(modEventBus);

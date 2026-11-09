@@ -53,6 +53,16 @@ public final class ManaGameTests {
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
                         new CompoundTag()).isEmpty(),
                 "Items without mana must not gain tooltip lines");
+
+        final ItemStack withoutFourth = new ItemStack(TheKerllos.ICE_SHARD.get());
+        final CompoundTag withoutFourthTag = ManaStorage.itemTag(withoutFourth);
+        ManaStorage.set(withoutFourthTag, ManaAttribute.MANA1, 10);
+        final java.util.List<net.minecraft.network.chat.Component> withoutFourthLines =
+                io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
+                        ManaStorage.peekItemTag(withoutFourth));
+        helper.assertTrue(withoutFourthLines.size() == 3
+                        && withoutFourthLines.get(0).getString().equals("本源之力:10"),
+                "The fourth-state line must be hidden when the item has no fourth-state mana");
         helper.succeed();
     }
 
