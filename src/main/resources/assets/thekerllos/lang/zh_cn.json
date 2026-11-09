@@ -10,5 +10,6 @@
   "item.thekerllos.heart_of_ancient_plants": "古植之心",
   "entity.thekerllos.ice_bolt": "冰弹",
   "block.thekerllos.smoothstone_source_enrichment_basin": "平滑石本源富集盆",
-  "itemGroup.thekerllos": "凯尔洛斯"
+  "itemGroup.thekerllos": "凯尔洛斯",
+  "curios.identifier.kerllos": "凯尔洛斯"
 }

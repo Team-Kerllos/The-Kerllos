@@ -23,3 +23,12 @@ mandatory=true
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
+
+# Optional: the Kerllos curio slot is registered through Curios datapacks,
+# so no code dependency is needed; the mod still loads without Curios.
+[[dependencies.${mod_id}]]
+modId="curios"
+mandatory=false
+versionRange="[5.0.0,)"
+ordering="AFTER"
+side="BOTH"

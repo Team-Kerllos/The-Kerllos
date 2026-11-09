@@ -1,0 +1,6 @@
+{
+  "order": 180,
+  "icon": "thekerllos:slot/kerllos_slot",
+  "size": 1,
+  "validators": ["curios:tag"]
+}
