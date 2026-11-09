@@ -107,6 +107,7 @@ public final class TheKerllos {
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
             BLOCKS.register("smoothstone_source_enrichment_basin",
                     () -> new SourceEnrichmentBasinBlock(BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
+                            .requiresCorrectToolForDrops()
                             .noOcclusion()));
 
     public static final RegistryObject<Item> SOURCE_ENRICHMENT_BASIN_ITEM =

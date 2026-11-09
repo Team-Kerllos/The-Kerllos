@@ -21,6 +21,8 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
     private static final float SHELF_TOP = 13.0f / 16.0f;
     private static final double SHELF_DEPTH = 1.5d / 16.0d;
     private static final double CENTER = 0.5d;
+    /** Items render centred on the origin, so the origin sits half an item above the shelf. */
+    private static final float ITEM_SCALE = 0.28f;
 
     private final ItemRenderer itemRenderer;
 
@@ -39,7 +41,8 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
         final Direction facing = basin.getBlockState().getValue(SourceEnrichmentBasinBlock.FACING);
 
         poseStack.pushPose();
-        poseStack.translate(CENTER, SHELF_TOP + 0.0625d, CENTER);
+        // Bottom of the item rests exactly on the shelf surface.
+        poseStack.translate(CENTER, SHELF_TOP + ITEM_SCALE * 0.5d, CENTER);
         // Push the item towards the shelf side, then rotate it with the block.
         switch (facing) {
             case SOUTH -> poseStack.translate(0.0d, 0.0d, CENTER - SHELF_DEPTH);
@@ -53,7 +56,7 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
             case WEST -> 270.0f;
             default -> 0.0f;
         }));
-        poseStack.scale(0.5f, 0.5f, 0.5f);
+        poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
         itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLight, packedOverlay,
                 poseStack, buffers, basin.getLevel(), 0);
         poseStack.popPose();

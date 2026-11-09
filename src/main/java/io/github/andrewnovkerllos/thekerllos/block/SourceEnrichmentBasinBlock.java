@@ -100,6 +100,27 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
             return InteractionResult.PASS;
         }
         final ItemStack inHand = player.getItemInHand(hand);
+
+        // Sneak-use takes the item off the shelf. Empty hand receives it directly,
+        // otherwise it is returned to the world as a dropped item.
+        if (player.isShiftKeyDown()) {
+            if (basin.getHeld().isEmpty()) {
+                return InteractionResult.PASS;
+            }
+            if (!level.isClientSide) {
+                final ItemStack removed = basin.getHeld();
+                basin.setHeld(ItemStack.EMPTY);
+                if (inHand.isEmpty()) {
+                    if (!player.getInventory().add(removed)) {
+                        player.drop(removed, false);
+                    }
+                } else {
+                    Block.popResource(level, pos.above(), removed);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         if (basin.getHeld().isEmpty()) {
             if (inHand.isEmpty()) {
                 return InteractionResult.PASS;
@@ -112,14 +133,7 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!level.isClientSide) {
-            final ItemStack removed = basin.getHeld();
-            basin.setHeld(ItemStack.EMPTY);
-            if (!player.getInventory().add(removed)) {
-                player.drop(removed, false);
-            }
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.PASS;
     }
 
     @Override

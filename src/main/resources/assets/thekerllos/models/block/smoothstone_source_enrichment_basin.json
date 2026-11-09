@@ -1,7 +1,9 @@
 {
   "format_version": "1.12.0",
+  "parent": "minecraft:block/block",
   "credit": "Made with Blockbench",
   "textures": {
+    "particle": "thekerllos:block/smoothstone_source_enrichment_basin/smooth_stone",
     "0": "thekerllos:block/smoothstone_source_enrichment_basin/smooth_stone",
     "1": "thekerllos:block/smoothstone_source_enrichment_basin/base_down",
     "2": "thekerllos:block/smoothstone_source_enrichment_basin/shaft_north",
