@@ -46,6 +46,10 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
 本模组所有指令的用法集中在 [指令文档](docs/command.md)；目前包含 `/mana` 的完整说明（变量、配置、子命令、天赋与返回值）。
 
+## 机制说明
+
+[原初徽章](docs/primal-badge.md)：一次性资质判定道具的重铸规则、失败爆炸与天赋状态。
+
 ## 回归测试
 
 ```powershell
