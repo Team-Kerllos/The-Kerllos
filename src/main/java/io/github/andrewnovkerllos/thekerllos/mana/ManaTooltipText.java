@@ -13,8 +13,8 @@ import java.util.List;
  * without a client; the tooltip event handler is client-only.
  */
 public final class ManaTooltipText {
-    /** Gold, grey, orange and white, matching the four attributes in order. */
-    private static final int[] COLORS = {0xFFD700, 0xAAAAAA, 0xFF8C00, 0xFFFFFF};
+    /** Jade green, grey, red and white, matching the four attributes in order. */
+    private static final int[] COLORS = {0xFF22E2A2, 0xAAAAAA, 0xFFE33D3D, 0xFFFFFF};
 
     private ManaTooltipText() {
     }

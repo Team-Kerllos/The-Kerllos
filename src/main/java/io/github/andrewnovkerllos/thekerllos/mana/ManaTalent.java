@@ -7,9 +7,9 @@ import net.minecraft.network.chat.TextColor;
 /** The affinity a player ends up with after using the primal badge. */
 public enum ManaTalent {
     NONE(0, "无", 0xFFFFFF),
-    SOURCE(1, "本源", 0xFFD700),
+    SOURCE(1, "本源", 0xFF22E2A2),
     VOID(2, "虚无", 0xAAAAAA),
-    CONSTRUCT(3, "衍构", 0xFF8C00);
+    CONSTRUCT(3, "衍构", 0xFFE33D3D);
 
     private final int id;
     private final String displayName;

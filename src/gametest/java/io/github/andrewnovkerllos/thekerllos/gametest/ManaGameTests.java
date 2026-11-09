@@ -41,12 +41,12 @@ public final class ManaGameTests {
         helper.assertTrue(lines.get(3).getString().equals("第四态之力:7"), "mana4 line text");
         helper.assertTrue(lines.get(0).getStyle().isBold(), "mana lines must be bold");
         helper.assertTrue(lines.get(0).getStyle().getColor() != null
-                        && lines.get(0).getStyle().getColor().getValue() == 0xFFD700,
-                "mana1 must use the gold colour");
+                        && lines.get(0).getStyle().getColor().getValue() == 0xFF22E2A2,
+                "mana1 must use the jade green colour");
         helper.assertTrue(lines.get(1).getStyle().getColor().getValue() == 0xAAAAAA,
                 "mana2 must use grey");
-        helper.assertTrue(lines.get(2).getStyle().getColor().getValue() == 0xFF8C00,
-                "mana3 must use orange");
+        helper.assertTrue(lines.get(2).getStyle().getColor().getValue() == 0xFFE33D3D,
+                "mana3 must use red");
         helper.assertTrue(lines.get(3).getStyle().getColor().getValue() == 0xFFFFFF,
                 "mana4 must use white");
 
