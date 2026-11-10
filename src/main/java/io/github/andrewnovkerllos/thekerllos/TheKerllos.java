@@ -122,7 +122,7 @@ public final class TheKerllos {
             BLOCKS.register("smoothstone_source_enrichment_basin",
                     () -> new SourceEnrichmentBasinBlock(BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
                             .requiresCorrectToolForDrops()
-                            .noOcclusion()));
+                            .noOcclusion(), io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute.MANA1));
 
     public static final RegistryObject<Item> SOURCE_ENRICHMENT_BASIN_ITEM =
             ITEMS.register("smoothstone_source_enrichment_basin",

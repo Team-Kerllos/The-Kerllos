@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.block;
 
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -37,6 +38,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    /** Which mana attribute this basin converts: it only accepts drops carrying that attribute. */
+    private final ManaAttribute basinType;
     /**
      * Collision hugs the 12x12 model footprint (2px inset on all four horizontal sides),
      * with the 8x8 bowl opening above y=12/16 carved out.
@@ -47,11 +50,30 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
                     12.0d / 16.0d, 1.0d, 12.0d / 16.0d),
             BooleanOp.ONLY_FIRST);
 
-    public SourceEnrichmentBasinBlock(final Properties properties) {
+    public SourceEnrichmentBasinBlock(final Properties properties, final ManaAttribute basinType) {
         super(properties);
+        this.basinType = basinType;
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(WATERLOGGED, Boolean.FALSE));
+    }
+
+    /** The attribute this basin can convert; neighbour basins of other natures use their own. */
+    public ManaAttribute basinType() {
+        return basinType;
+    }
+
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+            final Level level, final BlockState state,
+            final net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide
+                ? null
+                : (lvl, pos, st, be) -> {
+                    if (be instanceof SourceEnrichmentBasinBlockEntity basin) {
+                        basin.serverTick();
+                    }
+                };
     }
 
     @Override

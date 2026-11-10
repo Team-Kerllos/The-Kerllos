@@ -6,6 +6,8 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -13,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -115,6 +118,42 @@ public final class BasinGameTests {
 
         final CompoundTag saved = basin.saveWithoutMetadata();
         helper.assertTrue(saved.contains("Tank", Tag.TAG_COMPOUND), "The tank must be written to NBT");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void dropWithMatchingManaBecomesFluid(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(9, 3, 12));
+        helper.setBlock(new BlockPos(9, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        // A drop carrying 120 source mana: the source basin converts it completely.
+        final ItemStack charged = new ItemStack(TheKerllos.ICE_SHARD.get());
+        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, 120);
+        final ItemEntity matching = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d, charged);
+        helper.getLevel().addFreshEntity(matching);
+        helper.assertTrue(basin.convertDrop(matching, ManaAttribute.MANA1) == 120,
+                "The matching drop must convert its mana into fluid");
+        helper.assertTrue(matching.isRemoved(), "The converted drop must be removed");
+        helper.assertTrue(basin.getFluid().getAmount() == 120,
+                "The basin must hold the converted fluid");
+        helper.assertTrue(basin.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get()),
+                "A source basin must produce source fluid");
+
+        // A drop carrying only another attribute is left alone.
+        final ItemStack other = new ItemStack(TheKerllos.ICE_SHARD.get());
+        ManaStorage.set(ManaStorage.itemTag(other), ManaAttribute.MANA2, 80);
+        final ItemEntity foreign = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d, other);
+        helper.getLevel().addFreshEntity(foreign);
+        helper.assertTrue(basin.convertDrop(foreign, ManaAttribute.MANA1) == 0,
+                "A basin must ignore drops of another nature");
+        helper.assertTrue(!foreign.isRemoved(), "The foreign drop must survive");
+        helper.assertTrue(basin.getFluid().getAmount() == 120,
+                "The foreign drop must not add fluid");
+
         helper.succeed();
     }
 

@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.block.entity;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -80,6 +82,61 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     /** Read-only view of the stored fluid, used by the renderer and by commands. */
     public FluidStack getFluid() {
         return tank.getFluid();
+    }
+
+    /**
+     * Called from the block ticker on the server: any dropped item carrying mana of this basin's
+     * attribute is consumed and turned into that many mB of the matching fluid.
+     */
+    public void serverTick() {
+        if (level == null || level.isClientSide || level.getGameTime() % 5L != 0L) {
+            return;
+        }
+        final ManaAttribute type = ((io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock) getBlockState().getBlock()).basinType();
+        final net.minecraft.world.phys.AABB pool = new net.minecraft.world.phys.AABB(
+                worldPosition.getX() + POOL_MIN, worldPosition.getY() + POOL_FLOOR,
+                worldPosition.getZ() + POOL_MIN,
+                worldPosition.getX() + POOL_MAX, worldPosition.getY() + 1.25d,
+                worldPosition.getZ() + POOL_MAX);
+        for (final net.minecraft.world.entity.item.ItemEntity drop : level.getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, pool)) {
+            convertDrop(drop, type);
+        }
+    }
+
+    /**
+     * Converts one dropped stack: its matching mana becomes fluid, the drop is removed.
+     *
+     * @return the amount of fluid actually inserted, 0 when nothing matched
+     */
+    public int convertDrop(final net.minecraft.world.entity.item.ItemEntity drop, final ManaAttribute type) {
+        final ItemStack stack = drop.getItem();
+        final CompoundTag mana = ManaStorage.peekItemTag(stack);
+        final int available = Math.max(0, ManaStorage.get(mana, type));
+        if (available <= 0) {
+            return 0;
+        }
+        final int space = tank.getCapacity() - tank.getFluidAmount();
+        if (space <= 0) {
+            return 0;
+        }
+        final int converted = Math.min(available, space);
+        final FluidStack toInsert = new FluidStack(fluidFor(type), converted);
+        if (tank.fill(toInsert, IFluidHandler.FluidAction.EXECUTE) != converted) {
+            return 0;
+        }
+        // The drop is consumed entirely, as requested: the item does not survive the conversion.
+        drop.discard();
+        return converted;
+    }
+
+    private static Fluid fluidFor(final ManaAttribute type) {
+        return switch (type) {
+            case MANA1 -> ManaFluids.SOURCE.source.get();
+            case MANA2 -> ManaFluids.VOID.source.get();
+            case MANA3 -> ManaFluids.CONSTRUCT.source.get();
+            case MANA4 -> ManaFluids.FOURTH.source.get();
+        };
     }
 
     /** 0 when empty, 1 when full. */
