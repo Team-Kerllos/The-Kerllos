@@ -184,6 +184,63 @@ public final class BasinGameTests {
     }
 
     @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void iceShardDropFeedsTenMillibuckets(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(5, 3, 12));
+        helper.setBlock(new BlockPos(5, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        final ItemEntity shard = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.ICE_SHARD.get()));
+        helper.getLevel().addFreshEntity(shard);
+
+        helper.assertTrue(basin.convertShard(shard) == SourceEnrichmentBasinBlockEntity.ICE_SHARD_MB,
+                "An ice shard must yield 10 mB of source mana");
+        helper.assertTrue(shard.isRemoved(), "The consumed shard must be deleted");
+        helper.assertTrue(basin.getFluid().getAmount() == 10, "The pool must hold the shard's mana");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void ironAlloysIntoFrostSteelOnlyWithCatalyst(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 12));
+        helper.setBlock(new BlockPos(11, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        helper.assertTrue(basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 150),
+                IFluidHandler.FluidAction.EXECUTE) == 150, "The basin must accept 150 mB");
+
+        final ItemEntity ingot = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.IRON_INGOT));
+        helper.getLevel().addFreshEntity(ingot);
+
+        helper.assertTrue(!basin.tryAlloyIron(ingot),
+                "Without the ice shard catalyst the alloy must not happen");
+        helper.assertTrue(!ingot.isRemoved(), "The ingot must survive without a catalyst");
+
+        // Plant the catalyst on the shelf; it must never be consumed.
+        basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
+        helper.assertTrue(basin.tryAlloyIron(ingot), "With the catalyst the alloy must happen");
+        helper.assertTrue(ingot.isRemoved(), "The iron ingot must be consumed");
+        helper.assertTrue(basin.getFluid().getAmount() == 50, "Exactly 100 mB must be consumed");
+        helper.assertTrue(basin.getHeld().is(TheKerllos.ICE_SHARD.get()),
+                "The catalyst on the shelf must survive the craft");
+
+        final java.util.List<ItemEntity> outputs = helper.getLevel().getEntitiesOfClass(
+                ItemEntity.class, new net.minecraft.world.phys.AABB(
+                        pos.getX() - 2, pos.getY() - 1, pos.getZ() - 2,
+                        pos.getX() + 3, pos.getY() + 3, pos.getZ() + 3));
+        helper.assertTrue(outputs.stream().anyMatch(entity ->
+                        entity.getItem().is(TheKerllos.FROST_STEEL_INGOT.get())),
+                "A frost steel ingot must be dropped beside the basin");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void basinUsePreservesItemComponents(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
