@@ -12,7 +12,7 @@
   "input_arrow": { "from": [37, 32], "to": [37, 52] },
   "device": {
     "rect": [18, 52, 48, 91],
-    "fluid_rect": [27, 63, 45, 71],
+    "fluid_rect": [27, 55, 45, 70],
     "silhouette_texture": "thekerllos:textures/gui/mana_absorption_basin_silhouette.png"
   },
   "flow_arrow": { "from": [66, 68], "to": [132, 68], "head_x": 140 },

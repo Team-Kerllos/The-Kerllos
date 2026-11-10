@@ -49,9 +49,9 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
     private static final int DEVICE_H = 39;
 
     private static final int FLUID_X = 27;
-    private static final int FLUID_Y = 63;
+    private static final int FLUID_Y = 55;
     private static final int FLUID_W = 18;
-    private static final int FLUID_H = 8;
+    private static final int FLUID_H = 15;
 
     private static final int OUTPUT_X = 156;
     private static final int OUTPUT_Y = 59;
