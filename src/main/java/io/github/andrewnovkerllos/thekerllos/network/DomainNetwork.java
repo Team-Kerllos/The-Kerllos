@@ -13,7 +13,8 @@ import java.util.function.Consumer;
 
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
-    private static final String PROTOCOL = "2";
+    // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync.
+    private static final String PROTOCOL = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static Consumer<DomainSyncPacket> clientReceiver = packet -> { };

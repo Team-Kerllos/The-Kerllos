@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Server metadata only: effects are one-shot; all particle simulation lives on the client. */
+/** Server metadata only: effects re-pulse once per second; all particle simulation lives on the client. */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DomainExpansionManager {
     private static final int DOMAIN_DURATION_TICKS = 300;

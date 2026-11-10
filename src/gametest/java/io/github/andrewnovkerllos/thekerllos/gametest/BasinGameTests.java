@@ -21,7 +21,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -340,11 +339,26 @@ public final class BasinGameTests {
 
     @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void basinDropsOnlyWhenBroken(final GameTestHelper helper) {
-        final BlockPos pos = new BlockPos(12, 3, 8);
-        helper.setBlock(pos, Blocks.STONE);
-        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState());
-        helper.assertTrue(helper.getBlockState(pos).is(TheKerllos.SOURCE_ENRICHMENT_BASIN.get()),
-                "The basin block must be placeable");
+        final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
+        final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState();
+        helper.setBlock(new BlockPos(12, 3, 8), state);
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        // The block itself must come back from its loot table when mined with a pickaxe.
+        final java.util.List<ItemStack> mined = net.minecraft.world.level.block.Block.getDrops(
+                state, helper.getLevel(), pos, null, null, new ItemStack(Items.NETHERITE_PICKAXE));
+        helper.assertTrue(mined.stream().anyMatch(stack -> stack.is(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get())),
+                "Breaking with a pickaxe must drop the basin item itself");
+
+        // Removing the basin must pop the item resting on its shelf into the world.
+        basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
+        helper.getLevel().removeBlock(pos, false);
+        final java.util.List<ItemEntity> popped = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(8.0d),
+                item -> item.getItem().is(TheKerllos.ICE_SHARD.get()));
+        helper.assertTrue(!popped.isEmpty(),
+                "Removing the basin must drop the item that was resting on its shelf");
         helper.succeed();
     }
 }

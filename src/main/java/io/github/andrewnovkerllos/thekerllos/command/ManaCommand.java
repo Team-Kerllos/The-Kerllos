@@ -468,22 +468,30 @@ public final class ManaCommand {
     }
 
     private static int itemShow(final CommandSourceStack source, final String slot) {
+        final ServerPlayer player;
         try {
-            final ServerPlayer player = source.getPlayerOrException();
-            final ItemStack stack = resolveSlot(player, slot);
-            if (stack.isEmpty()) {
-                source.sendFailure(Component.literal("该槽位没有物品：" + slot));
-                return 0;
-            }
-            final CompoundTag tag = ManaStorage.peekItemTag(stack);
-            source.sendSuccess(() -> Component.literal("物品[" + slot + "] " + stack.getHoverName().getString()
-                    + "：" + describe(tag) + "（总 " + ManaStorage.total(tag)
-                    + (ManaStorage.itemCapped() ? " / " + ManaStorage.itemMax() : "，无上限") + "）"), false);
-            return 1;
+            player = source.getPlayerOrException();
         } catch (final CommandSyntaxException exception) {
             source.sendFailure(Component.literal("/mana item 需要由玩家执行"));
             return 0;
         }
+        final ItemStack stack;
+        try {
+            stack = resolveSlot(player, slot);
+        } catch (final CommandSyntaxException exception) {
+            // Report the real reason (未知槽位) instead of mislabelling it as a player error.
+            source.sendFailure(Component.literal(exception.getRawMessage().getString()));
+            return 0;
+        }
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+            return 0;
+        }
+        final CompoundTag tag = ManaStorage.peekItemTag(stack);
+        source.sendSuccess(() -> Component.literal("物品[" + slot + "] " + stack.getHoverName().getString()
+                + "：" + describe(tag) + "（总 " + ManaStorage.total(tag)
+                + (ManaStorage.itemCapped() ? " / " + ManaStorage.itemMax() : "，无上限") + "）"), false);
+        return 1;
     }
 
     private static int itemApplySet(final CommandContext<CommandSourceStack> context, final String slot)
@@ -539,23 +547,30 @@ public final class ManaCommand {
     }
 
     private static int itemReset(final CommandSourceStack source, final String slot) {
+        final ServerPlayer player;
         try {
-            final ServerPlayer player = source.getPlayerOrException();
-            final ItemStack stack = resolveSlot(player, slot);
-            if (stack.isEmpty()) {
-                source.sendFailure(Component.literal("该槽位没有物品：" + slot));
-                return 0;
-            }
-            final CompoundTag tag = ManaStorage.itemTag(stack);
-            for (final ManaAttribute attribute : ManaAttribute.values()) {
-                ManaStorage.set(tag, attribute, ManaStorage.itemMin());
-            }
-            source.sendSuccess(() -> Component.literal("物品[" + slot + "] 的四项魔力值已归零"), true);
-            return 1;
+            player = source.getPlayerOrException();
         } catch (final CommandSyntaxException exception) {
             source.sendFailure(Component.literal("/mana item 需要由玩家执行"));
             return 0;
         }
+        final ItemStack stack;
+        try {
+            stack = resolveSlot(player, slot);
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal(exception.getRawMessage().getString()));
+            return 0;
+        }
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("该槽位没有物品：" + slot));
+            return 0;
+        }
+        final CompoundTag tag = ManaStorage.itemTag(stack);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            ManaStorage.set(tag, attribute, ManaStorage.itemMin());
+        }
+        source.sendSuccess(() -> Component.literal("物品[" + slot + "] 的四项魔力值已归零"), true);
+        return 1;
     }
 
     // ---------------------------------------------------------------- transfer
@@ -721,7 +736,9 @@ public final class ManaCommand {
                 }
             } else if (slot.startsWith("container.")) {
                 final int index = Integer.parseInt(slot.substring("container.".length()));
-                if (index >= 0 && index < 36) {
+                // Main inventory slots are 9..35: container.0..26. Anything above would
+                // index past the 36-slot inventory and crash the command.
+                if (index >= 0 && index < 27) {
                     return player.getInventory().getItem(9 + index);
                 }
             }

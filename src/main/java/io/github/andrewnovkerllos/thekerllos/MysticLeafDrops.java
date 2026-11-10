@@ -48,7 +48,9 @@ public final class MysticLeafDrops {
             return;
         }
         // Leaves only yield a shard to shears, matching how leaves themselves need shears to drop.
-        final ItemStack tool = event.getPlayer().getMainHandItem();
+        // Both hands count, like vanilla shearing.
+        final ItemStack mainHand = event.getPlayer().getMainHandItem();
+        final ItemStack tool = mainHand.is(Items.SHEARS) ? mainHand : event.getPlayer().getOffhandItem();
         if (!tool.is(Items.SHEARS)) {
             return;
         }

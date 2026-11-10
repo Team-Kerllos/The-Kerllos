@@ -51,7 +51,8 @@ public class HeartOfAncientPlantsItem extends Item {
     private void unfoldDomain(final ServerLevel level, final Player player) {
         final Vec3 center = player.position();
         applyDomainPulse(level, center, player);
-        // The caster always gets the first pulse, even if not yet present in the entity list.
+        // GameTests use a FakePlayer that is never added to the level's entity list, so the
+        // pulse cannot reach it there; keep the explicit first application for the caster.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
         growCropsInRange(level, center);
         DomainExpansionManager.start(level, center);

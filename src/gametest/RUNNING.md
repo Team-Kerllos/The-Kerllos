@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行下列十一个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
+预期：执行全部 44 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
 
 构建发布包后可检查测试隔离：
 
@@ -35,13 +35,25 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `changingSelectedStackIsCaughtByServerTick` | 直接变更selected绕过停止回调，真实服务器tick仍须回收四个环绕弹，且等待超过蓄力时长后不能产生后续发射。 |
 | `fullChargeLaunchesFourAndTenFollowups` | Item.use 后推进原生玩家 tick，原始四弹必须发射而非被取消；发射后切槽仍完成10发连射；实际实体生成事件总计14弹，后续各相隔2服务器 tick。 |
 | `iceBoltFreezeHolds140ForSixtyTicksThenThaws` | 真实冰弹碰撞猪后，于同次 ServerTick END LOWEST 开始观测60 tick 有效窗口内始终140，窗口后自然解冻，不改变普攻语义。 |
-| `heartMaturesCropsAndAppliesOnlyIntendedEffects` | 一次使用使圆内新小麦成熟；圆外角落作物不变、生物不获恢复；本人及猪恢复V 300 tick，苦力怕中毒II与凋零II均300 tick，冷却生效。 |
+| `heartMaturesCropsAndAppliesOnlyIntendedEffects` | 一次使用使圆内新小麦成熟；圆外角落作物不变、生物不获恢复；本人及猪恢复V 60 tick，苦力怕中毒II与凋零II均60 tick，冷却生效；25 tick 后脉冲再次刷新效果。 |
 | `domainPacketRoundTripsIncludingCancellation` | 实际编码解码活动包和 duration=0 取消包，核实 UUID、维度、负数/小数坐标、64位开始时间、时长、半径、高度、扩张时间和完全消费字节；ByteBuf 在 finally 释放。 |
 | `heartWitherDamagesPoisonImmuneZombifiedPiglin` | 对真实僵尸猪灵施法，保留其原版中毒免疫，但凋零II为300 tick，45 tick后确实扣血；用圆外同种生物、无AI/无重力/遮阴环境排除其他伤害。 |
 | `everyRegisteredItemHasChineseAndEnglishNames` | 读取实际main资源中的zh_cn/en_us JSON，遍历全部ITEMS注册检查真实getDescriptionId均有非空翻译；冰剑键必须为ice_blade，中文值必须为冰之刃，旧kerllos_blade键不得残留。 |
 | `curseSmokePacketRoundTripsIncludingRemoval` | 实际编码解码烟雾活动包及expiresAt=0移除包，验证目标UUID、实体ID、维度与64位截止时间；完全消费字节，finally释放ByteBuf。 |
 
-古植之心效果是一次性施加，持续时间在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
+古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
+
+其余 33 个测试按类分组：
+
+| 测试类 | 覆盖 |
+| --- | --- |
+| `ManaGameTests`（9） | 悬浮窗四色与文案、重铸滚动互异且和为200、天赋id映射、天赋持久化、充能粉光泽无附魔、重铸覆写不叠加、玩家池总和上限、物品池默认无上限、配置边界合理性。 |
+| `BasinGameTests`（10） | 碰撞/含水/朝向、置物持久化、500mB 魔力罐、掉落物转流体、富集黑名单、冰碎片10mB进料、铁锭催化合金、置物组件保留、损坏NBT容错、破坏时掉落。 |
+| `TalentGameTests`（3） | 上限池清零清天赋、零天赋no-op、重铸改写上限并补满当前值。 |
+| `ManaRecoveryGameTests`（4） | 每属性恢复+1至上限、降上限裁剪当前值、扣除器各-1、恢复间隔默认20tick。 |
+| `FluidGameTests`（2） | 四种魔力流体注册完整、流体方块可放置。 |
+| `ConfigAndTransferGameTests`（2） | 配置min>max审计、transfer双向搬运与下限钳制（走真实命令调度器）。 |
+| `ItemAbilityGameTests`（3） | 蓝冰掉冰碎片、冰霜钢锭配方、剪刀掉魔力秘叶与时运上限。 |
 
 ## 环境与测试方法
 

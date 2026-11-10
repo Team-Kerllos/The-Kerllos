@@ -11,12 +11,13 @@ import net.minecraft.network.chat.Component;
 /**
  * 魔力 HUD 位置调节界面：从模组列表的「配置」按钮进入。
  *
- * <p>X / Y 各有「-」「+」按钮与可直接输入的数值框，任何改动都会立即写入客户端配置，
- * HUD 下一帧就按新位置绘制。</p>
+ * <p>X / Y 各有「-」「+」按钮与可直接输入的数值框，任何改动都会立即应用到内存中的配置，
+ * HUD 下一帧就按新位置绘制；磁盘只在界面关闭时写一次。</p>
  */
 public final class ManaHudConfigScreen extends Screen {
-    private static final int ROW_X = -48;
-    private static final int ROW_Y = -18;
+    /** Vertical offset of the X / Y rows relative to the screen centre. */
+    private static final int X_ROW_OFFSET = -48;
+    private static final int Y_ROW_OFFSET = -18;
 
     private final Screen parent;
     private int offsetX;
@@ -35,8 +36,8 @@ public final class ManaHudConfigScreen extends Screen {
         this.offsetY = TheKerllosConfig.HUD_Y_OFFSET.get();
         final int centerX = this.width / 2;
 
-        this.xField = this.addOffsetRow(centerX, this.height / 2 + ROW_X, this.offsetX, true);
-        this.yField = this.addOffsetRow(centerX, this.height / 2 + ROW_Y, this.offsetY, false);
+        this.xField = this.addOffsetRow(centerX, this.height / 2 + X_ROW_OFFSET, this.offsetX, true);
+        this.yField = this.addOffsetRow(centerX, this.height / 2 + Y_ROW_OFFSET, this.offsetY, false);
 
         this.addRenderableWidget(Button.builder(Component.literal("重置"), button -> {
             this.offsetX = 0;
@@ -102,9 +103,9 @@ public final class ManaHudConfigScreen extends Screen {
     }
 
     private void apply() {
+        // Live preview only: the HUD reads these values every frame. The disk write happens once, on close.
         TheKerllosConfig.HUD_X_OFFSET.set(this.offsetX);
         TheKerllosConfig.HUD_Y_OFFSET.set(this.offsetY);
-        TheKerllosConfig.CLIENT_SPEC.save();
     }
 
     private static int clamp(final int value) {
@@ -130,12 +131,14 @@ public final class ManaHudConfigScreen extends Screen {
         graphics.drawCenteredString(this.font, this.title, centerX, this.height / 2 - 86, 0xFFFFFF);
         graphics.drawCenteredString(this.font, "相对快捷栏正右方的默认位置，正数向右 / 向下",
                 centerX, this.height / 2 - 70, 0x777777);
-        graphics.drawString(this.font, "X 偏移", centerX - 108, this.height / 2 + ROW_X + 6, 0xAAAAAA);
-        graphics.drawString(this.font, "Y 偏移", centerX - 108, this.height / 2 + ROW_Y + 6, 0xAAAAAA);
+        graphics.drawString(this.font, "X 偏移", centerX - 108, this.height / 2 + X_ROW_OFFSET + 6, 0xAAAAAA);
+        graphics.drawString(this.font, "Y 偏移", centerX - 108, this.height / 2 + Y_ROW_OFFSET + 6, 0xAAAAAA);
     }
 
     @Override
     public void onClose() {
+        // Persist exactly once when the screen closes, not on every keystroke.
+        TheKerllosConfig.CLIENT_SPEC.save();
         if (this.minecraft != null) {
             this.minecraft.setScreen(this.parent);
         }
