@@ -35,8 +35,8 @@ public final class ManaHudOverlay {
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_equilibrium.png"),
     };
 
-    /** Pale tints used for the part of a capacity that is not filled yet. */
-    private static final int[] PALE_COLORS = {0xFF66C6A6, 0xFF555595, 0xFFC67373, 0xFFCBCFD4};
+    /** Pale tints for the unfilled capacity; lighter than the theme colour and pulsing in opacity. */
+    private static final int[] PALE_COLORS = {0xFF80CCB3, 0xFF7272A5, 0xFFCD8A8A, 0xFFD0D4D8};
     /** Slightly lifted theme colours so the numbers stay readable on the dark plate. */
     private static final int[] TEXT_COLORS = {0xFF6EF5C8, 0xFF5E6FC9, 0xFFFF7878, 0xFFFFFFFF};
 
@@ -105,6 +105,7 @@ public final class ManaHudOverlay {
         int previous = 0;
         int cursor = BAR_X + 2;
         final int frame = (player.tickCount / 2) % FRAMES;
+        final int paleAlpha = pulseAlpha(player.tickCount);
         if (totalCapacity > 0) {
             int cumulative = 0;
             for (int i = 0; i < values.length; i++) {
@@ -113,9 +114,9 @@ public final class ManaHudOverlay {
                 final int end = Math.round(BAR_WIDTH * cumulative / (float) totalCapacity);
                 final int segment = end - previous;
                 if (segment > 0) {
-                    // Static pale tint for the whole capacity, then the animated sand for what is filled.
+                    // Pulsing pale tint for the whole capacity, then the animated sand for what is filled.
                     graphics.fill(x + BAR_X + previous, y + BAR_Y, x + BAR_X + end, y + BAR_Y + BAR_HEIGHT,
-                            PALE_COLORS[i]);
+                            withAlpha(PALE_COLORS[i], paleAlpha));
                     final int value = Math.max(0, values[i]);
                     final int filled = capacity <= 0 ? 0
                             : Math.round(segment * Math.min(1.0F, value / (float) capacity));
@@ -129,6 +130,17 @@ public final class ManaHudOverlay {
                 previous = end;
             }
         }
+    }
+
+    /** 50% -> 100% -> 50% opacity over two seconds, used by the unfilled capacity tint. */
+    private static int pulseAlpha(final int tick) {
+        final float phase = (tick % 40) / 40.0F;
+        final float wave = 1.0F - Math.abs(2.0F * phase - 1.0F);
+        return Math.round((0.5F + 0.5F * wave) * 255.0F);
+    }
+
+    private static int withAlpha(final int color, final int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
     }
 
     /** Draws one value label and returns the next free x so neighbouring labels never overlap. */
