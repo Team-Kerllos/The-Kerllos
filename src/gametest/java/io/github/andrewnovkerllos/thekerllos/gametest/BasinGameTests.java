@@ -229,13 +229,13 @@ public final class BasinGameTests {
                 new ItemStack(Items.IRON_INGOT));
         helper.getLevel().addFreshEntity(ingot);
 
-        helper.assertTrue(!basin.tryAlloyIron(ingot),
+        helper.assertTrue(basin.tryAlloyIron(ingot) == 0,
                 "Without the ice shard catalyst the alloy must not happen");
         helper.assertTrue(!ingot.isRemoved(), "The ingot must survive without a catalyst");
 
         // Plant the catalyst on the shelf; it must never be consumed.
         basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
-        helper.assertTrue(basin.tryAlloyIron(ingot), "With the catalyst the alloy must happen");
+        helper.assertTrue(basin.tryAlloyIron(ingot) == 1, "With the catalyst the alloy must happen");
         helper.assertTrue(ingot.isRemoved(), "The iron ingot must be consumed");
         helper.assertTrue(basin.getFluid().getAmount() == 50, "Exactly 100 mB must be consumed");
         helper.assertTrue(basin.getHeld().is(TheKerllos.ICE_SHARD.get()),
@@ -248,6 +248,26 @@ public final class BasinGameTests {
         helper.assertTrue(outputs.stream().anyMatch(entity ->
                         entity.getItem().is(TheKerllos.FROST_STEEL_INGOT.get())),
                 "A frost steel ingot must be dropped beside the basin");
+
+        // A whole stack must pay per item, never one product for the entire stack.
+        final BlockPos stackPos = helper.absolutePos(new BlockPos(13, 3, 12));
+        helper.setBlock(new BlockPos(13, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity stackBasin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(stackPos);
+        stackBasin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 500),
+                IFluidHandler.FluidAction.EXECUTE);
+        stackBasin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
+        final ItemEntity stackOfIron = new ItemEntity(helper.getLevel(),
+                stackPos.getX() + 0.5d, stackPos.getY() + 0.9d, stackPos.getZ() + 0.5d,
+                new ItemStack(Items.IRON_INGOT, 64));
+        helper.getLevel().addFreshEntity(stackOfIron);
+
+        helper.assertTrue(stackBasin.tryAlloyIron(stackOfIron) == 5,
+                "500 mB must produce five ingots from a 64 stack, not a single ingot");
+        helper.assertTrue(stackBasin.getFluid().isEmpty(), "All 500 mB must be spent");
+        helper.assertTrue(stackOfIron.getItem().getCount() == 59,
+                "The unconverted remainder of the stack must stay in the drop");
+
         helper.succeed();
     }
 

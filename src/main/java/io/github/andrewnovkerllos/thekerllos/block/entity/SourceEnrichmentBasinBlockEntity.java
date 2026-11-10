@@ -119,69 +119,82 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
     }
 
-    /** 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，按“每个”结算，自身被删除。 */
+    /**
+     * 统一的“按件结算”入口：{@code charge} 只负责为**一个**物品付费，付成功才扣 1 个。
+     * 整堆处理完才删除掉落物，剩下多少都原样留在掉落物里。
+     * 任何转化都必须走这里，避免“删一堆只结算一份”的漏洞。
+     */
+    private void forEachItem(final net.minecraft.world.entity.item.ItemEntity drop,
+                             final java.util.function.BooleanSupplier charge) {
+        final ItemStack stack = drop.getItem();
+        while (stack.getCount() > 0 && charge.getAsBoolean()) {
+            stack.shrink(1);
+        }
+        if (stack.isEmpty()) {
+            drop.discard();
+        } else {
+            drop.setItem(stack);
+        }
+    }
+
+    /** 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，每个碎片单独结算。 */
     public int convertShard(final net.minecraft.world.entity.item.ItemEntity drop) {
         if (basinType() != ManaAttribute.MANA1) {
             return 0;
         }
-        final ItemStack stack = drop.getItem();
-        int converted = 0;
-        // A dropped stack holds many shards: convert one item at a time so a stack of 64 pays 640 mB
-        // (or as many as the pool still has room for) instead of a single shard's worth.
-        while (!stack.isEmpty() && stack.getCount() > 0) {
-            final int space = tank.getCapacity() - tank.getFluidAmount();
-            if (space < ICE_SHARD_MB) {
-                break;
+        final int[] converted = {0};
+        forEachItem(drop, () -> {
+            if (tank.getCapacity() - tank.getFluidAmount() < ICE_SHARD_MB) {
+                return false;
             }
             if (tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), ICE_SHARD_MB),
                     IFluidHandler.FluidAction.EXECUTE) != ICE_SHARD_MB) {
-                break;
+                return false;
             }
-            stack.shrink(1);
-            converted += ICE_SHARD_MB;
-        }
-        if (stack.isEmpty()) {
-            drop.discard();
-        } else if (converted > 0) {
-            drop.setItem(stack);
-        }
-        return converted;
+            converted[0] += ICE_SHARD_MB;
+            return true;
+        });
+        return converted[0];
     }
 
     /**
-     * 铁锭留在池中，等池内本源魔力达到 {@value #ALLOY_COST_MB} mB 后消耗铁锭与魔力，
-     * 在盆边生成一个冰霜钢锭掉落物。
+     * 铁锭逐件合成：每消耗 1 个铁锭 + {@value #ALLOY_COST_MB} mB 本源魔力产出 1 个冰霜钢锭，
+     * 全部产物合并成一堆掉在富集盆正上方。催化剂（置物台上的冰之碎片）不消耗。
      *
-     * @return true when the alloy was produced
+     * @return 实际合成的冰霜钢锭数量
      */
-    public boolean tryAlloyIron(final net.minecraft.world.entity.item.ItemEntity drop) {
+    public int tryAlloyIron(final net.minecraft.world.entity.item.ItemEntity drop) {
         if (basinType() != ManaAttribute.MANA1) {
-            return false;
+            return 0;
         }
         // 镶嵌在置物台上的冰之碎片是催化剂：没有它不触发合成，它本身也不会被消耗。
         if (!held.is(TheKerllos.ICE_SHARD.get())) {
-            return false;
+            return 0;
         }
-        if (!tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())
-                || tank.getFluidAmount() < ALLOY_COST_MB) {
-            return false;
-        }
-        if (tank.drain(ALLOY_COST_MB, IFluidHandler.FluidAction.EXECUTE).getAmount() != ALLOY_COST_MB) {
-            return false;
-        }
-        drop.discard();
-        if (level != null) {
+        final int[] produced = {0};
+        forEachItem(drop, () -> {
+            if (!tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())
+                    || tank.getFluidAmount() < ALLOY_COST_MB) {
+                return false;
+            }
+            if (tank.drain(ALLOY_COST_MB, IFluidHandler.FluidAction.EXECUTE).getAmount() != ALLOY_COST_MB) {
+                return false;
+            }
+            produced[0]++;
+            return true;
+        });
+        if (produced[0] > 0 && level != null) {
             // Dropped above the basin, so it pops out on top of the pool rather than beside it.
             final net.minecraft.world.entity.item.ItemEntity output =
                     new net.minecraft.world.entity.item.ItemEntity(level,
                             worldPosition.getX() + 0.5d,
                             worldPosition.getY() + 1.15d,
                             worldPosition.getZ() + 0.5d,
-                            new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()));
+                            new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), produced[0]));
             output.setDefaultPickUpDelay();
             level.addFreshEntity(output);
         }
-        return true;
+        return produced[0];
     }
 
     /** The attribute this basin belongs to, taken from the block instance. */
@@ -193,7 +206,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     }
 
     /**
-     * Converts one dropped stack: its matching mana becomes fluid, the drop is removed.
+     * Converts a dropped stack into fluid, one item at a time. The item's mana is a stack-level
+     * value, so each item is paid {@code totalMana / count}: a stack is never consumed for less
+     * than its per-item share, and a share of 0 leaves the drop untouched.
      *
      * @return the amount of fluid actually inserted, 0 when nothing matched
      */
@@ -203,23 +218,24 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
             return 0;
         }
-        final CompoundTag mana = ManaStorage.peekItemTag(stack);
-        final int available = Math.max(0, ManaStorage.get(mana, type));
-        if (available <= 0) {
+        final int totalMana = Math.max(0, ManaStorage.get(ManaStorage.peekItemTag(stack), type));
+        final int perItem = stack.getCount() <= 0 ? 0 : totalMana / stack.getCount();
+        if (perItem <= 0) {
             return 0;
         }
-        final int space = tank.getCapacity() - tank.getFluidAmount();
-        if (space <= 0) {
-            return 0;
-        }
-        final int converted = Math.min(available, space);
-        final FluidStack toInsert = new FluidStack(fluidFor(type), converted);
-        if (tank.fill(toInsert, IFluidHandler.FluidAction.EXECUTE) != converted) {
-            return 0;
-        }
-        // The drop is consumed entirely, as requested: the item does not survive the conversion.
-        drop.discard();
-        return converted;
+        final int[] converted = {0};
+        forEachItem(drop, () -> {
+            if (tank.getCapacity() - tank.getFluidAmount() < perItem) {
+                return false;
+            }
+            if (tank.fill(new FluidStack(fluidFor(type), perItem),
+                    IFluidHandler.FluidAction.EXECUTE) != perItem) {
+                return false;
+            }
+            converted[0] += perItem;
+            return true;
+        });
+        return converted[0];
     }
 
     private static Fluid fluidFor(final ManaAttribute type) {
