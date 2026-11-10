@@ -50,6 +50,8 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
 [原初徽章](docs/primal-badge.md)：一次性资质判定道具的重铸规则、失败爆炸与天赋状态。
 
+[富集系统](docs/enrichment-system.md)：富集盆的储液容量、掉落物转化规则、富集黑名单与液面映射。
+
 ## 回归测试
 
 ```powershell

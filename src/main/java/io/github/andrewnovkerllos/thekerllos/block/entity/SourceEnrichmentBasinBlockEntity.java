@@ -111,6 +111,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
      */
     public int convertDrop(final net.minecraft.world.entity.item.ItemEntity drop, final ManaAttribute type) {
         final ItemStack stack = drop.getItem();
+        // Blacklisted items (weapons, tools, accessories, ...) are never converted or destroyed.
+        if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            return 0;
+        }
         final CompoundTag mana = ManaStorage.peekItemTag(stack);
         final int available = Math.max(0, ManaStorage.get(mana, type));
         if (available <= 0) {

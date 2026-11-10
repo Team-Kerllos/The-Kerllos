@@ -8,6 +8,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinB
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -153,6 +154,31 @@ public final class BasinGameTests {
         helper.assertTrue(!foreign.isRemoved(), "The foreign drop must survive");
         helper.assertTrue(basin.getFluid().getAmount() == 120,
                 "The foreign drop must not add fluid");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void blacklistedItemsAreNeverConverted(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(6, 3, 12));
+        helper.setBlock(new BlockPos(6, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        // A weapon is on the enrichment blacklist even when it carries source mana.
+        final ItemStack blade = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+        ManaStorage.set(ManaStorage.itemTag(blade), ManaAttribute.MANA1, 90);
+        helper.assertTrue(blade.is(TheKerllosTags.ENRICHMENT_BLACKLIST),
+                "The blade must be part of the enrichment blacklist");
+
+        final ItemEntity drop = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d, blade);
+        helper.getLevel().addFreshEntity(drop);
+
+        helper.assertTrue(basin.convertDrop(drop, ManaAttribute.MANA1) == 0,
+                "A blacklisted item must not be converted");
+        helper.assertTrue(!drop.isRemoved(), "A blacklisted item must not be destroyed");
+        helper.assertTrue(basin.getFluid().isEmpty(), "A blacklisted item must not fill the pool");
 
         helper.succeed();
     }
