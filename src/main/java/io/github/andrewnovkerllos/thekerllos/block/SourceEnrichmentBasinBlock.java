@@ -109,6 +109,11 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
         }
         final ItemStack inHand = player.getItemInHand(hand);
 
+        // A fluid container (bucket, tank, any modded handler) takes priority over the shelf.
+        if (net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, basin)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         // Sneak-use takes the item off the shelf. Empty hand receives it directly,
         // otherwise it is returned to the world as a dropped item.
         if (player.isShiftKeyDown()) {

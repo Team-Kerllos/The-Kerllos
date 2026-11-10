@@ -5,11 +5,13 @@ import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -17,10 +19,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -78,6 +83,38 @@ public final class BasinGameTests {
 
         final CompoundTag saved = basin.saveWithoutMetadata();
         helper.assertTrue(saved.contains("Held"), "The held item must be written to NBT");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinTankHoldsFiveHundredMillibucketsOfMana(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(7, 3, 12));
+        helper.setBlock(new BlockPos(7, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        helper.assertTrue(basin.getTankCapacity(0) == SourceEnrichmentBasinBlockEntity.CAPACITY,
+                "The pool must hold exactly 500 mB");
+        helper.assertTrue(basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 600),
+                IFluidHandler.FluidAction.EXECUTE) == 500,
+                "Overfilling must clamp to the 500 mB capacity");
+        helper.assertTrue(basin.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 0,
+                "Only the four mana fluids may enter the pool");
+
+        helper.assertTrue(basin.fillRatio() == 1.0f, "A full pool reports a fill ratio of 1");
+        final float fullSurface = basin.fluidSurfaceY();
+        helper.assertTrue(fullSurface > SourceEnrichmentBasinBlockEntity.POOL_FLOOR
+                        && fullSurface <= SourceEnrichmentBasinBlockEntity.POOL_TOP,
+                "The fluid surface must sit between the pool floor and the rim");
+
+        basin.drain(250, IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(basin.fillRatio() == 0.5f, "Half the fluid gives a fill ratio of 0.5");
+        final float halfSurface = basin.fluidSurfaceY();
+        helper.assertTrue(halfSurface < fullSurface && halfSurface > SourceEnrichmentBasinBlockEntity.POOL_FLOOR,
+                "Less fluid must map to a lower surface inside the pool");
+
+        final CompoundTag saved = basin.saveWithoutMetadata();
+        helper.assertTrue(saved.contains("Tank", Tag.TAG_COMPOUND), "The tank must be written to NBT");
         helper.succeed();
     }
 
