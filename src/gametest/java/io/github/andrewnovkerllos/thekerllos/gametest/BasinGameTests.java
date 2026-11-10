@@ -130,6 +130,25 @@ public final class BasinGameTests {
     }
 
     @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinLoadIgnoresWrongTypedHeldTag(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
+        helper.setBlock(new BlockPos(12, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final var blockEntity = helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(blockEntity instanceof SourceEnrichmentBasinBlockEntity,
+                "The basin must expose its block entity");
+        final SourceEnrichmentBasinBlockEntity basin = (SourceEnrichmentBasinBlockEntity) blockEntity;
+
+        // A corrupted save (e.g. /data merge writing Held as an int) must load as an empty shelf,
+        // not throw and break chunk loading.
+        final CompoundTag corrupt = new CompoundTag();
+        corrupt.putInt("Held", 5);
+        basin.load(corrupt);
+        helper.assertTrue(basin.getHeld().isEmpty(),
+                "A wrong-typed Held tag must be ignored instead of crashing the load");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void basinDropsOnlyWhenBroken(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(12, 3, 8);
         helper.setBlock(pos, Blocks.STONE);

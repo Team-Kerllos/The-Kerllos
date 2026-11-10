@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.block.entity;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
@@ -47,7 +48,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity {
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
-        held = tag.contains(TAG_HELD) ? ItemStack.of(tag.getCompound(TAG_HELD)) : ItemStack.EMPTY;
+        // Type-check the tag: a corrupted save (e.g. /data merge writing a non-compound Held)
+        // must not break chunk loading with a ClassCastException-style read.
+        held = tag.contains(TAG_HELD, Tag.TAG_COMPOUND) ? ItemStack.of(tag.getCompound(TAG_HELD)) : ItemStack.EMPTY;
     }
 
     @Override

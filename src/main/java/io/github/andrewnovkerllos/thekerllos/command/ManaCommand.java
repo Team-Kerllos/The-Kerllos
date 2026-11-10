@@ -401,7 +401,10 @@ public final class ManaCommand {
         final boolean toItem = "to_item".equals(mode);
         final CompoundTag from = toItem ? playerTag : itemTag;
         final CompoundTag to = toItem ? itemTag : playerTag;
-        final int available = Math.max(0, ManaStorage.get(from, attribute) - ManaStorage.playerMin());
+        // The floor must match the source side: a player source cannot go below playerMin and
+        // an item source cannot go below itemMin, whatever each side's configured minimum is.
+        final int sourceMin = toItem ? ManaStorage.playerMin() : ManaStorage.itemMin();
+        final int available = Math.max(0, ManaStorage.get(from, attribute) - sourceMin);
         final int space = Math.max(0, valueCeiling(to, attribute, !toItem) - ManaStorage.get(to, attribute));
         final int moved = Math.min(requested, Math.min(available, space));
         if (moved <= 0) {

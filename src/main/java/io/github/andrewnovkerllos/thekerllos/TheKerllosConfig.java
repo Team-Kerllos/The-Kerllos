@@ -1,15 +1,23 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 全局配置：Mana 上限、取值范围与指令权限。
  * 玩家与物品的上限分开配置，方便整合包只限制物品而不动玩家池（物品默认无上限）。
  */
 public final class TheKerllosConfig {
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
     public static final ForgeConfigSpec.IntValue MODIFY_PERMISSION = BUILDER
@@ -60,5 +68,43 @@ public final class TheKerllosConfig {
     public static void register() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC, "thekerllos.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "thekerllos-client.toml");
+        // Cross-field audit once the common spec has actually loaded (values are only final then).
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(TheKerllosConfig::onCommonConfigLoaded);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(TheKerllosConfig::onCommonConfigReloaded);
+    }
+
+    /**
+     * Pure cross-field audit of the mana bounds: a min above its max makes {@code ManaStorage.reject}
+     * refuse every write, silently soft-locking mana. Returns a human readable problem per violation.
+     */
+    public static List<String> auditBounds(final int playerMin, final int playerMax,
+                                           final int itemMin, final int itemMax) {
+        final List<String> problems = new ArrayList<>();
+        if (playerMin > playerMax) {
+            problems.add("playerMin (" + playerMin + ") 高于 playerMax (" + playerMax + ")，所有玩家魔力写入都会被拒绝");
+        }
+        if (itemMax >= 0 && itemMin > itemMax) {
+            problems.add("itemMin (" + itemMin + ") 高于 itemMax (" + itemMax + ")，所有物品魔力写入都会被拒绝");
+        }
+        return problems;
+    }
+
+    private static void warnIfBoundsInconsistent() {
+        for (final String problem : auditBounds(PLAYER_MANA_MIN.get(), PLAYER_MANA_MAX.get(),
+                ITEM_MANA_MIN.get(), ITEM_MANA_MAX.get())) {
+            LOGGER.warn("[The Kerllos] 配置范围冲突：" + problem);
+        }
+    }
+
+    private static void onCommonConfigLoaded(final ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            warnIfBoundsInconsistent();
+        }
+    }
+
+    private static void onCommonConfigReloaded(final ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            warnIfBoundsInconsistent();
+        }
     }
 }
