@@ -27,9 +27,14 @@ import net.minecraftforge.fml.common.Mod;
 public final class ManaHudOverlay {
     private static final ResourceLocation PANEL =
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_panel.png");
+    /** 12-frame flowing-sand fills, one per attribute, used for the filled part only. */
+    private static final ResourceLocation[] FILLS = {
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_source.png"),
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_void.png"),
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_construct.png"),
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_equilibrium.png"),
+    };
 
-    /** Theme colours of the four attributes, in mana1..mana4 order. */
-    private static final int[] THEME_COLORS = {0xFF22E2A2, 0xFF000080, 0xFFE33D3D, 0xFFECF5FF};
     /** Pale tints used for the part of a capacity that is not filled yet. */
     private static final int[] PALE_COLORS = {0xFF66C6A6, 0xFF555595, 0xFFC67373, 0xFFCBCFD4};
     /** Slightly lifted theme colours so the numbers stay readable on the dark plate. */
@@ -41,6 +46,7 @@ public final class ManaHudOverlay {
     private static final int BAR_Y = 15;
     private static final int BAR_WIDTH = 128;
     private static final int BAR_HEIGHT = 8;
+    private static final int FRAMES = 12;
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private static int cachedTick = Integer.MIN_VALUE;
@@ -98,6 +104,7 @@ public final class ManaHudOverlay {
 
         int previous = 0;
         int cursor = BAR_X + 2;
+        final int frame = (player.tickCount / 2) % FRAMES;
         if (totalCapacity > 0) {
             int cumulative = 0;
             for (int i = 0; i < values.length; i++) {
@@ -106,15 +113,16 @@ public final class ManaHudOverlay {
                 final int end = Math.round(BAR_WIDTH * cumulative / (float) totalCapacity);
                 final int segment = end - previous;
                 if (segment > 0) {
-                    // The whole capacity is a pale tint; the current mana paints the theme colour.
+                    // Static pale tint for the whole capacity, then the animated sand for what is filled.
                     graphics.fill(x + BAR_X + previous, y + BAR_Y, x + BAR_X + end, y + BAR_Y + BAR_HEIGHT,
                             PALE_COLORS[i]);
                     final int value = Math.max(0, values[i]);
                     final int filled = capacity <= 0 ? 0
                             : Math.round(segment * Math.min(1.0F, value / (float) capacity));
                     if (filled > 0) {
-                        graphics.fill(x + BAR_X + previous, y + BAR_Y,
-                                x + BAR_X + previous + filled, y + BAR_Y + BAR_HEIGHT, THEME_COLORS[i]);
+                        graphics.blit(FILLS[i], x + BAR_X + previous, y + BAR_Y, filled, BAR_HEIGHT,
+                                0.0F, (float) (frame * BAR_HEIGHT), filled, BAR_HEIGHT,
+                                BAR_WIDTH, FRAMES * BAR_HEIGHT);
                     }
                 }
                 cursor = drawValue(graphics, minecraft, x, y, i, Math.max(0, values[i]), previous, segment, cursor);
