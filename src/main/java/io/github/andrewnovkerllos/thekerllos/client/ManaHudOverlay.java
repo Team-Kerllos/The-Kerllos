@@ -140,11 +140,11 @@ public final class ManaHudOverlay {
         }
     }
 
-    /** 0% -> 100% -> 0% opacity over two seconds, used by the unfilled capacity sand. */
+    /** 4% -> 32% -> 4% opacity over two seconds, used by the unfilled capacity sand. */
     private static int pulseAlpha(final int tick) {
         final float phase = (tick % 40) / 40.0F;
         final float wave = 1.0F - Math.abs(2.0F * phase - 1.0F);
-        return Math.round(wave * 255.0F);
+        return Math.round((4.0F + 28.0F * wave) / 100.0F * 255.0F);
     }
 
     /** Draws one value label and returns the next free x so neighbouring labels never overlap. */
