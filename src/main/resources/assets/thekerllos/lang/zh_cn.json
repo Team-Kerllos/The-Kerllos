@@ -21,5 +21,6 @@
   "fluid_type.thekerllos.mana3": "衍构魔力",
   "fluid_type.thekerllos.mana4": "第四态魔力",
   "itemGroup.thekerllos": "凯尔洛斯",
-  "curios.identifier.kerllos": "凯尔洛斯"
+  "curios.identifier.kerllos": "凯尔洛斯",
+  "jei.thekerllos.mana_absorption": "魔力吸收"
 }

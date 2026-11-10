@@ -32,3 +32,11 @@ mandatory=false
 versionRange="[5.0.0,)"
 ordering="AFTER"
 side="BOTH"
+
+# Optional: JEI 魔力吸收 recipe page. The plugin class is only loaded by JEI.
+[[dependencies.${mod_id}]]
+modId="jei"
+mandatory=false
+versionRange="[15,)"
+ordering="AFTER"
+side="CLIENT"

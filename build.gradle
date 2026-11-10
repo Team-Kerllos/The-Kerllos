@@ -135,8 +135,14 @@ if (providers.gradleProperty('minecraftAssetsRepository').isPresent()) {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 // ForgeGradle adds the Forge Maven repository and Maven Central automatically.
+repositories {
+    // JEI API is compile-only: the test client provides JEI at runtime.
+    maven { url = "https://maven.blamejared.com/" }
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly "mezz.jei:jei-1.20.1-forge:15.49.0.200"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
