@@ -15,7 +15,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
-/** Talent must disappear once the player's mana pool is emptied. */
+/** The talent follows the player's capacity (max mana) pool. */
 @GameTestHolder(io.github.andrewnovkerllos.thekerllos.TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class TalentGameTests {
@@ -23,20 +23,20 @@ public final class TalentGameTests {
     }
 
     @GameTest(template = "ability_arena", timeoutTicks = 20)
-    public static void emptyingThePoolClearsTheTalent(final GameTestHelper helper) {
+    public static void emptyingTheCapacityClearsTheTalent(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-pool"));
-        final CompoundTag tag = ManaStorage.playerTag(player);
+        final CompoundTag tag = ManaStorage.playerMaxTag(player);
 
         ManaStorage.set(tag, ManaAttribute.MANA1, 120);
         ManaReforge.setTalent(player, ManaTalent.SOURCE);
         ManaReforge.clearTalentIfPoolEmpty(player);
         helper.assertTrue(ManaReforge.getTalent(player) == ManaTalent.SOURCE.id(),
-                "A non-empty pool must keep the talent");
+                "A non-empty capacity pool must keep the talent");
 
         ManaStorage.set(tag, ManaAttribute.MANA1, 0);
         ManaReforge.clearTalentIfPoolEmpty(player);
         helper.assertTrue(ManaReforge.getTalent(player) == ManaTalent.NONE.id(),
-                "An all-zero pool must clear the talent");
+                "An all-zero capacity pool must clear the talent");
 
         player.discard();
         helper.succeed();
@@ -48,6 +48,34 @@ public final class TalentGameTests {
         ManaReforge.clearTalentIfPoolEmpty(player);
         helper.assertTrue(ManaReforge.getTalent(player) == ManaTalent.NONE.id(),
                 "Clearing an unset talent must be a no-op");
+        player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void reforgeRewritesCapacityNotCurrentMana(final GameTestHelper helper) {
+        final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-roll"));
+        final CompoundTag current = ManaStorage.playerTag(player);
+        ManaStorage.set(current, ManaAttribute.MANA1, 77);
+
+        helper.assertTrue(ManaReforge.reforge(player), "A fresh player must reforge successfully");
+
+        final CompoundTag capacity = ManaStorage.peekPlayerMaxTag(player);
+        final int m1 = ManaStorage.get(capacity, ManaAttribute.MANA1);
+        final int m2 = ManaStorage.get(capacity, ManaAttribute.MANA2);
+        final int m3 = ManaStorage.get(capacity, ManaAttribute.MANA3);
+        helper.assertTrue(m1 + m2 + m3 == ManaReforge.REFORGE_TOTAL,
+                "The three capacities must add up to the reforge budget");
+        helper.assertTrue(m1 != m2 && m2 != m3 && m1 != m3,
+                "The three capacities must be distinct");
+        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == 77,
+                "Reforging must not touch the current mana pool");
+
+        final ManaTalent expected = m1 > m2 ? (m1 > m3 ? ManaTalent.SOURCE : ManaTalent.CONSTRUCT)
+                : (m2 > m3 ? ManaTalent.VOID : ManaTalent.CONSTRUCT);
+        helper.assertTrue(ManaReforge.getTalent(player) == expected.id(),
+                "The highest capacity must decide the talent");
+
         player.discard();
         helper.succeed();
     }

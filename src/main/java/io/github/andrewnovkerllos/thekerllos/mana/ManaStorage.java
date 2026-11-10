@@ -15,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ManaStorage {
     public static final String TAG_KEY = "thekerllos:mana";
+    /** Player-only capacity pool; items never carry it. */
+    public static final String MAX_TAG_KEY = "thekerllos:max_mana";
 
     private ManaStorage() {
     }
@@ -25,6 +27,24 @@ public final class ManaStorage {
             root.put(TAG_KEY, new CompoundTag());
         }
         return root.getCompound(TAG_KEY);
+    }
+
+    /** Writable capacity pool. Players are the only holders of max mana. */
+    public static CompoundTag playerMaxTag(final Player player) {
+        final CompoundTag root = player.getPersistentData();
+        if (!root.contains(MAX_TAG_KEY, Tag.TAG_COMPOUND)) {
+            root.put(MAX_TAG_KEY, new CompoundTag());
+        }
+        return root.getCompound(MAX_TAG_KEY);
+    }
+
+    /** Read-only capacity view: a player without the tag reports zeros. */
+    public static CompoundTag peekPlayerMaxTag(final Player player) {
+        final CompoundTag root = player.getPersistentData();
+        if (!root.contains(MAX_TAG_KEY, Tag.TAG_COMPOUND)) {
+            return new CompoundTag();
+        }
+        return root.getCompound(MAX_TAG_KEY);
     }
 
     /** Read-only view: an item without the tag simply reports zeros. */

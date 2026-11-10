@@ -34,12 +34,12 @@ public final class ManaReforge {
     }
 
     /**
-     * A player whose four values are all zero loses the talent: there is no mana left to be
-     * aligned with. Call this after anything that can empty the pool.
+     * A player whose four capacity values are all zero loses the talent: there is nothing left to
+     * be aligned with. Call this after anything that can empty the capacity pool.
      */
     public static void clearTalentIfPoolEmpty(final ServerPlayer player) {
         if (getTalent(player) != ManaTalent.NONE.id()
-                && ManaStorage.total(ManaStorage.playerTag(player)) <= 0) {
+                && ManaStorage.total(ManaStorage.peekPlayerMaxTag(player)) <= 0) {
             setTalent(player, ManaTalent.NONE);
         }
     }
@@ -79,15 +79,16 @@ public final class ManaReforge {
     }
 
     /**
-     * Applies a reforge. When the badge cannot take effect the player is blown up on the spot
-     * instead of receiving a chat error.
+     * Applies a reforge. The badge overwrites the player's <b>capacity</b> pool (max mana) and the
+     * talent follows the largest capacity. When it cannot take effect the player is blown up on
+     * the spot instead of receiving a chat error.
      */
     public static boolean reforge(final ServerPlayer player) {
         if (getTalent(player) != ManaTalent.NONE.id()) {
             detonate(player);
             return false;
         }
-        final CompoundTag tag = ManaStorage.playerTag(player);
+        final CompoundTag tag = ManaStorage.playerMaxTag(player);
         final int minimum = ManaStorage.playerMin();
         final int poolMax = ManaStorage.playerMax();
         final int fourth = ManaStorage.get(tag, ManaAttribute.MANA4);
@@ -103,9 +104,9 @@ public final class ManaReforge {
         player.sendSystemMessage(Component.literal("您为")
                 .append(talent.coloredName())
                 .append(Component.literal("庇佑者")));
-        player.sendSystemMessage(Component.literal("本源之力 " + ManaStorage.get(tag, ManaAttribute.MANA1)
-                + " / 虚无之力 " + ManaStorage.get(tag, ManaAttribute.MANA2)
-                + " / 衍构之力 " + ManaStorage.get(tag, ManaAttribute.MANA3)));
+        player.sendSystemMessage(Component.literal("本源上限 " + ManaStorage.get(tag, ManaAttribute.MANA1)
+                + " / 虚无上限 " + ManaStorage.get(tag, ManaAttribute.MANA2)
+                + " / 衍构上限 " + ManaStorage.get(tag, ManaAttribute.MANA3)));
         return true;
     }
 

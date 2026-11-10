@@ -35,6 +35,30 @@ public final class ManaCommand {
                 .requires(source -> source.hasPermission(TheKerllosConfig.VIEW_PERMISSION.get()))
                 .executes(context -> showSelf(context.getSource()))
                 .then(Commands.literal("rules").executes(context -> rules(context.getSource())))
+                .then(Commands.literal("max")
+                        .executes(context -> maxShowSelf(context.getSource()))
+                        .then(Commands.literal("get")
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(context -> maxShow(context.getSource(),
+                                                EntityArgument.getPlayer(context, "target")))))
+                        .then(Commands.literal("set")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .then(maxSet()))
+                        .then(Commands.literal("add")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .then(maxDelta("add")))
+                        .then(Commands.literal("sub")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .then(maxDelta("sub")))
+                        .then(Commands.literal("setall")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .then(maxSetAll()))
+                        .then(Commands.literal("reset")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .executes(context -> maxResetSelf(context.getSource()))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(context -> maxReset(context.getSource(),
+                                                EntityArgument.getPlayer(context, "target"))))))
                 .then(Commands.literal("get")
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(context -> show(context.getSource(),
@@ -128,9 +152,12 @@ public final class ManaCommand {
 
     private static int show(final CommandSourceStack source, final ServerPlayer player) {
         final CompoundTag tag = ManaStorage.playerTag(player);
+        final CompoundTag maxTag = ManaStorage.peekPlayerMaxTag(player);
         final ManaTalent talent = ManaTalent.byId(ManaReforge.getTalent(player));
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值："
                 + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
+        source.sendSuccess(() -> Component.literal("上限："
+                + describe(maxTag) + "（总 " + ManaStorage.total(maxTag) + " / " + ManaStorage.playerMax() + "）"), false);
         if (talent != ManaTalent.NONE) {
             source.sendSuccess(() -> Component.literal("天赋：").append(talent.coloredName()), false);
         }
@@ -255,6 +282,150 @@ public final class ManaCommand {
         // All four values are min (normally zero), so the talent goes with them.
         ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值已归零"), true);
+        return 1;
+    }
+
+    // ---------------------------------------------------------------- max mana branches
+
+    private static ArgumentBuilder<CommandSourceStack, ?> maxSet() {
+        return Commands.argument("attribute", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .then(Commands.argument("value", IntegerArgumentType.integer())
+                        .executes(context -> applyMaxSet(context, true))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> applyMaxSet(context, false))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> maxDelta(final String mode) {
+        return Commands.argument("attribute", StringArgumentType.word())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                        .executes(context -> applyMaxDelta(context, true, mode))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> applyMaxDelta(context, false, mode))));
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> maxSetAll() {
+        return Commands.argument("mana1", IntegerArgumentType.integer())
+                .then(Commands.argument("mana2", IntegerArgumentType.integer())
+                        .then(Commands.argument("mana3", IntegerArgumentType.integer())
+                                .then(Commands.argument("mana4", IntegerArgumentType.integer())
+                                        .executes(context -> applyMaxSetAll(context, true))
+                                        .then(Commands.argument("target", EntityArgument.player())
+                                                .executes(context -> applyMaxSetAll(context, false))))));
+    }
+
+    private static int maxShowSelf(final CommandSourceStack source) {
+        try {
+            return maxShow(source, source.getPlayerOrException());
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal("/mana max 需要由玩家执行，或用 /mana max get <玩家> 指定目标"));
+            return 0;
+        }
+    }
+
+    private static int maxShow(final CommandSourceStack source, final ServerPlayer player) {
+        final CompoundTag tag = ManaStorage.peekPlayerMaxTag(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值上限："
+                + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
+        return 1;
+    }
+
+    private static int applyMaxSet(final CommandContext<CommandSourceStack> context, final boolean self)
+            throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
+        final ManaAttribute attribute = attribute(context);
+        final int value = IntegerArgumentType.getInteger(context, "value");
+        final CompoundTag tag = ManaStorage.playerMaxTag(player);
+        final String rejection = ManaStorage.reject(tag, attribute, value,
+                ManaStorage.playerMin(), ManaStorage.playerMax(), true);
+        if (rejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        final int before = ManaStorage.get(tag, attribute);
+        ManaStorage.set(tag, attribute, value);
+        ManaReforge.clearTalentIfPoolEmpty(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限 "
+                + attribute.displayName() + "：" + before + " → " + value
+                + "（上限总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    private static int applyMaxDelta(final CommandContext<CommandSourceStack> context, final boolean self,
+                                     final String mode) throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
+        final ManaAttribute attribute = attribute(context);
+        final int amount = IntegerArgumentType.getInteger(context, "value");
+        final CompoundTag tag = ManaStorage.playerMaxTag(player);
+        final int before = ManaStorage.get(tag, attribute);
+        final long target = "sub".equals(mode) ? (long) before - amount : (long) before + amount;
+        final int value = (int) Math.max(ManaStorage.playerMin(), Math.min(Integer.MAX_VALUE, target));
+        final String rejection = ManaStorage.reject(tag, attribute, value,
+                ManaStorage.playerMin(), ManaStorage.playerMax(), true);
+        if (rejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        ManaStorage.set(tag, attribute, value);
+        ManaReforge.clearTalentIfPoolEmpty(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限 "
+                + attribute.displayName() + "：" + before + " → " + value
+                + "（上限总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    private static int applyMaxSetAll(final CommandContext<CommandSourceStack> context, final boolean self)
+            throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
+        final int[] values = {
+                IntegerArgumentType.getInteger(context, "mana1"),
+                IntegerArgumentType.getInteger(context, "mana2"),
+                IntegerArgumentType.getInteger(context, "mana3"),
+                IntegerArgumentType.getInteger(context, "mana4")};
+        int sum = 0;
+        for (final int value : values) {
+            if (value < ManaStorage.playerMin()) {
+                source.sendFailure(Component.literal("无法执行：单项不能低于 " + ManaStorage.playerMin()));
+                return 0;
+            }
+            sum += value;
+        }
+        if (sum > ManaStorage.playerMax()) {
+            source.sendFailure(Component.literal("无法执行：四项合计 " + sum
+                    + " 超过上限 " + ManaStorage.playerMax()));
+            return 0;
+        }
+        final CompoundTag tag = ManaStorage.playerMaxTag(player);
+        for (int i = 0; i < values.length; i++) {
+            ManaStorage.set(tag, ManaAttribute.values()[i], values[i]);
+        }
+        ManaReforge.clearTalentIfPoolEmpty(player);
+        final long total = sum;
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限已设为 "
+                + describe(tag) + "（总 " + total + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    private static int maxResetSelf(final CommandSourceStack source) {
+        try {
+            return maxReset(source, source.getPlayerOrException());
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal("/mana max reset 需要由玩家执行，或指定 <玩家>"));
+            return 0;
+        }
+    }
+
+    private static int maxReset(final CommandSourceStack source, final ServerPlayer player) {
+        final CompoundTag tag = ManaStorage.playerMaxTag(player);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            ManaStorage.set(tag, attribute, ManaStorage.playerMin());
+        }
+        ManaReforge.clearTalentIfPoolEmpty(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值上限已归零"), true);
         return 1;
     }
 
