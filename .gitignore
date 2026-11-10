@@ -35,3 +35,7 @@ forge*changelog.txt
 .bb-shot.png
 *.bbmodel
 
+
+# preview dirs
+.preview_*/
+
