@@ -13,19 +13,21 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Pushes the player's own mana to their client, at most once per second.
+ * Pushes the player's own mana to their client, several times per second.
  *
  * <p>Player persistent data is not part of the vanilla player sync, so the HUD cannot read it on
  * the client; this keeps a cached copy there instead.</p>
  */
 public final class ManaSyncService {
+    /** Sync interval in ticks: 5 ticks keeps the HUD visibly live while staying cheap. */
+    public static final int SYNC_INTERVAL = 5;
     private static final Map<UUID, Long> LAST_SENT = new HashMap<>();
 
     private ManaSyncService() {
     }
 
     public static void tick(final MinecraftServer server) {
-        if (server.getTickCount() % 20 != 0) {
+        if (server.getTickCount() % SYNC_INTERVAL != 0) {
             return;
         }
         for (final ServerPlayer player : server.getPlayerList().getPlayers()) {

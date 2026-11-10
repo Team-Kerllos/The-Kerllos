@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.mana;
 
+import io.github.andrewnovkerllos.thekerllos.network.ManaSyncService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -101,12 +102,19 @@ public final class ManaReforge {
 
         final ManaTalent talent = applyRoll(tag, rollDistinct(player.getRandom(), budget), minimum);
         setTalent(player, talent);
+        // First use also tops the current pool up to the freshly rolled capacities.
+        final CompoundTag current = ManaStorage.playerTag(player);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            ManaStorage.set(current, attribute, ManaStorage.get(tag, attribute));
+        }
+        ManaSyncService.send(player);
         player.sendSystemMessage(Component.literal("您为")
                 .append(talent.coloredName())
                 .append(Component.literal("庇佑者")));
         player.sendSystemMessage(Component.literal("本源上限 " + ManaStorage.get(tag, ManaAttribute.MANA1)
                 + " / 虚无上限 " + ManaStorage.get(tag, ManaAttribute.MANA2)
-                + " / 衍构上限 " + ManaStorage.get(tag, ManaAttribute.MANA3)));
+                + " / 衍构上限 " + ManaStorage.get(tag, ManaAttribute.MANA3)
+                + "，魔力已回满"));
         return true;
     }
 

@@ -14,6 +14,7 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
+import io.github.andrewnovkerllos.thekerllos.network.ManaSyncService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -53,13 +54,7 @@ public final class ManaCommand {
                                 .then(maxDelta("sub")))
                         .then(Commands.literal("setall")
                                 .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
-                                .then(maxSetAll()))
-                        .then(Commands.literal("reset")
-                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
-                                .executes(context -> maxResetSelf(context.getSource()))
-                                .then(Commands.argument("target", EntityArgument.player())
-                                        .executes(context -> maxReset(context.getSource(),
-                                                EntityArgument.getPlayer(context, "target"))))))
+                                .then(maxSetAll())))
                 .then(Commands.literal("get")
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(context -> show(context.getSource(),
@@ -304,13 +299,19 @@ public final class ManaCommand {
     }
 
     private static int reset(final CommandSourceStack source, final ServerPlayer player) {
+        // One reset clears both pools: the current values and the capacities they are bound to.
         final CompoundTag tag = ManaStorage.playerTag(player);
+        final CompoundTag maxTag = ManaStorage.playerMaxTag(player);
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             ManaStorage.set(tag, attribute, ManaStorage.playerMin());
+            ManaStorage.set(maxTag, attribute, ManaStorage.playerMin());
         }
-        // All four values are min (normally zero), so the talent goes with them.
+        // All four capacities are min (normally zero), so the talent goes with them.
         ManaReforge.clearTalentIfPoolEmpty(player);
-        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值已归零"), true);
+        ManaSyncService.send(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName()
+                + " 已重置当前魔力值与魔力上限（当前 " + describe(tag)
+                + "；上限 " + describe(maxTag) + "）"), true);
         return 1;
     }
 
@@ -439,26 +440,6 @@ public final class ManaCommand {
         final long total = sum;
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限已设为 "
                 + describe(tag) + "（总 " + total + " / " + ManaStorage.playerMax() + "）"), true);
-        return 1;
-    }
-
-    private static int maxResetSelf(final CommandSourceStack source) {
-        try {
-            return maxReset(source, source.getPlayerOrException());
-        } catch (final CommandSyntaxException exception) {
-            source.sendFailure(Component.literal("/mana max reset 需要由玩家执行，或指定 <玩家>"));
-            return 0;
-        }
-    }
-
-    private static int maxReset(final CommandSourceStack source, final ServerPlayer player) {
-        final CompoundTag tag = ManaStorage.playerMaxTag(player);
-        for (final ManaAttribute attribute : ManaAttribute.values()) {
-            ManaStorage.set(tag, attribute, ManaStorage.playerMin());
-        }
-        ManaStorage.clampToCapacity(player);
-        ManaReforge.clearTalentIfPoolEmpty(player);
-        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值上限已归零"), true);
         return 1;
     }
 
