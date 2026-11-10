@@ -30,7 +30,6 @@ public final class FluidGameTests {
                     "flowing_" + set.id + " must not be a source fluid");
             helper.assertTrue(set.block.get().getFluidState(set.block.get().defaultBlockState()).isSource(),
                     set.id + " block must hold a source fluid");
-            helper.assertTrue(set.bucket.get() != null, set.id + " must have a bucket item");
         }
         helper.succeed();
     }

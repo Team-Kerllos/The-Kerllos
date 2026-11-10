@@ -3,9 +3,6 @@ package io.github.andrewnovkerllos.thekerllos.fluid;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -19,11 +16,8 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-import java.util.List;
-import java.util.function.Supplier;
-
 /**
- * 四种魔力流体：本源、虚无、衍构、第四态各一套 source/flowing + 流体方块 + 桶。
+ * 四种魔力流体：本源、虚无、衍构、第四态各一套 source/flowing 与流体方块（不含桶）。
  * 贴图暂时复用原版水贴图并按主题色染色。
  */
 public final class ManaFluids {
@@ -45,8 +39,6 @@ public final class ManaFluids {
             DeferredRegister.create(ForgeRegistries.FLUIDS, TheKerllos.MODID);
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, TheKerllos.MODID);
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, TheKerllos.MODID);
 
     public static final ManaFluidSet SOURCE = create("mana1", SOURCE_COLOR);
     public static final ManaFluidSet VOID = create("mana2", VOID_COLOR);
@@ -60,12 +52,6 @@ public final class ManaFluids {
         FLUID_TYPES.register(bus);
         FLUIDS.register(bus);
         BLOCKS.register(bus);
-        ITEMS.register(bus);
-    }
-
-    /** All four fluid buckets, in display order. */
-    public static List<Supplier<Item>> buckets() {
-        return List.of(SOURCE.bucket, VOID.bucket, CONSTRUCT.bucket, FOURTH.bucket);
     }
 
     private static ManaFluidSet create(final String id, final int tint) {
@@ -76,19 +62,16 @@ public final class ManaFluids {
         set.block = BLOCKS.register(id, () -> new LiquidBlock(
                 () -> (FlowingFluid) set.source.get(),
                 BlockBehaviour.Properties.copy(Blocks.WATER).noLootTable()));
-        set.bucket = ITEMS.register(id + "_bucket", () -> new BucketItem(set.source,
-                new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
         return set;
     }
 
-    /** One registered mana fluid: type, both fluid states, liquid block and bucket. */
+    /** One registered mana fluid: type, both fluid states and the liquid block. */
     public static final class ManaFluidSet {
         public final String id;
         public final RegistryObject<FluidType> type;
         public RegistryObject<Fluid> source;
         public RegistryObject<Fluid> flowing;
         public RegistryObject<LiquidBlock> block;
-        public RegistryObject<Item> bucket;
 
         private ManaFluidSet(final String id, final RegistryObject<FluidType> type) {
             this.id = id;
@@ -100,8 +83,7 @@ public final class ManaFluids {
             return new ForgeFlowingFluid.Properties(type, () -> source.get(), () -> flowing.get())
                     .slopeFindDistance(4)
                     .levelDecreasePerBlock(1)
-                    .block(() -> block.get())
-                    .bucket(() -> bucket.get());
+                    .block(() -> block.get());
         }
     }
 }

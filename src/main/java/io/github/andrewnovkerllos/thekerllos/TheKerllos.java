@@ -165,8 +165,6 @@ public final class TheKerllos {
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());
-                        io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.buckets()
-                                .forEach(bucket -> output.accept(bucket.get()));
                     })
                     .build());
 

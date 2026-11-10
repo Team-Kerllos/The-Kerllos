@@ -20,10 +20,6 @@
   "fluid_type.thekerllos.mana2": "虚无魔力流体",
   "fluid_type.thekerllos.mana3": "衍构魔力流体",
   "fluid_type.thekerllos.mana4": "第四态魔力流体",
-  "item.thekerllos.mana1_bucket": "本源魔力桶",
-  "item.thekerllos.mana2_bucket": "虚无魔力桶",
-  "item.thekerllos.mana3_bucket": "衍构魔力桶",
-  "item.thekerllos.mana4_bucket": "第四态魔力桶",
   "itemGroup.thekerllos": "凯尔洛斯",
   "curios.identifier.kerllos": "凯尔洛斯"
 }
