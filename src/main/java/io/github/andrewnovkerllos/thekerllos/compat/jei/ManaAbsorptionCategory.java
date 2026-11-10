@@ -148,7 +148,10 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
     public void getTooltip(final ITooltipBuilder tooltip, final ManaAbsorptionRecipe recipe,
                            final IRecipeSlotsView slotsView, final double mouseX,
                            final double mouseY) {
-        if (mouseX >= DEVICE_X && mouseX < DEVICE_X + DEVICE_W
+        // The fluid bar sits inside the silhouette; its own slot tooltip must win there.
+        final boolean overFluid = mouseX >= FLUID_X && mouseX < FLUID_X + FLUID_W
+                && mouseY >= FLUID_Y && mouseY < FLUID_Y + FLUID_H;
+        if (!overFluid && mouseX >= DEVICE_X && mouseX < DEVICE_X + DEVICE_W
                 && mouseY >= DEVICE_Y && mouseY < DEVICE_Y + DEVICE_H) {
             tooltip.add(new ItemStack(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()).getHoverName());
         }
