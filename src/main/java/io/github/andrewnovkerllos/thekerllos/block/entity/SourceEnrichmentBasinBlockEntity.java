@@ -232,6 +232,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     IFluidHandler.FluidAction.EXECUTE) != perItem) {
                 return false;
             }
+            // Pay for this item out of the stack's own mana tag, so a pool-full interruption
+            // cannot re-convert the same mana from the remaining stack later.
+            final CompoundTag itemTag = ManaStorage.itemTag(stack);
+            ManaStorage.set(itemTag, type, Math.max(0, ManaStorage.get(itemTag, type) - perItem));
             converted[0] += perItem;
             return true;
         });
@@ -276,10 +280,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
-        // Type-check the tags: a corrupted save (e.g. /data merge writing a wrong type)
+        // Type-check both tags: a corrupted save (e.g. /data merge writing a wrong type)
         // must not break chunk loading with a ClassCastException-style read.
         held = tag.contains(TAG_HELD, Tag.TAG_COMPOUND) ? ItemStack.of(tag.getCompound(TAG_HELD)) : ItemStack.EMPTY;
-        tank.readFromNBT(tag.getCompound(TAG_TANK));
+        tank.readFromNBT(tag.contains(TAG_TANK, Tag.TAG_COMPOUND) ? tag.getCompound(TAG_TANK) : new CompoundTag());
     }
 
     @Override

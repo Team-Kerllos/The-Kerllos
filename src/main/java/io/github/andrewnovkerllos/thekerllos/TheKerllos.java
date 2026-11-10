@@ -88,7 +88,7 @@ public final class TheKerllos {
     public static final RegistryObject<Item> ICE_SHARD = ITEMS.register("ice_shard",
             () -> new Item(new Item.Properties()));
 
-    /** Frost steel ingot: crafted from a ring of eight ice shards around an iron ingot. */
+    /** Frost steel ingot: alloyed from iron with 100 mB source mana in the enrichment basin. */
     public static final RegistryObject<Item> FROST_STEEL_INGOT = ITEMS.register("frost_steel_ingot",
             () -> new Item(new Item.Properties()));
 
@@ -109,11 +109,11 @@ public final class TheKerllos {
             ITEMS.register("powered_redglow_mixed_dust",
                     () -> new GlintingItem(new Item.Properties()));
 
-    /** Source mana lens: worn in the Curios charm slot; its effect is not designed yet. */
+    /** Source mana lens: worn in the Kerllos curio slot; shows the mana HUD while equipped. */
     public static final RegistryObject<Item> SOURCE_MANA_LENS = ITEMS.register("source_mana_lens",
             () -> new SourceManaLensItem(new Item.Properties()));
 
-    /** Test-only mana deducter: right-click removes one point from each of the four values. */
+    /** Test-only mana deducter: right-click removes 10 points from each value, sneak removes 1. */
     public static final RegistryObject<Item> MANA_DEDUCTER = ITEMS.register("mana_deducter",
             () -> new ManaDeducterItem(new Item.Properties().stacksTo(1)));
 

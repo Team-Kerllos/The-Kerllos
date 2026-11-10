@@ -34,6 +34,14 @@ public final class ManaReforge {
         player.getPersistentData().putInt(TALENT_KEY, talent.id());
     }
 
+    /** Carries the talent over to a new player instance (respawn clone). */
+    public static void copyTalent(final ServerPlayer original, final ServerPlayer target) {
+        final CompoundTag source = original.getPersistentData();
+        if (source.contains(TALENT_KEY)) {
+            target.getPersistentData().putInt(TALENT_KEY, source.getInt(TALENT_KEY));
+        }
+    }
+
     /**
      * A player whose four capacity values are all zero loses the talent: there is nothing left to
      * be aligned with. Call this after anything that can empty the capacity pool.

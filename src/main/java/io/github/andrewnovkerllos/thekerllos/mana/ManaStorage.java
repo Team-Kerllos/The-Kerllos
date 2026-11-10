@@ -29,6 +29,15 @@ public final class ManaStorage {
         return root.getCompound(TAG_KEY);
     }
 
+    /** Read-only view of the current pool: a player without the tag reports zeros. */
+    public static CompoundTag peekPlayerTag(final Player player) {
+        final CompoundTag root = player.getPersistentData();
+        if (!root.contains(TAG_KEY, Tag.TAG_COMPOUND)) {
+            return new CompoundTag();
+        }
+        return root.getCompound(TAG_KEY);
+    }
+
     /** Writable capacity pool. Players are the only holders of max mana. */
     public static CompoundTag playerMaxTag(final Player player) {
         final CompoundTag root = player.getPersistentData();
@@ -78,6 +87,21 @@ public final class ManaStorage {
     /** Capacity of one attribute for a player; items have no capacity and report {@code Integer.MAX_VALUE}. */
     public static int capacityOf(final Player player, final ManaAttribute attribute) {
         return get(peekPlayerMaxTag(player), attribute);
+    }
+
+    /**
+     * Copies both player-side pools to a new player instance. Forge's respawn only carries the
+     * {@code PlayerPersisted} sub-tag, so without this every death wipes mana and capacities.
+     */
+    public static void copyPlayerPools(final Player original, final Player target) {
+        final CompoundTag source = original.getPersistentData();
+        final CompoundTag destination = target.getPersistentData();
+        if (source.contains(TAG_KEY, Tag.TAG_COMPOUND)) {
+            destination.put(TAG_KEY, source.getCompound(TAG_KEY));
+        }
+        if (source.contains(MAX_TAG_KEY, Tag.TAG_COMPOUND)) {
+            destination.put(MAX_TAG_KEY, source.getCompound(MAX_TAG_KEY));
+        }
     }
 
     /**

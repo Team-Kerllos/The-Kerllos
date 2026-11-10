@@ -418,7 +418,8 @@ public final class ManaCommand {
                 IntegerArgumentType.getInteger(context, "mana2"),
                 IntegerArgumentType.getInteger(context, "mana3"),
                 IntegerArgumentType.getInteger(context, "mana4")};
-        int sum = 0;
+        // Long accumulation: four ~2^30 values would overflow an int sum and bypass the cap.
+        long sum = 0;
         for (final int value : values) {
             if (value < ManaStorage.playerMin()) {
                 source.sendFailure(Component.literal("无法执行：单项不能低于 " + ManaStorage.playerMin()));

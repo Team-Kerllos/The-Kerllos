@@ -60,7 +60,9 @@ public final class ManaSyncService {
 
     /** Reads either the current pool or the capacity pool, in attribute order. */
     private static int[] snapshot(final Player player, final boolean capacity) {
-        final CompoundTag tag = capacity ? ManaStorage.peekPlayerMaxTag(player) : ManaStorage.playerTag(player);
+        // Both sides are read-only peeks: a snapshot must never create (and dirty) persistent
+        // tags for players who have never touched mana.
+        final CompoundTag tag = capacity ? ManaStorage.peekPlayerMaxTag(player) : ManaStorage.peekPlayerTag(player);
         final int[] values = new int[ManaAttribute.values().length];
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             values[attribute.ordinal()] = Math.max(0, ManaStorage.get(tag, attribute));

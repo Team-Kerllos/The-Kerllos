@@ -33,6 +33,14 @@ public final class ManaRecovery {
         player.getPersistentData().putInt(RATE_KEY, Math.max(1, ticks));
     }
 
+    /** Carries the recovery rate over to a new player instance (respawn clone). */
+    public static void copyRate(final ServerPlayer original, final ServerPlayer target) {
+        final CompoundTag source = original.getPersistentData();
+        if (source.contains(RATE_KEY)) {
+            target.getPersistentData().putInt(RATE_KEY, source.getInt(RATE_KEY));
+        }
+    }
+
     /**
      * Restores one point to each of the four attributes, clamped to that attribute's capacity.
      *

@@ -236,7 +236,7 @@ public final class BasinGameTests {
         basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
         helper.assertTrue(basin.tryAlloyIron(ingot) == 1, "With the catalyst the alloy must happen");
         helper.assertTrue(ingot.isRemoved(), "The iron ingot must be consumed");
-        helper.assertTrue(basin.getFluid().getAmount() == 50, "Exactly 100 mB must be consumed");
+        helper.assertTrue(basin.getFluid().getAmount() == 50, "150 - 100 = 50 mB must remain");
         helper.assertTrue(basin.getHeld().is(TheKerllos.ICE_SHARD.get()),
                 "The catalyst on the shelf must survive the craft");
 
@@ -359,6 +359,32 @@ public final class BasinGameTests {
                 item -> item.getItem().is(TheKerllos.ICE_SHARD.get()));
         helper.assertTrue(!popped.isEmpty(),
                 "Removing the basin must drop the item that was resting on its shelf");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void interruptedConversionCannotDuplicateMana(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
+        helper.setBlock(new BlockPos(12, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        // 490 of 500 mB already inside: only one item's share (10 mB) fits.
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 490), IFluidHandler.FluidAction.EXECUTE);
+
+        // Ten items carrying 100 source mana total: per-item share is 10 mB.
+        final ItemStack charged = new ItemStack(TheKerllos.ICE_SHARD.get(), 10);
+        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, 100);
+        final ItemEntity drop = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d, charged);
+        helper.getLevel().addFreshEntity(drop);
+
+        helper.assertTrue(basin.convertDrop(drop, ManaAttribute.MANA1) == 10,
+                "Only the 10 mB that fits may be converted");
+        helper.assertTrue(basin.getFluid().getAmount() == 500, "The pool must be full afterwards");
+        helper.assertTrue(drop.getItem().getCount() == 9, "Nine unconverted items must remain");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(drop.getItem()), ManaAttribute.MANA1) == 90,
+                "The remaining stack must keep only the 90 unconverted mana");
         helper.succeed();
     }
 }

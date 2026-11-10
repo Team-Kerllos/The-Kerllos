@@ -11,7 +11,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-/** The four mana fluids, their blocks and buckets are wired up correctly. */
+/** The four mana fluids and their blocks are wired up correctly. */
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class FluidGameTests {

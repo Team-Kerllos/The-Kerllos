@@ -71,7 +71,7 @@ itemMax = -1
 /mana add <属性> <值> [玩家]                    增加
 /mana sub <属性> <值> [玩家]                    减少（不会低于最低值）
 /mana setall <mana1> <mana2> <mana3> <mana4> [玩家]   一次性设定四项
-/mana reset <玩家>                             四项归零
+/mana reset <玩家>                             当前值与上限一起归零
 /mana rules                                    打印当前配置的上下限与权限等级
 ```
 
@@ -86,6 +86,41 @@ itemMax = -1
 /mana sub mana2 10
 /mana setall 300 200 100 0
 /mana get Steve
+```
+
+## 上限指令
+
+每项魔力有独立上限（`maxmana1-4`），当前值永远不超过上限；调低上限会同步裁剪当前值。
+
+```
+/mana max                                查看自己的四项上限
+/mana max get <玩家>                      查看指定玩家
+/mana max set <属性> <值> [玩家]           把某一项上限直接设为指定值
+/mana max add <属性> <值> [玩家]           提高上限
+/mana max sub <属性> <值> [玩家]           降低上限（会裁剪当前值）
+/mana max setall <mana1> <mana2> <mana3> <mana4> [玩家]   一次性设定四项上限
+```
+
+四项上限合计同样受玩家总和上限约束。原初徽章重铸写入的就是上限池，天赋跟随最高上限。
+
+```
+/mana max
+/mana max set mana1 500
+/mana max setall 100 40 60 0
+```
+
+## 恢复指令
+
+```
+/mana recover                  查看自己的自然恢复间隔（tick）
+/mana recover set <tick> [玩家]   设置恢复间隔（1~72000，默认 20 = 每秒 1 点）
+```
+
+四项魔力各自按间隔恢复 1 点，且不超过各自上限。
+
+```
+/mana recover
+/mana recover set 5
 ```
 
 ## 物品指令
