@@ -200,6 +200,17 @@ public final class BasinGameTests {
         helper.assertTrue(shard.isRemoved(), "The consumed shard must be deleted");
         helper.assertTrue(basin.getFluid().getAmount() == 10, "The pool must hold the shard's mana");
 
+        // A full stack must pay per item, not once per entity.
+        final ItemEntity stack = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.ICE_SHARD.get(), 64));
+        helper.getLevel().addFreshEntity(stack);
+        helper.assertTrue(basin.convertShard(stack) == 490,
+                "A 64 shard stack converts until the 500 mB pool is full");
+        helper.assertTrue(basin.getFluid().getAmount() == 500, "The pool is full after the stack");
+        helper.assertTrue(stack.getItem().getCount() == 15,
+                "The remainder of the stack must stay as a drop");
+
         helper.succeed();
     }
 

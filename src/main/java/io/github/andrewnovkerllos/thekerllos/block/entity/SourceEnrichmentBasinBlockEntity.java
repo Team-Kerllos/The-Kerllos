@@ -119,21 +119,33 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
     }
 
-    /** 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，自身被删除。 */
+    /** 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，按“每个”结算，自身被删除。 */
     public int convertShard(final net.minecraft.world.entity.item.ItemEntity drop) {
         if (basinType() != ManaAttribute.MANA1) {
             return 0;
         }
-        final int space = tank.getCapacity() - tank.getFluidAmount();
-        if (space < ICE_SHARD_MB) {
-            return 0;
+        final ItemStack stack = drop.getItem();
+        int converted = 0;
+        // A dropped stack holds many shards: convert one item at a time so a stack of 64 pays 640 mB
+        // (or as many as the pool still has room for) instead of a single shard's worth.
+        while (!stack.isEmpty() && stack.getCount() > 0) {
+            final int space = tank.getCapacity() - tank.getFluidAmount();
+            if (space < ICE_SHARD_MB) {
+                break;
+            }
+            if (tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), ICE_SHARD_MB),
+                    IFluidHandler.FluidAction.EXECUTE) != ICE_SHARD_MB) {
+                break;
+            }
+            stack.shrink(1);
+            converted += ICE_SHARD_MB;
         }
-        if (tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), ICE_SHARD_MB),
-                IFluidHandler.FluidAction.EXECUTE) != ICE_SHARD_MB) {
-            return 0;
+        if (stack.isEmpty()) {
+            drop.discard();
+        } else if (converted > 0) {
+            drop.setItem(stack);
         }
-        drop.discard();
-        return ICE_SHARD_MB;
+        return converted;
     }
 
     /**
@@ -159,15 +171,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
         drop.discard();
         if (level != null) {
-            // Dropped on the side the basin faces, so it lands beside the basin rather than inside it.
-            final net.minecraft.core.Direction side = getBlockState()
-                    .getValue(io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock.FACING)
-                    .getOpposite();
+            // Dropped above the basin, so it pops out on top of the pool rather than beside it.
             final net.minecraft.world.entity.item.ItemEntity output =
                     new net.minecraft.world.entity.item.ItemEntity(level,
-                            worldPosition.getX() + 0.5d + side.getStepX() * 0.9d,
-                            worldPosition.getY() + 0.35d,
-                            worldPosition.getZ() + 0.5d + side.getStepZ() * 0.9d,
+                            worldPosition.getX() + 0.5d,
+                            worldPosition.getY() + 1.15d,
+                            worldPosition.getZ() + 0.5d,
                             new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()));
             output.setDefaultPickUpDelay();
             level.addFreshEntity(output);
