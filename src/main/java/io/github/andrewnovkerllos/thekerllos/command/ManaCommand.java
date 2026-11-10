@@ -11,6 +11,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
 import net.minecraft.commands.CommandSourceStack;
@@ -100,6 +101,17 @@ public final class ManaCommand {
                         .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .then(Commands.literal("to_item").then(transfer("to_item")))
                         .then(Commands.literal("to_player").then(transfer("to_player"))))
+                .then(Commands.literal("recover")
+                        .executes(context -> recoverShowSelf(context.getSource()))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(context -> recoverShow(context.getSource(),
+                                        EntityArgument.getPlayer(context, "target"))))
+                        .then(Commands.literal("set")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 72000))
+                                        .executes(context -> recoverSet(context, true))
+                                        .then(Commands.argument("target", EntityArgument.player())
+                                                .executes(context -> recoverSet(context, false))))))
                 .then(Commands.literal("talent")
                         .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .then(Commands.literal("reset")
@@ -193,6 +205,11 @@ public final class ManaCommand {
             source.sendFailure(Component.literal("无法执行：" + rejection));
             return 0;
         }
+        final String capacityRejection = rejectAgainstCapacity(player, attribute, value);
+        if (capacityRejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + capacityRejection));
+            return 0;
+        }
         final int before = ManaStorage.get(tag, attribute);
         ManaStorage.set(tag, attribute, value);
         ManaReforge.clearTalentIfPoolEmpty(player);
@@ -224,6 +241,11 @@ public final class ManaCommand {
                 ManaStorage.playerMin(), ManaStorage.playerMax(), true);
         if (rejection != null) {
             source.sendFailure(Component.literal("无法执行：" + rejection));
+            return 0;
+        }
+        final String capacityRejection = rejectAgainstCapacity(player, attribute, value);
+        if (capacityRejection != null) {
+            source.sendFailure(Component.literal("无法执行：" + capacityRejection));
             return 0;
         }
         ManaStorage.set(tag, attribute, value);
@@ -262,6 +284,13 @@ public final class ManaCommand {
             source.sendFailure(Component.literal("无法执行：四项合计 " + sum
                     + " 超过上限 " + ManaStorage.playerMax()));
             return 0;
+        }
+        for (int i = 0; i < values.length; i++) {
+            final String capacityRejection = rejectAgainstCapacity(player, ManaAttribute.values()[i], values[i]);
+            if (capacityRejection != null) {
+                source.sendFailure(Component.literal("无法执行：" + capacityRejection));
+                return 0;
+            }
         }
         final CompoundTag tag = ManaStorage.playerTag(player);
         for (int i = 0; i < values.length; i++) {
@@ -346,6 +375,7 @@ public final class ManaCommand {
         }
         final int before = ManaStorage.get(tag, attribute);
         ManaStorage.set(tag, attribute, value);
+        ManaStorage.clampToCapacity(player);
         ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限 "
                 + attribute.displayName() + "：" + before + " → " + value
@@ -370,6 +400,7 @@ public final class ManaCommand {
             return 0;
         }
         ManaStorage.set(tag, attribute, value);
+        ManaStorage.clampToCapacity(player);
         ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限 "
                 + attribute.displayName() + "：" + before + " → " + value
@@ -403,6 +434,7 @@ public final class ManaCommand {
         for (int i = 0; i < values.length; i++) {
             ManaStorage.set(tag, ManaAttribute.values()[i], values[i]);
         }
+        ManaStorage.clampToCapacity(player);
         ManaReforge.clearTalentIfPoolEmpty(player);
         final long total = sum;
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的上限已设为 "
@@ -424,6 +456,7 @@ public final class ManaCommand {
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             ManaStorage.set(tag, attribute, ManaStorage.playerMin());
         }
+        ManaStorage.clampToCapacity(player);
         ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的四项魔力值上限已归零"), true);
         return 1;
@@ -576,7 +609,10 @@ public final class ManaCommand {
         // an item source cannot go below itemMin, whatever each side's configured minimum is.
         final int sourceMin = toItem ? ManaStorage.playerMin() : ManaStorage.itemMin();
         final int available = Math.max(0, ManaStorage.get(from, attribute) - sourceMin);
-        final int space = Math.max(0, valueCeiling(to, attribute, !toItem) - ManaStorage.get(to, attribute));
+        // A player target is additionally limited by that attribute's capacity.
+        final int capacity = toItem ? Integer.MAX_VALUE : ManaStorage.capacityOf(player, attribute);
+        final int space = Math.max(0, Math.min(capacity, valueCeiling(to, attribute, !toItem))
+                - ManaStorage.get(to, attribute));
         final int moved = Math.min(requested, Math.min(available, space));
         if (moved <= 0) {
             source.sendFailure(Component.literal("无法转移：" + (available <= 0
@@ -589,6 +625,35 @@ public final class ManaCommand {
         source.sendSuccess(() -> Component.literal("已转移 " + moved + " 点 " + attribute.displayName()
                 + (toItem ? " 到物品[" + slot + "]" : " 到 " + player.getGameProfile().getName())
                 + "（玩家总 " + ManaStorage.total(playerTag) + " / " + ManaStorage.playerMax() + "）"), true);
+        return 1;
+    }
+
+    // ---------------------------------------------------------------- recovery
+
+    private static int recoverShowSelf(final CommandSourceStack source) {
+        try {
+            return recoverShow(source, source.getPlayerOrException());
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal("/mana recover 需要由玩家执行，或用 /mana recover <玩家> 指定目标"));
+            return 0;
+        }
+    }
+
+    private static int recoverShow(final CommandSourceStack source, final ServerPlayer player) {
+        final int rate = ManaRecovery.getRate(player);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复：每 "
+                + rate + " tick 恢复 1 点（约每秒 " + String.format(java.util.Locale.ROOT, "%.2f", 20.0d / rate) + " 点）"), false);
+        return 1;
+    }
+
+    private static int recoverSet(final CommandContext<CommandSourceStack> context, final boolean self)
+            throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
+        final int ticks = IntegerArgumentType.getInteger(context, "ticks");
+        ManaRecovery.setRate(player, ticks);
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复已设为每 "
+                + ticks + " tick 恢复 1 点（约每秒 " + String.format(java.util.Locale.ROOT, "%.2f", 20.0d / ticks) + " 点）"), true);
         return 1;
     }
 
@@ -624,6 +689,16 @@ public final class ManaCommand {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** Current mana may not exceed the attribute's capacity (set through {@code /mana max}). */
+    private static String rejectAgainstCapacity(final ServerPlayer player, final ManaAttribute attribute,
+                                                final int value) {
+        final int capacity = ManaStorage.capacityOf(player, attribute);
+        if (value > capacity) {
+            return attribute.displayName() + " 不能高于上限 " + capacity + "（可先用 /mana max 提升上限）";
+        }
+        return null;
+    }
 
     private static ManaAttribute attribute(final CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {

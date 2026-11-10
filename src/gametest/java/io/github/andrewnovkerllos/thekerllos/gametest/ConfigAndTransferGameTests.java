@@ -50,6 +50,8 @@ public final class ConfigAndTransferGameTests {
         final CommandSourceStack source = player.createCommandSourceStack().withPermission(4);
 
         final CompoundTag playerTag = ManaStorage.playerTag(player);
+        // Current mana is capped by the capacity pool, so give this player room first.
+        ManaStorage.set(ManaStorage.playerMaxTag(player), ManaAttribute.MANA1, 100);
         ManaStorage.set(playerTag, ManaAttribute.MANA1, 10);
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);

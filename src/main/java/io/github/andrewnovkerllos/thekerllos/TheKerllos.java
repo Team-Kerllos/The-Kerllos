@@ -34,6 +34,7 @@ import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
+import io.github.andrewnovkerllos.thekerllos.item.ManaDeducterItem;
 import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
 import io.github.andrewnovkerllos.thekerllos.item.SourceManaLensItem;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
@@ -112,6 +113,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_MANA_LENS = ITEMS.register("source_mana_lens",
             () -> new SourceManaLensItem(new Item.Properties()));
 
+    /** Test-only mana deducter: right-click removes one point from each of the four values. */
+    public static final RegistryObject<Item> MANA_DEDUCTER = ITEMS.register("mana_deducter",
+            () -> new ManaDeducterItem(new Item.Properties().stacksTo(1)));
+
     /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
             BLOCKS.register("smoothstone_source_enrichment_basin",
@@ -159,6 +164,7 @@ public final class TheKerllos {
                         output.accept(POWERED_REDGLOW_MIXED_DUST.get());
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
+                        output.accept(MANA_DEDUCTER.get());
                     })
                     .build());
 

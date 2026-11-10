@@ -75,6 +75,26 @@ public final class ManaStorage {
         tag.putInt(attribute.id(), value);
     }
 
+    /** Capacity of one attribute for a player; items have no capacity and report {@code Integer.MAX_VALUE}. */
+    public static int capacityOf(final Player player, final ManaAttribute attribute) {
+        return get(peekPlayerMaxTag(player), attribute);
+    }
+
+    /**
+     * Current mana may never sit above its capacity, so lowering max mana trims the pool.
+     * Call this after every capacity change.
+     */
+    public static void clampToCapacity(final Player player) {
+        final CompoundTag current = playerTag(player);
+        final CompoundTag capacity = peekPlayerMaxTag(player);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            final int cap = get(capacity, attribute);
+            if (get(current, attribute) > cap) {
+                set(current, attribute, cap);
+            }
+        }
+    }
+
     public static int total(final CompoundTag tag) {
         int sum = 0;
         for (final ManaAttribute attribute : ManaAttribute.values()) {
