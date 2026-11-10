@@ -43,8 +43,8 @@ public final class ManaGameTests {
         helper.assertTrue(lines.get(0).getStyle().getColor() != null
                         && lines.get(0).getStyle().getColor().getValue() == 0xFF22E2A2,
                 "mana1 must use the jade green colour");
-        helper.assertTrue(lines.get(1).getStyle().getColor().getValue() == 0xFF4739A0,
-                "mana2 must use ink blue");
+        helper.assertTrue(lines.get(1).getStyle().getColor().getValue() == 0xFF000080,
+                "mana2 must use navy blue");
         helper.assertTrue(lines.get(2).getStyle().getColor().getValue() == 0xFFE33D3D,
                 "mana3 must use red");
         helper.assertTrue(lines.get(3).getStyle().getColor().getValue() == 0xFFFFFF,

@@ -34,7 +34,7 @@ public final class ManaHudOverlay {
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_equilibrium.png"),
     };
     /** Slightly lifted theme colours so the numbers stay readable on the dark plate. */
-    private static final int[] TEXT_COLORS = {0xFF6EF5C8, 0xFF9484F0, 0xFFFF7878, 0xFFFFFFFF};
+    private static final int[] TEXT_COLORS = {0xFF6EF5C8, 0xFF5E6FC9, 0xFFFF7878, 0xFFFFFFFF};
 
     private static final int WIDTH = 142;
     private static final int HEIGHT = 28;
