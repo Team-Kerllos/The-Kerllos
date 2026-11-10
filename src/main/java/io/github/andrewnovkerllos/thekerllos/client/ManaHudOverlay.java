@@ -111,7 +111,7 @@ public final class ManaHudOverlay {
         int cursor = BAR_X + 2;
         final int frame = (player.tickCount / 2) % FRAMES;
         // Locked pale opacity; the unfilled capacity keeps the same sand texture but stays static.
-        final float paleAlpha = 0.32F;
+        final float paleAlpha = 0.15F;
         if (totalCapacity > 0) {
             int cumulative = 0;
             for (int i = 0; i < values.length; i++) {

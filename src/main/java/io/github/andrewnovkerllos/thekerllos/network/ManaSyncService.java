@@ -19,8 +19,8 @@ import java.util.UUID;
  * the client; this keeps a cached copy there instead.</p>
  */
 public final class ManaSyncService {
-    /** Sync interval in ticks: 5 ticks keeps the HUD visibly live while staying cheap. */
-    public static final int SYNC_INTERVAL = 5;
+    /** Sync interval in ticks: 2 ticks keeps the HUD close to real time at a small packet cost. */
+    public static final int SYNC_INTERVAL = 2;
     private static final Map<UUID, Long> LAST_SENT = new HashMap<>();
 
     private ManaSyncService() {
