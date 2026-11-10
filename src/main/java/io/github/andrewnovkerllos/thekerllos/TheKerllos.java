@@ -165,6 +165,8 @@ public final class TheKerllos {
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());
+                        io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.buckets()
+                                .forEach(bucket -> output.accept(bucket.get()));
                     })
                     .build());
 
@@ -184,6 +186,7 @@ public final class TheKerllos {
         BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+        io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.register(modEventBus);
     }
 
     /** Game-bus hooks that only exist on the logical server. */

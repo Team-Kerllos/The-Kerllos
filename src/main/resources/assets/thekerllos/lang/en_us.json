@@ -12,6 +12,18 @@
   "item.thekerllos.mana_deducter": "Mana Deducter",
   "entity.thekerllos.ice_bolt": "Ice Bolt",
   "block.thekerllos.smoothstone_source_enrichment_basin": "Smooth Stone Source Enrichment Basin",
+  "block.thekerllos.mana1": "Source Mana Fluid",
+  "block.thekerllos.mana2": "Void Mana Fluid",
+  "block.thekerllos.mana3": "Construct Mana Fluid",
+  "block.thekerllos.mana4": "Fourth State Mana Fluid",
+  "fluid_type.thekerllos.mana1": "Source Mana Fluid",
+  "fluid_type.thekerllos.mana2": "Void Mana Fluid",
+  "fluid_type.thekerllos.mana3": "Construct Mana Fluid",
+  "fluid_type.thekerllos.mana4": "Fourth State Mana Fluid",
+  "item.thekerllos.mana1_bucket": "Source Mana Bucket",
+  "item.thekerllos.mana2_bucket": "Void Mana Bucket",
+  "item.thekerllos.mana3_bucket": "Construct Mana Bucket",
+  "item.thekerllos.mana4_bucket": "Fourth State Mana Bucket",
   "itemGroup.thekerllos": "The Kerllos",
   "curios.identifier.kerllos": "Kerllos"
 }
