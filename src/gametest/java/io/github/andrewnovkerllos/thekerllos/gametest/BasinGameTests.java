@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
+import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
@@ -9,12 +10,21 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
 
 /** Placement, waterlogging and shelf-storage checks for the enrichment basin. */
 @GameTestHolder(TheKerllos.MODID)
@@ -68,6 +78,54 @@ public final class BasinGameTests {
 
         final CompoundTag saved = basin.saveWithoutMetadata();
         helper.assertTrue(saved.contains("Held"), "The held item must be written to NBT");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinUsePreservesItemComponents(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
+        final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
+                .setValue(SourceEnrichmentBasinBlock.FACING, Direction.NORTH);
+        helper.setBlock(new BlockPos(12, 3, 8), state);
+
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "basin-test"));
+        player.setPos(pos.getX() + 0.5d, pos.getY() + 1.0d, pos.getZ() + 0.5d);
+        player.getAbilities().instabuild = false;
+
+        // A named, enchanted and partially damaged sword: every component must survive
+        // the round trip onto the shelf and back into the player's inventory.
+        final ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setHoverName(Component.literal("Test Blade"));
+        sword.enchant(Enchantments.SHARPNESS, 3);
+        sword.setDamageValue(25);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        // Placement shrinks the hand stack, which mutates it to EMPTY; compare against a
+        // snapshot so the assertions below still describe the original stack.
+        final ItemStack expected = sword.copy();
+
+        final var blockEntity = helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(blockEntity instanceof SourceEnrichmentBasinBlockEntity,
+                "The basin must expose its block entity");
+        final SourceEnrichmentBasinBlockEntity basin = (SourceEnrichmentBasinBlockEntity) blockEntity;
+
+        TheKerllos.SOURCE_ENRICHMENT_BASIN.get().use(state, helper.getLevel(), pos, player,
+                InteractionHand.MAIN_HAND, BlockHitResult.miss(Vec3.atCenterOf(pos), Direction.UP, pos));
+        helper.assertTrue(!basin.getHeld().isEmpty(), "Use with an item must place it on the shelf");
+        helper.assertTrue(ItemStack.isSameItemSameTags(basin.getHeld(), expected),
+                "The shelf copy must keep name, enchantment and durability components");
+
+        // Sneak-use with the now empty hand must return the item with all components intact.
+        player.setShiftKeyDown(true);
+        TheKerllos.SOURCE_ENRICHMENT_BASIN.get().use(state, helper.getLevel(), pos, player,
+                InteractionHand.MAIN_HAND, BlockHitResult.miss(Vec3.atCenterOf(pos), Direction.UP, pos));
+        helper.assertTrue(basin.getHeld().isEmpty(), "Sneak-use must clear the shelf");
+        final ItemStack returned = player.getInventory().items.stream()
+                .filter(stack -> stack.is(Items.IRON_SWORD))
+                .findFirst().orElse(ItemStack.EMPTY);
+        helper.assertTrue(ItemStack.isSameItemSameTags(returned, expected),
+                "The returned item must keep every component it had before placement");
+        player.discard();
         helper.succeed();
     }
 

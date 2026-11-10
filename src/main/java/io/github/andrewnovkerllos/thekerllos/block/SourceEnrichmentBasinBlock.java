@@ -136,7 +136,9 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
                 return InteractionResult.PASS;
             }
             if (!level.isClientSide) {
-                basin.setHeld(new ItemStack(inHand.getItem(), 1));
+                // Copy the full stack so enchantments, custom names and durability survive the trip
+                // onto the shelf and back; a fresh stack would silently strip every component.
+                basin.setHeld(inHand.copyWithCount(1));
                 if (!player.getAbilities().instabuild) {
                     inHand.shrink(1);
                 }
