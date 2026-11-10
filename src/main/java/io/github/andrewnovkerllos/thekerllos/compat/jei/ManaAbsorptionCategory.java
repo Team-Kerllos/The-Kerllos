@@ -41,6 +41,7 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
 
     private static final int[] INPUT_X = {8, 28, 48};
     private static final int INPUT_Y = 8;
+    private static final int ARROW_CENTER_X = 37;
 
     private static final int DEVICE_X = 18;
     private static final int DEVICE_Y = 52;
@@ -121,8 +122,11 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
     public void setRecipe(final IRecipeLayoutBuilder builder, final ManaAbsorptionRecipe recipe,
                           final IFocusGroup focuses) {
         final int inputs = Math.min(recipe.items().size(), INPUT_X.length);
+        // Centre 1-2 inputs under the arrow; only a full row uses all three columns.
+        final int rowWidth = inputs * 18 + Math.max(0, inputs - 1) * 2;
+        final int left = ARROW_CENTER_X - rowWidth / 2;
         for (int i = 0; i < inputs; i++) {
-            builder.addSlot(RecipeIngredientRole.INPUT, INPUT_X[i], INPUT_Y)
+            builder.addSlot(RecipeIngredientRole.INPUT, left + i * 20, INPUT_Y)
                     .setStandardSlotBackground()
                     .addItemStack(recipe.items().get(i));
         }
@@ -133,7 +137,8 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         }
         builder.addSlot(RecipeIngredientRole.INPUT, FLUID_X, FLUID_Y)
                 .addFluidStack(recipe.mana().getFluid(), recipe.mana().getAmount())
-                .setFluidRenderer(recipe.mana().getAmount(), false, FLUID_W, FLUID_H)
+                // Fill level is relative to the basin's real capacity, not the recipe amount.
+                .setFluidRenderer(SourceEnrichmentBasinBlockEntity.CAPACITY, false, FLUID_W, FLUID_H)
                 .addRichTooltipCallback((slotView, tooltip) -> {
                     tooltip.clear();
                     tooltip.add(Component.literal(
@@ -200,8 +205,8 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         }
 
         private static void drawVerticalArrow(final GuiGraphics graphics, final int ox, final int oy) {
-            final int cx = 37;
-            graphics.fill(ox + cx - 1, oy + 32, ox + cx + 1, oy + 46, ARROW_COLOR);
+            final int cx = ARROW_CENTER_X;
+            graphics.fill(ox + cx - 1, oy + 32, ox + cx + 2, oy + 46, ARROW_COLOR);
             for (int i = 0; i <= 5; i++) {
                 graphics.fill(ox + cx - 5 + i, oy + 46 + i, ox + cx + 6 - i, oy + 47 + i,
                         ARROW_COLOR);
@@ -211,7 +216,7 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         private static void drawHorizontalArrow(final GuiGraphics graphics, final int ox,
                                                 final int oy) {
             final int cy = 68;
-            graphics.fill(ox + 66, oy + cy - 1, ox + 132, oy + cy + 1, ARROW_COLOR);
+            graphics.fill(ox + 66, oy + cy - 1, ox + 132, oy + cy + 2, ARROW_COLOR);
             for (int i = 0; i <= 5; i++) {
                 graphics.fill(ox + 132 + i, oy + cy - 5 + i, ox + 133 + i, oy + cy + 6 - i,
                         ARROW_COLOR);
