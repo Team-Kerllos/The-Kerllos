@@ -19,20 +19,19 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Draws the four-attribute mana bar while a mana lens is held or worn.
  *
- * <p>The bar is one 190x28 strip: a static panel with four contiguous colour segments and a
- * 12-frame flowing-sand fill. Segment widths follow {@code value / playerMax} so the unfinished
- * tail stays visible.</p>
+ * <p>The strip shows each attribute's capacity: segment widths follow {@code capacity} so the bar
+ * is always full, the current mana paints the theme colour and the missing part stays as a pale
+ * tint. Rendering is static — the flowing-sand animation was removed.</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ManaHudOverlay {
     private static final ResourceLocation PANEL =
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_panel.png");
-    private static final ResourceLocation[] FILLS = {
-            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_source.png"),
-            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_void.png"),
-            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_construct.png"),
-            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_equilibrium.png"),
-    };
+
+    /** Theme colours of the four attributes, in mana1..mana4 order. */
+    private static final int[] THEME_COLORS = {0xFF22E2A2, 0xFF000080, 0xFFE33D3D, 0xFFECF5FF};
+    /** Pale tints used for the part of a capacity that is not filled yet. */
+    private static final int[] PALE_COLORS = {0xFF66C6A6, 0xFF555595, 0xFFC67373, 0xFFCBCFD4};
     /** Slightly lifted theme colours so the numbers stay readable on the dark plate. */
     private static final int[] TEXT_COLORS = {0xFF6EF5C8, 0xFF5E6FC9, 0xFFFF7878, 0xFFFFFFFF};
 
@@ -42,7 +41,6 @@ public final class ManaHudOverlay {
     private static final int BAR_Y = 15;
     private static final int BAR_WIDTH = 128;
     private static final int BAR_HEIGHT = 8;
-    private static final int FRAMES = 12;
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private static int cachedTick = Integer.MIN_VALUE;
@@ -92,27 +90,36 @@ public final class ManaHudOverlay {
         graphics.blit(PANEL, x, y, WIDTH, HEIGHT, 0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
         final int[] values = ClientManaState.values();
-        int total = 0;
-        for (final int value : values) {
-            total += Math.max(0, value);
+        final int[] capacities = ClientManaState.capacities();
+        int totalCapacity = 0;
+        for (final int capacity : capacities) {
+            totalCapacity += Math.max(0, capacity);
         }
-        final int fill = Math.round(BAR_WIDTH * Math.min(1.0F, total / (float) ClientManaState.max()));
-        final int frame = (player.tickCount / 2) % FRAMES;
 
-        int cumulative = 0;
         int previous = 0;
         int cursor = BAR_X + 2;
-        for (int i = 0; i < values.length; i++) {
-            final int value = Math.max(0, values[i]);
-            cumulative += value;
-            final int end = total <= 0 ? 0 : Math.round(fill * cumulative / (float) total);
-            final int segment = end - previous;
-            if (segment > 0) {
-                graphics.blit(FILLS[i], x + BAR_X + previous, y + BAR_Y, segment, BAR_HEIGHT,
-                        0.0F, (float) (frame * BAR_HEIGHT), segment, BAR_HEIGHT, BAR_WIDTH, FRAMES * BAR_HEIGHT);
+        if (totalCapacity > 0) {
+            int cumulative = 0;
+            for (int i = 0; i < values.length; i++) {
+                final int capacity = Math.max(0, capacities[i]);
+                cumulative += capacity;
+                final int end = Math.round(BAR_WIDTH * cumulative / (float) totalCapacity);
+                final int segment = end - previous;
+                if (segment > 0) {
+                    // The whole capacity is a pale tint; the current mana paints the theme colour.
+                    graphics.fill(x + BAR_X + previous, y + BAR_Y, x + BAR_X + end, y + BAR_Y + BAR_HEIGHT,
+                            PALE_COLORS[i]);
+                    final int value = Math.max(0, values[i]);
+                    final int filled = capacity <= 0 ? 0
+                            : Math.round(segment * Math.min(1.0F, value / (float) capacity));
+                    if (filled > 0) {
+                        graphics.fill(x + BAR_X + previous, y + BAR_Y,
+                                x + BAR_X + previous + filled, y + BAR_Y + BAR_HEIGHT, THEME_COLORS[i]);
+                    }
+                }
+                cursor = drawValue(graphics, minecraft, x, y, i, Math.max(0, values[i]), previous, segment, cursor);
+                previous = end;
             }
-            cursor = drawValue(graphics, minecraft, x, y, i, value, previous, segment, cursor);
-            previous = end;
         }
     }
 
