@@ -31,11 +31,10 @@ public class SourceManaLensItem extends Item {
         if (level instanceof ServerLevel && player instanceof ServerPlayer serverPlayer) {
             switch (CuriosCompat.equipInKerllosSlot(serverPlayer, stack)) {
                 case EQUIPPED -> {
+                    // The equip itself is the feedback; no chat/action bar line on success.
                     if (!serverPlayer.getAbilities().instabuild) {
                         stack.shrink(1);
                     }
-                    serverPlayer.displayClientMessage(
-                            Component.translatable("item.thekerllos.source_mana_lens.equipped"), true);
                 }
                 case SLOT_OCCUPIED -> serverPlayer.displayClientMessage(
                         Component.translatable("item.thekerllos.source_mana_lens.slot_occupied"), true);

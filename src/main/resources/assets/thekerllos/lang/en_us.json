@@ -10,7 +10,6 @@
   "item.thekerllos.heart_of_ancient_plants": "Heart of Ancient Plants",
   "item.thekerllos.source_mana_lens": "Source Mana Lens",
   "item.thekerllos.source_mana_lens.tooltip": "Right-click to equip into the Kerllos curio slot",
-  "item.thekerllos.source_mana_lens.equipped": "Equipped the Source Mana Lens",
   "item.thekerllos.source_mana_lens.slot_occupied": "The Kerllos curio slot is occupied",
   "item.thekerllos.source_mana_lens.no_curios": "Curios is required to equip this",
   "item.thekerllos.source_mana_lens.failed": "Equip failed; see the log",

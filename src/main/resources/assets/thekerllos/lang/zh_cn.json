@@ -10,7 +10,6 @@
   "item.thekerllos.heart_of_ancient_plants": "古植之心",
   "item.thekerllos.source_mana_lens": "本源魔力透镜",
   "item.thekerllos.source_mana_lens.tooltip": "右键穿戴到凯尔洛斯饰品槽",
-  "item.thekerllos.source_mana_lens.equipped": "已穿戴本源魔力透镜",
   "item.thekerllos.source_mana_lens.slot_occupied": "凯尔洛斯饰品槽已被占用",
   "item.thekerllos.source_mana_lens.no_curios": "需要安装 Curios 才能穿戴",
   "item.thekerllos.source_mana_lens.failed": "穿戴失败，请查看日志",
