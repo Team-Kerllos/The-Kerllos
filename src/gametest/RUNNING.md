@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 46 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
+预期：执行全部 47 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
 
 构建发布包后可检查测试隔离：
 
@@ -43,7 +43,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-其余 35 个测试按类分组：
+其余 36 个测试按类分组：
 
 | 测试类 | 覆盖 |
 | --- | --- |
@@ -53,7 +53,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `ManaRecoveryGameTests`（4） | 每属性恢复+1至上限、降上限裁剪当前值、扣除器各-1、恢复间隔默认20tick。 |
 | `FluidGameTests`（2） | 四种魔力流体注册完整、流体方块可放置。 |
 | `ConfigAndTransferGameTests`（2） | 配置min>max审计、transfer双向搬运与下限钳制（走真实命令调度器）。 |
-| `PlayerCloneGameTests`（1） | 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留。 |
+| `PlayerCloneGameTests`（2） | 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留：事件单元路径 + 真实 PlayerList.respawn 生产路径。 |
 | `ItemAbilityGameTests`（3） | 蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限。 |
 
 ## 环境与测试方法

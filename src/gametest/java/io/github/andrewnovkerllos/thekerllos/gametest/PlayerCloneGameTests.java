@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
@@ -10,11 +11,13 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 
 import java.util.UUID;
 
@@ -25,9 +28,12 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class PlayerCloneGameTests {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private PlayerCloneGameTests() {
     }
 
+    /** Unit path: the event handler itself, with the exact Forge constructor order. */
     @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void respawnCloneCarriesAllManaKeys(final GameTestHelper helper) {
         final FakePlayer original = new FakePlayer(helper.getLevel(),
@@ -55,5 +61,57 @@ public final class PlayerCloneGameTests {
         original.discard();
         reborn.discard();
         helper.succeed();
+    }
+
+    /**
+     * Integration path: drive the REAL {@code PlayerList.respawn()} production call, so vanilla
+     * creates the replacement player, Forge's restoreFrom fires the clone event and the whole
+     * ForgeEventFactory chain runs exactly as it would after an in-game death.
+     */
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void realRespawnCarriesAllManaKeys(final GameTestHelper helper) {
+        try {
+            runRealRespawn(helper);
+        } catch (final Throwable throwable) {
+            LOGGER.error("real-respawn path threw", throwable);
+            final StringBuilder frames = new StringBuilder();
+            for (final StackTraceElement frame : throwable.getStackTrace()) {
+                if (frames.length() > 0) {
+                    frames.append(" <- ");
+                }
+                frames.append(frame);
+            }
+            helper.fail("real-respawn path threw " + throwable + " @" + frames);
+            return;
+        }
+        helper.succeed();
+    }
+
+    private static void runRealRespawn(final GameTestHelper helper) {
+        final var playerList = helper.getLevel().getServer().getPlayerList();
+        final FakePlayer original = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "respawn-test"));
+        // getPlayers() is unmodifiable in 1.20.1 and respawn only needs the player removed from
+        // the list (a no-op when absent), so the original is never added to the list.
+
+        ManaStorage.set(ManaStorage.playerTag(original), ManaAttribute.MANA1, 77);
+        ManaStorage.set(ManaStorage.playerMaxTag(original), ManaAttribute.MANA1, 200);
+        ManaReforge.setTalent(original, ManaTalent.SOURCE);
+        ManaRecovery.setRate(original, 5);
+
+        final ServerPlayer reborn = playerList.respawn(original, false);
+        helper.assertTrue(reborn != null, "respawn must produce a replacement player");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(reborn), ManaAttribute.MANA1) == 77,
+                "mana must survive the real respawn path");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerMaxTag(reborn), ManaAttribute.MANA1) == 200,
+                "max mana must survive the real respawn path");
+        helper.assertTrue(ManaReforge.getTalent(reborn) == ManaTalent.SOURCE.id(),
+                "talent must survive the real respawn path");
+        helper.assertTrue(ManaRecovery.getRate(reborn) == 5,
+                "recovery rate must survive the real respawn path");
+
+        // Respawn re-added the replacement player: take it back out through the public API.
+        playerList.remove(reborn);
+        original.discard();
     }
 }
