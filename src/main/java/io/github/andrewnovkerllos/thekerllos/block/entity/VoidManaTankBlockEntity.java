@@ -9,6 +9,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.ResourceLocationException;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -81,7 +83,26 @@ public class VoidManaTankBlockEntity extends BlockEntity implements IFluidHandle
     public void load(final CompoundTag tag) {
         super.load(tag);
         if (tag.contains(TAG_TANK, Tag.TAG_COMPOUND)) {
-            tank.readFromNBT(tag.getCompound(TAG_TANK));
+            final CompoundTag tankTag = tag.getCompound(TAG_TANK);
+            // Hand-written NBT (structure blocks, data pack authors) may carry a corrupt fluid
+            // name or an over-capacity amount: sanitize before the tank reads it, so chunk
+            // loading neither crashes nor pokes the surface through the lid.
+            if (tankTag.contains("FluidName", Tag.TAG_STRING)) {
+                try {
+                    new ResourceLocation(tankTag.getString("FluidName"));
+                } catch (final ResourceLocationException exception) {
+                    tankTag.remove("FluidName");
+                }
+            }
+            if (tankTag.contains("Amount", Tag.TAG_INT)) {
+                tankTag.putInt("Amount",
+                        Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
+            }
+            tank.readFromNBT(tankTag);
+            // The fill filter runs on fill() only; corrupt NBT could smuggle another fluid in.
+            if (!tank.getFluid().isEmpty() && !tank.isFluidValid(0, tank.getFluid())) {
+                tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
+            }
         }
     }
 

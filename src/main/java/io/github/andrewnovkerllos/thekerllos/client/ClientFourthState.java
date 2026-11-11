@@ -25,10 +25,7 @@ public final class ClientFourthState {
             return;
         }
         known = packet.known();
-        // Copy first: a listener may attach/detach while we iterate.
-        for (final Runnable listener : new ArrayList<>(LISTENERS)) {
-            listener.run();
-        }
+        notifyListeners();
     }
 
     public static void addListener(final Runnable listener) {
@@ -41,6 +38,19 @@ public final class ClientFourthState {
 
     /** Logout keeps no player-specific knowledge; the next login syncs the real flag again. */
     public static void clear() {
+        if (!known) {
+            return;
+        }
         known = false;
+        // Notify too: switching servers must also flip derived UI state (e.g. JEI visibility),
+        // otherwise a "known -> unknown" transition is silently swallowed.
+        notifyListeners();
+    }
+
+    private static void notifyListeners() {
+        // Copy first: a listener may attach/detach while we iterate.
+        for (final Runnable listener : new ArrayList<>(LISTENERS)) {
+            listener.run();
+        }
     }
 }

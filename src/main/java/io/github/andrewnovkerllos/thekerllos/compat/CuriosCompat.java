@@ -88,8 +88,12 @@ public final class CuriosCompat {
      * already occupied slot is reported instead of being silently overwritten.
      */
     public static EquipResult equipInKerllosSlot(final Player player, final ItemStack stack) {
-        if (failed || !ModList.get().isLoaded("curios")) {
+        if (!ModList.get().isLoaded("curios")) {
             return EquipResult.NO_CURIOS;
+        }
+        // Distinguish "mod absent" from "reflection broke": the latter must not claim Curios is missing.
+        if (failed) {
+            return EquipResult.FAILED;
         }
         if (stack.isEmpty()) {
             return EquipResult.FAILED;

@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 52 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
+预期：执行全部 57 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
 
 构建发布包后可检查测试隔离：
 
@@ -43,7 +43,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-其余 41 个测试按类分组：
+其余 46 个测试按类分组：
 
 | 测试类 | 覆盖 |
 | --- | --- |
@@ -54,9 +54,10 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `FluidGameTests`（2） | 四种魔力流体注册完整、流体方块可放置。 |
 | `ConfigAndTransferGameTests`（2） | 配置min>max审计、transfer双向搬运与下限钳制（走真实命令调度器）。 |
 | `PlayerCloneGameTests`（2） | 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留：事件单元路径 + 真实 PlayerList.respawn 生产路径。 |
-| `ItemAbilityGameTests`（3） | 蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限。 |
+| `ItemAbilityGameTests`（4） | 蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限、虚无反应核心配方注册。 |
 | `EquipmentGameTests`（2） | 无 Curios 时右键透镜不消耗、不抛异常；直接穿戴尝试返回 NO_CURIOS。 |
-| `FourthStateGameTests`（3） | 玩家标记默认未标记并可在克隆时交接、空标签不匹配普通物品、同步包往返。 |
+| `FourthStateGameTests`（4） | 玩家标记默认未标记并可在克隆时交接、空标签不匹配普通物品、同步包往返、客户端状态清空时通知监听者（换服重新隐藏）。 |
+| `VoidTankGameTests`（3） | 1000mB 只收虚无魔力与液面映射、碰撞贴合模型、损坏NBT消毒（非法流体名/超容量/外来流体）。 |
 
 ## 环境与测试方法
 

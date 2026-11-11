@@ -197,6 +197,24 @@ itemMax = -1
 /mana talent reset Steve
 ```
 
+## 第四态指令
+
+第四态是保密机制：只有被标记「知晓」的玩家能看到第四态内容（JEI 物品列表与悬浮窗简介）。标记存于玩家持久化数据，死亡重生后自动交接。
+
+```
+/mana fourthstate                        查看自己的第四态标记
+/mana fourthstate get <玩家>             查看指定玩家
+/mana fourthstate set <true|false> [玩家]   设置标记（需要修改权限）
+```
+
+机制细节见 `docs/fourth-state.md`。
+
+```
+/mana fourthstate
+/mana fourthstate set true
+/mana fourthstate set true Steve
+```
+
 ## 物品悬浮窗
 
 带魔力值的物品在悬浮窗底部会显示四行加粗彩字，只在总和大于 0 时出现：

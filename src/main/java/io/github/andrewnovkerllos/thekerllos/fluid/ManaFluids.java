@@ -18,7 +18,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * 四种魔力流体：本源、虚无、衍构、第四态各一套 source/flowing 与流体方块（不含桶）。
- * 贴图暂时复用原版水贴图并按主题色染色。
+ * 每种魔力使用专属动态贴图（textures/block/mana_&lt;属性&gt;_still|flow），无需染色。
  */
 public final class ManaFluids {
     /** 本源 #22E2A2 */

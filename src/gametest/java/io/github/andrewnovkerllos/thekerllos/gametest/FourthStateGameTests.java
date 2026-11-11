@@ -70,4 +70,36 @@ public final class FourthStateGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * The client-side known flag drives JEI visibility, so every true→false transition must reach
+     * listeners — including the logout reset, otherwise switching to an unmarked server leaves
+     * fourth-state items visible in JEI.
+     */
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void clientStateNotifiesOnClear(final GameTestHelper helper) {
+        final int[] notifications = {0};
+        final Runnable listener = () -> notifications[0]++;
+        io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.addListener(listener);
+        try {
+            helper.assertFalse(io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.isKnown(),
+                    "The client state must start unknown");
+            io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.update(new FourthStateSyncPacket(true));
+            helper.assertTrue(notifications[0] == 1,
+                    "A known=true update must notify listeners exactly once");
+            io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.clear();
+            helper.assertTrue(notifications[0] == 2,
+                    "The logout reset must also notify listeners, so JEI re-hides on server switch");
+            io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.clear();
+            helper.assertTrue(notifications[0] == 2,
+                    "A redundant reset must not double-notify");
+            io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.update(new FourthStateSyncPacket(true));
+            helper.assertTrue(notifications[0] == 3,
+                    "A later known=true update must notify again");
+        } finally {
+            io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.removeListener(listener);
+            io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.clear();
+        }
+        helper.succeed();
+    }
 }

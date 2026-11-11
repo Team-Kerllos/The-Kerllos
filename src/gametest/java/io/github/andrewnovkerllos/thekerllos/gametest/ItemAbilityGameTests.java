@@ -360,6 +360,18 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = ARENA, timeoutTicks = 20)
+    public static void voidReactionCoreRecipeIsRegistered(final GameTestHelper helper) {
+        final var recipe = helper.getLevel().getRecipeManager()
+                .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_reaction_core"));
+        helper.assertTrue(recipe.isPresent(), "The void reaction core recipe must be loaded from data");
+        final ItemStack result = recipe.get().getResultItem(helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(TheKerllos.VOID_REACTION_CORE.get()),
+                "The recipe must output a void reaction core");
+        helper.assertTrue(result.getCount() == 1, "The recipe must output exactly one core");
+        helper.succeed();
+    }
+
     private static void switchHotbar(final FakePlayer player, final int slot) {
         // FakePlayerNetHandler overrides handleSetCarriedItem with an empty body.
         // Use the real vanilla handler for this one input, then restore the no-network handler.

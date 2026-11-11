@@ -8,8 +8,8 @@ import net.minecraftforge.fluids.FluidType;
 import java.util.function.Consumer;
 
 /**
- * 魔力流体类型：四种魔力共用一套水贴图，靠 {@link IClientFluidTypeExtensions#getTintColor()}
- * 染色区分。等材质窗口画好专属流体贴图后，把 still / flowing 换成自己的即可。
+ * 魔力流体类型：每种魔力使用专属动态贴图（textures/block/mana_&lt;属性&gt;_still|flow），
+ * 贴图已按主题色画好，渲染时不再染色（{@code NO_TINT}）。
  */
 public class ManaFluidType extends FluidType {
     private final int tint;
