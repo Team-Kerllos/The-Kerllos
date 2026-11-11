@@ -39,9 +39,9 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
     private static final ResourceLocation SILHOUETTE = new ResourceLocation(TheKerllos.MODID,
             "textures/gui/mana_absorption_basin_silhouette.png");
 
-    private static final int[] INPUT_X = {8, 28, 48};
+    private static final int[] INPUT_X = {7, 27, 47};
     private static final int INPUT_Y = 8;
-    private static final int ARROW_CENTER_X = 37;
+    private static final int ARROW_CENTER_X = 36;
 
     private static final int DEVICE_X = 18;
     private static final int DEVICE_Y = 52;
@@ -54,9 +54,9 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
     private static final int FLUID_H = 15;
 
     private static final int OUTPUT_X = 156;
-    private static final int OUTPUT_Y = 59;
+    private static final int OUTPUT_Y = 53;
 
-    private static final int CATALYST_X = 90;
+    private static final int CATALYST_X = 93;
     private static final int CATALYST_Y = 76;
 
     private static final int ARROW_COLOR = 0xFF6E6E6E;
@@ -206,19 +206,19 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
 
         private static void drawVerticalArrow(final GuiGraphics graphics, final int ox, final int oy) {
             final int cx = ARROW_CENTER_X;
-            graphics.fill(ox + cx - 1, oy + 32, ox + cx + 2, oy + 46, ARROW_COLOR);
+            graphics.fill(ox + cx - 1, oy + 30, ox + cx + 2, oy + 49, ARROW_COLOR);
             for (int i = 0; i <= 5; i++) {
-                graphics.fill(ox + cx - 5 + i, oy + 46 + i, ox + cx + 6 - i, oy + 47 + i,
+                graphics.fill(ox + cx - 5 + i, oy + 49 + i, ox + cx + 6 - i, oy + 50 + i,
                         ARROW_COLOR);
             }
         }
 
         private static void drawHorizontalArrow(final GuiGraphics graphics, final int ox,
                                                 final int oy) {
-            final int cy = 68;
-            graphics.fill(ox + 66, oy + cy - 1, ox + 132, oy + cy + 2, ARROW_COLOR);
+            final int cy = 62;
+            graphics.fill(ox + 48, oy + cy - 1, ox + 150, oy + cy + 2, ARROW_COLOR);
             for (int i = 0; i <= 5; i++) {
-                graphics.fill(ox + 132 + i, oy + cy - 5 + i, ox + 133 + i, oy + cy + 6 - i,
+                graphics.fill(ox + 150 + i, oy + cy - 5 + i, ox + 151 + i, oy + cy + 6 - i,
                         ARROW_COLOR);
             }
         }

@@ -8,16 +8,17 @@
   },
   "panel": { "width": 200, "height": 132 },
   "slot_size": 18,
-  "input_slots": [[8, 8], [28, 8], [48, 8]],
-  "input_arrow": { "from": [37, 32], "to": [37, 52] },
+  "input_slots": [[7, 8], [27, 8], [47, 8]],
+  "input_centering": { "3": [7, 27, 47], "2": [17, 37], "1": [27] },
+  "input_arrow": { "from": [36, 30], "to": [36, 54] },
   "device": {
     "rect": [18, 52, 48, 91],
     "fluid_rect": [27, 55, 45, 70],
     "silhouette_texture": "thekerllos:textures/gui/mana_absorption_basin_silhouette.png"
   },
-  "flow_arrow": { "from": [66, 68], "to": [132, 68], "head_x": 140 },
-  "output_slot": [156, 59],
-  "catalyst_slot": [90, 76],
+  "flow_arrow": { "from": [48, 62], "to": [155, 62], "head_x": 155 },
+  "output_slot": [156, 53],
+  "catalyst_slot": [93, 76],
   "catalyst_optional": true,
   "labels": [],
   "tooltips": {
