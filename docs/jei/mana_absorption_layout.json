@@ -16,7 +16,7 @@
     "fluid_rect": [27, 55, 45, 70],
     "silhouette_texture": "thekerllos:textures/gui/mana_absorption_basin_silhouette.png"
   },
-  "flow_arrow": { "from": [48, 62], "to": [155, 62], "head_x": 155 },
+  "flow_arrow": { "from": [56, 62], "to": [147, 62], "head_x": 147 },
   "output_slot": [156, 53],
   "catalyst_slot": [93, 76],
   "catalyst_optional": true,

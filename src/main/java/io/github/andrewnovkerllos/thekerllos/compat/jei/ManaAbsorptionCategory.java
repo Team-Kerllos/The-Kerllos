@@ -216,9 +216,10 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         private static void drawHorizontalArrow(final GuiGraphics graphics, final int ox,
                                                 final int oy) {
             final int cy = 62;
-            graphics.fill(ox + 48, oy + cy - 1, ox + 150, oy + cy + 2, ARROW_COLOR);
+            // Leave breathing room to the basin (right edge x=47) and the output slot (x=156).
+            graphics.fill(ox + 56, oy + cy - 1, ox + 142, oy + cy + 2, ARROW_COLOR);
             for (int i = 0; i <= 5; i++) {
-                graphics.fill(ox + 150 + i, oy + cy - 5 + i, ox + 151 + i, oy + cy + 6 - i,
+                graphics.fill(ox + 142 + i, oy + cy - 5 + i, ox + 143 + i, oy + cy + 6 - i,
                         ARROW_COLOR);
             }
         }
