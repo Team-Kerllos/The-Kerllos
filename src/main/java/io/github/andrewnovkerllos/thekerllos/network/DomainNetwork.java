@@ -13,13 +13,15 @@ import java.util.function.Consumer;
 
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
-    // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync.
-    private static final String PROTOCOL = "3";
+    // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
+    // fourth-state visibility.
+    private static final String PROTOCOL = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static Consumer<DomainSyncPacket> clientReceiver = packet -> { };
     private static Consumer<CurseSmokePacket> smokeReceiver = packet -> { };
     private static Consumer<ManaSyncPacket> manaReceiver = packet -> { };
+    private static Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -45,6 +47,11 @@ public final class DomainNetwork {
                 .decoder(ManaSyncPacket::decode)
                 .consumerMainThread((packet, context) -> manaReceiver.accept(packet))
                 .add();
+        CHANNEL.messageBuilder(FourthStateSyncPacket.class, 3, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FourthStateSyncPacket::encode)
+                .decoder(FourthStateSyncPacket::decode)
+                .consumerMainThread((packet, context) -> fourthStateReceiver.accept(packet))
+                .add();
         registered = true;
     }
 
@@ -61,6 +68,10 @@ public final class DomainNetwork {
         manaReceiver = receiver;
     }
 
+    public static void setFourthStateReceiver(final Consumer<FourthStateSyncPacket> receiver) {
+        fourthStateReceiver = receiver;
+    }
+
     public static void send(final ServerPlayer player, final CurseSmokePacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
@@ -74,6 +85,10 @@ public final class DomainNetwork {
     }
 
     public static void send(final ServerPlayer player, final ManaSyncPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void send(final ServerPlayer player, final FourthStateSyncPacket packet) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 }

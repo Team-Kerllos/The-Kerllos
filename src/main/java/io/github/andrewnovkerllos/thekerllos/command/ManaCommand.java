@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -10,10 +11,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
+import io.github.andrewnovkerllos.thekerllos.network.FourthStateSyncService;
 import io.github.andrewnovkerllos.thekerllos.network.ManaSyncService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -107,6 +110,18 @@ public final class ManaCommand {
                                         .executes(context -> recoverSet(context, true))
                                         .then(Commands.argument("target", EntityArgument.player())
                                                 .executes(context -> recoverSet(context, false))))))
+                .then(Commands.literal("fourthstate")
+                        .executes(context -> fourthStateShowSelf(context.getSource()))
+                        .then(Commands.literal("get")
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(context -> fourthStateShow(context.getSource(),
+                                                EntityArgument.getPlayer(context, "target")))))
+                        .then(Commands.literal("set")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                                .then(Commands.argument("known", BoolArgumentType.bool())
+                                        .executes(context -> fourthStateSet(context, true))
+                                        .then(Commands.argument("target", EntityArgument.player())
+                                                .executes(context -> fourthStateSet(context, false))))))
                 .then(Commands.literal("talent")
                         .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .then(Commands.literal("reset")
@@ -651,6 +666,36 @@ public final class ManaCommand {
         ManaRecovery.setRate(player, ticks);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复已设为每 "
                 + ticks + " tick 恢复 1 点（约每秒 " + String.format(java.util.Locale.ROOT, "%.2f", 20.0d / ticks) + " 点）"), true);
+        return 1;
+    }
+
+    // ---------------------------------------------------------------- fourth state
+
+    private static int fourthStateShowSelf(final CommandSourceStack source) {
+        try {
+            return fourthStateShow(source, source.getPlayerOrException());
+        } catch (final CommandSyntaxException exception) {
+            source.sendFailure(Component.literal(
+                    "/mana fourthstate 需要由玩家执行，或用 /mana fourthstate get <玩家>"));
+            return 0;
+        }
+    }
+
+    private static int fourthStateShow(final CommandSourceStack source, final ServerPlayer player) {
+        source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的第四态认知："
+                + (FourthState.isKnown(player) ? "已标记" : "未标记")), false);
+        return 1;
+    }
+
+    private static int fourthStateSet(final CommandContext<CommandSourceStack> context, final boolean self)
+            throws CommandSyntaxException {
+        final CommandSourceStack source = context.getSource();
+        final ServerPlayer player = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
+        final boolean known = BoolArgumentType.getBool(context, "known");
+        FourthState.setKnown(player, known);
+        FourthStateSyncService.send(player);
+        source.sendSuccess(() -> Component.literal((known ? "已标记 " : "已取消 ")
+                + player.getGameProfile().getName() + " 的第四态认知"), true);
         return 1;
     }
 
