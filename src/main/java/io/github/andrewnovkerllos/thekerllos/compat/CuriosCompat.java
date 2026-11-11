@@ -18,8 +18,9 @@ import java.util.Optional;
  *
  * <p>The mod only declares Curios as an optional dependency, so the API is reached through
  * reflection that is skipped entirely when Curios is absent. Method names were verified against
- * curios-forge 5.14.1: {@code CuriosApi.getCuriosInventory}, {@code ICuriosItemHandler.getCurios},
- * {@code ICurioStacksHandler.getStacks}, {@code IDynamicStackHandler.getSlots/getStackInSlot}.</p>
+ * curios-forge 5.14.1: {@code CuriosApi.getCuriosInventory},
+ * {@code ICuriosItemHandler.getCurios/setEquippedCurio}, {@code ICurioStacksHandler.getStacks},
+ * {@code IDynamicStackHandler.getSlots/getStackInSlot}.</p>
  */
 public final class CuriosCompat {
     private static final String SLOT = "kerllos";
@@ -31,6 +32,7 @@ public final class CuriosCompat {
     private static Method getStacks;
     private static Method getSlots;
     private static Method getStackInSlot;
+    private static Method setEquippedCurio;
     private static boolean failed;
 
     private CuriosCompat() {
@@ -73,6 +75,60 @@ public final class CuriosCompat {
         return false;
     }
 
+    /** Outcome of a right-click equip attempt into the Kerllos curio slot. */
+    public enum EquipResult {
+        EQUIPPED,
+        NO_CURIOS,
+        SLOT_OCCUPIED,
+        FAILED
+    }
+
+    /**
+     * Puts {@code stack} into the first Kerllos curio slot. The slot is single-sized, so an
+     * already occupied slot is reported instead of being silently overwritten.
+     */
+    public static EquipResult equipInKerllosSlot(final Player player, final ItemStack stack) {
+        if (failed || !ModList.get().isLoaded("curios")) {
+            return EquipResult.NO_CURIOS;
+        }
+        if (stack.isEmpty()) {
+            return EquipResult.FAILED;
+        }
+        try {
+            ensureReflection();
+            final Object lazy = getInventory.invoke(null, player);
+            final Object resolved = resolve.invoke(lazy);
+            if (!(resolved instanceof Optional<?> optional) || optional.isEmpty()) {
+                return EquipResult.NO_CURIOS;
+            }
+            final Object handler = optional.get();
+            final Object curios = getCurios.invoke(handler);
+            if (!(curios instanceof Map<?, ?> map)) {
+                return EquipResult.FAILED;
+            }
+            final Object stacksHandler = map.get(SLOT);
+            if (stacksHandler == null) {
+                return EquipResult.FAILED;
+            }
+            final Object stacks = getStacks.invoke(stacksHandler);
+            final int slots = (int) getSlots.invoke(stacks);
+            if (slots <= 0) {
+                return EquipResult.FAILED;
+            }
+            final Object existing = getStackInSlot.invoke(stacks, 0);
+            if (existing instanceof ItemStack item && !item.isEmpty()) {
+                return EquipResult.SLOT_OCCUPIED;
+            }
+            setEquippedCurio.invoke(handler, SLOT, 0, stack.copyWithCount(1));
+            return EquipResult.EQUIPPED;
+        } catch (final Throwable throwable) {
+            // Curios changed its API or is in a broken state: disable quietly instead of spamming.
+            failed = true;
+            LOGGER.warn("Curios equip failed; the Kerllos curio slot will be ignored", throwable);
+            return EquipResult.FAILED;
+        }
+    }
+
     private static void ensureReflection() throws ReflectiveOperationException {
         if (getInventory != null) {
             return;
@@ -82,6 +138,7 @@ public final class CuriosCompat {
         resolve = Class.forName("net.minecraftforge.common.util.LazyOptional").getMethod("resolve");
         final Class<?> handler = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
         getCurios = handler.getMethod("getCurios");
+        setEquippedCurio = handler.getMethod("setEquippedCurio", String.class, int.class, ItemStack.class);
         final Class<?> stacksHandler = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler");
         getStacks = stacksHandler.getMethod("getStacks");
         final Class<?> stacks = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");
