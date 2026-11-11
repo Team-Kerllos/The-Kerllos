@@ -29,9 +29,8 @@ public final class ManaFluids {
     public static final int CONSTRUCT_COLOR = 0xFFE33D3D;
     /** 第四态 #FFFFFF */
     public static final int FOURTH_COLOR = 0xFFFFFFFF;
-
-    private static final ResourceLocation WATER_STILL = new ResourceLocation("minecraft", "block/water_still");
-    private static final ResourceLocation WATER_FLOW = new ResourceLocation("minecraft", "block/water_flow");
+    /** 专属流体贴图已经按主题色画好，渲染时不再额外染色。 */
+    private static final int NO_TINT = 0xFFFFFFFF;
 
     public static final DeferredRegister<FluidType> FLUID_TYPES =
             DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, TheKerllos.MODID);
@@ -40,10 +39,10 @@ public final class ManaFluids {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, TheKerllos.MODID);
 
-    public static final ManaFluidSet SOURCE = create("mana1", SOURCE_COLOR);
-    public static final ManaFluidSet VOID = create("mana2", VOID_COLOR);
-    public static final ManaFluidSet CONSTRUCT = create("mana3", CONSTRUCT_COLOR);
-    public static final ManaFluidSet FOURTH = create("mana4", FOURTH_COLOR);
+    public static final ManaFluidSet SOURCE = create("mana1", "source", SOURCE_COLOR);
+    public static final ManaFluidSet VOID = create("mana2", "void", VOID_COLOR);
+    public static final ManaFluidSet CONSTRUCT = create("mana3", "construct", CONSTRUCT_COLOR);
+    public static final ManaFluidSet FOURTH = create("mana4", "fourth", FOURTH_COLOR);
 
     private ManaFluids() {
     }
@@ -54,9 +53,15 @@ public final class ManaFluids {
         BLOCKS.register(bus);
     }
 
-    private static ManaFluidSet create(final String id, final int tint) {
-        final ManaFluidSet set = new ManaFluidSet(id,
-                FLUID_TYPES.register(id, () -> new ManaFluidType(tint, WATER_STILL, WATER_FLOW)));
+    /**
+     * @param id      注册 id（mana1..mana4）
+     * @param texture 贴图名后缀（source/void/construct/fourth），对应 textures/block/mana_&lt;texture&gt;_still|flow
+     */
+    private static ManaFluidSet create(final String id, final String texture, final int tint) {
+        final ResourceLocation still = new ResourceLocation(TheKerllos.MODID, "block/mana_" + texture + "_still");
+        final ResourceLocation flowing = new ResourceLocation(TheKerllos.MODID, "block/mana_" + texture + "_flow");
+        final ManaFluidSet set = new ManaFluidSet(id, tint,
+                FLUID_TYPES.register(id, () -> new ManaFluidType(NO_TINT, still, flowing)));
         set.source = FLUIDS.register(id, () -> new ForgeFlowingFluid.Source(set.properties()));
         set.flowing = FLUIDS.register("flowing_" + id, () -> new ForgeFlowingFluid.Flowing(set.properties()));
         set.block = BLOCKS.register(id, () -> new LiquidBlock(
@@ -68,13 +73,16 @@ public final class ManaFluids {
     /** One registered mana fluid: type, both fluid states and the liquid block. */
     public static final class ManaFluidSet {
         public final String id;
+        /** 主题色，供 JEI 等其他 UI 取用；渲染贴图本身已带色。 */
+        public final int color;
         public final RegistryObject<FluidType> type;
         public RegistryObject<Fluid> source;
         public RegistryObject<Fluid> flowing;
         public RegistryObject<LiquidBlock> block;
 
-        private ManaFluidSet(final String id, final RegistryObject<FluidType> type) {
+        private ManaFluidSet(final String id, final int color, final RegistryObject<FluidType> type) {
             this.id = id;
+            this.color = color;
             this.type = type;
         }
 
