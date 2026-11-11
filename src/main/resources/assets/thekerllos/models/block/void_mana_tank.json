@@ -80,6 +80,7 @@
   "t75": "thekerllos:block/void_mana_tank/gem_west",
   "t76": "thekerllos:block/void_mana_tank/gem_up",
   "t77": "thekerllos:block/void_mana_tank/gem_down",
+  "t78": "thekerllos:block/void_mana_tank/gem_top_eye",
   "particle": "thekerllos:block/void_mana_tank/base_low_up"
  },
  "elements": [
@@ -954,7 +955,7 @@
       4,
       4
      ],
-     "texture": "#t76"
+     "texture": "#t78"
     },
     "down": {
      "uv": [
