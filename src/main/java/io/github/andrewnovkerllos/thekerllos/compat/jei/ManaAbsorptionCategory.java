@@ -205,7 +205,8 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         }
 
         private static void drawVerticalArrow(final GuiGraphics graphics, final int ox, final int oy) {
-            final int cx = ARROW_CENTER_X;
+            // One pixel left of the slot-row centre, as requested against the basin mouth.
+            final int cx = ARROW_CENTER_X - 1;
             graphics.fill(ox + cx - 1, oy + 30, ox + cx + 2, oy + 49, ARROW_COLOR);
             for (int i = 0; i <= 5; i++) {
                 graphics.fill(ox + cx - 5 + i, oy + 49 + i, ox + cx + 6 - i, oy + 50 + i,

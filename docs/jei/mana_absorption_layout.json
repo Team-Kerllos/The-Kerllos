@@ -10,7 +10,7 @@
   "slot_size": 18,
   "input_slots": [[7, 8], [27, 8], [47, 8]],
   "input_centering": { "3": [7, 27, 47], "2": [17, 37], "1": [27] },
-  "input_arrow": { "from": [36, 30], "to": [36, 54] },
+  "input_arrow": { "from": [35, 30], "to": [35, 54] },
   "device": {
     "rect": [18, 52, 48, 91],
     "fluid_rect": [27, 55, 45, 70],
