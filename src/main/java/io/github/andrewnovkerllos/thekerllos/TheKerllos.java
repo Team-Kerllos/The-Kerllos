@@ -272,6 +272,9 @@ public final class TheKerllos {
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
             io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
                     io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
+            // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_MANA_TANK.get(),
+                    net.minecraft.client.renderer.RenderType.cutout());
         }
 
         @SubscribeEvent
