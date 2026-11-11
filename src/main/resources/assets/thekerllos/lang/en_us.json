@@ -26,5 +26,6 @@
   "fluid_type.thekerllos.mana4": "Fourth State Mana",
   "itemGroup.thekerllos": "The Kerllos",
   "curios.identifier.kerllos": "Kerllos",
-  "jei.thekerllos.mana_absorption": "Mana Absorption"
+  "jei.thekerllos.mana_absorption": "Mana Absorption",
+  "item.thekerllos.void_reaction_core": "Void Reaction Core"
 }
