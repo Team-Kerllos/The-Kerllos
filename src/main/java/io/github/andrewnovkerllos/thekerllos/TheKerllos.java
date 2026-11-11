@@ -137,6 +137,22 @@ public final class TheKerllos {
             () -> BlockEntityType.Builder.of(SourceEnrichmentBasinBlockEntity::new,
                     SOURCE_ENRICHMENT_BASIN.get()).build(null));
 
+    /** Void mana tank: void mana only, 1000 mB, fluid rendered inside the glass. */
+    public static final RegistryObject<Block> VOID_MANA_TANK = BLOCKS.register("void_mana_tank",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.VoidManaTankBlock(
+                    BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
+    public static final RegistryObject<Item> VOID_MANA_TANK_ITEM = ITEMS.register("void_mana_tank",
+            () -> new BlockItem(VOID_MANA_TANK.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity>>
+            VOID_MANA_TANK_BE = BLOCK_ENTITY_TYPES.register("void_mana_tank",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity::new,
+                    VOID_MANA_TANK.get()).build(null));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -170,6 +186,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());
                         output.accept(VOID_REACTION_CORE.get());
+                        output.accept(VOID_MANA_TANK_ITEM.get());
                     })
                     .build());
 
@@ -268,6 +285,8 @@ public final class TheKerllos {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
             event.registerBlockEntityRenderer(SOURCE_ENRICHMENT_BASIN_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
+            event.registerBlockEntityRenderer(VOID_MANA_TANK_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
         }
     }
 

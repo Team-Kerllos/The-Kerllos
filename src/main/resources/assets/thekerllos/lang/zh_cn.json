@@ -27,5 +27,6 @@
   "itemGroup.thekerllos": "凯尔洛斯",
   "curios.identifier.kerllos": "凯尔洛斯",
   "jei.thekerllos.mana_absorption": "魔力吸收",
-  "item.thekerllos.void_reaction_core": "虚无反应核心"
+  "item.thekerllos.void_reaction_core": "虚无反应核心",
+  "block.thekerllos.void_mana_tank": "虚无魔力储罐"
 }

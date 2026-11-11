@@ -27,5 +27,6 @@
   "itemGroup.thekerllos": "The Kerllos",
   "curios.identifier.kerllos": "Kerllos",
   "jei.thekerllos.mana_absorption": "Mana Absorption",
-  "item.thekerllos.void_reaction_core": "Void Reaction Core"
+  "item.thekerllos.void_reaction_core": "Void Reaction Core",
+  "block.thekerllos.void_mana_tank": "Void Mana Tank"
 }
