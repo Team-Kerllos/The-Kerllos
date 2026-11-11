@@ -19,8 +19,9 @@ import java.util.List;
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class FourthStateTooltip {
-    private static final String GARBLE_LINE_1 = "锟斤拷锟斤拷锟斤拷锟斤拷";
-    private static final String GARBLE_LINE_2 = "烫烫烫烫烫烫烫烫";
+    /** 原版 §k 混淆效果：字形每帧随机滚动，底层字符串只决定长度。 */
+    private static final String GARBLE_LINE_1 = "thekerllos";
+    private static final String GARBLE_LINE_2 = "fourth_state";
 
     private FourthStateTooltip() {
     }
@@ -33,7 +34,9 @@ public final class FourthStateTooltip {
         final List<Component> tooltip = event.getToolTip();
         tooltip.clear();
         tooltip.add(event.getItemStack().getHoverName());
-        tooltip.add(Component.literal(GARBLE_LINE_1).withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.literal(GARBLE_LINE_2).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.literal(GARBLE_LINE_1)
+                .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.literal(GARBLE_LINE_2)
+                .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.DARK_GRAY));
     }
 }
