@@ -24,6 +24,8 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
     private static final double HOVER_Y = 1.37d;
     /** 物品每秒自转角度。 */
     private static final float SPIN_DEGREES_PER_TICK = 1.8f;
+    /** 粒子基准位置相对物品再抬高多少格。 */
+    private static final double PARTICLE_Y_OFFSET = 1.5d;
 
     // ---- 与导出脚本一致的粒子参数 ----
     private static final int COUNT = 104;
@@ -115,7 +117,7 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
     /** 与脚本 layer0 完全一致的逐点计算：旋转、呼吸、沿 t 扩张并上升，再附带初速。 */
     private static void spawnShell(final VoidSacrificeAltarBlockEntity altar, final double time) {
         final double ox = altar.getBlockPos().getX() + 0.5d;
-        final double oy = altar.getBlockPos().getY() + HOVER_Y;
+        final double oy = altar.getBlockPos().getY() + HOVER_Y + PARTICLE_Y_OFFSET;
         final double oz = altar.getBlockPos().getZ() + 0.5d;
 
         final double spinAngle = time * SPIN_TURNS_PER_SECOND * Math.PI * 2.0d;
