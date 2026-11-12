@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "thekerllos:smoothstone_source_enrichment_basin"
+    "thekerllos:smoothstone_source_enrichment_basin",
+    "thekerllos:void_mana_tank",
+    "thekerllos:void_sacrifice_altar"
   ]
 }

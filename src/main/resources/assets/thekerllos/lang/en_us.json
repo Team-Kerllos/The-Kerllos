@@ -30,5 +30,7 @@
   "item.thekerllos.void_reaction_core": "Void Reaction Core",
   "block.thekerllos.void_mana_tank": "Void Mana Tank",
   "item.thekerllos.bottled_lightning": "Bottled Lightning",
-  "block.thekerllos.void_sacrifice_altar": "Void Sacrifice Altar"
+  "block.thekerllos.void_sacrifice_altar": "Void Sacrifice Altar",
+  "death.attack.ice_bolt": "%1$s was struck down by an ice bolt",
+  "death.attack.ice_bolt.player": "%1$s was struck down by %2$s's ice bolt"
 }

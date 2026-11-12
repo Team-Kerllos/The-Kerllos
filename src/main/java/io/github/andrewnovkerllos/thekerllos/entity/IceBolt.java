@@ -4,12 +4,17 @@ package io.github.andrewnovkerllos.thekerllos.entity;
 import io.github.andrewnovkerllos.thekerllos.BladeAbilityManager;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
@@ -23,6 +28,9 @@ import net.minecraft.world.phys.Vec3;
 /** Ephemeral ice projectile: one impact, bounded lifetime, three-second freeze hold. */
 public class IceBolt extends ThrowableItemProjectile {
     public static final float HIT_DAMAGE = 1.0f;
+    /** Custom damage type: bypasses the hit cooldown but respects armor, shields and effects. */
+    private static final ResourceKey<DamageType> ICE_BOLT_DAMAGE_KEY =
+            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(TheKerllos.MODID, "ice_bolt"));
     private static final int MAX_LIFETIME_TICKS = 200;
     private static final EntityDataAccessor<Boolean> DATA_ORBITING =
             SynchedEntityData.defineId(IceBolt.class, EntityDataSerializers.BOOLEAN);
@@ -143,11 +151,12 @@ public class IceBolt extends ThrowableItemProjectile {
     protected void onHitEntity(final EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide && result.getEntity() instanceof LivingEntity living) {
-            if (living.hurt(damageSources().thrown(this, getOwner()), HIT_DAMAGE)) {
-                // The volley fires every 2 ticks; vanilla's ~10-tick hit i-frames would swallow most
-                // bolts. Clearing the window this bolt just opened keeps every bolt effective.
-                living.invulnerableTime = 0;
-            }
+            // Ice bolts pierce the vanilla hit cooldown via the bypasses_cooldown damage-type
+            // tag: the target keeps its i-frame window against every other source, so friendly
+            // or third-party damage is not multiplied while the volley lands.
+            living.hurt(new DamageSource(level().registryAccess()
+                    .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ICE_BOLT_DAMAGE_KEY),
+                    this, getOwner()), HIT_DAMAGE);
             BladeAbilityManager.refreshFreeze(living);
         }
     }

@@ -157,7 +157,7 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity::new,
                     VOID_MANA_TANK.get()).build(null));
 
-    /** Void sacrifice altar: cross-shaped anvil with a four-way table cloth, decoration only. */
+    /** Void sacrifice altar: holds one offering; nearby deaths feed void mana into tanks. */
     public static final RegistryObject<Block> VOID_SACRIFICE_ALTAR = BLOCKS.register("void_sacrifice_altar",
             () -> new io.github.andrewnovkerllos.thekerllos.block.VoidSacrificeAltarBlock(
                     BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)

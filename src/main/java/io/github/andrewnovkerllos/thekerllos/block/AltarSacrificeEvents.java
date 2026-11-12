@@ -43,12 +43,25 @@ public final class AltarSacrificeEvents {
         }
         final LivingEntity dead = event.getEntity();
         final BlockPos deathPos = dead.blockPosition();
-        for (final BlockPos altarPos : BlockPos.betweenClosed(
-                deathPos.offset(-ALTAR_RADIUS, -ALTAR_RADIUS, -ALTAR_RADIUS),
-                deathPos.offset(ALTAR_RADIUS, ALTAR_RADIUS, ALTAR_RADIUS))) {
-            final BlockEntity be = level.getBlockEntity(altarPos);
-            if (be instanceof VoidSacrificeAltarBlockEntity altar && altar.hasCore()) {
-                sacrifice(level, altarPos, altar);
+        // Scan loaded chunks only: getBlockEntity would force-generate any unloaded chunk in
+        // the 5-block cube, stalling the death tick (and potentially crashing on the edge of
+        // the world). Radius 5 spans at most the 3×3 chunks around the death position.
+        final int centerX = deathPos.getX() >> 4;
+        final int centerZ = deathPos.getZ() >> 4;
+        final int radiusChunks = (ALTAR_RADIUS >> 4) + 1;
+        for (int dx = -radiusChunks; dx <= radiusChunks; dx++) {
+            for (int dz = -radiusChunks; dz <= radiusChunks; dz++) {
+                final net.minecraft.world.level.chunk.LevelChunk chunk =
+                        level.getChunkSource().getChunkNow(centerX + dx, centerZ + dz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (final BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (be instanceof VoidSacrificeAltarBlockEntity altar && altar.hasCore()
+                            && be.getBlockPos().distSqr(deathPos) <= ALTAR_RADIUS * ALTAR_RADIUS) {
+                        sacrifice(level, be.getBlockPos(), altar);
+                    }
+                }
             }
         }
     }
@@ -86,7 +99,7 @@ public final class AltarSacrificeEvents {
     private static VoidManaTankBlockEntity resolveTarget(final ServerLevel level, final BlockPos altarPos,
                                                          final VoidSacrificeAltarBlockEntity altar) {
         final BlockPos locked = altar.getTargetTank();
-        if (locked != null && level.getBlockEntity(locked) instanceof VoidManaTankBlockEntity existing
+        if (locked != null && blockEntityAt(level, locked) instanceof VoidManaTankBlockEntity existing
                 && !isFull(existing)) {
             return existing;
         }
@@ -94,7 +107,7 @@ public final class AltarSacrificeEvents {
         for (final BlockPos pos : BlockPos.betweenClosed(
                 altarPos.offset(-TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS),
                 altarPos.offset(TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS))) {
-            if (level.getBlockEntity(pos) instanceof VoidManaTankBlockEntity tank && !isFull(tank)) {
+            if (blockEntityAt(level, pos) instanceof VoidManaTankBlockEntity tank && !isFull(tank)) {
                 candidates.add(tank);
             }
         }
@@ -105,6 +118,13 @@ public final class AltarSacrificeEvents {
         final VoidManaTankBlockEntity picked = candidates.get(level.random.nextInt(candidates.size()));
         altar.setTargetTank(picked.getBlockPos());
         return picked;
+    }
+
+    /** Loaded-chunk-safe BE lookup: never force-generates a chunk. */
+    private static BlockEntity blockEntityAt(final ServerLevel level, final BlockPos pos) {
+        final net.minecraft.world.level.chunk.LevelChunk chunk =
+                level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk == null ? null : chunk.getBlockEntities().get(pos);
     }
 
     private static boolean isFull(final VoidManaTankBlockEntity tank) {

@@ -50,6 +50,15 @@ public final class DomainSigilRenderer {
             DOMAINS.remove(packet.id());
             return;
         }
+        // Malformed coordinates would poison the render transform (NaN propagates into the
+        // whole matrix stack); drop the packet instead of trusting the server blindly.
+        final Vec3 center = packet.center();
+        if (!Double.isFinite(center.x) || !Double.isFinite(center.y) || !Double.isFinite(center.z)
+                || !Float.isFinite(packet.radius()) || !Float.isFinite(packet.height())
+                || packet.radius() <= 0.0f || packet.height() <= 0.0f) {
+            DOMAINS.remove(packet.id());
+            return;
+        }
         final ClientLevel level = Minecraft.getInstance().level;
         if (level == null || !level.dimension().location().equals(packet.dimension())) {
             return;

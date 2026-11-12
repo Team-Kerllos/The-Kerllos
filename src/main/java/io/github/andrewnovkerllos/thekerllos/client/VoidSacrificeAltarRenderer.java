@@ -80,8 +80,6 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
     };
 
     private final ItemRenderer itemRenderer;
-    /** 上一次喷射粒子所在的游戏刻，保证每秒只喷 20 次（脚本是 tick 驱动，渲染是逐帧）。 */
-    private long lastSpawnTick = Long.MIN_VALUE;
 
     public VoidSacrificeAltarRenderer(final BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
@@ -99,8 +97,8 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
 
         if (altar.getLevel() != null && altar.getLevel().isClientSide) {
             final long gameTime = altar.getLevel().getGameTime();
-            if (gameTime != lastSpawnTick) {
-                lastSpawnTick = gameTime;
+            if (gameTime != altar.getLastShellSpawnTick()) {
+                altar.setLastShellSpawnTick(gameTime);
                 spawnShell(altar, gameTime / 20.0d);
             }
         }

@@ -22,6 +22,11 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     private ItemStack held = ItemStack.EMPTY;
     /** 当前锁定的储罐；装满或失效后由献祭逻辑重新随机挑选。 */
     private BlockPos targetTank;
+    /**
+     * 仅客户端渲染使用：上一次喷射球壳粒子的游戏刻。存在方块实体上而不是渲染器里，
+     * 因为渲染器实例是全局单例——放渲染器里会变成所有祭台共用一个计数器。
+     */
+    private long lastShellSpawnTick = Long.MIN_VALUE;
 
     public VoidSacrificeAltarBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.VOID_SACRIFICE_ALTAR_BE.get(), pos, state);
@@ -50,6 +55,14 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
 
     public boolean hasCore() {
         return held.is(TheKerllos.VOID_REACTION_CORE.get());
+    }
+
+    public long getLastShellSpawnTick() {
+        return lastShellSpawnTick;
+    }
+
+    public void setLastShellSpawnTick(final long tick) {
+        this.lastShellSpawnTick = tick;
     }
 
     @Override
