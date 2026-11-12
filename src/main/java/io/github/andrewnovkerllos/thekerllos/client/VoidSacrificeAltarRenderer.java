@@ -27,6 +27,8 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
 
     // ---- 与导出脚本一致的粒子参数 ----
     private static final int COUNT = 104;
+    /** 实际生成数量：从 104 个点里等间隔抽样，保持球壳分布不变。 */
+    private static final int SPAWN_COUNT = 20;
     private static final double RADIUS = 1.1d;
     private static final double LIFETIME = 3.0d;
     private static final double EXPAND = 0.2d;
@@ -122,7 +124,9 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
         final double pulse = 1.0d + PULSE * Math.sin(time / PULSE_PERIOD * Math.PI * 2.0d);
         final double scale = RADIUS * pulse;
 
-        for (int i = 0; i < COUNT; i++) {
+        for (int n = 0; n < SPAWN_COUNT; n++) {
+            // 等间隔抽取原始 104 点：球壳形状与疏密比例保持不变，只是点变少。
+            final int i = (int) ((long) n * COUNT / SPAWN_COUNT);
             final double t = i / (double) COUNT;
             final int o = i * 3;
             final double ux = SHAPE[o];
