@@ -167,6 +167,12 @@ public final class TheKerllos {
     public static final RegistryObject<Item> VOID_SACRIFICE_ALTAR_ITEM = ITEMS.register("void_sacrifice_altar",
             () -> new BlockItem(VOID_SACRIFICE_ALTAR.get(), new Item.Properties()));
 
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity>>
+            VOID_SACRIFICE_ALTAR_BE = BLOCK_ENTITY_TYPES.register("void_sacrifice_altar",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity::new,
+                    VOID_SACRIFICE_ALTAR.get()).build(null));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -309,6 +315,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
             event.registerBlockEntityRenderer(VOID_MANA_TANK_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
+            event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
         }
     }
 
