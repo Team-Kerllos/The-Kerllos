@@ -29,5 +29,6 @@
   "jei.thekerllos.mana_absorption": "Mana Absorption",
   "item.thekerllos.void_reaction_core": "Void Reaction Core",
   "block.thekerllos.void_mana_tank": "Void Mana Tank",
-  "item.thekerllos.bottled_lightning": "Bottled Lightning"
+  "item.thekerllos.bottled_lightning": "Bottled Lightning",
+  "block.thekerllos.void_sacrifice_altar": "Void Sacrifice Altar"
 }

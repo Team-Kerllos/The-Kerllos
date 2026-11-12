@@ -29,5 +29,6 @@
   "jei.thekerllos.mana_absorption": "魔力吸收",
   "item.thekerllos.void_reaction_core": "虚无反应核心",
   "block.thekerllos.void_mana_tank": "虚无魔力储罐",
-  "item.thekerllos.bottled_lightning": "瓶装闪电"
+  "item.thekerllos.bottled_lightning": "瓶装闪电",
+  "block.thekerllos.void_sacrifice_altar": "虚无献祭台"
 }

@@ -157,6 +157,16 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity::new,
                     VOID_MANA_TANK.get()).build(null));
 
+    /** Void sacrifice altar: cross-shaped anvil with a four-way table cloth, decoration only. */
+    public static final RegistryObject<Block> VOID_SACRIFICE_ALTAR = BLOCKS.register("void_sacrifice_altar",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.VoidSacrificeAltarBlock(
+                    BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
+    public static final RegistryObject<Item> VOID_SACRIFICE_ALTAR_ITEM = ITEMS.register("void_sacrifice_altar",
+            () -> new BlockItem(VOID_SACRIFICE_ALTAR.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -192,6 +202,7 @@ public final class TheKerllos {
                         output.accept(VOID_REACTION_CORE.get());
                         output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());
+                        output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
                     })
                     .build());
 
@@ -279,6 +290,9 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
             // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_MANA_TANK.get(),
+                    net.minecraft.client.renderer.RenderType.cutout());
+            // The altar's table cloth has transparent cut-outs.
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
                     net.minecraft.client.renderer.RenderType.cutout());
         }
 
