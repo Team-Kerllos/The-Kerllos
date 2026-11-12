@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "ACA",
+    "GSG"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:blue_carpet"
+    },
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "C": {
+      "item": "thekerllos:void_reaction_core"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "S": {
+      "item": "minecraft:polished_diorite_slab"
+    }
+  },
+  "result": {
+    "item": "thekerllos:void_sacrifice_altar",
+    "count": 1
+  }
+}
