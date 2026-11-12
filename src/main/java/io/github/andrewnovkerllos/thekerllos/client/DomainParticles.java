@@ -53,7 +53,10 @@ public final class DomainParticles {
 
         @SubscribeEvent
         public static void onClientSetup(final FMLClientSetupEvent event) {
-            event.enqueueWork(() -> DomainNetwork.setClientReceiver(DomainParticles::accept));
+            event.enqueueWork(() -> DomainNetwork.setClientReceiver(packet -> {
+                DomainParticles.accept(packet);
+                DomainSigilRenderer.accept(packet);
+            }));
         }
     }
 
