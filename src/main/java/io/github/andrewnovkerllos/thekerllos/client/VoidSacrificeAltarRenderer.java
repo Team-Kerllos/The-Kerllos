@@ -14,46 +14,73 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 献祭台上的悬浮物：贴在台面上方一小段距离，缓慢自转并轻微上下浮动；
- * 有物品时外面套一层由粒子组成的旋转球壳（粒子工坊 icosahedron 造型的等效分布）。
+ * 献祭台上的悬浮物 + 粒子工坊「球壳 dna」粒子层。
+ * 参数与 Particle Studio 导出脚本逐字一致：
+ * 104 个 soul_fire_flame、RADIUS 1.1、LIFETIME 3s、EXPAND 0.2、RISE 0.3、SPIN 0.3 圈/s、
+ * PULSE 0.06 / 2.4s、SPEED 1、无启动序列（常亮）。
  */
 public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacrificeAltarBlockEntity> {
     /** 悬浮高度：台面 1.0 上方约 0.37 格。 */
     private static final double HOVER_Y = 1.37d;
-    /** 每秒自转角度。 */
+    /** 物品每秒自转角度。 */
     private static final float SPIN_DEGREES_PER_TICK = 1.8f;
 
-    /** 球壳粒子总数与半径（格）。 */
-    private static final int SHELL_POINTS = 264;
-    private static final double SHELL_RADIUS = 0.52d;
-    /** 每 tick 只喷出一小段，整圈约 22 tick 走完，避免 264 颗同时生成。 */
-    private static final int SHELL_PER_TICK = 12;
-    /** 球壳自转（圈/秒）与呼吸幅度/周期。 */
-    private static final double SHELL_SPIN_TURNS_PER_SECOND = 0.25d;
-    private static final double SHELL_PULSE = 0.06d;
-    private static final double SHELL_PULSE_PERIOD = 2.4d;
+    // ---- 与导出脚本一致的粒子参数 ----
+    private static final int COUNT = 104;
+    private static final double RADIUS = 1.1d;
+    private static final double LIFETIME = 3.0d;
+    private static final double EXPAND = 0.2d;
+    private static final double RISE = 0.3d;
+    private static final double SPIN_TURNS_PER_SECOND = 0.3d;
+    private static final double PULSE = 0.06d;
+    private static final double PULSE_PERIOD = 2.4d;
+    private static final double SPEED = 1.0d;
 
-    /** 斐波那契球面分布：均匀铺满球壳，等效 icosahedron 点云的观感。 */
-    private static final double[][] SHELL = buildShell();
+    /** 脚本里的 SHAPE_L111_TLNL：104 个归一化点，按 x,y,z 排列。 */
+    private static final float[] SHAPE = {
+            0.7071f, -0.7071f, 0f, -0.6953f, -0.6934f, -0.1287f, 0.6603f, -0.6796f, 0.2531f,
+            -0.6032f, -0.6659f, -0.369f, 0.526f, -0.6522f, 0.4726f, -0.4312f, -0.6385f, -0.5604f,
+            0.322f, -0.6247f, 0.6295f, -0.202f, -0.611f, -0.6776f, 0.0753f, -0.5973f, 0.7031f,
+            -0.0269f, -0.5835f, 0.3525f, 0f, -0.5698f, 0f, 0.1513f, -0.5561f, -0.3195f,
+            -0.4139f, -0.5423f, 0.5733f, 0.5113f, -0.5286f, -0.4884f, -0.5917f, -0.5149f, 0.3872f,
+            0.6522f, -0.5012f, -0.2731f, -0.6911f, -0.4874f, 0.1498f, 0.7068f, -0.4737f, -0.0216f,
+            -0.6989f, -0.46f, -0.1074f, 0.6677f, -0.4462f, 0.2328f, -0.6142f, -0.4325f, -0.3504f,
+            -0.2701f, -0.4188f, -0.2282f, 0f, -0.405f, 0f, 0.1705f, -0.3913f, 0.3097f,
+            -0.2226f, -0.3776f, -0.6712f, 0.0967f, -0.3639f, 0.7005f, 0.0323f, -0.3501f, -0.7064f,
+            -0.1603f, -0.3364f, 0.6887f, 0.283f, -0.3227f, -0.648f, -0.3962f, -0.3089f, 0.5857f,
+            0.4962f, -0.2952f, -0.5038f, -0.5796f, -0.2815f, 0.4051f, 0.6436f, -0.2677f, -0.2929f,
+            0.3431f, -0.254f, -0.0854f, 0f, -0.2403f, 0f, -0.3509f, -0.2265f, -0.043f,
+            0.6745f, -0.2128f, 0.2123f, -0.6246f, -0.1991f, -0.3315f, 0.5538f, -0.1854f, 0.4397f,
+            -0.4645f, -0.1716f, -0.5331f, 0.3598f, -0.1579f, 0.6087f, -0.243f, -0.1442f, -0.6641f,
+            0.1181f, -0.1304f, 0.6972f, 0.0108f, -0.1167f, -0.707f, -0.1393f, -0.103f, 0.6933f,
+            -0.1316f, -0.0892f, 0.3282f, 0f, -0.0755f, 0f, 0.2403f, -0.0618f, -0.2593f,
+            -0.5669f, -0.0481f, 0.4226f, 0.6344f, -0.0343f, -0.3123f, -0.6806f, -0.0206f, 0.1917f,
+            0.7041f, -0.0069f, -0.0646f, -0.7041f, 0.0069f, -0.0646f, 0.6806f, 0.0206f, 0.1917f,
+            -0.6344f, 0.0343f, -0.3123f, 0.5669f, 0.0481f, 0.4226f, -0.4806f, 0.0618f, -0.5187f,
+            -0.1891f, 0.0755f, -0.2987f, 0f, 0.0892f, 0f, 0.0696f, 0.103f, 0.3466f,
+            -0.0108f, 0.1167f, -0.707f, -0.1181f, 0.1304f, 0.6972f, 0.243f, 0.1442f, -0.6641f,
+            -0.3598f, 0.1579f, 0.6087f, 0.4645f, 0.1716f, -0.5331f, -0.5538f, 0.1854f, 0.4397f,
+            0.6246f, 0.1991f, -0.3315f, -0.6745f, 0.2128f, 0.2123f, 0.7019f, 0.2265f, -0.0861f,
+            0.3529f, 0.2403f, 0.0216f, 0f, 0.254f, 0f, -0.3218f, 0.2677f, -0.1464f,
+            0.5796f, 0.2815f, 0.4051f, -0.4962f, 0.2952f, -0.5038f, 0.3962f, 0.3089f, 0.5857f,
+            -0.283f, 0.3227f, -0.648f, 0.1603f, 0.3364f, 0.6887f, -0.0323f, 0.3501f, -0.7064f,
+            -0.0967f, 0.3639f, 0.7005f, 0.2226f, 0.3776f, -0.6712f, -0.341f, 0.3913f, 0.6194f,
+            -0.224f, 0.405f, 0.2735f, 0f, 0.4188f, 0f, 0.3071f, 0.4325f, -0.1752f,
+            -0.6677f, 0.4462f, 0.2328f, 0.6989f, 0.46f, -0.1074f, -0.7068f, 0.4737f, -0.0216f,
+            0.6911f, 0.4874f, 0.1498f, -0.6522f, 0.5012f, -0.2731f, 0.5917f, 0.5149f, 0.3872f,
+            -0.5113f, 0.5286f, -0.4884f, 0.4139f, 0.5423f, 0.5733f, -0.3026f, 0.5561f, -0.6391f,
+            -0.0906f, 0.5698f, -0.3417f, 0f, 0.5835f, 0f, -0.0377f, 0.5973f, 0.3515f,
+            0.202f, 0.611f, -0.6776f, -0.322f, 0.6247f, 0.6295f, 0.4312f, 0.6385f, -0.5604f,
+            -0.526f, 0.6522f, 0.4726f, 0.6032f, 0.6659f, -0.369f, -0.6603f, 0.6796f, 0.2531f,
+            0.6953f, 0.6934f, -0.1287f, -0.7071f, 0.7071f, 0f
+    };
 
     private final ItemRenderer itemRenderer;
+    /** 上一次喷射粒子所在的游戏刻，保证每秒只喷 20 次（脚本是 tick 驱动，渲染是逐帧）。 */
+    private long lastSpawnTick = Long.MIN_VALUE;
 
     public VoidSacrificeAltarRenderer(final BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
-    }
-
-    private static double[][] buildShell() {
-        final double[][] points = new double[SHELL_POINTS][3];
-        final double golden = Math.PI * (3.0d - Math.sqrt(5.0d));
-        for (int i = 0; i < SHELL_POINTS; i++) {
-            final double y = 1.0d - (i / (double) (SHELL_POINTS - 1)) * 2.0d;
-            final double r = Math.sqrt(Math.max(0.0d, 1.0d - y * y));
-            final double theta = golden * i;
-            points[i][0] = Math.cos(theta) * r;
-            points[i][1] = y;
-            points[i][2] = Math.sin(theta) * r;
-        }
-        return points;
     }
 
     @Override
@@ -67,7 +94,11 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
         final float time = (altar.getLevel() == null ? 0.0f : altar.getLevel().getGameTime()) + partialTick;
 
         if (altar.getLevel() != null && altar.getLevel().isClientSide) {
-            spawnShell(altar, time / 20.0d);
+            final long gameTime = altar.getLevel().getGameTime();
+            if (gameTime != lastSpawnTick) {
+                lastSpawnTick = gameTime;
+                spawnShell(altar, gameTime / 20.0d);
+            }
         }
 
         poseStack.pushPose();
@@ -79,27 +110,38 @@ public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacri
         poseStack.popPose();
     }
 
-    /** 按时间轮转地喷出一小段球壳粒子：整体旋转 + 呼吸缩放 + 极轻上飘。 */
-    private static void spawnShell(final VoidSacrificeAltarBlockEntity altar, final double seconds) {
-        final double cx = altar.getBlockPos().getX() + 0.5d;
-        final double cy = altar.getBlockPos().getY() + HOVER_Y;
-        final double cz = altar.getBlockPos().getZ() + 0.5d;
-        final double spin = seconds * SHELL_SPIN_TURNS_PER_SECOND * Math.PI * 2.0d;
-        final double cos = Math.cos(spin);
-        final double sin = Math.sin(spin);
-        final double radius = SHELL_RADIUS
-                * (1.0d + SHELL_PULSE * Math.sin(seconds / SHELL_PULSE_PERIOD * Math.PI * 2.0d));
+    /** 与脚本 layer0 完全一致的逐点计算：旋转、呼吸、沿 t 扩张并上升，再附带初速。 */
+    private static void spawnShell(final VoidSacrificeAltarBlockEntity altar, final double time) {
+        final double ox = altar.getBlockPos().getX() + 0.5d;
+        final double oy = altar.getBlockPos().getY() + HOVER_Y;
+        final double oz = altar.getBlockPos().getZ() + 0.5d;
 
-        final int start = (int) ((seconds * 20.0d * SHELL_PER_TICK) % SHELL_POINTS);
-        for (int i = 0; i < SHELL_PER_TICK; i++) {
-            final double[] p = SHELL[(start + i) % SHELL_POINTS];
-            final double x = p[0] * radius;
-            final double y = p[1] * radius;
-            final double z = p[2] * radius;
-            final double rx = x * cos - z * sin;
-            final double rz = x * sin + z * cos;
+        final double spinAngle = time * SPIN_TURNS_PER_SECOND * Math.PI * 2.0d;
+        final double cosSpin = Math.cos(spinAngle);
+        final double sinSpin = Math.sin(spinAngle);
+        final double pulse = 1.0d + PULSE * Math.sin(time / PULSE_PERIOD * Math.PI * 2.0d);
+        final double scale = RADIUS * pulse;
+
+        for (int i = 0; i < COUNT; i++) {
+            final double t = i / (double) COUNT;
+            final int o = i * 3;
+            final double ux = SHAPE[o];
+            final double uy = SHAPE[o + 1];
+            final double uz = SHAPE[o + 2];
+
+            final double k = scale * (1.0d + EXPAND * SPEED * LIFETIME * t);
+            final double x = ux * k;
+            final double z = uz * k;
+            final double y = uy * k + RISE * SPEED * LIFETIME * t;
+            final double rx = x * cosSpin - z * sinSpin;
+            final double rz = x * sinSpin + z * cosSpin;
+
+            final double vx = ux * scale * EXPAND * SPEED / 20.0d;
+            final double vy = RISE * SPEED / 20.0d;
+            final double vz = uz * scale * EXPAND * SPEED / 20.0d;
+
             altar.getLevel().addParticle(ParticleTypes.SOUL_FIRE_FLAME,
-                    cx + rx, cy + y, cz + rz, 0.0d, 0.002d, 0.0d);
+                    ox + rx, oy + y, oz + rz, vx, vy, vz);
         }
     }
 }
