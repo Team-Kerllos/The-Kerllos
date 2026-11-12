@@ -121,6 +121,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> VOID_REACTION_CORE = ITEMS.register("void_reaction_core",
             () -> new Item(new Item.Properties()));
 
+    /** Bottled lightning: decorative item only, no use or recipe assigned yet. */
+    public static final RegistryObject<Item> BOTTLED_LIGHTNING = ITEMS.register("bottled_lightning",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+
     /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
             BLOCKS.register("smoothstone_source_enrichment_basin",
@@ -186,6 +190,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());
                         output.accept(VOID_REACTION_CORE.get());
+                        output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());
                     })
                     .build());
