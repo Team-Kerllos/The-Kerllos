@@ -17,11 +17,23 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     private static final String TAG_HELD = "Held";
+    private static final String TAG_TARGET = "TargetTank";
 
     private ItemStack held = ItemStack.EMPTY;
+    /** 当前锁定的储罐；装满或失效后由献祭逻辑重新随机挑选。 */
+    private BlockPos targetTank;
 
     public VoidSacrificeAltarBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.VOID_SACRIFICE_ALTAR_BE.get(), pos, state);
+    }
+
+    public BlockPos getTargetTank() {
+        return targetTank;
+    }
+
+    public void setTargetTank(final BlockPos pos) {
+        this.targetTank = pos == null ? null : pos.immutable();
+        setChanged();
     }
 
     public ItemStack getHeld() {
@@ -44,12 +56,16 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     protected void saveAdditional(final CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put(TAG_HELD, held.save(new CompoundTag()));
+        if (targetTank != null) {
+            tag.putLong(TAG_TARGET, targetTank.asLong());
+        }
     }
 
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
         held = tag.contains(TAG_HELD, Tag.TAG_COMPOUND) ? ItemStack.of(tag.getCompound(TAG_HELD)) : ItemStack.EMPTY;
+        targetTank = tag.contains(TAG_TARGET, Tag.TAG_LONG) ? BlockPos.of(tag.getLong(TAG_TARGET)) : null;
     }
 
     @Override

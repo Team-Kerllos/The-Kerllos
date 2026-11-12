@@ -4,11 +4,11 @@ package io.github.andrewnovkerllos.thekerllos.block;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -20,9 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 虚无献祭台的第一个献祭条件：献祭台半径 {@value #ALTAR_RADIUS} 格内有生物死亡，
- * 且台面上放着虚无反应核心时，把魔力注入以献祭台为中心 3×3 范围内的虚无魔力储罐，
- * 并让紫色粒子朝储罐飞去。
+ * 虚无献祭台的第一条件：献祭台半径 {@value #ALTAR_RADIUS} 格内有生物死亡，
+ * 且台面放着虚无反应核心时，每次只把 {@value #VOID_MB_PER_SACRIFICE} mB 送进**一个**储罐——
+ * 那座罐没满就一直喂它，满了再随机换下一座。
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class AltarSacrificeEvents {
@@ -31,7 +31,7 @@ public final class AltarSacrificeEvents {
     /** 储罐搜索范围：以献祭台为中心的 3×3×3。 */
     public static final int TANK_SEARCH_RADIUS = 1;
     /** 单次献祭注入的虚无魔力（mB）。 */
-    public static final int VOID_MB_PER_SACRIFICE = 100;
+    public static final int VOID_MB_PER_SACRIFICE = 50;
 
     private AltarSacrificeEvents() {
     }
@@ -53,38 +53,61 @@ public final class AltarSacrificeEvents {
         }
     }
 
-    /** 把魔力送进 3×3 内的储罐，并朝每个储罐各甩一束紫色粒子。 */
+    /** 选一座罐（优先沿用已锁定的），把魔力注入并朝它甩粒子。 */
     public static void sacrifice(final ServerLevel level, final BlockPos altarPos,
                                  final VoidSacrificeAltarBlockEntity altar) {
-        final List<BlockPos> tanks = new ArrayList<>();
+        VoidManaTankBlockEntity tank = resolveTarget(level, altarPos, altar);
+        if (tank == null) {
+            level.sendParticles(ParticleTypes.PORTAL,
+                    altarPos.getX() + 0.5d, altarPos.getY() + 1.37d, altarPos.getZ() + 0.5d,
+                    8, 0.2d, 0.2d, 0.2d, 0.05d);
+            return;
+        }
+        final int filled = tank.fill(new FluidStack(ManaFluids.VOID.source.get(), VOID_MB_PER_SACRIFICE),
+                IFluidHandler.FluidAction.EXECUTE);
+        if (filled <= 0) {
+            return;
+        }
+        final double sx = altarPos.getX() + 0.5d;
+        final double sy = altarPos.getY() + 1.37d;
+        final double sz = altarPos.getZ() + 0.5d;
+        final BlockPos tankPos = tank.getBlockPos();
+        final double vx = (tankPos.getX() + 0.5d - sx) * 0.35d;
+        final double vy = (tankPos.getY() + 0.5d - sy) * 0.35d;
+        final double vz = (tankPos.getZ() + 0.5d - sz) * 0.35d;
+        level.sendParticles(ParticleTypes.PORTAL, sx, sy, sz, 24, vx, vy, vz, 1.2d);
+    }
+
+    /**
+     * 取当前锁定的储罐；它不存在或已满时，在 3×3×3 内随机换一座并写回。
+     *
+     * @return 可注入的储罐，范围内没有可用储罐时返回 null
+     */
+    private static VoidManaTankBlockEntity resolveTarget(final ServerLevel level, final BlockPos altarPos,
+                                                         final VoidSacrificeAltarBlockEntity altar) {
+        final BlockPos locked = altar.getTargetTank();
+        if (locked != null && level.getBlockEntity(locked) instanceof VoidManaTankBlockEntity existing
+                && !isFull(existing)) {
+            return existing;
+        }
+        final List<VoidManaTankBlockEntity> candidates = new ArrayList<>();
         for (final BlockPos pos : BlockPos.betweenClosed(
                 altarPos.offset(-TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS),
                 altarPos.offset(TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS))) {
-            if (level.getBlockEntity(pos) instanceof VoidManaTankBlockEntity tank) {
-                final int filled = tank.fill(new FluidStack(
-                                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get(),
-                                VOID_MB_PER_SACRIFICE),
-                        IFluidHandler.FluidAction.EXECUTE);
-                if (filled > 0) {
-                    tanks.add(pos.immutable());
-                }
+            if (level.getBlockEntity(pos) instanceof VoidManaTankBlockEntity tank && !isFull(tank)) {
+                candidates.add(tank);
             }
         }
-        final double sx = altarPos.getX() + 0.5d;
-        final double sy = altarPos.getY() + 1.12d;
-        final double sz = altarPos.getZ() + 0.5d;
-        for (final BlockPos tank : tanks) {
-            final double tx = tank.getX() + 0.5d;
-            final double ty = tank.getY() + 0.5d;
-            final double tz = tank.getZ() + 0.5d;
-            final double vx = (tx - sx) * 0.35d;
-            final double vy = (ty - sy) * 0.35d;
-            final double vz = (tz - sz) * 0.35d;
-            // 以高速朝储罐方向甩出粒子，形成「被吸走」的视觉。
-            level.sendParticles(ParticleTypes.PORTAL, sx, sy, sz, 24, vx, vy, vz, 1.2d);
+        if (candidates.isEmpty()) {
+            altar.setTargetTank(null);
+            return null;
         }
-        if (tanks.isEmpty()) {
-            level.sendParticles(ParticleTypes.PORTAL, sx, sy, sz, 12, 0.2d, 0.2d, 0.2d, 0.05d);
-        }
+        final VoidManaTankBlockEntity picked = candidates.get(level.random.nextInt(candidates.size()));
+        altar.setTargetTank(picked.getBlockPos());
+        return picked;
+    }
+
+    private static boolean isFull(final VoidManaTankBlockEntity tank) {
+        return tank.getFluid().getAmount() >= VoidManaTankBlockEntity.CAPACITY;
     }
 }

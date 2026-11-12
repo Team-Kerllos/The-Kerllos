@@ -21,11 +21,11 @@ import net.minecraft.world.item.ItemStack;
  */
 public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacrificeAltarBlockEntity> {
     /** 悬浮高度：台面 1.0 上方约 0.12 格。 */
-    private static final double HOVER_Y = 1.12d;
+    private static final double HOVER_Y = 1.37d;
     /** 每秒自转角度。 */
     private static final float SPIN_DEGREES_PER_TICK = 1.8f;
     /** 环绕粒子的数量与半径。 */
-    private static final int ORBIT_PARTICLES = 4;
+    private static final int ORBIT_PARTICLES = 2;
     private static final double ORBIT_RADIUS = 0.38d;
 
     private final ItemRenderer itemRenderer;

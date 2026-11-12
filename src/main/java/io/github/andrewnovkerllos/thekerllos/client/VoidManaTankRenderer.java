@@ -55,10 +55,16 @@ public class VoidManaTankRenderer implements BlockEntityRenderer<VoidManaTankBlo
         final VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         final PoseStack.Pose pose = poseStack.last();
 
+        // 顶面同样正反各画一遍，俯视和从下方看都不会缺面。
         vertex(consumer, pose, min, top, min, u0, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
         vertex(consumer, pose, min, top, max, u0, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
         vertex(consumer, pose, max, top, max, u1, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
         vertex(consumer, pose, max, top, min, u1, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
+
+        vertex(consumer, pose, max, top, min, u1, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
+        vertex(consumer, pose, max, top, max, u1, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
+        vertex(consumer, pose, min, top, max, u0, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
+        vertex(consumer, pose, min, top, min, u0, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
 
         side(consumer, pose, min, bottom, min, max, bottom, min, top, red, green, blue, alpha,
                 packedLight, u0, u1, v0, v1, 0, 0, -1);
@@ -77,10 +83,17 @@ public class VoidManaTankRenderer implements BlockEntityRenderer<VoidManaTankBlo
                              final int alpha, final int packedLight,
                              final float u0, final float u1, final float v0, final float v1,
                              final float nx, final float ny, final float nz) {
+        // 正反两遍：储罐的液体从玻璃外能看到，也可能从上方俯视看到内壁，
+        // 单靠一种绕序会因为背面剔除而在某一侧整面消失。
         vertex(consumer, pose, x0, y0, z0, u0, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
         vertex(consumer, pose, x1, y1, z1, u1, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
         vertex(consumer, pose, x1, top, z1, u1, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
         vertex(consumer, pose, x0, top, z0, u0, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
+
+        vertex(consumer, pose, x0, top, z0, u0, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
+        vertex(consumer, pose, x1, top, z1, u1, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
+        vertex(consumer, pose, x1, y1, z1, u1, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
+        vertex(consumer, pose, x0, y0, z0, u0, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
     }
 
     private static void vertex(final VertexConsumer consumer, final PoseStack.Pose pose,
