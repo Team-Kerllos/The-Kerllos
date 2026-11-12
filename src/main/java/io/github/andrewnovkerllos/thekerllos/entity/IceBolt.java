@@ -143,7 +143,11 @@ public class IceBolt extends ThrowableItemProjectile {
     protected void onHitEntity(final EntityHitResult result) {
         super.onHitEntity(result);
         if (!level().isClientSide && result.getEntity() instanceof LivingEntity living) {
-            living.hurt(damageSources().thrown(this, getOwner()), HIT_DAMAGE);
+            if (living.hurt(damageSources().thrown(this, getOwner()), HIT_DAMAGE)) {
+                // The volley fires every 2 ticks; vanilla's ~10-tick hit i-frames would swallow most
+                // bolts. Clearing the window this bolt just opened keeps every bolt effective.
+                living.invulnerableTime = 0;
+            }
             BladeAbilityManager.refreshFreeze(living);
         }
     }
