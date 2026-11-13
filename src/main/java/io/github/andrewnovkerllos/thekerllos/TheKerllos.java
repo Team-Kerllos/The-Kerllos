@@ -161,6 +161,8 @@ public final class TheKerllos {
     public static final RegistryObject<Block> VOID_SACRIFICE_ALTAR = BLOCKS.register("void_sacrifice_altar",
             () -> new io.github.andrewnovkerllos.thekerllos.block.VoidSacrificeAltarBlock(
                     BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
+                            // 硬度与爆炸抗性对标原版铁砧（5.0 / 1200.0），挖掘时长一致。
+                            .strength(5.0F, 1200.0F)
                             .requiresCorrectToolForDrops()
                             .noOcclusion()));
 
