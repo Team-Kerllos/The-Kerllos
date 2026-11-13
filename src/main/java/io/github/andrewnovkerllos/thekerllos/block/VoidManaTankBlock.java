@@ -6,9 +6,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,5 +60,22 @@ public class VoidManaTankBlock extends BaseEntityBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
+    }
+
+    /**
+     * 破坏时把罐内魔力写进掉落物的 {@code BlockEntityTag}，放下后能原样恢复存量。
+     * 空罐走原版流程，掉落物不带任何多余 NBT。
+     */
+    @Override
+    public void playerDestroy(final Level level, final Player player, final BlockPos pos,
+                              final BlockState state, final BlockEntity blockEntity, final ItemStack tool) {
+        if (!level.isClientSide && blockEntity instanceof VoidManaTankBlockEntity tank
+                && !tank.getFluid().isEmpty()) {
+            final ItemStack drop = new ItemStack(this.asItem());
+            drop.getOrCreateTag().put("BlockEntityTag", tank.saveWithoutMetadata());
+            Block.popResource(level, pos, drop);
+            return;
+        }
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 }

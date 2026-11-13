@@ -45,6 +45,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int ICE_SHARD_MB = 10;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
+    /** 主世界本源富集盆的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
+    public static final long PASSIVE_INTERVAL_TICKS = 1200L;
+    public static final int PASSIVE_MB = 1;
 
     private final FluidTank tank = new FluidTank(CAPACITY, stack -> isManaFluid(stack)) {
         @Override
@@ -95,6 +98,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public void serverTick() {
         if (level == null || level.isClientSide || level.getGameTime() % 5L != 0L) {
             return;
+        }
+        // 主世界的本源富集盆会自行从环境中凝聚魔力：每分钟 1 mB，直到池满。
+        if (basinType() == ManaAttribute.MANA1
+                && level.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                && level.getGameTime() % PASSIVE_INTERVAL_TICKS == 0L) {
+            tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), PASSIVE_MB),
+                    IFluidHandler.FluidAction.EXECUTE);
         }
         final ManaAttribute type = ((io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock) getBlockState().getBlock()).basinType();
         final net.minecraft.world.phys.AABB pool = new net.minecraft.world.phys.AABB(

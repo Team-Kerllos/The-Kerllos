@@ -149,7 +149,8 @@ public final class TheKerllos {
                             .noOcclusion()));
 
     public static final RegistryObject<Item> VOID_MANA_TANK_ITEM = ITEMS.register("void_mana_tank",
-            () -> new BlockItem(VOID_MANA_TANK.get(), new Item.Properties()));
+            () -> new io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem(
+                    VOID_MANA_TANK.get(), new Item.Properties()));
 
     public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity>>
             VOID_MANA_TANK_BE = BLOCK_ENTITY_TYPES.register("void_mana_tank",
