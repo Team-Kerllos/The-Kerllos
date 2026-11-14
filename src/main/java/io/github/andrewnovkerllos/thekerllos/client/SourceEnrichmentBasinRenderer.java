@@ -46,35 +46,6 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
                        final int packedOverlay) {
         renderFluid(basin, poseStack, buffers, packedLight);
         renderShelfItem(basin, poseStack, buffers, packedLight, packedOverlay);
-        spawnAbsorptionIfGrew(basin);
-    }
-
-    /**
-     * 液量变多时，从半径 1.0~1.5 格的随机高度位置喷 10 颗本源吸收粒子，
-     * 它们会朝池心汇聚并在抵达后消失。每次增量只喷一轮。
-     */
-    private void spawnAbsorptionIfGrew(final SourceEnrichmentBasinBlockEntity basin) {
-        if (basin.getLevel() == null || !basin.getLevel().isClientSide) {
-            return;
-        }
-        final int amount = basin.getFluid().getAmount();
-        final int last = basin.getClientLastFluidAmount();
-        basin.setClientLastFluidAmount(amount);
-        if (last < 0 || amount <= last) {
-            return;
-        }
-        final double cx = basin.getBlockPos().getX() + 0.5d;
-        final double cy = basin.getBlockPos().getY() + 0.95d;
-        final double cz = basin.getBlockPos().getZ() + 0.5d;
-        for (int i = 0; i < 10; i++) {
-            final double angle = Math.random() * Math.PI * 2.0d;
-            final double radius = 1.0d + Math.random() * 0.5d;
-            final double px = cx + Math.cos(angle) * radius;
-            final double pz = cz + Math.sin(angle) * radius;
-            final double py = basin.getBlockPos().getY() + 0.35d + Math.random() * 0.55d;
-            // 速度参数在这里当作目标点传下去（见 SourceAbsorptionParticles）。
-            basin.getLevel().addParticle(TheKerllos.SOURCE_ABSORPTION.get(), px, py, pz, cx, cy, cz);
-        }
     }
 
     /** Draws the fluid as a cuboid filling the 8x8 pool up to the mapped surface height. */

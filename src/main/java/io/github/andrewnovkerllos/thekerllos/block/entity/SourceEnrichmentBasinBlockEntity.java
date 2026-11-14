@@ -54,13 +54,17 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         protected void onContentsChanged() {
             setChanged();
             syncToClients();
+            // 液量增加时由服务端发包喷汇聚粒子（客户端渲染器不参与生成）。
+            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                spawnAbsorptionIfGrew(serverLevel);
+            }
         }
     };
     private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
 
     private ItemStack held = ItemStack.EMPTY;
-    /** 客户端专用：上一次渲染时的液量，用于判断"这次液量变多"并喷汇聚粒子（不进 NBT）。 */
-    private int clientLastFluidAmount = -1;
+    /** 服务端专用：上一次液量，用来判断"这次变多"（不入 NBT）。 */
+    private int serverLastFluidAmount = -1;
 
     public SourceEnrichmentBasinBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.SOURCE_ENRICHMENT_BASIN_BE.get(), pos, state);
@@ -84,11 +88,34 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
 
     /** 客户端渲染器用：上一次画到的液量。 */
     public int getClientLastFluidAmount() {
-        return clientLastFluidAmount;
+        return serverLastFluidAmount;
     }
 
     public void setClientLastFluidAmount(final int amount) {
-        this.clientLastFluidAmount = amount;
+        this.serverLastFluidAmount = amount;
+    }
+
+    /** 液量增加时朝池心喷 10 颗本源吸收粒子；增量只触发一轮。 */
+    private void spawnAbsorptionIfGrew(final net.minecraft.server.level.ServerLevel serverLevel) {
+        final int amount = tank.getFluidAmount();
+        final int last = serverLastFluidAmount;
+        serverLastFluidAmount = amount;
+        if (last < 0 || amount <= last) {
+            return;
+        }
+        final double cx = worldPosition.getX() + 0.5d;
+        final double cy = worldPosition.getY() + 0.95d;
+        final double cz = worldPosition.getZ() + 0.5d;
+        for (int i = 0; i < 10; i++) {
+            final double angle = serverLevel.random.nextDouble() * Math.PI * 2.0d;
+            final double radius = 1.0d + serverLevel.random.nextDouble() * 0.5d;
+            final double px = cx + Math.cos(angle) * radius;
+            final double pz = cz + Math.sin(angle) * radius;
+            final double py = worldPosition.getY() + 0.35d + serverLevel.random.nextDouble() * 0.55d;
+            serverLevel.sendParticles(
+                    new io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions(cx, cy, cz),
+                    px, py, pz, 1, 0.0d, 0.0d, 0.0d, 0.0d);
+        }
     }
 
     public void setHeld(final ItemStack stack) {

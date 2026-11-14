@@ -66,8 +66,9 @@ public final class TheKerllos {
             PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
 
     /** Source absorption: the basin pulls source motes inward when its pool grows. */
-    public static final RegistryObject<SimpleParticleType> SOURCE_ABSORPTION =
-            PARTICLES.register("source_absorption", () -> new SimpleParticleType(false));
+    public static final RegistryObject<ParticleType<io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions>>
+            SOURCE_ABSORPTION = PARTICLES.register("source_absorption",
+            () -> new io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionParticleType());
 
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
