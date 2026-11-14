@@ -59,6 +59,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
 
     private ItemStack held = ItemStack.EMPTY;
+    /** 客户端专用：上一次渲染时的液量，用于判断"这次液量变多"并喷汇聚粒子（不进 NBT）。 */
+    private int clientLastFluidAmount = -1;
 
     public SourceEnrichmentBasinBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.SOURCE_ENRICHMENT_BASIN_BE.get(), pos, state);
@@ -78,6 +80,15 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
 
     public ItemStack getHeld() {
         return held;
+    }
+
+    /** 客户端渲染器用：上一次画到的液量。 */
+    public int getClientLastFluidAmount() {
+        return clientLastFluidAmount;
+    }
+
+    public void setClientLastFluidAmount(final int amount) {
+        this.clientLastFluidAmount = amount;
     }
 
     public void setHeld(final ItemStack stack) {

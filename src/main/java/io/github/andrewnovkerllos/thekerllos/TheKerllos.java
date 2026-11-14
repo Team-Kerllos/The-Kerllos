@@ -65,6 +65,10 @@ public final class TheKerllos {
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
             PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
 
+    /** Source absorption: the basin pulls source motes inward when its pool grows. */
+    public static final RegistryObject<SimpleParticleType> SOURCE_ABSORPTION =
+            PARTICLES.register("source_absorption", () -> new SimpleParticleType(false));
+
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -309,6 +313,7 @@ public final class TheKerllos {
         public static void onRegisterParticleProviders(
                 final net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
+            io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);
         }
 
         @SubscribeEvent
