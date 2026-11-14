@@ -54,8 +54,6 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
 [第四态保密机制](docs/fourth-state.md)：第四态物品标签、玩家标记与指令、JEI 隐藏与悬浮窗乱码。
 
-[窗口交接单](docs/handoff.md)：当前进度、待办清单、近期踩过的坑（模型旋转、粒子、方块实体同步等）与用户偏好。
-
 ## 回归测试
 
 ```powershell
