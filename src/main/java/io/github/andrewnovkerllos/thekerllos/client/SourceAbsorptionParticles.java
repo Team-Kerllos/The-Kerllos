@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
@@ -11,11 +12,16 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 本源吸收粒子：从半径约 1.5 格的位置向富集盆池心汇聚，抵达后消失。
  * 粒子由服务端发包生成（{@link SourceAbsorptionOptions} 携带目标点），
  * 因此不会在方块实体渲染器的阴影 pass 里被创建。
+ *
+ * <p>关键防线：**拿不到 sprite 时直接不创建粒子**（Provider 返回 null）。
+ * 只把粒子标成 removed 是没用的——它在下一次 tick 清理前仍会被渲染，
+ * 而 {@code TextureSheetParticle.getU0()} 会因 sprite 为 null 直接 NPE 崩客户端。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -23,12 +29,26 @@ public final class SourceAbsorptionParticles {
     private SourceAbsorptionParticles() {
     }
 
+    /** 只在第一次失败时打一条告警，避免刷屏；用于确认粒子贴图是否被正确加载。 */
+    private static boolean warnedAboutSprite;
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
     @SubscribeEvent
     public static void registerProviders(final RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(TheKerllos.SOURCE_ABSORPTION.get(),
-                sprites -> (options, level, x, y, z, vx, vy, vz) ->
-                        new AbsorbParticle(level, x, y, z,
-                                options.targetX(), options.targetY(), options.targetZ(), sprites));
+                sprites -> (options, level, x, y, z, vx, vy, vz) -> {
+                    final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
+                            options.targetX(), options.targetY(), options.targetZ(), sprites);
+                    if (!particle.hasSprite()) {
+                        if (!warnedAboutSprite) {
+                            warnedAboutSprite = true;
+                            LOGGER.warn("source_absorption particle has no sprite; "
+                                    + "check assets/thekerllos/particles/source_absorption_particle.json");
+                        }
+                        return null;
+                    }
+                    return particle;
+                });
     }
 
     /** 单个向目标点汇聚的粒子。 */
@@ -36,6 +56,7 @@ public final class SourceAbsorptionParticles {
         private final double targetX;
         private final double targetY;
         private final double targetZ;
+        private boolean spriteReady;
 
         private AbsorbParticle(final ClientLevel level, final double x, final double y, final double z,
                               final double targetX, final double targetY, final double targetZ,
@@ -52,18 +73,23 @@ public final class SourceAbsorptionParticles {
             this.setColor(0.55f, 1.0f, 0.85f);
             try {
                 this.pickSprite(sprites);
+                this.spriteReady = this.sprite != null;
             } catch (final RuntimeException e) {
-                // 图集尚未 rebuild 时 sprite 列表为空：这一颗直接作废，别把客户端带崩。
-                remove();
+                this.spriteReady = false;
             }
+        }
+
+        boolean hasSprite() {
+            return this.spriteReady;
         }
 
         @Override
         public void tick() {
-            super.tick();
-            if (this.removed) {
+            if (!this.spriteReady) {
+                remove();
                 return;
             }
+            super.tick();
             final double dx = this.targetX - this.x;
             final double dy = this.targetY - this.y;
             final double dz = this.targetZ - this.z;
