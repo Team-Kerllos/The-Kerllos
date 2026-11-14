@@ -69,7 +69,8 @@ public final class SourceAbsorptionParticles {
             this.friction = 0.98f;
             this.hasPhysics = false;
             this.lifetime = 40;
-            this.quadSize = 0.07f + this.random.nextFloat() * 0.03f;
+            // 尺寸 0.0875~0.125（在 0.07~0.10 基础上放大 25%）。
+            this.quadSize = 0.0875f + this.random.nextFloat() * 0.0375f;
             this.setColor(0.55f, 1.0f, 0.85f);
             try {
                 this.pickSprite(sprites);
