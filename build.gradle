@@ -138,11 +138,14 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 repositories {
     // JEI API is compile-only: the test client provides JEI at runtime.
     maven { url = "https://maven.blamejared.com/" }
+    // Jade API (Modrinth Maven), also compile-only.
+    maven { url = "https://api.modrinth.com/maven" }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     compileOnly "mezz.jei:jei-1.20.1-forge:15.49.0.200"
+    compileOnly "maven.modrinth:jade:11.13.1+forge"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
