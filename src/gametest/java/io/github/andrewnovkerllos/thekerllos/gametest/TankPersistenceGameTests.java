@@ -8,6 +8,7 @@ import io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.fluids.FluidStack;
@@ -79,6 +80,77 @@ public final class TankPersistenceGameTests {
         final int voidFilled = tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 100),
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(voidFilled == 100, "Void mana must be accepted");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void corruptStoredManaNbtReportsZero(final GameTestHelper helper) {
+        // Production shape is BlockEntityTag.Tank.{FluidName,Amount} (see saveAdditional and the
+        // loot-table copy_nbt target). Build each case with that wrapper so the sanitization
+        // paths in storedMana really execute.
+        // Missing FluidName: placement sanitizes it away, so the tooltip must not show a fake amount.
+        final ItemStack nameless = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
+        final CompoundTag namelessTank = new CompoundTag();
+        namelessTank.putInt("Amount", 300);
+        final CompoundTag namelessWrapper = new CompoundTag();
+        namelessWrapper.put("Tank", namelessTank);
+        nameless.getOrCreateTag().put("BlockEntityTag", namelessWrapper);
+        helper.assertTrue(VoidManaTankItem.storedMana(nameless) == 0,
+                "A tank NBT without a FluidName must report 0 mB");
+
+        // Unparsable FluidName must not crash or report a fake amount.
+        final ItemStack corrupt = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
+        final CompoundTag corruptTank = new CompoundTag();
+        corruptTank.putString("FluidName", "not a valid resource location!!");
+        corruptTank.putInt("Amount", 300);
+        final CompoundTag corruptWrapper = new CompoundTag();
+        corruptWrapper.put("Tank", corruptTank);
+        corrupt.getOrCreateTag().put("BlockEntityTag", corruptWrapper);
+        helper.assertTrue(VoidManaTankItem.storedMana(corrupt) == 0,
+                "A tank NBT with a corrupt FluidName must report 0 mB");
+
+        // A foreign fluid smuggled into the NBT is rejected on placement, so the tooltip is 0 too.
+        final ItemStack foreign = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
+        final CompoundTag foreignTank = new CompoundTag();
+        foreignTank.putString("FluidName", "minecraft:water");
+        foreignTank.putInt("Amount", 300);
+        final CompoundTag foreignWrapper = new CompoundTag();
+        foreignWrapper.put("Tank", foreignTank);
+        foreign.getOrCreateTag().put("BlockEntityTag", foreignWrapper);
+        helper.assertTrue(VoidManaTankItem.storedMana(foreign) == 0,
+                "A tank NBT holding a foreign fluid must report 0 mB");
+
+        // The legitimate void-mana shape still reports its amount.
+        final ItemStack valid = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
+        final CompoundTag validTank = new CompoundTag();
+        validTank.putString("FluidName", "thekerllos:mana2");
+        validTank.putInt("Amount", 250);
+        final CompoundTag validWrapper = new CompoundTag();
+        validWrapper.put("Tank", validTank);
+        valid.getOrCreateTag().put("BlockEntityTag", validWrapper);
+        helper.assertTrue(VoidManaTankItem.storedMana(valid) == 250,
+                "A valid void-mana tank NBT must report its 250 mB");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void explosionLootKeepsTheStoredMana(final GameTestHelper helper) {
+        // Explosions drop through the loot table, not playerDestroy: the table must copy the
+        // Tank tag into BlockEntityTag.Tank (the shulker-box pattern) or an explosion silently
+        // wipes the stored fluid.
+        final String json;
+        try (final java.io.InputStream in = TankPersistenceGameTests.class.getClassLoader()
+                .getResourceAsStream("data/thekerllos/loot_tables/blocks/void_mana_tank.json")) {
+            helper.assertTrue(in != null, "The tank loot table must be present on the classpath");
+            json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (final java.io.IOException exception) {
+            throw new RuntimeException("Cannot read the tank loot table", exception);
+        }
+        helper.assertTrue(json.contains("\"function\": \"minecraft:copy_nbt\""),
+                "The tank loot table must carry a copy_nbt function");
+        helper.assertTrue(json.contains("\"source\": \"Tank\"")
+                        && json.contains("\"target\": \"BlockEntityTag.Tank\""),
+                "copy_nbt must copy the Tank tag into BlockEntityTag.Tank");
         helper.succeed();
     }
 

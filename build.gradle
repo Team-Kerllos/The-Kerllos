@@ -22,6 +22,12 @@ sourceSets {
         // Gradle already supplies src/gametest/java and src/gametest/resources.
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += output + compileClasspath + sourceSets.main.runtimeClasspath
+        // The compile-only optional deps (Jade/JEI) ship as SRG-named jars; FML force-loads
+        // anything on the gametest runtime classpath and crashes with NoSuchMethodError.
+        // The tests never touch Jade/JEI, so strip those jars from the test runtime.
+        runtimeClasspath = runtimeClasspath.filter { file ->
+            !(file.name =~ /(?i)^(jade|jei)[^\/\\]*\.jar$/)
+        }
     }
 }
 
@@ -187,6 +193,20 @@ tasks.named('jar', Jar).configure {
     from('LICENSE') {
         into 'META-INF/licenses'
         rename { 'thekerllos-LICENSE.txt' }
+    }
+
+    // Third-party notices and the archived Forge license texts travel with the jar so the
+    // distributed mod always carries the statements it relies on.
+    from('THIRD_PARTY_NOTICES.md') {
+        into 'META-INF/licenses'
+    }
+    from('third_party/forge/LICENSE.txt') {
+        into 'META-INF/licenses'
+        rename { 'forge-LICENSE.txt' }
+    }
+    from('third_party/forge/CREDITS.txt') {
+        into 'META-INF/licenses'
+        rename { 'forge-CREDITS.txt' }
     }
 
     // This is the preferred method to reobfuscate your jar file

@@ -68,7 +68,16 @@ public class SourceAbsorptionOptions implements ParticleOptions {
         @Override
         public SourceAbsorptionOptions fromCommand(final ParticleType<SourceAbsorptionOptions> type,
                                                    final StringReader reader) throws CommandSyntaxException {
-            return new SourceAbsorptionOptions(0.0d, 0.0d, 0.0d);
+            // Mirror writeToString: three space-separated doubles for the convergence target.
+            // Like vanilla DustParticleOptions, every readDouble must be preceded by expect(' ')
+            // because brigadier does not skip whitespace itself (and the id is followed by one).
+            reader.expect(' ');
+            final double x = reader.readDouble();
+            reader.expect(' ');
+            final double y = reader.readDouble();
+            reader.expect(' ');
+            final double z = reader.readDouble();
+            return new SourceAbsorptionOptions(x, y, z);
         }
 
         @Override

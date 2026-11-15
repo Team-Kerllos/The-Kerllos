@@ -86,36 +86,21 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return held;
     }
 
-    /** 客户端渲染器用：上一次画到的液量。 */
-    public int getClientLastFluidAmount() {
-        return serverLastFluidAmount;
-    }
-
-    public void setClientLastFluidAmount(final int amount) {
-        this.serverLastFluidAmount = amount;
-    }
-
     /** 液量增加时朝池心喷 10 颗本源吸收粒子；增量只触发一轮。 */
     private void spawnAbsorptionIfGrew(final net.minecraft.server.level.ServerLevel serverLevel) {
         final int amount = tank.getFluidAmount();
         final int last = serverLastFluidAmount;
         serverLastFluidAmount = amount;
-        if (last < 0 || amount <= last) {
+        if (amount <= last) {
             return;
         }
         final double cx = worldPosition.getX() + 0.5d;
         final double cy = worldPosition.getY() + 0.95d;
         final double cz = worldPosition.getZ() + 0.5d;
-        for (int i = 0; i < 10; i++) {
-            final double angle = serverLevel.random.nextDouble() * Math.PI * 2.0d;
-            final double radius = 1.0d + serverLevel.random.nextDouble() * 0.5d;
-            final double px = cx + Math.cos(angle) * radius;
-            final double pz = cz + Math.sin(angle) * radius;
-            final double py = worldPosition.getY() + 0.35d + serverLevel.random.nextDouble() * 0.55d;
-            serverLevel.sendParticles(
-                    new io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions(cx, cy, cz),
-                    px, py, pz, 1, 0.0d, 0.0d, 0.0d, 0.0d);
-        }
+        // One packet for all ten particles: they scatter around the pool rim by the offsets.
+        serverLevel.sendParticles(
+                new io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions(cx, cy, cz),
+                cx, cy, cz, 10, 0.5d, 0.3d, 0.5d, 0.0d);
     }
 
     public void setHeld(final ItemStack stack) {
@@ -137,14 +122,19 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (level == null || level.isClientSide || level.getGameTime() % 5L != 0L) {
             return;
         }
+        // Resolve the basin type once; it drives both the passive accumulation and the conversion.
+        final ManaAttribute type = basinType();
         // 主世界的本源富集盆会自行从环境中凝聚魔力：每分钟 1 mB，直到池满。
-        if (basinType() == ManaAttribute.MANA1
+        // Stagger by position so a field of basins does not all tick in the same minute.
+        // The phase must stay a multiple of 5 so it aligns with the %5 tick gate above.
+        if (type == ManaAttribute.MANA1
                 && level.dimension() == net.minecraft.world.level.Level.OVERWORLD
-                && level.getGameTime() % PASSIVE_INTERVAL_TICKS == 0L) {
+                && Math.floorMod(level.getGameTime()
+                        + Math.floorMod(worldPosition.hashCode(), PASSIVE_INTERVAL_TICKS / 5L) * 5L,
+                        PASSIVE_INTERVAL_TICKS) == 0L) {
             tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), PASSIVE_MB),
                     IFluidHandler.FluidAction.EXECUTE);
         }
-        final ManaAttribute type = ((io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock) getBlockState().getBlock()).basinType();
         final net.minecraft.world.phys.AABB pool = new net.minecraft.world.phys.AABB(
                 worldPosition.getX() + POOL_MIN, worldPosition.getY() + POOL_FLOOR,
                 worldPosition.getZ() + POOL_MIN,
@@ -349,6 +339,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (!tank.getFluid().isEmpty() && !tank.isFluidValid(0, tank.getFluid())) {
             tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
         }
+        // Baseline for the absorption particles: after a chunk reload the first "increase" is
+        // not a real increase, so seed the last-known amount with the loaded value.
+        serverLastFluidAmount = tank.getFluidAmount();
     }
 
     @Override

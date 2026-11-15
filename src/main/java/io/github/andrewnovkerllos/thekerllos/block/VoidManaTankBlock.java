@@ -71,6 +71,10 @@ public class VoidManaTankBlock extends BaseEntityBlock {
                               final BlockState state, final BlockEntity blockEntity, final ItemStack tool) {
         if (!level.isClientSide && blockEntity instanceof VoidManaTankBlockEntity tank
                 && !tank.getFluid().isEmpty()) {
+            // Keep the vanilla mining side effects (stat + exhaustion) even though the drop
+            // path is replaced so the fluid can be written into the item.
+            player.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(this));
+            player.causeFoodExhaustion(0.005F);
             final ItemStack drop = new ItemStack(this.asItem());
             drop.getOrCreateTag().put("BlockEntityTag", tank.saveWithoutMetadata());
             Block.popResource(level, pos, drop);

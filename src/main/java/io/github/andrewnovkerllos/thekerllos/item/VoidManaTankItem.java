@@ -35,6 +35,21 @@ public class VoidManaTankItem extends BlockItem {
             return 0;
         }
         final CompoundTag tank = be.getCompound(TAG_TANK);
+        // A corrupt FluidName (or a foreign fluid smuggled in by hand-written NBT) must not
+        // show a fake amount: placement sanitizes it away, so the tooltip shows 0 too.
+        if (!tank.contains("FluidName", Tag.TAG_STRING)) {
+            return 0;
+        }
+        final net.minecraft.world.level.material.Fluid fluid;
+        try {
+            fluid = net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValue(
+                    new net.minecraft.resources.ResourceLocation(tank.getString("FluidName")));
+        } catch (final net.minecraft.ResourceLocationException exception) {
+            return 0;
+        }
+        if (fluid == null || !fluid.isSame(io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get())) {
+            return 0;
+        }
         return Math.max(0, Math.min(VoidManaTankBlockEntity.CAPACITY, tank.getInt(TAG_AMOUNT)));
     }
 

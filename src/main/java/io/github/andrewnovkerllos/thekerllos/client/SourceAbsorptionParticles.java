@@ -8,11 +8,7 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 本源吸收粒子：从半径约 1.5 格的位置向富集盆池心汇聚，抵达后消失。
@@ -23,8 +19,6 @@ import org.jetbrains.annotations.Nullable;
  * 只把粒子标成 removed 是没用的——它在下一次 tick 清理前仍会被渲染，
  * 而 {@code TextureSheetParticle.getU0()} 会因 sprite 为 null 直接 NPE 崩客户端。</p>
  */
-@Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT,
-        bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class SourceAbsorptionParticles {
     private SourceAbsorptionParticles() {
     }
@@ -33,7 +27,7 @@ public final class SourceAbsorptionParticles {
     private static boolean warnedAboutSprite;
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
-    @SubscribeEvent
+    /** 由 {@code TheKerllos.ClientModEvents} 统一调用，保持单一注册路径。 */
     public static void registerProviders(final RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(TheKerllos.SOURCE_ABSORPTION.get(),
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
@@ -43,7 +37,7 @@ public final class SourceAbsorptionParticles {
                         if (!warnedAboutSprite) {
                             warnedAboutSprite = true;
                             LOGGER.warn("source_absorption particle has no sprite; "
-                                    + "check assets/thekerllos/particles/source_absorption_particle.json");
+                                    + "check assets/thekerllos/particles/source_absorption.json");
                         }
                         return null;
                     }

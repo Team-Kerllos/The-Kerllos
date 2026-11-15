@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 67 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。
+预期：执行全部 70 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。
 
 构建发布包后可检查测试隔离：
 
@@ -43,7 +43,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-其余 56 个测试按类分组：
+其余 59 个测试按类分组：
 
 | 测试类 | 覆盖 |
 | --- | --- |
@@ -60,7 +60,8 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `VoidTankGameTests`（3） | 1000mB 只收虚无魔力与液面映射、碰撞贴合模型、损坏NBT消毒（非法流体名/超容量/外来流体）。 |
 | `AltarSacrificeGameTests`（3） | 台面有虚无反应核心时，范围内生物死亡给相邻虚无储罐注入魔力；无核心不注入；碰撞箱贴合模型（无全高 12×12/10×10 整柱）。 |
 | `IceBoltDamageGameTests`（1） | 同 tick 落下的两发冰弹各造成 1 点伤害，验证冰弹通过 bypasses_cooldown 伤害类型穿过受击冷却。 |
-| `TankPersistenceGameTests`（4） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力。 |
+| `TankPersistenceGameTests`（6） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力、损坏NBT存量报告为0、爆炸战利品表带 copy_nbt 保留魔力。 |
+| `SourceAbsorptionParticleGameTests`（1） | 粒子参数 writeToString/fromCommand 往返，/particle 不吸向世界原点。 |
 
 ## 环境与测试方法
 

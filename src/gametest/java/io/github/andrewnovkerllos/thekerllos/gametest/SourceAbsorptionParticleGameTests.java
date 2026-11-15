@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import com.mojang.brigadier.StringReader;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+/** 本源吸收粒子参数：writeToString 与 fromCommand 必须往返，/particle 才不会吸向世界原点。 */
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class SourceAbsorptionParticleGameTests {
+    private SourceAbsorptionParticleGameTests() {
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void commandStringRoundTripsThroughDeserializer(final GameTestHelper helper)
+            throws Exception {
+        final SourceAbsorptionOptions original = new SourceAbsorptionOptions(12.5d, 64.25d, -3.75d);
+        final String text = original.writeToString();
+        helper.assertTrue(text.startsWith("thekerllos:source_absorption "),
+                "writeToString must start with the particle id followed by a space");
+        // The real command hands the deserializer the reader right after the particle id, so the
+        // first character it sees is the space before the first coordinate (like vanilla dust).
+        final StringReader reader = new StringReader(
+                " " + text.substring("thekerllos:source_absorption ".length()));
+        final SourceAbsorptionOptions parsed = SourceAbsorptionOptions.Deserializer.INSTANCE
+                .fromCommand(TheKerllos.SOURCE_ABSORPTION.get(), reader);
+        helper.assertTrue(Math.abs(parsed.targetX() - 12.5d) < 1.0E-9d
+                        && Math.abs(parsed.targetY() - 64.25d) < 1.0E-9d
+                        && Math.abs(parsed.targetZ() - -3.75d) < 1.0E-9d,
+                "fromCommand must parse the convergence target back from the command string");
+        helper.succeed();
+    }
+}

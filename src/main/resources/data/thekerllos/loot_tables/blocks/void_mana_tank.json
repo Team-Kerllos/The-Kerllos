@@ -10,6 +10,19 @@
           "name": "thekerllos:void_mana_tank"
         }
       ],
+      "functions": [
+        {
+          "function": "minecraft:copy_nbt",
+          "source": "block_entity",
+          "ops": [
+            {
+              "op": "replace",
+              "source": "Tank",
+              "target": "BlockEntityTag.Tank"
+            }
+          ]
+        }
+      ],
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
