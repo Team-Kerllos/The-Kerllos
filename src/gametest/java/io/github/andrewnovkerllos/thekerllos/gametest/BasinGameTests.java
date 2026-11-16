@@ -311,6 +311,45 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void cauldronAndWaterBucketMakeCrystalCauldron(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(5, 3, 5));
+        helper.setBlock(new BlockPos(5, 3, 5), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 500),
+                IFluidHandler.FluidAction.EXECUTE);
+
+        final ItemEntity cauldron = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 1.0d, pos.getZ() + 0.5d,
+                new ItemStack(Items.CAULDRON));
+        final ItemEntity bucket = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.55d, pos.getY() + 1.0d, pos.getZ() + 0.55d,
+                new ItemStack(Items.WATER_BUCKET));
+        helper.getLevel().addFreshEntity(cauldron);
+        helper.getLevel().addFreshEntity(bucket);
+
+        // Drive the recipe directly instead of waiting for the periodic scan: entity physics
+        // in a GameTest structure (items bouncing out of the pool mouth) made the timed check flaky.
+        helper.assertTrue(basin.tryMakeCrystalCauldron(java.util.List.of(cauldron, bucket)) == 1,
+                "One cauldron + one water bucket must craft a crystal cauldron");
+        helper.assertTrue(basin.getFluid().isEmpty(), "The full 500 mB must be spent");
+        helper.assertTrue(cauldron.isRemoved() && bucket.isRemoved(),
+                "Both the cauldron and the water bucket must be consumed");
+
+        final java.util.List<ItemEntity> outputs = helper.getLevel().getEntitiesOfClass(
+                ItemEntity.class, new net.minecraft.world.phys.AABB(
+                        pos.getX() - 2, pos.getY(), pos.getZ() - 2,
+                        pos.getX() + 3, pos.getY() + 3, pos.getZ() + 3));
+        helper.assertTrue(outputs.stream().anyMatch(entity ->
+                        entity.getItem().is(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get())),
+                "A crystal cauldron must drop above the pool");
+        helper.assertTrue(outputs.stream().anyMatch(entity ->
+                        entity.getItem().is(Items.BUCKET)),
+                "An empty bucket must drop above the pool");
+        helper.succeed();
+    }
+
     @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void basinUsePreservesItemComponents(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));

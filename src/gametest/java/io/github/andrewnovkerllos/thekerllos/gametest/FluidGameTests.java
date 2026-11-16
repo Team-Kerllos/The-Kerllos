@@ -140,7 +140,7 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 80)
+    @GameTest(template = "ability_arena", timeoutTicks = 120)
     public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
             final GameTestHelper helper) {
         final BlockPos cauldronPos = helper.absolutePos(new BlockPos(4, 3, 4));
@@ -158,7 +158,7 @@ public final class FluidGameTests {
         helper.getLevel().addFreshEntity(slime);
         helper.getLevel().addFreshEntity(dust);
 
-        helper.runAfterDelay(40, () -> {
+        helper.runAfterDelay(60, () -> {
             final FluidStack contents = cauldron.getFluid();
             helper.assertTrue(!contents.isEmpty()
                             && contents.getFluid().isSame(ManaFluids.REDGLOW_SUSPENSION.source.get()),

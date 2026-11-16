@@ -84,14 +84,22 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
                         new ItemStack(TheKerllos.ICE_SHARD.get()),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.ALLOY_COST_MB),
-                        new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()),
+                        List.of(new ItemStack(TheKerllos.FROST_STEEL_INGOT.get())),
                         5),
                 new ManaAbsorptionRecipe(
                         List.of(new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get())),
                         new ItemStack(Items.REDSTONE_TORCH),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.CHARGE_DUST_COST_MB),
-                        charged,
+                        List.of(charged),
+                        5),
+                new ManaAbsorptionRecipe(
+                        List.of(new ItemStack(Items.CAULDRON), new ItemStack(Items.WATER_BUCKET)),
+                        ItemStack.EMPTY,
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.CAULDRON_COST_MB),
+                        List.of(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()),
+                                new ItemStack(Items.BUCKET)),
                         5));
     }
 
@@ -156,9 +164,11 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
                     tooltip.add(Component.literal(
                             manaName(recipe.mana().getFluid()) + " " + recipe.mana().getAmount() + " mB"));
                 });
-        builder.addSlot(RecipeIngredientRole.OUTPUT, OUTPUT_X, OUTPUT_Y)
-                .setOutputSlotBackground()
-                .addItemStack(recipe.output());
+        for (int i = 0; i < recipe.outputs().size(); i++) {
+            builder.addSlot(RecipeIngredientRole.OUTPUT, OUTPUT_X, OUTPUT_Y + i * 18)
+                    .setOutputSlotBackground()
+                    .addItemStack(recipe.outputs().get(i));
+        }
     }
 
     @Override

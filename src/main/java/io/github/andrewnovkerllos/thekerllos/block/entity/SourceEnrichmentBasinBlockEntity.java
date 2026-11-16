@@ -49,6 +49,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int CHARGE_DUST_COST_MB = 500;
     /** 每个充能萤红混合粉固定携带的本源魔力。 */
     public static final int CHARGED_DUST_MANA = 500;
+    /** 炼药锅 + 水桶 → 本源镶晶炼药锅 + 空桶 所需的魔力，mB（满池）。 */
+    public static final int CAULDRON_COST_MB = 500;
     /** 主世界本源富集池的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
     public static final long PASSIVE_INTERVAL_TICKS = 1200L;
     public static final int PASSIVE_MB = 1;
@@ -144,8 +146,15 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 worldPosition.getZ() + POOL_MIN,
                 worldPosition.getX() + POOL_MAX, worldPosition.getY() + 1.25d,
                 worldPosition.getZ() + POOL_MAX);
-        for (final net.minecraft.world.entity.item.ItemEntity drop : level.getEntitiesOfClass(
-                net.minecraft.world.entity.item.ItemEntity.class, pool)) {
+        final java.util.List<net.minecraft.world.entity.item.ItemEntity> drops =
+                new java.util.ArrayList<>(level.getEntitiesOfClass(
+                        net.minecraft.world.entity.item.ItemEntity.class, pool));
+        // 配对配方优先：炼药锅 + 水桶 一起投入池中才会产出镶晶炼药锅。
+        tryMakeCrystalCauldron(drops);
+        for (final net.minecraft.world.entity.item.ItemEntity drop : drops) {
+            if (drop.isRemoved()) {
+                continue;
+            }
             final ItemStack stack = drop.getItem();
             if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
                 continue;
@@ -163,6 +172,74 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             } else {
                 convertDrop(drop, type);
             }
+        }
+    }
+
+    /**
+     * 本源镶晶炼药锅的配方：池内有 {@value #CAULDRON_COST_MB} mB 本源魔力时，同时投入
+     * 1 个原版炼药锅与 1 个水桶（无需催化剂），产出 1 个本源镶晶炼药锅 + 1 个空桶。
+     *
+     * @return 实际合成的数量（0 或 1）
+     */
+    public int tryMakeCrystalCauldron(
+            final java.util.List<net.minecraft.world.entity.item.ItemEntity> drops) {
+        if (basinType() != ManaAttribute.MANA1) {
+            return 0;
+        }
+        net.minecraft.world.entity.item.ItemEntity cauldronDrop = null;
+        net.minecraft.world.entity.item.ItemEntity bucketDrop = null;
+        for (final net.minecraft.world.entity.item.ItemEntity drop : drops) {
+            if (drop.isRemoved()) {
+                continue;
+            }
+            if (cauldronDrop == null
+                    && drop.getItem().is(net.minecraft.world.item.Items.CAULDRON)) {
+                cauldronDrop = drop;
+            } else if (bucketDrop == null
+                    && drop.getItem().is(net.minecraft.world.item.Items.WATER_BUCKET)) {
+                bucketDrop = drop;
+            }
+        }
+        if (cauldronDrop == null || bucketDrop == null) {
+            return 0;
+        }
+        if (!tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())
+                || tank.getFluidAmount() < CAULDRON_COST_MB) {
+            return 0;
+        }
+        if (tank.drain(CAULDRON_COST_MB, IFluidHandler.FluidAction.EXECUTE).getAmount()
+                != CAULDRON_COST_MB) {
+            return 0;
+        }
+        consumeOne(cauldronDrop);
+        consumeOne(bucketDrop);
+        if (level != null) {
+            spawnAbove(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()), 0.0d);
+            spawnAbove(new ItemStack(net.minecraft.world.item.Items.BUCKET), 0.3d);
+        }
+        return 1;
+    }
+
+    /** Drops one item stack just above the pool (small horizontal offset avoids overlap). */
+    private void spawnAbove(final ItemStack stack, final double xOffset) {
+        final net.minecraft.world.entity.item.ItemEntity output =
+                new net.minecraft.world.entity.item.ItemEntity(level,
+                        worldPosition.getX() + 0.5d + xOffset,
+                        worldPosition.getY() + 1.15d,
+                        worldPosition.getZ() + 0.5d,
+                        stack);
+        output.setDefaultPickUpDelay();
+        level.addFreshEntity(output);
+    }
+
+    /** Shrinks the drop by one item, discarding it when the stack runs out. */
+    private static void consumeOne(final net.minecraft.world.entity.item.ItemEntity drop) {
+        final ItemStack stack = drop.getItem();
+        stack.shrink(1);
+        if (stack.isEmpty()) {
+            drop.discard();
+        } else {
+            drop.setItem(stack);
         }
     }
 
