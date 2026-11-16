@@ -98,8 +98,8 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
                         ItemStack.EMPTY,
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.CAULDRON_COST_MB),
-                        List.of(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()),
-                                new ItemStack(Items.BUCKET)),
+                        // The empty bucket is a by-product; keep the JEI page focused on the cauldron.
+                        List.of(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get())),
                         5));
     }
 

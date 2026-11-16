@@ -377,8 +377,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
 
     /**
      * Converts a dropped stack into fluid, one item at a time. The item's mana is a stack-level
-     * value, so each item is paid {@code totalMana / count}: a stack is never consumed for less
-     * than its per-item share, and a share of 0 leaves the drop untouched.
+     * value, so each item is paid {@code totalMana / count}. When the pool has less free space
+     * than one whole item is worth, the remaining space is filled partially (the item keeps the
+     * rest of its mana and stays in the pool) instead of refusing to convert at all.
      *
      * @return the amount of fluid actually inserted, 0 when nothing matched
      */
@@ -389,25 +390,41 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             return 0;
         }
         final int totalMana = Math.max(0, ManaStorage.get(ManaStorage.peekItemTag(stack), type));
-        final int perItem = stack.getCount() <= 0 ? 0 : totalMana / stack.getCount();
-        if (perItem <= 0) {
+        if (totalMana <= 0 || stack.getCount() <= 0) {
             return 0;
         }
         final int[] converted = {0};
         forEachItem(drop, () -> {
-            if (tank.getCapacity() - tank.getFluidAmount() < perItem) {
+            final int free = tank.getCapacity() - tank.getFluidAmount();
+            if (free <= 0) {
                 return false;
             }
-            if (tank.fill(new FluidStack(fluidFor(type), perItem),
-                    IFluidHandler.FluidAction.EXECUTE) != perItem) {
-                return false;
-            }
-            // Pay for this item out of the stack's own mana tag, so a pool-full interruption
-            // cannot re-convert the same mana from the remaining stack later.
             final CompoundTag itemTag = ManaStorage.itemTag(stack);
-            ManaStorage.set(itemTag, type, Math.max(0, ManaStorage.get(itemTag, type) - perItem));
-            converted[0] += perItem;
-            return true;
+            final int remaining = Math.max(0, ManaStorage.get(itemTag, type));
+            final int perItem = stack.getCount() <= 0 ? 0 : remaining / stack.getCount();
+            if (perItem <= 0) {
+                return false;
+            }
+            if (free >= perItem) {
+                if (tank.fill(new FluidStack(fluidFor(type), perItem),
+                        IFluidHandler.FluidAction.EXECUTE) != perItem) {
+                    return false;
+                }
+                // Pay for this item out of the stack's own mana tag, so a pool-full interruption
+                // cannot re-convert the same mana from the remaining stack later.
+                ManaStorage.set(itemTag, type, Math.max(0, remaining - perItem));
+                converted[0] += perItem;
+                return true;
+            }
+            // The last item does not fit whole: fill the remaining space and keep the item in the
+            // pool with its leftover mana (the drop is not consumed).
+            if (tank.fill(new FluidStack(fluidFor(type), free),
+                    IFluidHandler.FluidAction.EXECUTE) != free) {
+                return false;
+            }
+            ManaStorage.set(itemTag, type, Math.max(0, remaining - free));
+            converted[0] += free;
+            return false;
         });
         return converted[0];
     }

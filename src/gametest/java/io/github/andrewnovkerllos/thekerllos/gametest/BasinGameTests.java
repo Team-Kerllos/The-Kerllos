@@ -311,6 +311,31 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void basinTopsUpWhenNearlyFull(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(6, 3, 11));
+        helper.setBlock(new BlockPos(6, 3, 11), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 491),
+                IFluidHandler.FluidAction.EXECUTE);
+
+        final ItemStack shard = new ItemStack(TheKerllos.ICE_SHARD.get());
+        ManaStorage.set(ManaStorage.itemTag(shard), ManaAttribute.MANA1, 10);
+        final ItemEntity drop = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 1.0d, pos.getZ() + 0.5d, shard);
+        helper.getLevel().addFreshEntity(drop);
+
+        final int converted = basin.convertDrop(drop, ManaAttribute.MANA1);
+        helper.assertTrue(converted == 9, "Only the 9 mB of free space must be filled");
+        helper.assertTrue(basin.getFluid().getAmount() == 500, "The pool must end up full");
+        helper.assertTrue(!drop.isRemoved(), "The partially converted item must stay in the pool");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(drop.getItem()), ManaAttribute.MANA1)
+                        == 1,
+                "The leftover 1 mB must stay on the item");
+        helper.succeed();
+    }
+
     @GameTest(template = "ability_arena", timeoutTicks = 40)
     public static void cauldronAndWaterBucketMakeCrystalCauldron(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(5, 3, 5));
