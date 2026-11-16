@@ -2,12 +2,12 @@
   "ambientocclusion": false,
   "textures": {
     "redglow_cauldron_side_crystal": "thekerllos:block/redglow_cauldron_side_crystal",
-    "redglow_cauldron_side_plain": "thekerllos:block/redglow_cauldron_side_plain",
     "redglow_cauldron_side_crystal2": "thekerllos:block/redglow_cauldron_side_crystal2",
     "redglow_cauldron_side_crystal3": "thekerllos:block/redglow_cauldron_side_crystal3",
+    "redglow_cauldron_side_crystal4": "thekerllos:block/redglow_cauldron_side_crystal4",
     "redglow_cauldron_top_crystal": "thekerllos:block/redglow_cauldron_top_crystal",
     "redglow_cauldron_inside_plain": "thekerllos:block/redglow_cauldron_inside_plain",
-    "redglow_cauldron_side_crystal4": "thekerllos:block/redglow_cauldron_side_crystal4",
+    "redglow_cauldron_side_crystal5": "thekerllos:block/redglow_cauldron_side_crystal5",
     "redglow_cauldron_bottom_plain": "thekerllos:block/redglow_cauldron_bottom_plain",
     "particle": "thekerllos:block/redglow_cauldron_side_crystal"
   },
@@ -29,15 +29,15 @@
           "texture": "#redglow_cauldron_side_crystal"
         },
         "east": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "south": {
           "cullface": "south",
-          "texture": "#redglow_cauldron_side_crystal2"
+          "texture": "#redglow_cauldron_side_crystal3"
         },
         "west": {
           "cullface": "west",
-          "texture": "#redglow_cauldron_side_crystal3"
+          "texture": "#redglow_cauldron_side_crystal4"
         },
         "up": {
           "cullface": "up",
@@ -86,14 +86,14 @@
         },
         "east": {
           "cullface": "east",
-          "texture": "#redglow_cauldron_side_crystal4"
+          "texture": "#redglow_cauldron_side_crystal5"
         },
         "south": {
           "cullface": "south",
-          "texture": "#redglow_cauldron_side_crystal2"
+          "texture": "#redglow_cauldron_side_crystal3"
         },
         "west": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "up": {
           "cullface": "up",
@@ -121,7 +121,7 @@
           "texture": "#redglow_cauldron_side_crystal"
         },
         "south": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "up": {
           "cullface": "up",
@@ -145,11 +145,11 @@
       ],
       "faces": {
         "north": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "south": {
           "cullface": "south",
-          "texture": "#redglow_cauldron_side_crystal2"
+          "texture": "#redglow_cauldron_side_crystal3"
         },
         "up": {
           "cullface": "up",
@@ -177,14 +177,14 @@
           "texture": "#redglow_cauldron_side_crystal"
         },
         "east": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "south": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "west": {
           "cullface": "west",
-          "texture": "#redglow_cauldron_side_crystal3"
+          "texture": "#redglow_cauldron_side_crystal4"
         },
         "down": {
           "cullface": "down",
@@ -205,14 +205,14 @@
       ],
       "faces": {
         "east": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "south": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "west": {
           "cullface": "west",
-          "texture": "#redglow_cauldron_side_crystal3"
+          "texture": "#redglow_cauldron_side_crystal4"
         },
         "down": {
           "cullface": "down",
@@ -238,13 +238,13 @@
         },
         "east": {
           "cullface": "east",
-          "texture": "#redglow_cauldron_side_crystal4"
+          "texture": "#redglow_cauldron_side_crystal5"
         },
         "south": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "west": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "down": {
           "cullface": "down",
@@ -266,13 +266,13 @@
       "faces": {
         "east": {
           "cullface": "east",
-          "texture": "#redglow_cauldron_side_crystal4"
+          "texture": "#redglow_cauldron_side_crystal5"
         },
         "south": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "west": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "down": {
           "cullface": "down",
@@ -293,18 +293,18 @@
       ],
       "faces": {
         "north": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "east": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "south": {
           "cullface": "south",
-          "texture": "#redglow_cauldron_side_crystal2"
+          "texture": "#redglow_cauldron_side_crystal3"
         },
         "west": {
           "cullface": "west",
-          "texture": "#redglow_cauldron_side_crystal3"
+          "texture": "#redglow_cauldron_side_crystal4"
         },
         "down": {
           "cullface": "down",
@@ -325,14 +325,14 @@
       ],
       "faces": {
         "north": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "east": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "west": {
           "cullface": "west",
-          "texture": "#redglow_cauldron_side_crystal3"
+          "texture": "#redglow_cauldron_side_crystal4"
         },
         "down": {
           "cullface": "down",
@@ -353,18 +353,18 @@
       ],
       "faces": {
         "north": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "east": {
           "cullface": "east",
-          "texture": "#redglow_cauldron_side_crystal4"
+          "texture": "#redglow_cauldron_side_crystal5"
         },
         "south": {
           "cullface": "south",
-          "texture": "#redglow_cauldron_side_crystal2"
+          "texture": "#redglow_cauldron_side_crystal3"
         },
         "west": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "down": {
           "cullface": "down",
@@ -385,14 +385,14 @@
       ],
       "faces": {
         "north": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "east": {
           "cullface": "east",
-          "texture": "#redglow_cauldron_side_crystal4"
+          "texture": "#redglow_cauldron_side_crystal5"
         },
         "west": {
-          "texture": "#redglow_cauldron_side_plain"
+          "texture": "#redglow_cauldron_side_crystal2"
         },
         "down": {
           "cullface": "down",
