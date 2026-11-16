@@ -43,8 +43,10 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         @Override
         protected void onContentsChanged() {
             setChanged();
-            updateBlockLevel();
             if (level != null && !level.isClientSide) {
+                // Only the block entity changes: all three blockstate levels share one model, so
+                // there is no level property to sync. Pushing the BE tag is enough for the client
+                // renderer (calling setBlock here from inside the BE callback caused stale data).
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             }
         }
@@ -80,21 +82,6 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         return LEVEL_SURFACE[fillLevel()];
     }
 
-    private void updateBlockLevel() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        final BlockState state = getBlockState();
-        if (!(state.getBlock() instanceof SourceCrystalCauldronBlock)) {
-            return;
-        }
-        final int target = fillLevel();
-        if (state.getValue(SourceCrystalCauldronBlock.LEVEL) != target) {
-            level.setBlock(worldPosition, state.setValue(SourceCrystalCauldronBlock.LEVEL, target),
-                    Block.UPDATE_ALL);
-        }
-    }
-
     @Override
     protected void saveAdditional(final CompoundTag tag) {
         super.saveAdditional(tag);
@@ -118,7 +105,6 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
             tankTag.putInt("Amount", Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
         }
         tank.readFromNBT(tankTag);
-        updateBlockLevel();
     }
 
     @Override
