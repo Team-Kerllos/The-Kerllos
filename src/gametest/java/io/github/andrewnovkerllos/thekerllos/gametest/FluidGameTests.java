@@ -42,4 +42,22 @@ public final class FluidGameTests {
                 "The source mana fluid block must be placeable");
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void redglowSuspensionIsRegistered(final GameTestHelper helper) {
+        final ManaFluids.ManaFluidSet set = ManaFluids.REDGLOW_SUSPENSION;
+        helper.assertTrue(set.type.get() != null, "redglow_suspension must have a fluid type");
+        helper.assertTrue(set.source.get().isSource(set.source.get().defaultFluidState()),
+                "redglow_suspension is registered as a source fluid");
+        helper.assertTrue(!set.flowing.get().isSource(set.flowing.get().defaultFluidState()),
+                "flowing_redglow_suspension must not be a source fluid");
+        helper.assertTrue(set.block.get().getFluidState(set.block.get().defaultBlockState()).isSource(),
+                "redglow_suspension block must hold a source fluid");
+
+        final BlockPos pos = new BlockPos(6, 3, 6);
+        helper.setBlock(pos, set.block.get());
+        helper.assertTrue(helper.getBlockState(pos).is(set.block.get()),
+                "The redglow suspension block must be placeable");
+        helper.succeed();
+    }
 }

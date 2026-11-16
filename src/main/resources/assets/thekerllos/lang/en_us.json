@@ -24,6 +24,8 @@
   "fluid_type.thekerllos.mana2": "Void Mana",
   "fluid_type.thekerllos.mana3": "Construct Mana",
   "fluid_type.thekerllos.mana4": "Fourth State Mana",
+  "block.thekerllos.redglow_suspension": "Redglow Suspension",
+  "fluid_type.thekerllos.redglow_suspension": "Redglow Suspension",
   "itemGroup.thekerllos": "The Kerllos",
   "curios.identifier.kerllos": "Kerllos",
   "jei.thekerllos.mana_absorption": "Mana Absorption",
