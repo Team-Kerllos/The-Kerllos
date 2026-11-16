@@ -28,8 +28,8 @@ public final class ManaTooltipText {
         final ManaAttribute[] attributes = ManaAttribute.values();
         for (int i = 0; i < attributes.length; i++) {
             final int value = ManaStorage.get(tag, attributes[i]);
-            // The fourth state is rare: only mention it when the item actually carries some.
-            if (attributes[i] == ManaAttribute.MANA4 && value <= 0) {
+            // 只列出物品实际含有的魔力：没有对应魔力的属性不显示该行。
+            if (value <= 0) {
                 continue;
             }
             final int color = COLORS[i];

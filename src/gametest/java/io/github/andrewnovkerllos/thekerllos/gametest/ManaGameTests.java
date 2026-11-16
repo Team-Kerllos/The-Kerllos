@@ -60,9 +60,9 @@ public final class ManaGameTests {
         final java.util.List<net.minecraft.network.chat.Component> withoutFourthLines =
                 io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
                         ManaStorage.peekItemTag(withoutFourth));
-        helper.assertTrue(withoutFourthLines.size() == 3
+        helper.assertTrue(withoutFourthLines.size() == 1
                         && withoutFourthLines.get(0).getString().equals("本源之力:10"),
-                "The fourth-state line must be hidden when the item has no fourth-state mana");
+                "Only attributes the item actually carries must get a line");
         helper.succeed();
     }
 
