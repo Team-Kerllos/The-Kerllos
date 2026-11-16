@@ -141,15 +141,21 @@ public final class TheKerllos {
                                             .REDGLOW_SUSPENSION.source.get(),
                             new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 
-    /** 荧红悬浊液炼药锅：由装水的原版炼药锅转化而来，空桶可舀出一桶悬浊液。 */
+    /** 本源镶晶炼药锅：可存放任意流体，内部液面按原版炼药锅三档渲染。 */
     public static final RegistryObject<Block> REDGLOW_SUSPENSION_CAULDRON =
             BLOCKS.register("redglow_suspension_cauldron",
-                    () -> new io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionCauldronBlock(
+                    () -> new io.github.andrewnovkerllos.thekerllos.block.SourceCrystalCauldronBlock(
                             BlockBehaviour.Properties.copy(Blocks.CAULDRON)));
 
     public static final RegistryObject<Item> REDGLOW_SUSPENSION_CAULDRON_ITEM =
             ITEMS.register("redglow_suspension_cauldron",
                     () -> new BlockItem(REDGLOW_SUSPENSION_CAULDRON.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity>>
+            REDGLOW_SUSPENSION_CAULDRON_BE = BLOCK_ENTITY_TYPES.register("redglow_suspension_cauldron",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity::new,
+                    REDGLOW_SUSPENSION_CAULDRON.get()).build(null));
 
     /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
@@ -349,6 +355,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
             event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
+            event.registerBlockEntityRenderer(REDGLOW_SUSPENSION_CAULDRON_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.SourceCrystalCauldronRenderer::new);
         }
     }
 

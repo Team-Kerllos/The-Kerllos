@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.block.entity;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.SourceCrystalCauldronBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 本源镶晶炼药锅的方块实体：容量 {@value #CAPACITY} mB，**接受任意流体**（水、荧红悬浊液、魔力流体等），
+ * 液面按原版炼药锅的三档水位（level 1~3）显示，经 Forge 流体能力对外暴露。
+ */
+public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFluidHandler {
+    /** Tank capacity in mB (three vanilla cauldron "bottles" worth). */
+    public static final int CAPACITY = 1000;
+    /** Inner cavity in block space: the 12x12 opening at x/z 2..14. */
+    public static final float INNER_MIN = 2.0f / 16.0f;
+    public static final float INNER_MAX = 14.0f / 16.0f;
+    /** Vanilla cauldron content floor: y = 4/16. */
+    public static final float FLOOR = 4.0f / 16.0f;
+    /** Surface heights of the three vanilla fill levels (level 1..3). */
+    public static final float[] LEVEL_SURFACE = {0.0f, 9.0f / 16.0f, 12.0f / 16.0f, 15.0f / 16.0f};
+
+    private static final String TAG_TANK = "Tank";
+
+    private final FluidTank tank = new FluidTank(CAPACITY) {
+        @Override
+        protected void onContentsChanged() {
+            setChanged();
+            updateBlockLevel();
+            if (level != null && !level.isClientSide) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    };
+    private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
+
+    public SourceCrystalCauldronBlockEntity(final BlockPos pos, final BlockState state) {
+        super(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_BE.get(), pos, state);
+    }
+
+    public FluidStack getFluid() {
+        return tank.getFluid();
+    }
+
+    /** Replaces the contents; triggers the block-state level, NBT dirty and client sync hooks. */
+    public void setFluid(final FluidStack stack) {
+        tank.setFluid(stack);
+    }
+
+    /** 1..3, matching the vanilla cauldron fill levels; empty shows level 1 with no fluid rendered. */
+    public int fillLevel() {
+        if (tank.getFluidAmount() <= 0) {
+            return 1;
+        }
+        return Math.max(1, Math.min(3, (int) Math.ceil(tank.getFluidAmount() * 3.0d / CAPACITY)));
+    }
+
+    /** Surface height for the renderer (0 when empty). */
+    public float fluidSurfaceY() {
+        if (tank.getFluidAmount() <= 0) {
+            return 0.0f;
+        }
+        return LEVEL_SURFACE[fillLevel()];
+    }
+
+    private void updateBlockLevel() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        final BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof SourceCrystalCauldronBlock)) {
+            return;
+        }
+        final int target = fillLevel();
+        if (state.getValue(SourceCrystalCauldronBlock.LEVEL) != target) {
+            level.setBlock(worldPosition, state.setValue(SourceCrystalCauldronBlock.LEVEL, target),
+                    Block.UPDATE_ALL);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(final CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
+    }
+
+    @Override
+    public void load(final CompoundTag tag) {
+        super.load(tag);
+        final CompoundTag tankTag = tag.contains(TAG_TANK, Tag.TAG_COMPOUND)
+                ? tag.getCompound(TAG_TANK) : new CompoundTag();
+        // Sanitize hand-written NBT: a corrupt fluid name or over-capacity amount must not crash.
+        if (tankTag.contains("FluidName", Tag.TAG_STRING)) {
+            try {
+                new ResourceLocation(tankTag.getString("FluidName"));
+            } catch (final net.minecraft.ResourceLocationException exception) {
+                tankTag.remove("FluidName");
+            }
+        }
+        if (tankTag.contains("Amount", Tag.TAG_INT)) {
+            tankTag.putInt("Amount", Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
+        }
+        tank.readFromNBT(tankTag);
+        updateBlockLevel();
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        final CompoundTag tag = super.getUpdateTag();
+        tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(final CompoundTag tag) {
+        load(tag);
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(final Connection connection, final ClientboundBlockEntityDataPacket packet) {
+        if (packet.getTag() != null) {
+            load(packet.getTag());
+        }
+    }
+
+    @Override
+    public @NotNull <T> LazyOptional<T> getCapability(final @NotNull Capability<T> capability,
+                                                      final @Nullable Direction side) {
+        if (capability == ForgeCapabilities.FLUID_HANDLER) {
+            return fluidHandler.cast();
+        }
+        return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        fluidHandler.invalidate();
+    }
+
+    // ---------------------------------------------------------------- IFluidHandler
+
+    @Override
+    public int getTanks() {
+        return tank.getTanks();
+    }
+
+    @Override
+    public @NotNull FluidStack getFluidInTank(final int tankIndex) {
+        return tank.getFluidInTank(tankIndex);
+    }
+
+    @Override
+    public int getTankCapacity(final int tankIndex) {
+        return tank.getTankCapacity(tankIndex);
+    }
+
+    @Override
+    public boolean isFluidValid(final int tankIndex, final @NotNull FluidStack stack) {
+        return tank.isFluidValid(tankIndex, stack);
+    }
+
+    @Override
+    public int fill(final FluidStack resource, final FluidAction action) {
+        return tank.fill(resource, action);
+    }
+
+    @Override
+    public @NotNull FluidStack drain(final FluidStack resource, final FluidAction action) {
+        return tank.drain(resource, action);
+    }
+
+    @Override
+    public @NotNull FluidStack drain(final int maxDrain, final FluidAction action) {
+        return tank.drain(maxDrain, action);
+    }
+}

@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.block;
+
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.fluids.FluidUtil;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 本源镶晶炼药锅：可存放**任意流体**的炼药锅，内部液面按原版炼药锅的三档水位渲染，
+ * 经 Forge 流体能力对外暴露（桶、管道都能装/倒）。
+ */
+public class SourceCrystalCauldronBlock extends BaseEntityBlock {
+    /** Vanilla cauldron fill levels 1..3; empty is level 1 with no fluid surface drawn. */
+    public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL_CAULDRON;
+
+    public SourceCrystalCauldronBlock(final BlockBehaviour.Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(LEVEL, 1));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LEVEL);
+    }
+
+    @Override
+    public VoxelShape getShape(final BlockState state, final net.minecraft.world.level.BlockGetter level,
+                               final BlockPos pos, final CollisionContext context) {
+        return Shapes.block();
+    }
+
+    @Override
+    public RenderShape getRenderShape(final BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public @Nullable BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
+        return new SourceCrystalCauldronBlockEntity(pos, state);
+    }
+
+    @Override
+    public InteractionResult use(final BlockState state, final Level level, final BlockPos pos,
+                                 final Player player, final InteractionHand hand,
+                                 final BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof SourceCrystalCauldronBlockEntity cauldron)) {
+            return InteractionResult.PASS;
+        }
+        if (FluidUtil.interactWithFluidHandler(player, hand, cauldron)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
+    public boolean hasAnalogOutputSignal(final BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof SourceCrystalCauldronBlockEntity cauldron)) {
+            return 0;
+        }
+        final int amount = cauldron.getFluid().getAmount();
+        if (amount <= 0) {
+            return 0;
+        }
+        return Math.max(1, Math.min(15, 1 + amount * 14 / SourceCrystalCauldronBlockEntity.CAPACITY));
+    }
+}

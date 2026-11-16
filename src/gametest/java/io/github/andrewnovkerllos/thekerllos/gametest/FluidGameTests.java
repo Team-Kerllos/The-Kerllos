@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -9,15 +10,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LayeredCauldronBlock;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-/** The four mana fluids and their blocks are wired up correctly. */
+/** The fluids, their anchors and the crystal cauldron are wired up correctly. */
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class FluidGameTests {
@@ -75,26 +75,53 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void crystalCauldronAcceptsAnyFluid(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));
+        helper.setBlock(new BlockPos(2, 3, 2), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final SourceCrystalCauldronBlockEntity cauldron =
+                (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(cauldron != null, "the crystal cauldron must have a block entity");
+
+        // Water, then a mana fluid: any fluid must be accepted.
+        helper.assertTrue(cauldron.fill(new FluidStack(Fluids.WATER, 500),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 500,
+                "the crystal cauldron must accept water");
+        cauldron.setFluid(FluidStack.EMPTY);
+        helper.assertTrue(cauldron.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 1000),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 1000,
+                "the crystal cauldron must accept source mana");
+        helper.assertTrue(cauldron.fill(new FluidStack(Fluids.WATER, 1),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0,
+                "a full cauldron must reject more fluid");
+        helper.succeed();
+    }
+
     @GameTest(template = "ability_arena", timeoutTicks = 80)
-    public static void waterCauldronConvertsWithSlimeBallAndPoweredDust(final GameTestHelper helper) {
-        final BlockPos cauldron = helper.absolutePos(new BlockPos(4, 3, 4));
-        helper.setBlock(new BlockPos(4, 3, 4), Blocks.WATER_CAULDRON.defaultBlockState()
-                .setValue(LayeredCauldronBlock.LEVEL, 3));
+    public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
+            final GameTestHelper helper) {
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(4, 3, 4));
+        helper.setBlock(new BlockPos(4, 3, 4), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final SourceCrystalCauldronBlockEntity cauldron =
+                (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
+        cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
+
         final ItemEntity slime = new ItemEntity(helper.getLevel(),
-                cauldron.getX() + 0.5d, cauldron.getY() + 1.0d, cauldron.getZ() + 0.5d,
+                cauldronPos.getX() + 0.5d, cauldronPos.getY() + 1.0d, cauldronPos.getZ() + 0.5d,
                 new ItemStack(Items.SLIME_BALL));
         final ItemEntity dust = new ItemEntity(helper.getLevel(),
-                cauldron.getX() + 0.6d, cauldron.getY() + 1.0d, cauldron.getZ() + 0.6d,
+                cauldronPos.getX() + 0.6d, cauldronPos.getY() + 1.0d, cauldronPos.getZ() + 0.6d,
                 new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()));
         helper.getLevel().addFreshEntity(slime);
         helper.getLevel().addFreshEntity(dust);
 
         helper.runAfterDelay(40, () -> {
-            final BlockState state = helper.getBlockState(new BlockPos(4, 3, 4));
-            helper.assertTrue(state.is(TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get()),
-                    "A water cauldron with a slime ball and powered dust must become redglow suspension");
-            helper.assertTrue(state.getValue(LayeredCauldronBlock.LEVEL) == 3,
-                    "The conversion must keep the original fill level");
+            final FluidStack contents = cauldron.getFluid();
+            helper.assertTrue(!contents.isEmpty()
+                            && contents.getFluid().isSame(ManaFluids.REDGLOW_SUSPENSION.source.get()),
+                    "Water inside the crystal cauldron must become redglow suspension");
+            helper.assertTrue(contents.getAmount() == 1000,
+                    "The conversion must keep the original fill amount");
             helper.assertTrue(slime.isRemoved() && dust.isRemoved(),
                     "Both reagents must be consumed by the conversion");
             helper.succeed();

@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LayeredCauldronBlock;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 荧红悬浊液的自然来源（仅限炼药锅）：向**装着水的炼药锅**附近同时丢入
- * **粘液球**与**充能萤红混合粉**，锅里的水会直接转化为荧红悬浊液（保持原有水位）。
+ * 荧红悬浊液的来源（本源镶晶炼药锅内的投水反应）：向**装着水的本源镶晶炼药锅**附近
+ * 同时丢入**粘液球**与**充能萤红混合粉**，锅里的水会变成等量的荧红悬浊液。
  *
- * <p>每 10 tick 检查一次；不再处理自然水体——往野外水域丢物品不会有任何反应。</p>
+ * <p>每 10 tick 检查一次；野外水域与普通水炼药锅都不会反应。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class RedglowSuspensionConverter {
@@ -30,7 +30,7 @@ public final class RedglowSuspensionConverter {
     private static final int INTERVAL_TICKS = 10;
     /** Max distance between the slime ball and the powered dust to pair them up. */
     private static final double PAIR_RADIUS = 2.0d;
-    /** Max distance from the reagent to the water cauldron that gets converted. */
+    /** Max distance from the reagent to the crystal cauldron that reacts. */
     private static final int CAULDRON_RADIUS = 2;
 
     private RedglowSuspensionConverter() {
@@ -49,7 +49,7 @@ public final class RedglowSuspensionConverter {
         }
     }
 
-    /** Pairs every slime ball with its nearest powered dust and converts a nearby water cauldron. */
+    /** Pairs every slime ball with its nearest powered dust and reacts a nearby crystal cauldron. */
     public static boolean convertOnce(final ServerLevel level) {
         final List<ItemEntity> slimes = new ArrayList<>();
         final List<ItemEntity> dusts = new ArrayList<>();
@@ -92,21 +92,26 @@ public final class RedglowSuspensionConverter {
         return converted;
     }
 
-    /** Replaces the nearest water cauldron (same fill level) with a redglow suspension cauldron. */
+    /** Replaces the water inside the nearest 本源镶晶炼药锅 with the same amount of suspension. */
     private static boolean convertCauldronNear(final ServerLevel level, final ItemEntity item) {
         final BlockPos center = BlockPos.containing(item.getX(), item.getY(), item.getZ());
         for (final BlockPos pos : BlockPos.betweenClosed(
                 center.offset(-CAULDRON_RADIUS, -CAULDRON_RADIUS, -CAULDRON_RADIUS),
                 center.offset(CAULDRON_RADIUS, CAULDRON_RADIUS, CAULDRON_RADIUS))) {
-            final BlockState state = level.getBlockState(pos);
-            if (!state.is(Blocks.WATER_CAULDRON)) {
+            if (!level.getBlockState(pos).is(TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get())) {
                 continue;
             }
-            final int fillLevel = state.getValue(LayeredCauldronBlock.LEVEL);
-            final BlockState converted = TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get()
-                    .defaultBlockState()
-                    .setValue(LayeredCauldronBlock.LEVEL, fillLevel);
-            return level.setBlock(pos, converted, Block.UPDATE_ALL);
+            if (!(level.getBlockEntity(pos) instanceof SourceCrystalCauldronBlockEntity cauldron)) {
+                continue;
+            }
+            final FluidStack contents = cauldron.getFluid();
+            if (contents.isEmpty() || !contents.getFluid().isSame(Fluids.WATER)) {
+                continue;
+            }
+            // The cauldron keeps the same fill amount, only the fluid changes.
+            cauldron.setFluid(new FluidStack(ManaFluids.REDGLOW_SUSPENSION.source.get(),
+                    contents.getAmount()));
+            return true;
         }
         return false;
     }
