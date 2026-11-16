@@ -43,15 +43,30 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         @Override
         protected void onContentsChanged() {
             setChanged();
-            if (level != null && !level.isClientSide) {
-                // Only the block entity changes: all three blockstate levels share one model, so
-                // there is no level property to sync. Pushing the BE tag is enough for the client
-                // renderer (calling setBlock here from inside the BE callback caused stale data).
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-            }
+            syncToTrackingPlayers();
         }
     };
     private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
+
+    /**
+     * 主动把方块实体数据包发给附近玩家。`ServerLevel.sendBlockUpdated` 只处理光照与碰撞
+     * 形状变化，不会广播方块实体数据；依赖区块广播时，在 ServerTickEvent 里改的流体
+     * 会漏发，客户端一直渲染旧流体。这里显式发送，保证转化后客户端立刻刷新。
+     */
+    private void syncToTrackingPlayers() {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            return;
+        }
+        final ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
+        final double centerX = worldPosition.getX() + 0.5d;
+        final double centerY = worldPosition.getY() + 0.5d;
+        final double centerZ = worldPosition.getZ() + 0.5d;
+        for (final net.minecraft.server.level.ServerPlayer player : serverLevel.players()) {
+            if (player.distanceToSqr(centerX, centerY, centerZ) <= 64.0d * 64.0d) {
+                player.connection.send(packet);
+            }
+        }
+    }
 
     public SourceCrystalCauldronBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_BE.get(), pos, state);
