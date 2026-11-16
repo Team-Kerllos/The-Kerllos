@@ -14,6 +14,7 @@
   "item.thekerllos.source_mana_lens.no_curios": "Curios is required to equip this",
   "item.thekerllos.source_mana_lens.failed": "Equip failed; see the log",
   "item.thekerllos.mana_deducter": "Mana Deducter",
+  "item.thekerllos.redglow_suspension_bucket": "Redglow Suspension Bucket",
   "entity.thekerllos.ice_bolt": "Ice Bolt",
   "block.thekerllos.smoothstone_source_enrichment_basin": "Smooth Stone Source Enrichment Basin",
   "block.thekerllos.mana1": "Source Mana",

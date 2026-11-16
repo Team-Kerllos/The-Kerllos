@@ -10,8 +10,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
@@ -130,6 +132,15 @@ public final class TheKerllos {
     public static final RegistryObject<Item> BOTTLED_LIGHTNING = ITEMS.register("bottled_lightning",
             () -> new Item(new Item.Properties().stacksTo(1)));
 
+    /** 荧红悬浊液桶：舀取/倒出荧红悬浊液。 */
+    public static final RegistryObject<Item> REDGLOW_SUSPENSION_BUCKET =
+            ITEMS.register("redglow_suspension_bucket",
+                    () -> new BucketItem(
+                            () -> (net.minecraft.world.level.material.FlowingFluid)
+                                    io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids
+                                            .REDGLOW_SUSPENSION.source.get(),
+                            new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
+
     /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
             BLOCKS.register("smoothstone_source_enrichment_basin",
@@ -217,6 +228,7 @@ public final class TheKerllos {
                         output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
+                        output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                     })
                     .build());
 

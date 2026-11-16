@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -47,7 +48,8 @@ public final class ManaFluids {
     /** 荧红悬浊液（材料流体）：贴图 textures/block/redglow_suspension_still|flow，不参与魔力属性。 */
     public static final int REDGLOW_SUSPENSION_COLOR = 0xFFF2D078;
     public static final ManaFluidSet REDGLOW_SUSPENSION =
-            createRaw("redglow_suspension", REDGLOW_SUSPENSION_COLOR);
+            createRaw("redglow_suspension", REDGLOW_SUSPENSION_COLOR,
+                    () -> TheKerllos.REDGLOW_SUSPENSION_BUCKET.get());
 
     private ManaFluids() {
     }
@@ -78,14 +80,17 @@ public final class ManaFluids {
     /**
      * 独立流体：贴图直接取 textures/block/&lt;id&gt;_still|flow，不套 mana&lt;n&gt; 命名。
      *
-     * @param id    注册 id（如 redglow_suspension）
-     * @param color 主题色，供 JEI 等其他 UI 取用（渲染贴图本身已带色）
+     * @param id     注册 id（如 redglow_suspension）
+     * @param color  主题色，供 JEI 等其他 UI 取用（渲染贴图本身已带色）
+     * @param bucket 该流体对应的桶物品；null 表示没有桶
      */
-    private static ManaFluidSet createRaw(final String id, final int color) {
+    private static ManaFluidSet createRaw(final String id, final int color,
+                                          final java.util.function.Supplier<Item> bucket) {
         final ResourceLocation still = new ResourceLocation(TheKerllos.MODID, "block/" + id + "_still");
         final ResourceLocation flowing = new ResourceLocation(TheKerllos.MODID, "block/" + id + "_flow");
         final ManaFluidSet set = new ManaFluidSet(id, color,
                 FLUID_TYPES.register(id, () -> new ManaFluidType(NO_TINT, still, flowing)));
+        set.bucket = bucket;
         set.source = FLUIDS.register(id, () -> new ForgeFlowingFluid.Source(set.properties()));
         set.flowing = FLUIDS.register("flowing_" + id, () -> new ForgeFlowingFluid.Flowing(set.properties()));
         set.block = BLOCKS.register(id, () -> new LiquidBlock(
@@ -103,6 +108,8 @@ public final class ManaFluids {
         public RegistryObject<Fluid> source;
         public RegistryObject<Fluid> flowing;
         public RegistryObject<LiquidBlock> block;
+        /** 对应的桶物品，可为 null（魔力流体没有桶）。 */
+        public java.util.function.Supplier<Item> bucket;
 
         private ManaFluidSet(final String id, final int color, final RegistryObject<FluidType> type) {
             this.id = id;
@@ -112,10 +119,15 @@ public final class ManaFluids {
 
         /** Built lazily: the suppliers are only queried once the registry objects exist. */
         private ForgeFlowingFluid.Properties properties() {
-            return new ForgeFlowingFluid.Properties(type, () -> source.get(), () -> flowing.get())
-                    .slopeFindDistance(4)
-                    .levelDecreasePerBlock(1)
-                    .block(() -> block.get());
+            final ForgeFlowingFluid.Properties props =
+                    new ForgeFlowingFluid.Properties(type, () -> source.get(), () -> flowing.get())
+                            .slopeFindDistance(4)
+                            .levelDecreasePerBlock(1)
+                            .block(() -> block.get());
+            if (bucket != null) {
+                props.bucket(bucket);
+            }
+            return props;
         }
     }
 }

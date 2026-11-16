@@ -52,6 +52,8 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
 [富集系统](docs/enrichment-system.md)：富集池的储液容量、掉落物转化规则、富集黑名单与液面映射。
 
+[荧红悬浊液](docs/redglow-suspension.md)：材料流体的注册信息、桶与「水中粘液球 + 充能粉」转化来源。
+
 [第四态保密机制](docs/fourth-state.md)：第四态物品标签、玩家标记与指令、JEI 隐藏与悬浮窗乱码。
 
 ## 回归测试
