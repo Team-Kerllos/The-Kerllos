@@ -24,7 +24,7 @@ import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
 
 /**
- * 画富集盆里的两样东西：置物台上的物品，以及池内的魔力流体。
+ * 画富集池里的两样东西：置物台上的物品，以及池内的魔力流体。
  * 流体按 0..{@value SourceEnrichmentBasinBlockEntity#CAPACITY} mB 线性映射到池深 12/16..15.5/16。
  */
 public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<SourceEnrichmentBasinBlockEntity> {

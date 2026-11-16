@@ -32,7 +32,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 平滑石本源富集盆：满方块碰撞箱、可含水，正面朝向放置它的玩家。
+ * 平滑石本源富集池：满方块碰撞箱、可含水，正面朝向放置它的玩家。
  * 内侧的小置物台可以真实放置一枚物品，空手右键取回。
  */
 public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {

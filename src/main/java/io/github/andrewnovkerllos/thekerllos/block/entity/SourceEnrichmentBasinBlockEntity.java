@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 富集盆的方块实体：置物台上的一件物品 + 池内最多 {@link #CAPACITY} mB 的魔力流体。
+ * 富集池的方块实体：置物台上的一件物品 + 池内最多 {@link #CAPACITY} mB 的魔力流体。
  * 液体通过 Forge 流体能力对外暴露，因此任何流体容器或管道都能灌注/抽取。
  */
 public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFluidHandler {
@@ -45,7 +45,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int ICE_SHARD_MB = 10;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
-    /** 主世界本源富集盆的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
+    /** 主世界本源富集池的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
     public static final long PASSIVE_INTERVAL_TICKS = 1200L;
     public static final int PASSIVE_MB = 1;
 
@@ -124,7 +124,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
         // Resolve the basin type once; it drives both the passive accumulation and the conversion.
         final ManaAttribute type = basinType();
-        // 主世界的本源富集盆会自行从环境中凝聚魔力：每分钟 1 mB，直到池满。
+        // 主世界的本源富集池会自行从环境中凝聚魔力：每分钟 1 mB，直到池满。
         // Stagger by position so a field of basins does not all tick in the same minute.
         // The phase must stay a multiple of 5 so it aligns with the %5 tick gate above.
         if (type == ManaAttribute.MANA1
@@ -197,7 +197,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
 
     /**
      * 铁锭逐件合成：每消耗 1 个铁锭 + {@value #ALLOY_COST_MB} mB 本源魔力产出 1 个冰霜钢锭，
-     * 全部产物合并成一堆掉在富集盆正上方。催化剂（置物台上的冰之碎片）不消耗。
+     * 全部产物合并成一堆掉在富集池正上方。催化剂（置物台上的冰之碎片）不消耗。
      *
      * @return 实际合成的冰霜钢锭数量
      */

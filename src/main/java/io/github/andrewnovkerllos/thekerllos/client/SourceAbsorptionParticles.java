@@ -11,7 +11,7 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 
 /**
- * 本源吸收粒子：从半径约 1.5 格的位置向富集盆池心汇聚，抵达后消失。
+ * 本源吸收粒子：从半径约 1.5 格的位置向富集池池心汇聚，抵达后消失。
  * 粒子由服务端发包生成（{@link SourceAbsorptionOptions} 携带目标点），
  * 因此不会在方块实体渲染器的阴影 pass 里被创建。
  *
