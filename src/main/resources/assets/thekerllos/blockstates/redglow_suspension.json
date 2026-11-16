@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "level=0": { "model": "thekerllos:block/redglow_suspension" },
+    "level=1": { "model": "thekerllos:block/redglow_suspension" },
+    "level=2": { "model": "thekerllos:block/redglow_suspension" },
+    "level=3": { "model": "thekerllos:block/redglow_suspension" },
+    "level=4": { "model": "thekerllos:block/redglow_suspension" },
+    "level=5": { "model": "thekerllos:block/redglow_suspension" },
+    "level=6": { "model": "thekerllos:block/redglow_suspension" },
+    "level=7": { "model": "thekerllos:block/redglow_suspension" },
+    "level=8": { "model": "thekerllos:block/redglow_suspension" },
+    "level=9": { "model": "thekerllos:block/redglow_suspension" },
+    "level=10": { "model": "thekerllos:block/redglow_suspension" },
+    "level=11": { "model": "thekerllos:block/redglow_suspension" },
+    "level=12": { "model": "thekerllos:block/redglow_suspension" },
+    "level=13": { "model": "thekerllos:block/redglow_suspension" },
+    "level=14": { "model": "thekerllos:block/redglow_suspension" },
+    "level=15": { "model": "thekerllos:block/redglow_suspension" }
+  }
+}

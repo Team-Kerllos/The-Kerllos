@@ -351,17 +351,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         });
         if (produced[0] > 0 && level != null) {
             // 每个产物独立掉出并各带 500 本源魔力：物品魔力是堆级 NBT，分开掉可保证每件精确 500。
+            // x+0.95：产物的 AABB 左缘 0.825 完全在池扫描 AABB（x/z 0.25..0.75）之外——
+            // 带魔力的产物若与池口扫描区有任何重叠，会被下一轮 convertDrop 立即吸收销毁。
             for (int i = 0; i < produced[0]; i++) {
                 final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
                 ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, CHARGED_DUST_MANA);
-                final net.minecraft.world.entity.item.ItemEntity output =
-                        new net.minecraft.world.entity.item.ItemEntity(level,
-                                worldPosition.getX() + 0.5d,
-                                worldPosition.getY() + 1.15d,
-                                worldPosition.getZ() + 0.5d,
-                                charged);
-                output.setDefaultPickUpDelay();
-                level.addFreshEntity(output);
+                spawnAbove(charged, 0.45d);
             }
         }
         return produced[0];

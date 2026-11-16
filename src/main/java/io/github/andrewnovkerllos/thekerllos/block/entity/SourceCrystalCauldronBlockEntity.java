@@ -44,6 +44,7 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         protected void onContentsChanged() {
             setChanged();
             syncToTrackingPlayers();
+            refreshConverterRegistration();
         }
     };
     private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
@@ -55,23 +56,17 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
      */
     private void syncToTrackingPlayers() {
         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
-            com.mojang.logging.LogUtils.getLogger().info(
-                    "[cauldron-sync] skipped (level={})", level == null ? "null" : level.getClass().getSimpleName());
             return;
         }
         final ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
         final double centerX = worldPosition.getX() + 0.5d;
         final double centerY = worldPosition.getY() + 0.5d;
         final double centerZ = worldPosition.getZ() + 0.5d;
-        int sent = 0;
         for (final net.minecraft.server.level.ServerPlayer player : serverLevel.players()) {
             if (player.distanceToSqr(centerX, centerY, centerZ) <= 64.0d * 64.0d) {
                 player.connection.send(packet);
-                sent++;
             }
         }
-        com.mojang.logging.LogUtils.getLogger().info(
-                "[cauldron-sync] players={} sent={}", serverLevel.players().size(), sent);
     }
 
     public SourceCrystalCauldronBlockEntity(final BlockPos pos, final BlockState state) {
@@ -84,13 +79,27 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
 
     /** Replaces the contents; triggers the NBT dirty and client sync hooks. */
     public void setFluid(final FluidStack stack) {
-        com.mojang.logging.LogUtils.getLogger().info("[cauldron-setFluid] server side?={} fluid={}x{}",
-                level != null && !level.isClientSide, stack.getFluid(), stack.getAmount());
         // Forge 的 FluidTank.setFluid 只赋值、不调用 onContentsChanged（实现里直接 putfield return），
         // 所以这里必须手动标记脏数据并同步，否则客户端永远停在旧流体。
         tank.setFluid(stack);
         setChanged();
         syncToTrackingPlayers();
+        refreshConverterRegistration();
+    }
+
+    /** Keeps the suspension converter's water-cauldron registry in sync with our contents. */
+    private void refreshConverterRegistration() {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            return;
+        }
+        final net.minecraft.world.level.material.Fluid fluid = tank.getFluid().getFluid();
+        if (!tank.getFluid().isEmpty() && fluid.isSame(net.minecraft.world.level.material.Fluids.WATER)) {
+            io.github.andrewnovkerllos.thekerllos.RedglowSuspensionConverter
+                    .registerWaterCauldron(serverLevel, worldPosition);
+        } else {
+            io.github.andrewnovkerllos.thekerllos.RedglowSuspensionConverter
+                    .unregisterWaterCauldron(serverLevel, worldPosition);
+        }
     }
 
     /** 1..3, matching the vanilla cauldron fill levels; empty shows level 1 with no fluid rendered. */
@@ -132,6 +141,16 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
             tankTag.putInt("Amount", Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
         }
         tank.readFromNBT(tankTag);
+        refreshConverterRegistration();
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            io.github.andrewnovkerllos.thekerllos.RedglowSuspensionConverter
+                    .unregisterWaterCauldron(serverLevel, worldPosition);
+        }
     }
 
     @Override
@@ -143,8 +162,6 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
 
     @Override
     public void handleUpdateTag(final CompoundTag tag) {
-        com.mojang.logging.LogUtils.getLogger().info("[cauldron-updateTag] client side?={} tag={}",
-                level != null && level.isClientSide, tag);
         load(tag);
     }
 
@@ -155,8 +172,6 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
 
     @Override
     public void onDataPacket(final Connection connection, final ClientboundBlockEntityDataPacket packet) {
-        com.mojang.logging.LogUtils.getLogger().info("[cauldron-dataPacket] client side?={} tag={}",
-                level != null && level.isClientSide, packet.getTag());
         if (packet.getTag() != null) {
             load(packet.getTag());
         }

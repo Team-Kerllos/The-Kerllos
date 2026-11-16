@@ -5,35 +5,57 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronB
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
- * 荧红悬浊液的来源（本源镶晶炼药锅内的投水反应）：向**装着水的本源镶晶炼药锅**附近
- * 同时丢入**粘液球**与**充能萤红混合粉**，锅里的水会变成等量的荧红悬浊液。
+ * 荧红悬浊液的来源（本源镶晶炼药锅内的投水反应）：向**装着水的本源镶晶炼药锅**内
+ * 同时投入**粘液球**与**充能萤红混合粉**，锅里的水会变成等量的荧红悬浊液。
  *
  * <p>每 10 tick 检查一次；野外水域与普通水炼药锅都不会反应。</p>
+ *
+ * <p>扫描只针对「当前装水的镶晶锅」注册表 + 锅位附近的 AABB 物品查询，不再遍历全维度
+ * 全部实体；试剂必须在锅口内才消耗。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class RedglowSuspensionConverter {
-    /** How often the world is scanned (server ticks). Keeps the per-tick cost near zero. */
+    /** How often each registered cauldron is checked (server ticks). */
     private static final int INTERVAL_TICKS = 10;
-    /** Max distance between the slime ball and the powered dust to pair them up. */
-    private static final double PAIR_RADIUS = 2.0d;
-    /** Max distance from the reagent to the crystal cauldron that reacts. */
-    private static final int CAULDRON_RADIUS = 2;
+
+    /** Water-filled crystal cauldrons per level, kept by the cauldron BE itself. */
+    private static final Map<ServerLevel, Set<BlockPos>> WATER_CAULDRONS = new WeakHashMap<>();
 
     private RedglowSuspensionConverter() {
+    }
+
+    /** The cauldron BE calls this whenever its contents change to water. */
+    public static void registerWaterCauldron(final ServerLevel level, final BlockPos pos) {
+        WATER_CAULDRONS.computeIfAbsent(level, ignored -> new HashSet<>()).add(pos.immutable());
+    }
+
+    /** The cauldron BE calls this when its contents leave the water state (or it is removed). */
+    public static void unregisterWaterCauldron(final ServerLevel level, final BlockPos pos) {
+        final Set<BlockPos> positions = WATER_CAULDRONS.get(level);
+        if (positions != null) {
+            positions.remove(pos);
+            if (positions.isEmpty()) {
+                WATER_CAULDRONS.remove(level);
+            }
+        }
     }
 
     @SubscribeEvent
@@ -45,92 +67,61 @@ public final class RedglowSuspensionConverter {
             if (level.getGameTime() % INTERVAL_TICKS != 0L) {
                 continue;
             }
-            convertOnce(level);
-        }
-    }
-
-    /** Pairs every slime ball with its nearest powered dust and reacts a nearby crystal cauldron. */
-    public static boolean convertOnce(final ServerLevel level) {
-        final List<ItemEntity> slimes = new ArrayList<>();
-        final List<ItemEntity> dusts = new ArrayList<>();
-        for (final Entity entity : level.getEntities().getAll()) {
-            if (!(entity instanceof ItemEntity item) || !item.isAlive() || item.isRemoved()) {
+            final Set<BlockPos> positions = WATER_CAULDRONS.get(level);
+            if (positions == null || positions.isEmpty()) {
                 continue;
             }
-            if (item.getItem().is(Items.SLIME_BALL)) {
-                slimes.add(item);
-            } else if (item.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())) {
-                dusts.add(item);
-            }
-        }
-        if (slimes.isEmpty() || dusts.isEmpty()) {
-            return false;
-        }
-        boolean converted = false;
-        for (final ItemEntity slime : slimes) {
-            if (slime.isRemoved()) {
-                continue;
-            }
-            ItemEntity nearest = null;
-            double nearestDistance = PAIR_RADIUS * PAIR_RADIUS;
-            for (final ItemEntity dust : dusts) {
-                if (dust.isRemoved()) {
+            // Copy: conversion mutates the set through the BE's setFluid callback.
+            for (final BlockPos pos : new ArrayList<>(positions)) {
+                // Loaded-chunk-safe lookup: getBlockEntity would force-generate a chunk for a
+                // stale entry left behind when a cauldron's chunk unloads without setRemoved.
+                final net.minecraft.world.level.chunk.LevelChunk chunk =
+                        level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+                if (chunk == null
+                        || !(chunk.getBlockEntities().get(pos) instanceof SourceCrystalCauldronBlockEntity cauldron)) {
+                    unregisterWaterCauldron(level, pos);
                     continue;
                 }
-                final double distance = slime.distanceToSqr(dust);
-                if (distance <= nearestDistance) {
-                    nearestDistance = distance;
-                    nearest = dust;
+                final FluidStack contents = cauldron.getFluid();
+                if (contents.isEmpty() || !contents.getFluid().isSame(Fluids.WATER)) {
+                    unregisterWaterCauldron(level, pos);
+                    continue;
                 }
-            }
-            if (nearest != null && convertCauldronNear(level, slime)) {
-                consumeOne(slime);
-                consumeOne(nearest);
-                converted = true;
+                tryConvert(level, cauldron, pos);
             }
         }
-        return converted;
     }
 
-    /** Replaces the water inside the nearest 本源镶晶炼药锅 with the same amount of suspension. */
-    private static boolean convertCauldronNear(final ServerLevel level, final ItemEntity item) {
-        final boolean firstLog = LOGGED.add(item.getUUID());
-        final BlockPos center = BlockPos.containing(item.getX(), item.getY(), item.getZ());
-        for (final BlockPos pos : BlockPos.betweenClosed(
-                center.offset(-CAULDRON_RADIUS, -CAULDRON_RADIUS, -CAULDRON_RADIUS),
-                center.offset(CAULDRON_RADIUS, CAULDRON_RADIUS, CAULDRON_RADIUS))) {
-            if (!level.getBlockState(pos).is(TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get())) {
-                continue;
-            }
-            if (!(level.getBlockEntity(pos) instanceof SourceCrystalCauldronBlockEntity cauldron)) {
-                continue;
-            }
-            final FluidStack contents = cauldron.getFluid();
-            if (firstLog) {
-                com.mojang.logging.LogUtils.getLogger().info(
-                        "[cauldron-converter] found cauldron at {} fluid={}x{} inCauldron={}",
-                        pos, contents.getFluid(), contents.getAmount(), inCauldron(item, pos));
-            }
-            // 配方要求把材料「投入炼药锅内」：物品必须落在锅口范围内。
+    /** Looks for one slime ball + one powered dust inside the cauldron mouth and converts it. */
+    private static void tryConvert(final ServerLevel level, final SourceCrystalCauldronBlockEntity cauldron,
+                                   final BlockPos pos) {
+        final AABB box = new AABB(pos.offset(-1, -1, -1), pos.offset(2, 2, 2));
+        final List<ItemEntity> candidates = new ArrayList<>(level.getEntitiesOfClass(
+                ItemEntity.class, box, item -> item.isAlive()
+                        && (item.getItem().is(Items.SLIME_BALL)
+                        || item.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()))));
+        ItemEntity slime = null;
+        ItemEntity dust = null;
+        for (final ItemEntity item : candidates) {
+            // 配方要求把材料「投入炼药锅内」：两种试剂都必须落在锅口范围内。
             if (!inCauldron(item, pos)) {
                 continue;
             }
-            if (contents.isEmpty() || !contents.getFluid().isSame(Fluids.WATER)) {
-                continue;
+            if (item.getItem().is(Items.SLIME_BALL)) {
+                slime = item;
+            } else if (item.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())) {
+                dust = item;
             }
-            // The cauldron keeps the same fill amount, only the fluid changes.
-            cauldron.setFluid(new FluidStack(ManaFluids.REDGLOW_SUSPENSION.source.get(),
-                    contents.getAmount()));
-            com.mojang.logging.LogUtils.getLogger().info(
-                    "[cauldron-converter] converted cauldron at {} to suspension x{}",
-                    pos, contents.getAmount());
-            return true;
         }
-        if (firstLog) {
-            com.mojang.logging.LogUtils.getLogger().info(
-                    "[cauldron-converter] no cauldron within {} blocks of {}", CAULDRON_RADIUS, center);
+        if (slime == null || dust == null) {
+            return;
         }
-        return false;
+        final FluidStack contents = cauldron.getFluid();
+        // The cauldron keeps the same fill amount, only the fluid changes.
+        cauldron.setFluid(new FluidStack(ManaFluids.REDGLOW_SUSPENSION.source.get(),
+                contents.getAmount()));
+        consumeOne(slime);
+        consumeOne(dust);
     }
 
     /** True when the dropped item actually sits inside the cauldron's mouth (12x12 opening). */
@@ -142,9 +133,6 @@ public final class RedglowSuspensionConverter {
                 && item.getY() >= pos.getY()
                 && item.getY() <= pos.getY() + 1.5d;
     }
-
-    /** Item entities we already logged once, so the diagnostic output cannot spam the log. */
-    private static final java.util.Set<java.util.UUID> LOGGED = new java.util.HashSet<>();
 
     private static void consumeOne(final ItemEntity item) {
         final ItemStack stack = item.getItem();

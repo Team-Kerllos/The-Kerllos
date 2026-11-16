@@ -143,18 +143,29 @@ public final class FluidGameTests {
     @GameTest(template = "ability_arena", timeoutTicks = 120)
     public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
             final GameTestHelper helper) {
-        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(4, 3, 4));
-        helper.setBlock(new BlockPos(4, 3, 4), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        // 注意：本测试必须独占一块场地——manaFluidBlockCanBePlaced 占 (4,3,4)、
+        // collision 占 (3,3,3) 等，批量并行共享世界时坐标重叠会互相覆盖方块。
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(9, 3, 9));
+        helper.setBlock(new BlockPos(9, 3, 9), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
         final SourceCrystalCauldronBlockEntity cauldron =
                 (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
         cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
 
+        // Reagents placed directly inside the cauldron mouth with no gravity and no velocity:
+        // a free-falling item can bounce off the thin inner floor and slide out (and batch-parallel
+        // tests share the world), which used to make this test flaky.
         final ItemEntity slime = new ItemEntity(helper.getLevel(),
-                cauldronPos.getX() + 0.5d, cauldronPos.getY() + 1.0d, cauldronPos.getZ() + 0.5d,
+                cauldronPos.getX() + 0.5d, cauldronPos.getY() + 0.6d, cauldronPos.getZ() + 0.5d,
                 new ItemStack(Items.SLIME_BALL));
+        slime.setNoGravity(true);
+        slime.setDeltaMovement(0.0d, 0.0d, 0.0d);
+        slime.setPickUpDelay(32767);
         final ItemEntity dust = new ItemEntity(helper.getLevel(),
-                cauldronPos.getX() + 0.6d, cauldronPos.getY() + 1.0d, cauldronPos.getZ() + 0.6d,
+                cauldronPos.getX() + 0.55d, cauldronPos.getY() + 0.6d, cauldronPos.getZ() + 0.55d,
                 new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()));
+        dust.setNoGravity(true);
+        dust.setDeltaMovement(0.0d, 0.0d, 0.0d);
+        dust.setPickUpDelay(32767);
         helper.getLevel().addFreshEntity(slime);
         helper.getLevel().addFreshEntity(dust);
 

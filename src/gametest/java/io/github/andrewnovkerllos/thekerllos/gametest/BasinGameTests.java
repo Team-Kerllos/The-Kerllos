@@ -311,6 +311,44 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
+    /**
+     * 充能产物带着 500 本源魔力，若掉在池扫描 AABB 内会被下一轮 serverTick 重新吸收销毁
+     * （H1 配方失效缺陷）。这里推进真实 tick，验证产物在后续扫描中存活。
+     */
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void chargedDustSurvivesTheNextPoolScan(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(14, 3, 13));
+        helper.setBlock(new BlockPos(14, 3, 13), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 500),
+                IFluidHandler.FluidAction.EXECUTE);
+        basin.setHeld(new ItemStack(Items.REDSTONE_TORCH));
+
+        final ItemEntity dust = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get(), 1));
+        helper.getLevel().addFreshEntity(dust);
+        helper.assertTrue(basin.tryChargeRedglow(dust) == 1,
+                "The powder must charge once with the catalyst on the shelf");
+        dust.discard();
+
+        // Let real server ticks run (the basin scans the pool every 5 ticks). If the charged
+        // product were dropped inside the scan AABB it would be absorbed and destroyed here.
+        helper.runAfterDelay(12, () -> {
+            final java.util.List<ItemEntity> products = helper.getLevel().getEntitiesOfClass(
+                    ItemEntity.class, new net.minecraft.world.phys.AABB(
+                            pos.getX() - 2, pos.getY() - 1, pos.getZ() - 2,
+                            pos.getX() + 4, pos.getY() + 3, pos.getZ() + 4));
+            helper.assertTrue(products.stream().anyMatch(
+                            entity -> entity.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())),
+                    "The charged powder must survive the following pool scans");
+            helper.assertTrue(basin.getFluid().isEmpty(),
+                    "The product's 500 mana must not be re-absorbed into the pool");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void basinTopsUpWhenNearlyFull(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(6, 3, 11));
