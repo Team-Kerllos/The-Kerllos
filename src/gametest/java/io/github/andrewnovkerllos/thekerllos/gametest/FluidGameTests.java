@@ -97,6 +97,24 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void crystalCauldronCollisionMatchesVanilla(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
+        helper.setBlock(new BlockPos(3, 3, 3), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final net.minecraft.world.phys.shapes.VoxelShape shape = helper.getLevel()
+                .getBlockState(pos)
+                .getShape(helper.getLevel(), pos, net.minecraft.world.phys.shapes.CollisionContext.empty());
+        helper.assertTrue(shape.toAabbs().size() > 1,
+                "the cauldron collision must carve out the inner cavity and feet gaps");
+        final net.minecraft.world.phys.AABB bounds = shape.bounds();
+        helper.assertTrue(Math.abs(bounds.maxY - 1.0d) < 1.0E-4d,
+                "the cauldron must stay a full-height block");
+        helper.assertTrue(bounds.minX == 0.0d && bounds.maxX == 1.0d
+                        && bounds.minZ == 0.0d && bounds.maxZ == 1.0d,
+                "the horizontal footprint must stay full-size");
+        helper.succeed();
+    }
+
     @GameTest(template = "ability_arena", timeoutTicks = 80)
     public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
             final GameTestHelper helper) {

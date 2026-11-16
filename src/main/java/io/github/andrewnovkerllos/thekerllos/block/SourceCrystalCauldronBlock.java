@@ -31,6 +31,16 @@ public class SourceCrystalCauldronBlock extends BaseEntityBlock {
     /** Vanilla cauldron fill levels 1..3; empty is level 1 with no fluid surface drawn. */
     public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL_CAULDRON;
 
+    /**
+     * Same collision as the vanilla cauldron: a full block with the inner cavity (x/z 2..14 from
+     * y=4 up) and the gaps between the four feet carved out, so players can stand inside it.
+     */
+    private static final VoxelShape SHAPE = Shapes.join(Shapes.block(), Shapes.or(
+            net.minecraft.world.level.block.Block.box(4.0d, 0.0d, 0.0d, 12.0d, 3.0d, 16.0d),
+            net.minecraft.world.level.block.Block.box(2.0d, 0.0d, 2.0d, 14.0d, 3.0d, 14.0d),
+            net.minecraft.world.level.block.Block.box(2.0d, 4.0d, 2.0d, 14.0d, 16.0d, 14.0d)),
+            net.minecraft.world.phys.shapes.BooleanOp.ONLY_FIRST);
+
     public SourceCrystalCauldronBlock(final BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(LEVEL, 1));
@@ -44,7 +54,7 @@ public class SourceCrystalCauldronBlock extends BaseEntityBlock {
     @Override
     public VoxelShape getShape(final BlockState state, final net.minecraft.world.level.BlockGetter level,
                                final BlockPos pos, final CollisionContext context) {
-        return Shapes.block();
+        return SHAPE;
     }
 
     @Override
