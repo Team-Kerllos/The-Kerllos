@@ -91,10 +91,10 @@ public final class FluidGameTests {
 
         helper.runAfterDelay(40, () -> {
             final BlockState state = helper.getBlockState(new BlockPos(4, 3, 4));
-            helper.assertTrue(state.is(TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get()),
+            helper.assertTrue(state.is(ManaFluids.REDGLOW_SUSPENSION.block.get()),
                     "A water cauldron with a slime ball and powered dust must become redglow suspension");
-            helper.assertTrue(state.getValue(LayeredCauldronBlock.LEVEL) == 3,
-                    "The conversion must keep the original fill level");
+            helper.assertTrue(state.getFluidState().isSource(),
+                    "The converted block must hold a source fluid");
             helper.assertTrue(slime.isRemoved() && dust.isRemoved(),
                     "Both reagents must be consumed by the conversion");
             helper.succeed();
