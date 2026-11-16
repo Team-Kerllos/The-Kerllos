@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
-import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,8 +19,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 荧红悬浊液的自然来源：向水中同时丢入**粘液球**与**充能萤红混合粉**，
- * 水方块会直接转化为荧红悬浊液（每 10 tick 检查一次，每次消耗各 1 个、转化 1 格水源）。
+ * 荧红悬浊液的自然来源（仅限炼药锅）：向**装着水的炼药锅**附近同时丢入
+ * **粘液球**与**充能萤红混合粉**，锅里的水会直接转化为荧红悬浊液（保持原有水位）。
+ *
+ * <p>每 10 tick 检查一次；不再处理自然水体——往野外水域丢物品不会有任何反应。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class RedglowSuspensionConverter {
@@ -28,6 +30,8 @@ public final class RedglowSuspensionConverter {
     private static final int INTERVAL_TICKS = 10;
     /** Max distance between the slime ball and the powered dust to pair them up. */
     private static final double PAIR_RADIUS = 2.0d;
+    /** Max distance from the reagent to the water cauldron that gets converted. */
+    private static final int CAULDRON_RADIUS = 2;
 
     private RedglowSuspensionConverter() {
     }
@@ -45,7 +49,7 @@ public final class RedglowSuspensionConverter {
         }
     }
 
-    /** Pairs every slime ball with its nearest powered dust in water and converts source blocks. */
+    /** Pairs every slime ball with its nearest powered dust and converts a nearby water cauldron. */
     public static boolean convertOnce(final ServerLevel level) {
         final List<ItemEntity> slimes = new ArrayList<>();
         final List<ItemEntity> dusts = new ArrayList<>();
@@ -64,13 +68,13 @@ public final class RedglowSuspensionConverter {
         }
         boolean converted = false;
         for (final ItemEntity slime : slimes) {
-            if (slime.isRemoved() || !touchesWater(level, slime)) {
+            if (slime.isRemoved()) {
                 continue;
             }
             ItemEntity nearest = null;
             double nearestDistance = PAIR_RADIUS * PAIR_RADIUS;
             for (final ItemEntity dust : dusts) {
-                if (dust.isRemoved() || !touchesWater(level, dust)) {
+                if (dust.isRemoved()) {
                     continue;
                 }
                 final double distance = slime.distanceToSqr(dust);
@@ -79,7 +83,7 @@ public final class RedglowSuspensionConverter {
                     nearest = dust;
                 }
             }
-            if (nearest != null && convertNearestWater(level, slime)) {
+            if (nearest != null && convertCauldronNear(level, slime)) {
                 consumeOne(slime);
                 consumeOne(nearest);
                 converted = true;
@@ -88,35 +92,23 @@ public final class RedglowSuspensionConverter {
         return converted;
     }
 
-    /** True when the item sits in or directly above a water block (items float on the surface). */
-    private static boolean touchesWater(final ServerLevel level, final ItemEntity item) {
-        final BlockPos pos = BlockPos.containing(item.getX(), item.getY() + 0.1d, item.getZ());
-        return level.getBlockState(pos).is(Blocks.WATER)
-                || level.getBlockState(pos.above()).is(Blocks.WATER)
-                || level.getBlockState(pos.below()).is(Blocks.WATER);
-    }
-
-    /** Replaces the closest source water block within ±1 of the item with redglow suspension. */
-    private static boolean convertNearestWater(final ServerLevel level, final ItemEntity item) {
+    /** Replaces the nearest water cauldron (same fill level) with a redglow suspension cauldron. */
+    private static boolean convertCauldronNear(final ServerLevel level, final ItemEntity item) {
         final BlockPos center = BlockPos.containing(item.getX(), item.getY(), item.getZ());
-        BlockPos best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (final BlockPos pos : BlockPos.betweenClosed(center.offset(-1, -1, -1), center.offset(1, 1, 1))) {
+        for (final BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-CAULDRON_RADIUS, -CAULDRON_RADIUS, -CAULDRON_RADIUS),
+                center.offset(CAULDRON_RADIUS, CAULDRON_RADIUS, CAULDRON_RADIUS))) {
             final BlockState state = level.getBlockState(pos);
-            if (!state.is(Blocks.WATER) || !state.getFluidState().isSource()) {
+            if (!state.is(Blocks.WATER_CAULDRON)) {
                 continue;
             }
-            final double distance = pos.distSqr(center);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = pos.immutable();
-            }
+            final int fillLevel = state.getValue(LayeredCauldronBlock.LEVEL);
+            final BlockState converted = TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get()
+                    .defaultBlockState()
+                    .setValue(LayeredCauldronBlock.LEVEL, fillLevel);
+            return level.setBlock(pos, converted, Block.UPDATE_ALL);
         }
-        if (best == null) {
-            return false;
-        }
-        return level.setBlock(best, ManaFluids.REDGLOW_SUSPENSION.block.get().defaultBlockState(),
-                Block.UPDATE_ALL);
+        return false;
     }
 
     private static void consumeOne(final ItemEntity item) {

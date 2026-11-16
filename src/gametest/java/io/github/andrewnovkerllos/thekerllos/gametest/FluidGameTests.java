@@ -10,6 +10,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -74,22 +76,25 @@ public final class FluidGameTests {
     }
 
     @GameTest(template = "ability_arena", timeoutTicks = 80)
-    public static void waterConvertsWithSlimeBallAndPoweredDust(final GameTestHelper helper) {
-        final BlockPos water = helper.absolutePos(new BlockPos(4, 3, 4));
-        helper.setBlock(new BlockPos(4, 3, 4), Blocks.WATER);
+    public static void waterCauldronConvertsWithSlimeBallAndPoweredDust(final GameTestHelper helper) {
+        final BlockPos cauldron = helper.absolutePos(new BlockPos(4, 3, 4));
+        helper.setBlock(new BlockPos(4, 3, 4), Blocks.WATER_CAULDRON.defaultBlockState()
+                .setValue(LayeredCauldronBlock.LEVEL, 3));
         final ItemEntity slime = new ItemEntity(helper.getLevel(),
-                water.getX() + 0.5d, water.getY() + 0.5d, water.getZ() + 0.5d,
+                cauldron.getX() + 0.5d, cauldron.getY() + 1.0d, cauldron.getZ() + 0.5d,
                 new ItemStack(Items.SLIME_BALL));
         final ItemEntity dust = new ItemEntity(helper.getLevel(),
-                water.getX() + 0.6d, water.getY() + 0.5d, water.getZ() + 0.6d,
+                cauldron.getX() + 0.6d, cauldron.getY() + 1.0d, cauldron.getZ() + 0.6d,
                 new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()));
         helper.getLevel().addFreshEntity(slime);
         helper.getLevel().addFreshEntity(dust);
 
         helper.runAfterDelay(40, () -> {
-            helper.assertTrue(helper.getBlockState(new BlockPos(4, 3, 4))
-                            .is(ManaFluids.REDGLOW_SUSPENSION.block.get()),
-                    "Water with a slime ball and powered dust must become redglow suspension");
+            final BlockState state = helper.getBlockState(new BlockPos(4, 3, 4));
+            helper.assertTrue(state.is(TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get()),
+                    "A water cauldron with a slime ball and powered dust must become redglow suspension");
+            helper.assertTrue(state.getValue(LayeredCauldronBlock.LEVEL) == 3,
+                    "The conversion must keep the original fill level");
             helper.assertTrue(slime.isRemoved() && dust.isRemoved(),
                     "Both reagents must be consumed by the conversion");
             helper.succeed();
