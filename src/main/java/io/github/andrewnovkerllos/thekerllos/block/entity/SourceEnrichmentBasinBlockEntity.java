@@ -45,6 +45,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int ICE_SHARD_MB = 10;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
+    /** 萤红混合粉 → 充能萤红混合粉 所需的魔力，mB（红石火把催化）。 */
+    public static final int CHARGE_DUST_COST_MB = 500;
+    /** 每个充能萤红混合粉固定携带的本源魔力。 */
+    public static final int CHARGED_DUST_MANA = 500;
     /** 主世界本源富集池的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
     public static final long PASSIVE_INTERVAL_TICKS = 1200L;
     public static final int PASSIVE_MB = 1;
@@ -151,6 +155,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 convertShard(drop);
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
                 tryAlloyIron(drop);
+            } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())
+                    && tryChargeRedglow(drop) == 0) {
+                // Powder without the redstone-torch catalyst still goes through the normal
+                // "carried mana becomes fluid" path (normally 0, since it carries no mana).
+                convertDrop(drop, type);
             } else {
                 convertDrop(drop, type);
             }
@@ -231,6 +240,52 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                             new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), produced[0]));
             output.setDefaultPickUpDelay();
             level.addFreshEntity(output);
+        }
+        return produced[0];
+    }
+
+    /**
+     * 萤红混合粉逐件充能：每消耗 1 个萤红混合粉 + {@value #CHARGE_DUST_COST_MB} mB 本源魔力，
+     * 产出 1 个充能萤红混合粉，每个产物固定携带 {@value #CHARGED_DUST_MANA} 本源魔力。
+     * 催化剂（置物台上的红石火把）不消耗，没有它不触发。
+     *
+     * @return 实际充能的数量
+     */
+    public int tryChargeRedglow(final net.minecraft.world.entity.item.ItemEntity drop) {
+        if (basinType() != ManaAttribute.MANA1) {
+            return 0;
+        }
+        // 镶嵌在置物台上的红石火把是催化剂：没有它不触发充能，它本身也不会被消耗。
+        if (!held.is(net.minecraft.world.item.Items.REDSTONE_TORCH)) {
+            return 0;
+        }
+        final int[] produced = {0};
+        forEachItem(drop, () -> {
+            if (!tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())
+                    || tank.getFluidAmount() < CHARGE_DUST_COST_MB) {
+                return false;
+            }
+            if (tank.drain(CHARGE_DUST_COST_MB, IFluidHandler.FluidAction.EXECUTE).getAmount()
+                    != CHARGE_DUST_COST_MB) {
+                return false;
+            }
+            produced[0]++;
+            return true;
+        });
+        if (produced[0] > 0 && level != null) {
+            // 每个产物独立掉出并各带 500 本源魔力：物品魔力是堆级 NBT，分开掉可保证每件精确 500。
+            for (int i = 0; i < produced[0]; i++) {
+                final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+                ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, CHARGED_DUST_MANA);
+                final net.minecraft.world.entity.item.ItemEntity output =
+                        new net.minecraft.world.entity.item.ItemEntity(level,
+                                worldPosition.getX() + 0.5d,
+                                worldPosition.getY() + 1.15d,
+                                worldPosition.getZ() + 0.5d,
+                                charged);
+                output.setDefaultPickUpDelay();
+                level.addFreshEntity(output);
+            }
         }
         return produced[0];
     }

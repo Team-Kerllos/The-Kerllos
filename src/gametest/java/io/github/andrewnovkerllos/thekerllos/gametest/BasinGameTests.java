@@ -271,6 +271,47 @@ public final class BasinGameTests {
     }
 
     @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void redglowChargesIntoPoweredDustWithRedstoneTorch(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(13, 3, 12));
+        helper.setBlock(new BlockPos(13, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 500),
+                IFluidHandler.FluidAction.EXECUTE);
+
+        final ItemEntity dust = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get(), 2));
+        helper.getLevel().addFreshEntity(dust);
+
+        helper.assertTrue(basin.tryChargeRedglow(dust) == 0,
+                "Without the redstone torch catalyst the charge must not happen");
+        helper.assertTrue(!dust.isRemoved(), "The powder must survive without a catalyst");
+
+        // Plant the catalyst on the shelf; it must never be consumed.
+        basin.setHeld(new ItemStack(Items.REDSTONE_TORCH));
+        helper.assertTrue(basin.tryChargeRedglow(dust) == 1,
+                "500 mB must charge exactly one powder out of a two-item stack");
+        helper.assertTrue(basin.getFluid().isEmpty(), "All 500 mB must be spent");
+        helper.assertTrue(dust.getItem().getCount() == 1,
+                "The unconverted remainder of the stack must stay in the drop");
+        helper.assertTrue(basin.getHeld().is(Items.REDSTONE_TORCH),
+                "The catalyst on the shelf must survive the charge");
+
+        final java.util.List<ItemEntity> outputs = helper.getLevel().getEntitiesOfClass(
+                ItemEntity.class, new net.minecraft.world.phys.AABB(
+                        pos.getX() - 2, pos.getY() - 1, pos.getZ() - 2,
+                        pos.getX() + 3, pos.getY() + 3, pos.getZ() + 3));
+        final ItemEntity product = outputs.stream()
+                .filter(entity -> entity.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()))
+                .findFirst().orElseThrow(() -> new AssertionError("The powered powder must drop"));
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(product.getItem()),
+                        ManaAttribute.MANA1) == SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA,
+                "Every powered powder must carry 500 source mana");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
     public static void basinUsePreservesItemComponents(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()

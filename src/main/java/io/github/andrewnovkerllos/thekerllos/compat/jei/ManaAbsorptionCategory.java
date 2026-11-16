@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -72,15 +73,26 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         this.background = new PanelBackground();
     }
 
-    /** The one reaction currently implemented by the basin. */
+    /** The reactions currently implemented by the basin. */
     public static List<ManaAbsorptionRecipe> recipes() {
-        return List.of(new ManaAbsorptionRecipe(
-                List.of(new ItemStack(Items.IRON_INGOT)),
-                new ItemStack(TheKerllos.ICE_SHARD.get()),
-                new FluidStack(ManaFluids.SOURCE.source.get(),
-                        SourceEnrichmentBasinBlockEntity.ALLOY_COST_MB),
-                new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()),
-                5));
+        final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1,
+                SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA);
+        return List.of(
+                new ManaAbsorptionRecipe(
+                        List.of(new ItemStack(Items.IRON_INGOT)),
+                        new ItemStack(TheKerllos.ICE_SHARD.get()),
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.ALLOY_COST_MB),
+                        new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()),
+                        5),
+                new ManaAbsorptionRecipe(
+                        List.of(new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get())),
+                        new ItemStack(Items.REDSTONE_TORCH),
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.CHARGE_DUST_COST_MB),
+                        charged,
+                        5));
     }
 
     @Override

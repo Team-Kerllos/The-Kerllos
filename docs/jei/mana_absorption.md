@@ -34,7 +34,7 @@
 
 - 流体 id：`thekerllos:mana1`（本源）、`mana2`（虚无）、`mana3`（衍构）、`mana4`（第四态）。
 - 目前可用的富集装置：`thekerllos:smoothstone_source_enrichment_basin`（只处理本源）。
-- 示例（现有实现）：铁锭 + 100 mB `mana1` + 催化剂冰之碎片 → 冰霜钢锭。
+- 示例（现有实现）：铁锭 + 100 mB `mana1` + 催化剂冰之碎片 → 冰霜钢锭；萤红混合粉 + 500 mB `mana1` + 催化剂红石火把 → 充能萤红混合粉（每个产物固定带 500 本源魔力）。
 
 ## 配方数据结构（建议）
 
