@@ -25,11 +25,19 @@ public class SourceCrystalCauldronRenderer implements BlockEntityRenderer<Source
     public SourceCrystalCauldronRenderer(final BlockEntityRendererProvider.Context context) {
     }
 
+    private static final java.util.Map<net.minecraft.core.BlockPos, String> LAST_LOGGED =
+            new java.util.HashMap<>();
+
     @Override
     public void render(final SourceCrystalCauldronBlockEntity cauldron, final float partialTick,
                        final PoseStack poseStack, final MultiBufferSource buffers, final int packedLight,
                        final int packedOverlay) {
         final FluidStack fluid = cauldron.getFluid();
+        final String signature = fluid.getFluid() + "x" + fluid.getAmount();
+        if (!signature.equals(LAST_LOGGED.put(cauldron.getBlockPos(), signature))) {
+            com.mojang.logging.LogUtils.getLogger().info("[cauldron-render] pos={} fluid={}",
+                    cauldron.getBlockPos(), signature);
+        }
         if (fluid.isEmpty()) {
             return;
         }

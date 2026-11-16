@@ -94,6 +94,7 @@ public final class RedglowSuspensionConverter {
 
     /** Replaces the water inside the nearest 本源镶晶炼药锅 with the same amount of suspension. */
     private static boolean convertCauldronNear(final ServerLevel level, final ItemEntity item) {
+        final boolean firstLog = LOGGED.add(item.getUUID());
         final BlockPos center = BlockPos.containing(item.getX(), item.getY(), item.getZ());
         for (final BlockPos pos : BlockPos.betweenClosed(
                 center.offset(-CAULDRON_RADIUS, -CAULDRON_RADIUS, -CAULDRON_RADIUS),
@@ -105,16 +106,45 @@ public final class RedglowSuspensionConverter {
                 continue;
             }
             final FluidStack contents = cauldron.getFluid();
+            if (firstLog) {
+                com.mojang.logging.LogUtils.getLogger().info(
+                        "[cauldron-converter] found cauldron at {} fluid={}x{} inCauldron={}",
+                        pos, contents.getFluid(), contents.getAmount(), inCauldron(item, pos));
+            }
+            // 配方要求把材料「投入炼药锅内」：物品必须落在锅口范围内。
+            if (!inCauldron(item, pos)) {
+                continue;
+            }
             if (contents.isEmpty() || !contents.getFluid().isSame(Fluids.WATER)) {
                 continue;
             }
             // The cauldron keeps the same fill amount, only the fluid changes.
             cauldron.setFluid(new FluidStack(ManaFluids.REDGLOW_SUSPENSION.source.get(),
                     contents.getAmount()));
+            com.mojang.logging.LogUtils.getLogger().info(
+                    "[cauldron-converter] converted cauldron at {} to suspension x{}",
+                    pos, contents.getAmount());
             return true;
+        }
+        if (firstLog) {
+            com.mojang.logging.LogUtils.getLogger().info(
+                    "[cauldron-converter] no cauldron within {} blocks of {}", CAULDRON_RADIUS, center);
         }
         return false;
     }
+
+    /** True when the dropped item actually sits inside the cauldron's mouth (12x12 opening). */
+    private static boolean inCauldron(final ItemEntity item, final BlockPos pos) {
+        final double centerX = pos.getX() + 0.5d;
+        final double centerZ = pos.getZ() + 0.5d;
+        return Math.abs(item.getX() - centerX) <= 0.45d
+                && Math.abs(item.getZ() - centerZ) <= 0.45d
+                && item.getY() >= pos.getY()
+                && item.getY() <= pos.getY() + 1.5d;
+    }
+
+    /** Item entities we already logged once, so the diagnostic output cannot spam the log. */
+    private static final java.util.Set<java.util.UUID> LOGGED = new java.util.HashSet<>();
 
     private static void consumeOne(final ItemEntity item) {
         final ItemStack stack = item.getItem();

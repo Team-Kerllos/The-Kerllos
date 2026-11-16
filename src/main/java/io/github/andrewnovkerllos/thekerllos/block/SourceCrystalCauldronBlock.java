@@ -6,6 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -20,7 +23,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -74,6 +79,25 @@ public class SourceCrystalCauldronBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof SourceCrystalCauldronBlockEntity cauldron)) {
             return InteractionResult.PASS;
         }
+        final ItemStack stack = player.getItemInHand(hand);
+        // 空桶舀取：Forge 的 FluidUtil 在创造模式下不会替换手持容器（桶永远是空桶），
+        // 这里按原版桶行为手动处理，创造与生存模式都能得到对应流体桶。
+        if (stack.is(Items.BUCKET)) {
+            if (!level.isClientSide) {
+                final FluidStack contents = cauldron.getFluid();
+                if (contents.getAmount() >= SourceCrystalCauldronBlockEntity.CAPACITY) {
+                    final ItemStack filled = FluidUtil.getFilledBucket(contents);
+                    if (!filled.isEmpty() && !filled.is(Items.BUCKET)
+                            && cauldron.drain(SourceCrystalCauldronBlockEntity.CAPACITY,
+                            IFluidHandler.FluidAction.EXECUTE).getAmount()
+                            == SourceCrystalCauldronBlockEntity.CAPACITY) {
+                        player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
+                    }
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // 其他流体容器（有内容物的桶）与管道：走 Forge 通用交互。
         if (FluidUtil.interactWithFluidHandler(player, hand, cauldron)) {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

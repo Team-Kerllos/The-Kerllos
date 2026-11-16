@@ -61,8 +61,10 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         return tank.getFluid();
     }
 
-    /** Replaces the contents; triggers the block-state level, NBT dirty and client sync hooks. */
+    /** Replaces the contents; triggers the NBT dirty and client sync hooks. */
     public void setFluid(final FluidStack stack) {
+        com.mojang.logging.LogUtils.getLogger().info("[cauldron-setFluid] server side?={} fluid={}x{}",
+                level != null && !level.isClientSide, stack.getFluid(), stack.getAmount());
         tank.setFluid(stack);
     }
 
@@ -116,6 +118,8 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
 
     @Override
     public void handleUpdateTag(final CompoundTag tag) {
+        com.mojang.logging.LogUtils.getLogger().info("[cauldron-updateTag] client side?={} tag={}",
+                level != null && level.isClientSide, tag);
         load(tag);
     }
 
@@ -126,6 +130,8 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
 
     @Override
     public void onDataPacket(final Connection connection, final ClientboundBlockEntityDataPacket packet) {
+        com.mojang.logging.LogUtils.getLogger().info("[cauldron-dataPacket] client side?={} tag={}",
+                level != null && level.isClientSide, packet.getTag());
         if (packet.getTag() != null) {
             load(packet.getTag());
         }

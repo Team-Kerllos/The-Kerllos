@@ -115,6 +115,31 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ability_arena", timeoutTicks = 60)
+    public static void cauldronReactionRequiresItemsInside(final GameTestHelper helper) {
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(7, 3, 7));
+        helper.setBlock(new BlockPos(7, 3, 7), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final SourceCrystalCauldronBlockEntity cauldron =
+                (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
+        cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
+
+        // Reagents dropped outside the cauldron mouth must not start the reaction.
+        final ItemEntity slime = new ItemEntity(helper.getLevel(),
+                cauldronPos.getX() + 3.5d, cauldronPos.getY() + 0.5d, cauldronPos.getZ() + 0.5d,
+                new ItemStack(Items.SLIME_BALL));
+        final ItemEntity dust = new ItemEntity(helper.getLevel(),
+                cauldronPos.getX() + 3.6d, cauldronPos.getY() + 0.5d, cauldronPos.getZ() + 0.6d,
+                new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()));
+        helper.getLevel().addFreshEntity(slime);
+        helper.getLevel().addFreshEntity(dust);
+
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(cauldron.getFluid().getFluid().isSame(Fluids.WATER),
+                    "Items outside the cauldron must not convert the water");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "ability_arena", timeoutTicks = 80)
     public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
             final GameTestHelper helper) {
