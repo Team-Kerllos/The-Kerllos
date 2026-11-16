@@ -141,6 +141,16 @@ public final class TheKerllos {
                                             .REDGLOW_SUSPENSION.source.get(),
                             new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 
+    /** 荧红悬浊液炼药锅：由装水的原版炼药锅转化而来，空桶可舀出一桶悬浊液。 */
+    public static final RegistryObject<Block> REDGLOW_SUSPENSION_CAULDRON =
+            BLOCKS.register("redglow_suspension_cauldron",
+                    () -> new io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionCauldronBlock(
+                            BlockBehaviour.Properties.copy(Blocks.CAULDRON)));
+
+    public static final RegistryObject<Item> REDGLOW_SUSPENSION_CAULDRON_ITEM =
+            ITEMS.register("redglow_suspension_cauldron",
+                    () -> new BlockItem(REDGLOW_SUSPENSION_CAULDRON.get(), new Item.Properties()));
+
     /** Smooth stone source enrichment basin: facing, waterloggable, holds one item on its shelf. */
     public static final RegistryObject<Block> SOURCE_ENRICHMENT_BASIN =
             BLOCKS.register("smoothstone_source_enrichment_basin",
@@ -229,6 +239,7 @@ public final class TheKerllos {
                         output.accept(VOID_MANA_TANK_ITEM.get());
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
+                        output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })
                     .build());
 
