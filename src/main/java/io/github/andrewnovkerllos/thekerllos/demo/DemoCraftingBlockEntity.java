@@ -67,16 +67,14 @@ public class DemoCraftingBlockEntity extends BlockEntity {
 
     /** 与服务端菜单共用同一份构建逻辑，保证两端槽位顺序一致。 */
     public ModularUI createUI(final Player player) {
-        // 170×248：左右各 4px 边距后内容宽 162，刚好等于玩家背包 9×18；
-        // 竖直方向 = 标题 9 + 8 个 1px 间距 + 7 行格子 132 + 背包 77 + 间隔 4 + 上下边距 8 = 238，留 10px 余量。
         final UIElement root = new UIElement()
-                .layout(layout -> layout.width(170).height(248).paddingAll(4).gapAll(1));
+                .layout(layout -> layout.width(170).height(248).paddingAll(6).gapAll(2));
         // 原版箱子 GUI 同款 3px 外框；贴图 assets/thekerllos/textures/gui/demo_panel.png 可直接改。
         root.getStyle().backgroundTexture(PANEL_TEXTURE);
         final Label title = new Label();
         title.setText("演示合成台");
         title.textStyle(style -> style.textColor(0xFF404040).textShadow(false));
-        title.layout(layout -> layout.widthPercent(100).height(9));
+        title.layout(layout -> layout.widthPercent(100));
         root.addChild(title);
         int index = 0;
         for (final int[] columns : SLOT_ROWS) {
@@ -100,8 +98,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         }
         final InventorySlots inventory = new InventorySlots();
         inventory.apply(slot -> slot.getStyle().backgroundTexture(MCSprites.RECT_1));
-        inventory.layout(layout -> layout.width(162).marginTop(4));
-        root.addChild(inventory);
+        root.addChild(inventory.layout(layout -> layout.marginTop(6)));
         return new ModularUI(UI.of(root, StylesheetManager.MC), player);
     }
 
