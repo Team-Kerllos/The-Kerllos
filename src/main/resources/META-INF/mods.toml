@@ -48,3 +48,11 @@ mandatory=false
 versionRange="[11,12)"
 ordering="AFTER"
 side="CLIENT"
+
+# Optional: LDLib2 方块 GUI 试验。demo_crafting_table 只在检测到 ldlib2 时注册。
+[[dependencies.${mod_id}]]
+modId="ldlib2"
+mandatory=false
+versionRange="[2.2.0,)"
+ordering="AFTER"
+side="BOTH"
