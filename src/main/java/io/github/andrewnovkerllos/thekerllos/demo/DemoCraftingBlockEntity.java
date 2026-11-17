@@ -39,6 +39,8 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             {3}
     };
     private static final int SLOT_COUNT = 17;
+    /** 设计表里这块格子的列数（7×7，四周各留 1 格是表里的范围边距）。 */
+    private static final int GRID_COLUMNS = 7;
     private static final String ITEMS_TAG = "items";
 
     private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
@@ -67,20 +69,29 @@ public class DemoCraftingBlockEntity extends BlockEntity {
                     .flexDirection(FlexDirection.ROW)
                     .justifyContent(AlignContent.CENTER)
                     .gapAll(2));
-            int cursor = 0;
-            for (final int column : columns) {
-                for (int pad = cursor; pad < column; pad++) {
+            // 每行都补满 7 列（含尾部空位），这样行宽一致、菱形在竖直方向对齐。
+            for (int column = 0; column < GRID_COLUMNS; column++) {
+                if (hasSlot(columns, column)) {
+                    final ItemSlot slot = new ItemSlot().bind(items, index++);
+                    slot.layout(layout -> layout.width(18).height(18));
+                    row.addChild(slot);
+                } else {
                     row.addChild(new UIElement().layout(layout -> layout.width(18).height(18)));
                 }
-                final ItemSlot slot = new ItemSlot().bind(items, index++);
-                slot.layout(layout -> layout.width(18).height(18));
-                row.addChild(slot);
-                cursor = column + 1;
             }
             root.addChild(row);
         }
         root.addChild(new InventorySlots().layout(layout -> layout.marginTop(6)));
         return new ModularUI(UI.of(root), player);
+    }
+
+    private static boolean hasSlot(final int[] columns, final int column) {
+        for (final int candidate : columns) {
+            if (candidate == column) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
