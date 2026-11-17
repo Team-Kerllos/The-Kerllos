@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.demo;
 
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -11,9 +13,11 @@ import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager;
 import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.MCSprites;
 import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.FlexDirection;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,6 +48,11 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     /** 设计表里这块格子的列数（7×7，四周各留 1 格是表里的范围边距）。 */
     private static final int GRID_COLUMNS = 7;
     private static final String ITEMS_TAG = "items";
+    /** 原版箱子 GUI 同款 3px 外框（1px 黑 + 2px 高光/暗边），9 宫格拉伸。 */
+    private static final IGuiTexture PANEL_TEXTURE = SpriteTexture
+            .of(new ResourceLocation(TheKerllos.MODID, "textures/gui/demo_panel.png"))
+            .setSprite(0, 0, 16, 16)
+            .setBorder(4);
 
     private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -60,10 +69,9 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     /** 与服务端菜单共用同一份构建逻辑，保证两端槽位顺序一致。 */
     public ModularUI createUI(final Player player) {
         final UIElement root = new UIElement()
-                .layout(layout -> layout.width(170).height(248).paddingAll(5).gapAll(2))
-                .addClass("panel_bg");
-        // 原版风格：灰底面板 + 原版格子，用 LDLib2 自带的 mc 样式图集而不是现代深色主题。
-        root.getStyle().backgroundTexture(MCSprites.RECT);
+                .layout(layout -> layout.width(170).height(248).paddingAll(6).gapAll(2));
+        // 原版箱子 GUI 同款 3px 外框；贴图 assets/thekerllos/textures/gui/demo_panel.png 可直接改。
+        root.getStyle().backgroundTexture(PANEL_TEXTURE);
         final Label title = new Label();
         title.setText("演示合成台");
         title.textStyle(style -> style.textColor(0xFF404040).textShadow(false));
