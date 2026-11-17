@@ -10,7 +10,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.inventory.InventorySlots;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager;
-import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.MCSprites;
 import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
@@ -48,10 +47,14 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     /** 设计表里这块格子的列数（7×7，四周各留 1 格是表里的范围边距）。 */
     private static final int GRID_COLUMNS = 7;
     private static final String ITEMS_TAG = "items";
-    /** 原版箱子 GUI 同款 3px 外框，整张 170×248 图 1:1 绘制（面板尺寸固定，不做九宫格拉伸）。 */
+    /** 虚无主题色竖向渐变面板（170×248 整图 1:1 绘制，原版箱子同款 3px 外框）。 */
     private static final IGuiTexture PANEL_TEXTURE = SpriteTexture
             .of(new ResourceLocation(TheKerllos.MODID, "textures/gui/demo_panel.png"))
             .setSprite(0, 0, 170, 248);
+    /** 虚无主题色渐变格子（18×18，1:1 贴）。 */
+    private static final IGuiTexture SLOT_TEXTURE = SpriteTexture
+            .of(new ResourceLocation(TheKerllos.MODID, "textures/gui/demo_slot.png"))
+            .setSprite(0, 0, 18, 18);
 
     private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -73,7 +76,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         root.getStyle().backgroundTexture(PANEL_TEXTURE);
         final Label title = new Label();
         title.setText("演示合成台");
-        title.textStyle(style -> style.textColor(0xFF404040).textShadow(false));
+        title.textStyle(style -> style.textColor(0xFFD8D8FF).textShadow(false));
         title.layout(layout -> layout.widthPercent(100));
         root.addChild(title);
         int index = 0;
@@ -87,7 +90,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             for (int column = 0; column < GRID_COLUMNS; column++) {
                 if (hasSlot(columns, column)) {
                     final ItemSlot slot = new ItemSlot().bind(items, index++);
-                    slot.getStyle().backgroundTexture(MCSprites.RECT_1);
+                    slot.getStyle().backgroundTexture(SLOT_TEXTURE);
                     slot.layout(layout -> layout.width(18).height(18));
                     row.addChild(slot);
                 } else {
@@ -97,7 +100,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             root.addChild(row);
         }
         final InventorySlots inventory = new InventorySlots();
-        inventory.apply(slot -> slot.getStyle().backgroundTexture(MCSprites.RECT_1));
+        inventory.apply(slot -> slot.getStyle().backgroundTexture(SLOT_TEXTURE));
         root.addChild(inventory.layout(layout -> layout.marginTop(6)));
         return new ModularUI(UI.of(root, StylesheetManager.MC), player);
     }
