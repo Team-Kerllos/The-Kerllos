@@ -7,6 +7,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.inventory.InventorySlots;
+import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager;
+import com.lowdragmc.lowdraglib2.gui.ui.styletemplate.MCSprites;
 import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import net.minecraft.core.BlockPos;
@@ -58,10 +60,15 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     /** 与服务端菜单共用同一份构建逻辑，保证两端槽位顺序一致。 */
     public ModularUI createUI(final Player player) {
         final UIElement root = new UIElement()
-                .layout(layout -> layout.width(170).height(248).paddingAll(4).gapAll(2))
+                .layout(layout -> layout.width(170).height(248).paddingAll(5).gapAll(2))
                 .addClass("panel_bg");
-        root.addChild(new Label().setText("演示合成台")
-                .layout(layout -> layout.widthPercent(100)));
+        // 原版风格：灰底面板 + 原版格子，用 LDLib2 自带的 mc 样式图集而不是现代深色主题。
+        root.getStyle().backgroundTexture(MCSprites.RECT);
+        final Label title = new Label();
+        title.setText("演示合成台");
+        title.textStyle(style -> style.textColor(0xFF404040).textShadow(false));
+        title.layout(layout -> layout.widthPercent(100));
+        root.addChild(title);
         int index = 0;
         for (final int[] columns : SLOT_ROWS) {
             final UIElement row = new UIElement().layout(layout -> layout.widthPercent(100)
@@ -73,6 +80,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             for (int column = 0; column < GRID_COLUMNS; column++) {
                 if (hasSlot(columns, column)) {
                     final ItemSlot slot = new ItemSlot().bind(items, index++);
+                    slot.getStyle().backgroundTexture(MCSprites.RECT_1);
                     slot.layout(layout -> layout.width(18).height(18));
                     row.addChild(slot);
                 } else {
@@ -81,8 +89,10 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             }
             root.addChild(row);
         }
-        root.addChild(new InventorySlots().layout(layout -> layout.marginTop(6)));
-        return new ModularUI(UI.of(root), player);
+        final InventorySlots inventory = new InventorySlots();
+        inventory.apply(slot -> slot.getStyle().backgroundTexture(MCSprites.RECT_1));
+        root.addChild(inventory.layout(layout -> layout.marginTop(6)));
+        return new ModularUI(UI.of(root, StylesheetManager.MC), player);
     }
 
     private static boolean hasSlot(final int[] columns, final int column) {
