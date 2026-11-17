@@ -48,11 +48,10 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     /** 设计表里这块格子的列数（7×7，四周各留 1 格是表里的范围边距）。 */
     private static final int GRID_COLUMNS = 7;
     private static final String ITEMS_TAG = "items";
-    /** 原版箱子 GUI 同款 3px 外框（1px 黑 + 2px 高光/暗边），9 宫格拉伸。 */
+    /** 原版箱子 GUI 同款 3px 外框，整张 170×248 图 1:1 绘制（面板尺寸固定，不做九宫格拉伸）。 */
     private static final IGuiTexture PANEL_TEXTURE = SpriteTexture
             .of(new ResourceLocation(TheKerllos.MODID, "textures/gui/demo_panel.png"))
-            .setSprite(0, 0, 16, 16)
-            .setBorder(4);
+            .setSprite(0, 0, 170, 248);
 
     private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
         @Override
