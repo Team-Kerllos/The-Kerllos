@@ -7,5 +7,7 @@
 - **Minecraft 与 Mojang 映射**：Minecraft 以构建/运行依赖的形式下载，本仓库不分发其内容。相关条款见 <https://www.minecraft.net/en-us/eula> 与 <https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md>。Forge MDK 声明中也说明了 MCP 数据的再分发限制；在未核对相应许可之前，请勿把 Forge/Minecraft/MCP 的源码或素材复制进模组发布物。
 - **古植之心领域法阵贴图**：`src/main/resources/assets/thekerllos/textures/effect/domain_sigil.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/sigil_octagram.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413）。
 - **本源吸收粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/source_absorption_particle.png` 修改自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/glintstone_spark.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413）。修改内容为按本源主题色 `#22E2A2` 重映射色阶（原图四档色 → `#117151` / `#22E2A2` / `#82F0CC` / `#EEFFF8`），alpha 保留。
+- **LDLib2**：虚无仪式台的 17 槽 GUI 经 [weiliangyan/LDLib2-1.20.1-Forge](https://github.com/weiliangyan/LDLib2-1.20.1-Forge)（Modrinth 坐标 `ldlib2`）实现，以 **LGPL-3.0** 发布。本项目仅以编译期依赖（compileOnly）调用其公开 API，不修改、不打包、不分发 LDLib2 的任何代码；玩家运行时装在实例里的是 LDLib2 自己的发行包。演示方块与仪式台的代码、GUI 贴图（176×222 `demo_panel.png`）均为本项目自绘/原创。
+- **虚无仪式台模型**：`blockbench/虚无仪式台.bbmodel` 与对应 Java 模型以原版附魔台（Minecraft）的几何为底改造，六面贴图（含顶面五角星符文、深蓝桌布金边）为本项目自绘；该几何改造仅作占位演示，Minecraft 原版资源条款见上一条 Minecraft 条目。
 
 未来引入的每一个第三方库、代码片段、音效、图片或贴图，请在分发前在此记录其来源与适用许可。

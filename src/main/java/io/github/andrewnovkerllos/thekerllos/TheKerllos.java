@@ -266,10 +266,10 @@ public final class TheKerllos {
         PARTICLES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.register(modEventBus);
-        // LDLib2 方块 GUI 试验：只有实例装了 ldlib2 才注册，未安装时完全不加载演示类。
-        if (net.minecraftforge.fml.ModList.get().isLoaded("ldlib2")) {
-            io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.register(modEventBus);
-        }
+        // 虚无仪式台：方块/物品/方块实体无条件注册（标签与战利品表引用它们，条件注册
+        // 会让无 ldlib2 的环境每次加载刷缺失引用错误）；LDLib2 类型只出现在 DemoGuiBridge，
+        // 未装 ldlib2 时右键不打开 GUI 且桥接类永不加载。
+        io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.register(modEventBus);
     }
 
     /** Game-bus hooks that only exist on the logical server. */

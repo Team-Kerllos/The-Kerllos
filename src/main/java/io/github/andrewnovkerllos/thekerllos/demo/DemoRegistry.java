@@ -15,8 +15,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * LDLib2 演示内容：只在实例装有 ldlib2 时由 {@link TheKerllos} 调用注册，
- * 这样没装 LDLib2 的开发端 / 专用服务器不会加载相关类。
+ * 虚无仪式台内容：方块/物品/方块实体**无条件注册**（标签与战利品表引用它们，条件注册
+ * 会让无 ldlib2 的环境每次世界加载刷缺失引用错误）。本包内只有 {@link DemoGuiBridge}
+ * 引用 LDLib2 类型，未装 ldlib2 时该桥接类不会被加载。
  */
 public final class DemoRegistry {
     private static final DeferredRegister<Block> BLOCKS =
@@ -29,7 +30,8 @@ public final class DemoRegistry {
     public static final RegistryObject<Block> DEMO_BLOCK = BLOCKS.register("void_ritual_table",
             () -> new DemoCraftingBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
-                    .strength(2.5F)
+                    .strength(5.0F)
+                    .requiresCorrectToolForDrops()
                     .noOcclusion()));
     public static final RegistryObject<Item> DEMO_ITEM = ITEMS.register("void_ritual_table",
             () -> new BlockItem(DEMO_BLOCK.get(), new Item.Properties()));

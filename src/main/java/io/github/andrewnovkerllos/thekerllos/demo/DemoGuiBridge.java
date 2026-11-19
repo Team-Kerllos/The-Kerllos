@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.demo;
+
+import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
+import com.lowdragmc.lowdraglib2.gui.factory.LDMenuTypes;
+import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.UI;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import dev.vfyjxf.taffy.style.FlexDirection;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.network.NetworkHooks;
+
+/**
+ * 虚无仪式台 GUI 的 LDLib2 桥接：**唯一引用 LDLib2 类型的类**。
+ * 方块与方块实体都无条件注册（标签/战利品表不会因条件注册而刷缺失引用错误），
+ * 只有本类在实例装有 ldlib2 时才会被加载——{@link DemoCraftingBlock#use} 里先检查
+ * {@code ModList.isLoaded("ldlib2")} 再调用 {@link #open}，未安装时 JVM 永不触碰本类。
+ */
+public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
+    /** 7×7 网格里每一行有槽的列号（0..6），其余位置留空。 */
+    private static final int[][] SLOT_ROWS = {
+            {3},
+            {1, 5},
+            {2, 3, 4},
+            {0, 2, 3, 4, 6},
+            {2, 3, 4},
+            {1, 5},
+            {3}
+    };
+    private static final int SLOT = 18;
+    /** 面板与原版大箱子 GUI 同尺寸。 */
+    private static final int PANEL_W = 176;
+    private static final int PANEL_H = 222;
+    private static final int GRID_COLUMNS = 7;
+    private static final int GRID_X = 19;
+    private static final int GRID_Y = 5;
+    private static final int GRID_GAP_X = 2;
+    private static final int GRID_GAP_Y = 1;
+    private static final int INV_X = 7;
+    private static final int INV_Y = 140;
+    private static final int INV_ROWS = 3;
+    private static final int INV_COLS = 9;
+    private static final int HOTBAR_GAP = 4;
+
+    /** 背景贴图：176×222 的完整界面（含槽位框与符文），1:1 贴。 */
+    private static final IGuiTexture PANEL_TEXTURE = SpriteTexture
+            .of(new ResourceLocation(TheKerllos.MODID, "textures/gui/demo_panel.png"))
+            .setSprite(0, 0, PANEL_W, PANEL_H);
+    /** 槽位自身不再画底图，避免和背景里的槽框重复渲染。 */
+    private static final IGuiTexture NO_SLOT_BG = new ColorRectTexture(0x00000000);
+
+    private static final DemoGuiBridge INSTANCE = new DemoGuiBridge();
+
+    private DemoGuiBridge() {
+    }
+
+    /** 复刻 {@link BlockUIMenuType#openUI} 的流程，但以桥接实例充当 BlockUI。 */
+    public static void open(final ServerPlayer player, final BlockPos pos) {
+        final BlockState state = player.level().getBlockState(pos);
+        final BlockUIMenuType.BlockUIHolder holder = INSTANCE.createUIHolder(player, pos, state);
+        NetworkHooks.openScreen(player, holder,
+                buffer -> holder.writeClientSideData(null, LDMenuTypes.wrapMenuDataBuffer(buffer)));
+    }
+
+    @Override
+    public ModularUI createUI(final BlockUIMenuType.BlockUIHolder holder) {
+        final DemoCraftingBlockEntity demo =
+                DemoCraftingBlockEntity.at(holder.player.level(), holder.pos);
+        if (demo == null) {
+            // Block removed while the GUI was open: empty panel; the holder's validity check
+            // closes the menu shortly after.
+            return new ModularUI(UI.of(new UIElement()
+                    .layout(layout -> layout.width(PANEL_W).height(PANEL_H))), holder.player);
+        }
+        return buildUI(holder.player, demo);
+    }
+
+    /** 与服务端菜单共用同一份构建逻辑，保证两端槽位顺序一致。 */
+    private ModularUI buildUI(final Player player, final DemoCraftingBlockEntity demo) {
+        final UIElement root = new UIElement().layout(layout -> layout.width(PANEL_W).height(PANEL_H));
+        root.getStyle().backgroundTexture(PANEL_TEXTURE);
+
+        int index = 0;
+        for (int r = 0; r < SLOT_ROWS.length; r++) {
+            final int rowIndex = r;
+            final UIElement row = new UIElement().layout(layout -> {
+                layout.width(PANEL_W).height(SLOT).flexDirection(FlexDirection.ROW);
+                layout.marginTop(rowIndex == 0 ? GRID_Y : GRID_GAP_Y);
+            });
+            for (int c = 0; c < GRID_COLUMNS; c++) {
+                final int left = c == 0 ? GRID_X : GRID_GAP_X;
+                if (hasSlot(SLOT_ROWS[rowIndex], c)) {
+                    final ItemSlot slot = new ItemSlot().bind(demo.getItems(), index++);
+                    slot.layout(layout -> layout.width(SLOT).height(SLOT).marginLeft(left));
+                    slot.getStyle().backgroundTexture(NO_SLOT_BG);
+                    row.addChild(slot);
+                } else {
+                    row.addChild(new UIElement()
+                            .layout(layout -> layout.width(SLOT).height(SLOT).marginLeft(left)));
+                }
+            }
+            root.addChild(row);
+        }
+
+        final int gridHeight = GRID_Y + SLOT_ROWS.length * SLOT
+                + (SLOT_ROWS.length - 1) * GRID_GAP_Y;
+        final UIElement inventory = new UIElement().layout(layout -> layout.width(PANEL_W)
+                .height(INV_ROWS * SLOT + HOTBAR_GAP + SLOT)
+                .marginTop(INV_Y - gridHeight));
+        for (int r = 0; r < INV_ROWS; r++) {
+            inventory.addChild(playerRow(player, 9 + r * INV_COLS));
+        }
+        final UIElement hotbar = playerRow(player, 0);
+        hotbar.layout(layout -> layout.marginTop(HOTBAR_GAP));
+        inventory.addChild(hotbar);
+        root.addChild(inventory);
+
+        // 不套 mc 样式表：槽底图已画进背景，样式表再给 item-slot 上底图会重复渲染。
+        return new ModularUI(UI.of(root), player);
+    }
+
+    private UIElement playerRow(final Player player, final int startIndex) {
+        final UIElement row = new UIElement().layout(layout -> layout.width(INV_COLS * SLOT)
+                .height(SLOT)
+                .flexDirection(FlexDirection.ROW)
+                .marginLeft(INV_X));
+        for (int i = 0; i < INV_COLS; i++) {
+            final ItemSlot slot = new ItemSlot().bind(new Slot(player.getInventory(), startIndex + i, 0, 0));
+            slot.layout(layout -> layout.width(SLOT).height(SLOT));
+            slot.getStyle().backgroundTexture(NO_SLOT_BG);
+            row.addChild(slot);
+        }
+        return row;
+    }
+
+    private static boolean hasSlot(final int[] columns, final int column) {
+        for (final int candidate : columns) {
+            if (candidate == column) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
