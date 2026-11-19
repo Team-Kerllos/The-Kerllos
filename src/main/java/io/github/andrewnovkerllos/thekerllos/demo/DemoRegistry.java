@@ -26,15 +26,15 @@ public final class DemoRegistry {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, TheKerllos.MODID);
 
-    public static final RegistryObject<Block> DEMO_BLOCK = BLOCKS.register("demo_crafting_table",
+    public static final RegistryObject<Block> DEMO_BLOCK = BLOCKS.register("void_ritual_table",
             () -> new DemoCraftingBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(2.5F)
                     .noOcclusion()));
-    public static final RegistryObject<Item> DEMO_ITEM = ITEMS.register("demo_crafting_table",
+    public static final RegistryObject<Item> DEMO_ITEM = ITEMS.register("void_ritual_table",
             () -> new BlockItem(DEMO_BLOCK.get(), new Item.Properties()));
     public static final RegistryObject<BlockEntityType<DemoCraftingBlockEntity>> DEMO_BLOCK_ENTITY =
-            BLOCK_ENTITY_TYPES.register("demo_crafting_table",
+            BLOCK_ENTITY_TYPES.register("void_ritual_table",
                     () -> BlockEntityType.Builder.of(DemoCraftingBlockEntity::new, DEMO_BLOCK.get()).build(null));
 
     private DemoRegistry() {

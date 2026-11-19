@@ -17,8 +17,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * LDLib2 方块 GUI 试验方块：右键打开一个与设计表 AC9:AK17 对应的合成格子界面。
- * 目前只用于验证「方块 → 菜单 → UI → 槽位同步」整条链路，没有材质（走原版缺失模型）。
+ * 虚无仪式台：右键打开与设计表 AC9:AK17 对应的 17 槽界面。
+ * 外观使用 blockbench/虚无仪式台.bbmodel 导出的方块模型（虚无主题桌布 + 金边 + 顶面符文）。
  */
 public class DemoCraftingBlock extends Block implements EntityBlock, BlockUIMenuType.BlockUI {
     public DemoCraftingBlock(final Properties properties) {

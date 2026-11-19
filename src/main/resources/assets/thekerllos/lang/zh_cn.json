@@ -38,5 +38,5 @@
   "death.attack.ice_bolt": "%1$s 被冰弹击倒",
   "death.attack.ice_bolt.player": "%1$s 被 %2$s 的冰弹击倒",
   "tooltip.thekerllos.void_mana_tank.stored": "虚无魔力：%s / %s mB",
-  "block.thekerllos.demo_crafting_table": "演示合成台"
+  "block.thekerllos.void_ritual_table": "虚无仪式台"
 }
