@@ -34,9 +34,15 @@ public class VoidManaTankRenderer implements BlockEntityRenderer<VoidManaTankBlo
         }
         final IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid.getFluid());
         final ResourceLocation still = extensions.getStillTexture(fluid);
+        if (still == null) {
+            return;
+        }
         final TextureAtlasSprite sprite = Minecraft.getInstance()
                 .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(still);
+        if (sprite == null) {
+            return;
+        }
         final int tint = extensions.getTintColor(fluid);
         final int alpha = (tint >>> 24) == 0 ? 255 : (tint >>> 24);
         final int red = (tint >> 16) & 0xFF;

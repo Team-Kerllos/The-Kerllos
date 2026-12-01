@@ -114,7 +114,7 @@ public final class TheKerllos {
     /** Powered redglow dust: same material, permanently glinting for display only (no enchantment). */
     public static final RegistryObject<Item> POWERED_REDGLOW_MIXED_DUST =
             ITEMS.register("powered_redglow_mixed_dust",
-                    () -> new GlintingItem(new Item.Properties()));
+                    () -> new GlintingItem(new Item.Properties().stacksTo(1)));
 
     /** Source mana lens: worn in the Kerllos curio slot; shows the mana HUD while equipped. */
     public static final RegistryObject<Item> SOURCE_MANA_LENS = ITEMS.register("source_mana_lens",

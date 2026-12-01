@@ -185,4 +185,24 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(
+            modid = io.github.andrewnovkerllos.thekerllos.TheKerllos.MODID)
+    public static final class Events {
+        private Events() {
+        }
+
+        /** 原版在潜行且任一手非空时会跳过方块 use()；台面有物时放行主手，避免副手物品阻断潜行取物。 */
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onRightClickBlock(
+                final net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+            if (event.getHand() != InteractionHand.MAIN_HAND || !event.getEntity().isShiftKeyDown()) {
+                return;
+            }
+            if (event.getLevel().getBlockEntity(event.getPos()) instanceof SourceEnrichmentBasinBlockEntity basin
+                    && !basin.getHeld().isEmpty()) {
+                event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+            }
+        }
+    }
 }

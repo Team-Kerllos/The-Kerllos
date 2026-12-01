@@ -37,6 +37,19 @@ public final class AltarSacrificeEvents {
     }
 
     @SubscribeEvent
+    public static void onRightClickBlock(
+            final net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+                || !event.getEntity().isShiftKeyDown()) {
+            return;
+        }
+        if (event.getLevel().getBlockEntity(event.getPos()) instanceof VoidSacrificeAltarBlockEntity altar
+                && !altar.getHeld().isEmpty()) {
+            event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+        }
+    }
+
+    @SubscribeEvent
     public static void onLivingDeath(final LivingDeathEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) {
             return;

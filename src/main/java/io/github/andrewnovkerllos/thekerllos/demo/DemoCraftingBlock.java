@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -16,6 +17,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -43,17 +45,36 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     @Override
     public InteractionResult use(final BlockState state, final Level level, final BlockPos pos,
                                  final Player player, final InteractionHand hand, final BlockHitResult hit) {
+        if (!ModList.get().isLoaded("ldlib2")) {
+            return InteractionResult.PASS;
+        }
         if (level.isClientSide) {
             return InteractionResult.sidedSuccess(true);
         }
-        if (!(player instanceof ServerPlayer serverPlayer)) {
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || DemoCraftingBlockEntity.at(level, pos) == null) {
             return InteractionResult.PASS;
         }
-        if (ModList.get().isLoaded("ldlib2")) {
-            DemoGuiBridge.open(serverPlayer, pos);
-            return InteractionResult.sidedSuccess(false);
+        DemoGuiBridge.open(serverPlayer, pos);
+        return InteractionResult.sidedSuccess(false);
+    }
+
+    @Override
+    public void onRemove(final BlockState state, final Level level, final BlockPos pos,
+                         final BlockState newState, final boolean movedByPiston) {
+        if (!state.is(newState.getBlock())
+                && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof DemoCraftingBlockEntity demo) {
+            final ItemStackHandler items = demo.getItems();
+            for (int i = 0; i < items.getSlots(); i++) {
+                final ItemStack stack = items.getStackInSlot(i);
+                if (!stack.isEmpty()) {
+                    items.setStackInSlot(i, ItemStack.EMPTY);
+                    Block.popResource(level, pos, stack);
+                }
+            }
         }
-        return InteractionResult.PASS;
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Nullable

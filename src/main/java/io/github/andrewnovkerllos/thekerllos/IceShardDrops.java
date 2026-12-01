@@ -2,7 +2,10 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,7 +40,11 @@ public final class IceShardDrops {
         } else {
             return;
         }
-        if (event.getPlayer().isCreative()) {
+        final Player player = event.getPlayer();
+        if (player == null || player.isCreative()) {
+            return;
+        }
+        if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, player.getMainHandItem()) > 0) {
             return;
         }
         if (level.random.nextFloat() < chance) {

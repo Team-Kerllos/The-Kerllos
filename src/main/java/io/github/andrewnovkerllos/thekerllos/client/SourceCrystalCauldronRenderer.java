@@ -39,9 +39,15 @@ public class SourceCrystalCauldronRenderer implements BlockEntityRenderer<Source
         }
         final IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid.getFluid());
         final ResourceLocation stillTexture = extensions.getStillTexture(fluid);
+        if (stillTexture == null) {
+            return;
+        }
         final TextureAtlasSprite sprite = Minecraft.getInstance()
                 .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(stillTexture);
+        if (sprite == null) {
+            return;
+        }
         final int tint = extensions.getTintColor(fluid);
         final int alpha = (tint >>> 24) == 0 ? 255 : (tint >>> 24);
         final int red = (tint >> 16) & 0xFF;

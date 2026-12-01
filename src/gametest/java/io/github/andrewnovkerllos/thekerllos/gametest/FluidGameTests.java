@@ -160,9 +160,14 @@ public final class FluidGameTests {
         slime.setNoGravity(true);
         slime.setDeltaMovement(0.0d, 0.0d, 0.0d);
         slime.setPickUpDelay(32767);
+        final ItemStack poweredDustStack = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+        io.github.andrewnovkerllos.thekerllos.mana.ManaStorage.set(
+                io.github.andrewnovkerllos.thekerllos.mana.ManaStorage.itemTag(poweredDustStack),
+                io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute.MANA1,
+                io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA);
         final ItemEntity dust = new ItemEntity(helper.getLevel(),
                 cauldronPos.getX() + 0.55d, cauldronPos.getY() + 0.6d, cauldronPos.getZ() + 0.55d,
-                new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()));
+                poweredDustStack);
         dust.setNoGravity(true);
         dust.setDeltaMovement(0.0d, 0.0d, 0.0d);
         dust.setPickUpDelay(32767);
@@ -178,6 +183,49 @@ public final class FluidGameTests {
                     "The conversion must keep the original fill amount");
             helper.assertTrue(slime.isRemoved() && dust.isRemoved(),
                     "Both reagents must be consumed by the conversion");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void crystalCauldronRejectsUnderchargedDustAndReregistersOnLoad(
+            final GameTestHelper helper) {
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(11, 3, 9));
+        helper.setBlock(new BlockPos(11, 3, 9), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final SourceCrystalCauldronBlockEntity cauldron =
+                (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
+        cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
+        // Simulate chunk reload: unregister then call onLoad() to verify re-registration.
+        io.github.andrewnovkerllos.thekerllos.RedglowSuspensionConverter
+                .unregisterWaterCauldron(helper.getLevel(), cauldronPos);
+        cauldron.onLoad();
+
+        final ItemEntity slime = new ItemEntity(helper.getLevel(),
+                cauldronPos.getX() + 0.5d, cauldronPos.getY() + 0.6d, cauldronPos.getZ() + 0.5d,
+                new ItemStack(Items.SLIME_BALL));
+        slime.setNoGravity(true);
+        slime.setDeltaMovement(0.0d, 0.0d, 0.0d);
+        slime.setPickUpDelay(32767);
+        final ItemStack undercharged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+        io.github.andrewnovkerllos.thekerllos.mana.ManaStorage.set(
+                io.github.andrewnovkerllos.thekerllos.mana.ManaStorage.itemTag(undercharged),
+                io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute.MANA1, 1);
+        final ItemEntity dust = new ItemEntity(helper.getLevel(),
+                cauldronPos.getX() + 0.55d, cauldronPos.getY() + 0.6d, cauldronPos.getZ() + 0.55d,
+                undercharged);
+        dust.setNoGravity(true);
+        dust.setDeltaMovement(0.0d, 0.0d, 0.0d);
+        dust.setPickUpDelay(32767);
+        helper.getLevel().addFreshEntity(slime);
+        helper.getLevel().addFreshEntity(dust);
+
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(cauldron.getFluid().getFluid().isSame(Fluids.WATER),
+                    "Undercharged dust (1 mana) must not convert cauldron water");
+            helper.assertTrue(!slime.isRemoved() && !dust.isRemoved(),
+                    "Reagents must not be consumed when dust lacks full mana");
+            slime.discard();
+            dust.discard();
             helper.succeed();
         });
     }

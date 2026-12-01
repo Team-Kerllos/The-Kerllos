@@ -515,9 +515,9 @@ public final class BasinGameTests {
         // 490 of 500 mB already inside: only one item's share (10 mB) fits.
         basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 490), IFluidHandler.FluidAction.EXECUTE);
 
-        // Ten items carrying 100 source mana total: per-item share is 10 mB.
+        // Ten items, each carrying 10 source mana (per-item mana NBT).
         final ItemStack charged = new ItemStack(TheKerllos.ICE_SHARD.get(), 10);
-        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, 100);
+        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, 10);
         final ItemEntity drop = new ItemEntity(helper.getLevel(),
                 pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d, charged);
         helper.getLevel().addFreshEntity(drop);
@@ -526,8 +526,59 @@ public final class BasinGameTests {
                 "Only the 10 mB that fits may be converted");
         helper.assertTrue(basin.getFluid().getAmount() == 500, "The pool must be full afterwards");
         helper.assertTrue(drop.getItem().getCount() == 9, "Nine unconverted items must remain");
-        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(drop.getItem()), ManaAttribute.MANA1) == 90,
-                "The remaining stack must keep only the 90 unconverted mana");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(drop.getItem()), ManaAttribute.MANA1) == 10,
+                "Each remaining item must keep its 10 per-item mana");
+
+        // Partial fill on a stacked drop splits out one partially drained item without altering the rest.
+        final BlockPos splitPos = helper.absolutePos(new BlockPos(10, 3, 8));
+        helper.setBlock(new BlockPos(10, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity splitBasin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(splitPos);
+        splitBasin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 495), IFluidHandler.FluidAction.EXECUTE);
+        final ItemStack stacked = new ItemStack(TheKerllos.ICE_SHARD.get(), 2);
+        ManaStorage.set(ManaStorage.itemTag(stacked), ManaAttribute.MANA1, 10);
+        final ItemEntity stackedDrop = new ItemEntity(helper.getLevel(),
+                splitPos.getX() + 0.5d, splitPos.getY() + 0.8d, splitPos.getZ() + 0.5d, stacked);
+        helper.getLevel().addFreshEntity(stackedDrop);
+
+        helper.assertTrue(splitBasin.convertDrop(stackedDrop, ManaAttribute.MANA1) == 5,
+                "Partial fill must take the 5 mB free space");
+        helper.assertTrue(stackedDrop.getItem().getCount() == 1,
+                "One unconsumed item must remain in the original drop");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(stackedDrop.getItem()), ManaAttribute.MANA1) == 10,
+                "The untouched item in the stack must keep its full 10 mana");
+        final java.util.List<ItemEntity> partials = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(splitPos).inflate(1.5d),
+                entity -> entity != stackedDrop
+                        && entity.getItem().is(TheKerllos.ICE_SHARD.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(entity.getItem()), ManaAttribute.MANA1) == 5);
+        helper.assertTrue(partials.size() == 1,
+                "The partially drained item must split into its own 1-count drop with 5 mana");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void sneakTakeWorksEvenWithOffhandItem(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 8));
+        final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState();
+        helper.setBlock(new BlockPos(11, 3, 8), state);
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+        basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
+
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "basin-offhand-test"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.setShiftKeyDown(true);
+
+        final var event = new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                player, InteractionHand.MAIN_HAND, pos,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        helper.assertTrue(event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.ALLOW,
+                "Sneak right-clicking a basin holding an item must allow block use despite offhand shield");
+        player.discard();
         helper.succeed();
     }
 }

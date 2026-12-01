@@ -145,6 +145,12 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        refreshConverterRegistration();
+    }
+
+    @Override
     public void setRemoved() {
         super.setRemoved();
         if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {

@@ -2,7 +2,6 @@
 package io.github.andrewnovkerllos.thekerllos.demo;
 
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
-import com.lowdragmc.lowdraglib2.gui.factory.LDMenuTypes;
 import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
@@ -17,8 +16,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.network.NetworkHooks;
 
 /**
  * 虚无仪式台 GUI 的 LDLib2 桥接：**唯一引用 LDLib2 类型的类**。
@@ -64,12 +65,78 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
     private DemoGuiBridge() {
     }
 
-    /** 复刻 {@link BlockUIMenuType#openUI} 的流程，但以桥接实例充当 BlockUI。 */
+    /** 在装有 ldlib2 时构造实现了 {@link BlockUIMenuType.BlockUI} 的仪式台方块，满足客户端菜单反序列化契约。 */
+    public static Block createBlock(final BlockBehaviour.Properties properties) {
+        return new Ldlib2DemoCraftingBlock(properties);
+    }
+
+    /** 直接调用 {@link BlockUIMenuType#openUI} 打开仪式台界面。 */
     public static void open(final ServerPlayer player, final BlockPos pos) {
-        final BlockState state = player.level().getBlockState(pos);
-        final BlockUIMenuType.BlockUIHolder holder = INSTANCE.createUIHolder(player, pos, state);
-        NetworkHooks.openScreen(player, holder,
-                buffer -> holder.writeClientSideData(null, LDMenuTypes.wrapMenuDataBuffer(buffer)));
+        BlockUIMenuType.openUI(player, pos);
+    }
+
+    @Override
+    public BlockUIMenuType.BlockUIHolder createUIHolder(final Player player, final BlockPos pos,
+                                                        final BlockState state) {
+        return new BoundBlockUIHolder(this, player, pos, state,
+                DemoCraftingBlockEntity.at(player.level(), pos));
+    }
+
+    @Override
+    public boolean stillValid(final BlockUIMenuType.BlockUIHolder holder) {
+        final Level level = holder.player.level();
+        if (!level.isLoaded(holder.pos)
+                || !holder.blockState.is(level.getBlockState(holder.pos).getBlock())) {
+            return false;
+        }
+        if (holder.player.distanceToSqr(
+                holder.pos.getX() + 0.5D, holder.pos.getY() + 0.5D, holder.pos.getZ() + 0.5D) > 64.0D) {
+            return false;
+        }
+        if (holder instanceof BoundBlockUIHolder bound) {
+            return bound.openedBe != null
+                    && !bound.openedBe.isRemoved()
+                    && level == bound.openedLevel
+                    && level.getBlockEntity(holder.pos) == bound.openedBe;
+        }
+        return DemoCraftingBlockEntity.at(level, holder.pos) != null;
+    }
+
+    private static final class Ldlib2DemoCraftingBlock extends DemoCraftingBlock
+            implements BlockUIMenuType.BlockUI {
+        private Ldlib2DemoCraftingBlock(final BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public ModularUI createUI(final BlockUIMenuType.BlockUIHolder holder) {
+            return INSTANCE.createUI(holder);
+        }
+
+        @Override
+        public BlockUIMenuType.BlockUIHolder createUIHolder(final Player player, final BlockPos pos,
+                                                            final BlockState state) {
+            return new BoundBlockUIHolder(this, player, pos, state,
+                    DemoCraftingBlockEntity.at(player.level(), pos));
+        }
+
+        @Override
+        public boolean stillValid(final BlockUIMenuType.BlockUIHolder holder) {
+            return INSTANCE.stillValid(holder);
+        }
+    }
+
+    private static final class BoundBlockUIHolder extends BlockUIMenuType.BlockUIHolder {
+        private final Level openedLevel;
+        private final DemoCraftingBlockEntity openedBe;
+
+        private BoundBlockUIHolder(final BlockUIMenuType.BlockUI blockUI, final Player player,
+                                   final BlockPos pos, final BlockState blockState,
+                                   final DemoCraftingBlockEntity openedBe) {
+            super(blockUI, player, pos, blockState);
+            this.openedLevel = player.level();
+            this.openedBe = openedBe;
+        }
     }
 
     @Override

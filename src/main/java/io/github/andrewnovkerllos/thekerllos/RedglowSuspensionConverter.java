@@ -2,7 +2,10 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -109,7 +112,9 @@ public final class RedglowSuspensionConverter {
             }
             if (item.getItem().is(Items.SLIME_BALL)) {
                 slime = item;
-            } else if (item.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())) {
+            } else if (item.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())
+                    && ManaStorage.get(ManaStorage.peekItemTag(item.getItem()), ManaAttribute.MANA1)
+                    >= SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA) {
                 dust = item;
             }
         }
@@ -135,7 +140,7 @@ public final class RedglowSuspensionConverter {
     }
 
     private static void consumeOne(final ItemEntity item) {
-        final ItemStack stack = item.getItem();
+        final ItemStack stack = item.getItem().copy();
         stack.shrink(1);
         if (stack.isEmpty()) {
             item.discard();

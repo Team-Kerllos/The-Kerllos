@@ -28,11 +28,16 @@ public final class DemoRegistry {
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, TheKerllos.MODID);
 
     public static final RegistryObject<Block> DEMO_BLOCK = BLOCKS.register("void_ritual_table",
-            () -> new DemoCraftingBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .strength(5.0F)
-                    .requiresCorrectToolForDrops()
-                    .noOcclusion()));
+            () -> {
+                final BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.METAL)
+                        .strength(5.0F)
+                        .requiresCorrectToolForDrops()
+                        .noOcclusion();
+                return net.minecraftforge.fml.ModList.get().isLoaded("ldlib2")
+                        ? DemoGuiBridge.createBlock(properties)
+                        : new DemoCraftingBlock(properties);
+            });
     public static final RegistryObject<Item> DEMO_ITEM = ITEMS.register("void_ritual_table",
             () -> new BlockItem(DEMO_BLOCK.get(), new Item.Properties()));
     public static final RegistryObject<BlockEntityType<DemoCraftingBlockEntity>> DEMO_BLOCK_ENTITY =

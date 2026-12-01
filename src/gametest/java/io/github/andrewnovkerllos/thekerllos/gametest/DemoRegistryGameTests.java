@@ -56,4 +56,28 @@ public final class DemoRegistryGameTests {
         player.discard();
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void ritualTableDropsContainedItemsWhenBroken(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 4));
+        helper.setBlock(new BlockPos(10, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        final var be = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
+                helper.getLevel(), pos);
+        helper.assertTrue(be != null, "Ritual table must expose its block entity");
+        be.getItems().setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+        be.getItems().setStackInSlot(16, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 2));
+
+        helper.getLevel().removeBlock(pos, false);
+
+        final var drops = helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(2.0d));
+        helper.assertTrue(drops.stream().anyMatch(e ->
+                        e.getItem().is(net.minecraft.world.item.Items.DIAMOND) && e.getItem().getCount() == 3),
+                "Breaking the ritual table must drop slot 0 items");
+        helper.assertTrue(drops.stream().anyMatch(e ->
+                        e.getItem().is(net.minecraft.world.item.Items.EMERALD) && e.getItem().getCount() == 2),
+                "Breaking the ritual table must drop slot 16 items");
+        helper.succeed();
+    }
 }

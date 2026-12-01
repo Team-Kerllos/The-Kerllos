@@ -164,11 +164,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 convertShard(drop);
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
                 tryAlloyIron(drop);
-            } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())
-                    && tryChargeRedglow(drop) == 0) {
-                // Powder without the redstone-torch catalyst still goes through the normal
-                // "carried mana becomes fluid" path (normally 0, since it carries no mana).
-                convertDrop(drop, type);
+            } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
+                if (tryChargeRedglow(drop) == 0) {
+                    // Powder without the redstone-torch catalyst still goes through the normal
+                    // "carried mana becomes fluid" path (normally 0, since it carries no mana).
+                    convertDrop(drop, type);
+                }
             } else {
                 convertDrop(drop, type);
             }
@@ -220,21 +221,45 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return 1;
     }
 
-    /** Drops one item stack just above the pool (small horizontal offset avoids overlap). */
-    private void spawnAbove(final ItemStack stack, final double xOffset) {
+    /** Drops one item stack just above the pool with zero horizontal velocity so it will not bounce back in. */
+    private void spawnAbove(final ItemStack stack, final double offset) {
+        double dx = offset;
+        double dz = 0.0d;
+        final double spawnY = worldPosition.getY() + 1.15d;
+        if (offset != 0.0d && level != null) {
+            final double[][] candidates = {
+                    {offset, 0.0d},
+                    {-offset, 0.0d},
+                    {0.0d, offset},
+                    {0.0d, -offset}
+            };
+            for (final double[] candidate : candidates) {
+                final double cx = worldPosition.getX() + 0.5d + candidate[0];
+                final double cz = worldPosition.getZ() + 0.5d + candidate[1];
+                final net.minecraft.world.phys.AABB itemBox = new net.minecraft.world.phys.AABB(
+                        cx - 0.125d, spawnY, cz - 0.125d,
+                        cx + 0.125d, spawnY + 0.25d, cz + 0.125d);
+                if (level.noCollision(itemBox)) {
+                    dx = candidate[0];
+                    dz = candidate[1];
+                    break;
+                }
+            }
+        }
         final net.minecraft.world.entity.item.ItemEntity output =
                 new net.minecraft.world.entity.item.ItemEntity(level,
-                        worldPosition.getX() + 0.5d + xOffset,
-                        worldPosition.getY() + 1.15d,
-                        worldPosition.getZ() + 0.5d,
-                        stack);
+                        worldPosition.getX() + 0.5d + dx,
+                        spawnY,
+                        worldPosition.getZ() + 0.5d + dz,
+                        stack,
+                        0.0d, 0.12d, 0.0d);
         output.setDefaultPickUpDelay();
         level.addFreshEntity(output);
     }
 
     /** Shrinks the drop by one item, discarding it when the stack runs out. */
     private static void consumeOne(final net.minecraft.world.entity.item.ItemEntity drop) {
-        final ItemStack stack = drop.getItem();
+        final ItemStack stack = drop.getItem().copy();
         stack.shrink(1);
         if (stack.isEmpty()) {
             drop.discard();
@@ -250,13 +275,14 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
      */
     private void forEachItem(final net.minecraft.world.entity.item.ItemEntity drop,
                              final java.util.function.BooleanSupplier charge) {
-        final ItemStack stack = drop.getItem();
+        final ItemStack stack = drop.getItem().copy();
+        final int before = stack.getCount();
         while (stack.getCount() > 0 && charge.getAsBoolean()) {
             stack.shrink(1);
         }
         if (stack.isEmpty()) {
             drop.discard();
-        } else {
+        } else if (stack.getCount() != before) {
             drop.setItem(stack);
         }
     }
@@ -371,57 +397,72 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     }
 
     /**
-     * Converts a dropped stack into fluid, one item at a time. The item's mana is a stack-level
-     * value, so each item is paid {@code totalMana / count}. When the pool has less free space
-     * than one whole item is worth, the remaining space is filled partially (the item keeps the
-     * rest of its mana and stays in the pool) instead of refusing to convert at all.
+     * Converts a dropped stack into fluid, strictly per item: the item's mana NBT represents
+     * the mana carried by **each** item in the stack. When the pool has less free space than one
+     * whole item is worth, only that single item is partially drained (split off if stacked) while
+     * any remaining items in the stack keep their full per-item mana.
      *
      * @return the amount of fluid actually inserted, 0 when nothing matched
      */
     public int convertDrop(final net.minecraft.world.entity.item.ItemEntity drop, final ManaAttribute type) {
-        final ItemStack stack = drop.getItem();
+        final ItemStack stack = drop.getItem().copy();
         // Blacklisted items (weapons, tools, accessories, ...) are never converted or destroyed.
         if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
             return 0;
         }
-        final int totalMana = Math.max(0, ManaStorage.get(ManaStorage.peekItemTag(stack), type));
-        if (totalMana <= 0 || stack.getCount() <= 0) {
+        final int perItem = Math.max(0, ManaStorage.get(ManaStorage.peekItemTag(stack), type));
+        if (perItem <= 0 || stack.getCount() <= 0) {
             return 0;
         }
-        final int[] converted = {0};
-        forEachItem(drop, () -> {
+        int converted = 0;
+        while (stack.getCount() > 0) {
             final int free = tank.getCapacity() - tank.getFluidAmount();
             if (free <= 0) {
-                return false;
-            }
-            final CompoundTag itemTag = ManaStorage.itemTag(stack);
-            final int remaining = Math.max(0, ManaStorage.get(itemTag, type));
-            final int perItem = stack.getCount() <= 0 ? 0 : remaining / stack.getCount();
-            if (perItem <= 0) {
-                return false;
+                break;
             }
             if (free >= perItem) {
                 if (tank.fill(new FluidStack(fluidFor(type), perItem),
                         IFluidHandler.FluidAction.EXECUTE) != perItem) {
-                    return false;
+                    break;
                 }
-                // Pay for this item out of the stack's own mana tag, so a pool-full interruption
-                // cannot re-convert the same mana from the remaining stack later.
-                ManaStorage.set(itemTag, type, Math.max(0, remaining - perItem));
-                converted[0] += perItem;
-                return true;
+                stack.shrink(1);
+                converted += perItem;
+                continue;
             }
-            // The last item does not fit whole: fill the remaining space and keep the item in the
-            // pool with its leftover mana (the drop is not consumed).
+            // The last item to fit does not fit whole: fill the remaining space and deduct only
+            // from that one item (splitting it out if the stack still had multiple items).
             if (tank.fill(new FluidStack(fluidFor(type), free),
                     IFluidHandler.FluidAction.EXECUTE) != free) {
-                return false;
+                break;
             }
-            ManaStorage.set(itemTag, type, Math.max(0, remaining - free));
-            converted[0] += free;
-            return false;
-        });
-        return converted[0];
+            if (stack.getCount() == 1) {
+                ManaStorage.set(ManaStorage.itemTag(stack), type, Math.max(0, perItem - free));
+            } else {
+                final ItemStack partial = stack.copyWithCount(1);
+                ManaStorage.set(ManaStorage.itemTag(partial), type, Math.max(0, perItem - free));
+                stack.shrink(1);
+                if (level != null) {
+                    final net.minecraft.world.entity.item.ItemEntity splitDrop =
+                            new net.minecraft.world.entity.item.ItemEntity(level,
+                                    drop.getX(), drop.getY(), drop.getZ(), partial,
+                                    drop.getDeltaMovement().x,
+                                    drop.getDeltaMovement().y,
+                                    drop.getDeltaMovement().z);
+                    splitDrop.setDefaultPickUpDelay();
+                    level.addFreshEntity(splitDrop);
+                }
+            }
+            converted += free;
+            break;
+        }
+        if (converted > 0) {
+            if (stack.isEmpty()) {
+                drop.discard();
+            } else {
+                drop.setItem(stack);
+            }
+        }
+        return converted;
     }
 
     private static Fluid fluidFor(final ManaAttribute type) {

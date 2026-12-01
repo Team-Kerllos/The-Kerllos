@@ -4,13 +4,16 @@ package io.github.andrewnovkerllos.thekerllos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,14 +47,17 @@ public final class MysticLeafDrops {
         } else {
             return;
         }
-        if (event.getPlayer().isCreative()) {
+        if (state.hasProperty(LeavesBlock.PERSISTENT) && state.getValue(LeavesBlock.PERSISTENT)) {
             return;
         }
-        // Leaves only yield a shard to shears, matching how leaves themselves need shears to drop.
-        // Both hands count, like vanilla shearing.
-        final ItemStack mainHand = event.getPlayer().getMainHandItem();
-        final ItemStack tool = mainHand.is(Items.SHEARS) ? mainHand : event.getPlayer().getOffhandItem();
-        if (!tool.is(Items.SHEARS)) {
+        final Player player = event.getPlayer();
+        if (player == null || player.isCreative()) {
+            return;
+        }
+        // Leaves only drop to main-hand shears; checking offhand would let players trigger drops
+        // with zero durability loss on the shears.
+        final ItemStack tool = player.getMainHandItem();
+        if (!tool.is(Items.SHEARS) && !tool.is(Tags.Items.SHEARS)) {
             return;
         }
         if (level.random.nextFloat() >= chance) {

@@ -25,12 +25,12 @@ public class PrimalBadgeItem extends Item {
     public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand hand) {
         final ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel && player instanceof ServerPlayer serverPlayer) {
-            // Both outcomes spend the badge: a successful reforge, or the punishment blast when the
-            // player already has a talent / the pool cannot take the roll.
-            ManaReforge.reforge(serverPlayer);
+            // Spend the badge before reforging: a lethal punishment blast triggers LivingDropsEvent
+            // synchronously, so shrinking afterwards would leave count=1 in graves or mutate the drop.
             if (!serverPlayer.getAbilities().instabuild) {
                 stack.shrink(1);
             }
+            ManaReforge.reforge(serverPlayer);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
