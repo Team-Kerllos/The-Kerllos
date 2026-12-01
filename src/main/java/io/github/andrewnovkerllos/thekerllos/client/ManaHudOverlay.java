@@ -4,7 +4,9 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.compat.CuriosCompat;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -98,27 +100,36 @@ public final class ManaHudOverlay {
         x += offsetX;
         y += offsetY;
 
-        graphics.blit(PANEL, x, y, WIDTH, HEIGHT, 0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
-
         final int[] values = ClientManaState.values();
         final int[] capacities = ClientManaState.capacities();
-        int totalCapacity = 0;
-        for (final int capacity : capacities) {
-            totalCapacity += Math.max(0, capacity);
+        final boolean showFourth = ClientFourthState.isKnown();
+        final int count = showFourth ? values.length : ManaAttribute.MANA4.ordinal();
+        long totalCapacity = 0L;
+        for (int i = 0; i < count; i++) {
+            totalCapacity += Math.max(0L, capacities[i]);
         }
 
-        int previous = 0;
-        int cursor = BAR_X + 2;
+        final int[] starts = new int[count];
+        final int[] segments = new int[count];
         final int frame = (player.tickCount / 2) % FRAMES;
         // Locked pale opacity; the unfilled capacity keeps the same sand texture but stays static.
         final float paleAlpha = 0.15F;
-        if (totalCapacity > 0) {
-            int cumulative = 0;
-            for (int i = 0; i < values.length; i++) {
+
+        // Phase 1: draw panel and all bar segments with blending enabled (drawString resets GL_BLEND).
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        graphics.blit(PANEL, x, y, WIDTH, HEIGHT, 0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
+
+        if (totalCapacity > 0L) {
+            int previous = 0;
+            long cumulative = 0L;
+            for (int i = 0; i < count; i++) {
                 final int capacity = Math.max(0, capacities[i]);
                 cumulative += capacity;
-                final int end = Math.round(BAR_WIDTH * cumulative / (float) totalCapacity);
+                final int end = (int) Math.round(BAR_WIDTH * (cumulative / (double) totalCapacity));
                 final int segment = end - previous;
+                starts[i] = previous;
+                segments[i] = segment;
                 if (segment > 0) {
                     // Pale sand with a breathing opacity for the whole capacity, then the solid sand fill.
                     graphics.setColor(1.0F, 1.0F, 1.0F, paleAlpha);
@@ -135,8 +146,17 @@ public final class ManaHudOverlay {
                                 BAR_WIDTH, FRAMES * BAR_HEIGHT);
                     }
                 }
-                cursor = drawValue(graphics, minecraft, x, y, i, Math.max(0, values[i]), previous, segment, cursor);
                 previous = end;
+            }
+        }
+        RenderSystem.disableBlend();
+
+        // Phase 2: draw numeric labels after all blits so text rendering does not break bar blending.
+        if (totalCapacity > 0L) {
+            int cursor = BAR_X + 2;
+            for (int i = 0; i < count; i++) {
+                cursor = drawValue(graphics, minecraft, x, y, i, Math.max(0, values[i]),
+                        starts[i], segments[i], cursor);
             }
         }
     }

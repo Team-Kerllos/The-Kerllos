@@ -41,14 +41,33 @@ public final class ManaGameTests {
         helper.assertTrue(lines.get(3).getString().equals("第四态之力:7"), "mana4 line text");
         helper.assertTrue(lines.get(0).getStyle().isBold(), "mana lines must be bold");
         helper.assertTrue(lines.get(0).getStyle().getColor() != null
-                        && lines.get(0).getStyle().getColor().getValue() == 0xFF22E2A2,
+                        && lines.get(0).getStyle().getColor().getValue() == 0x22E2A2,
                 "mana1 must use the jade green colour");
-        helper.assertTrue(lines.get(1).getStyle().getColor().getValue() == 0xFF000080,
+        helper.assertTrue(lines.get(1).getStyle().getColor().getValue() == 0x000080,
                 "mana2 must use navy blue");
-        helper.assertTrue(lines.get(2).getStyle().getColor().getValue() == 0xFFE33D3D,
+        helper.assertTrue(lines.get(2).getStyle().getColor().getValue() == 0xE33D3D,
                 "mana3 must use red");
         helper.assertTrue(lines.get(3).getStyle().getColor().getValue() == 0xFFFFFF,
                 "mana4 must use white");
+        // Verify TextColor survives JSON serialization/deserialization over the network.
+        helper.assertTrue(net.minecraft.network.chat.TextColor.parseColor(
+                lines.get(0).getStyle().getColor().serialize()) != null,
+                "24-bit RGB colour must survive TextColor.parseColor");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
+                        ManaStorage.peekItemTag(stack), false).size() == 3,
+                "Hidden fourth-state view must omit mana4");
+
+        // Ensure large mana sums (> Integer.MAX_VALUE) do not overflow total() and hide tooltips.
+        final ItemStack huge = new ItemStack(TheKerllos.ICE_SHARD.get());
+        final CompoundTag hugeTag = ManaStorage.itemTag(huge);
+        ManaStorage.set(hugeTag, ManaAttribute.MANA1, 1_500_000_000);
+        ManaStorage.set(hugeTag, ManaAttribute.MANA2, 1_500_000_000);
+        helper.assertTrue(ManaStorage.total(hugeTag) == 3_000_000_000L,
+                "ManaStorage.total must not overflow 32-bit int");
+        helper.assertTrue(ManaStorage.reject(hugeTag, ManaAttribute.MANA3, 1, 0, 2_000_000_000, true) != null,
+                "ManaStorage.reject must not overflow others + value");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(hugeTag).size() == 2,
+                "Huge non-overflowing mana totals must keep showing tooltip lines");
 
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
                         new CompoundTag()).isEmpty(),

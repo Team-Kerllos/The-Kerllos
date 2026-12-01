@@ -3,6 +3,9 @@ package io.github.andrewnovkerllos.thekerllos.compat.jade;
 
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.client.ClientFourthState;
+import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +32,11 @@ public class HeldItemProvider implements IBlockComponentProvider {
                               final IPluginConfig config) {
         final ItemStack held = heldItem(accessor.getBlockEntity());
         if (held.isEmpty()) {
+            return;
+        }
+        if (!ClientFourthState.isKnown() && FourthState.isFourthStateItem(held)) {
+            tooltip.add(Component.literal("????????")
+                    .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.DARK_GRAY));
             return;
         }
         tooltip.add(tooltip.getElementHelper().item(held));

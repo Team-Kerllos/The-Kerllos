@@ -98,17 +98,18 @@ public final class ManaReforge {
             return false;
         }
         final CompoundTag tag = ManaStorage.playerMaxTag(player);
-        final int minimum = ManaStorage.playerMin();
-        final int poolMax = ManaStorage.playerMax();
-        final int fourth = ManaStorage.get(tag, ManaAttribute.MANA4);
+        final long minimum = ManaStorage.playerMin();
+        final long poolMax = ManaStorage.playerMax();
+        final long fourth = Math.max(0L, ManaStorage.get(tag, ManaAttribute.MANA4));
 
-        final int budget = REFORGE_TOTAL - minimum * 3;
-        if (budget < 3 || fourth + REFORGE_TOTAL > poolMax) {
+        final long budget = (long) REFORGE_TOTAL - minimum * 3L;
+        if (budget < 3L || budget > Integer.MAX_VALUE || fourth + REFORGE_TOTAL > poolMax
+                || minimum + budget > Integer.MAX_VALUE) {
             detonate(player);
             return false;
         }
 
-        final ManaTalent talent = applyRoll(tag, rollDistinct(player.getRandom(), budget), minimum);
+        final ManaTalent talent = applyRoll(tag, rollDistinct(player.getRandom(), (int) budget), (int) minimum);
         setTalent(player, talent);
         // First use also tops the current pool up to the freshly rolled capacities.
         final CompoundTag current = ManaStorage.playerTag(player);

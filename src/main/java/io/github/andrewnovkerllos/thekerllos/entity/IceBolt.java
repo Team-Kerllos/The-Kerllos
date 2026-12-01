@@ -154,10 +154,11 @@ public class IceBolt extends ThrowableItemProjectile {
             // Ice bolts pierce the vanilla hit cooldown via the bypasses_cooldown damage-type
             // tag: the target keeps its i-frame window against every other source, so friendly
             // or third-party damage is not multiplied while the volley lands.
-            living.hurt(new DamageSource(level().registryAccess()
+            if (living.hurt(new DamageSource(level().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ICE_BOLT_DAMAGE_KEY),
-                    this, getOwner()), HIT_DAMAGE);
-            BladeAbilityManager.refreshFreeze(living);
+                    this, getOwner()), HIT_DAMAGE) && living.canFreeze()) {
+                BladeAbilityManager.refreshFreeze(living);
+            }
         }
     }
 

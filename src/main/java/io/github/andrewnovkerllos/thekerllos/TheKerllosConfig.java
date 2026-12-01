@@ -80,11 +80,13 @@ public final class TheKerllosConfig {
     public static List<String> auditBounds(final int playerMin, final int playerMax,
                                            final int itemMin, final int itemMax) {
         final List<String> problems = new ArrayList<>();
-        if (playerMin > playerMax) {
-            problems.add("playerMin (" + playerMin + ") 高于 playerMax (" + playerMax + ")，所有玩家魔力写入都会被拒绝");
+        if (4L * playerMin > playerMax) {
+            problems.add("4 * playerMin (" + (4L * playerMin) + ") 高于 playerMax (" + playerMax
+                    + ")，四项均达下限即超出总上限");
         }
-        if (itemMax >= 0 && itemMin > itemMax) {
-            problems.add("itemMin (" + itemMin + ") 高于 itemMax (" + itemMax + ")，所有物品魔力写入都会被拒绝");
+        if (itemMax >= 0 && 4L * itemMin > itemMax) {
+            problems.add("4 * itemMin (" + (4L * itemMin) + ") 高于 itemMax (" + itemMax
+                    + ")，四项均达下限即超出总上限");
         }
         return problems;
     }

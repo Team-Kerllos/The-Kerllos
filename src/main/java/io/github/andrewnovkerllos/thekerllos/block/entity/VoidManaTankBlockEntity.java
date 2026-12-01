@@ -76,33 +76,41 @@ public class VoidManaTankBlockEntity extends BlockEntity implements IFluidHandle
     @Override
     protected void saveAdditional(final CompoundTag tag) {
         super.saveAdditional(tag);
-        tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
+        // 空罐不写入 TAG_TANK，战利品表 copy_nbt 才不会把空 Tank NBT 写进掉落物品破坏堆叠。
+        if (!tank.getFluid().isEmpty()) {
+            tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
+        }
     }
 
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
-        if (tag.contains(TAG_TANK, Tag.TAG_COMPOUND)) {
-            final CompoundTag tankTag = tag.getCompound(TAG_TANK);
-            // Hand-written NBT (structure blocks, data pack authors) may carry a corrupt fluid
-            // name or an over-capacity amount: sanitize before the tank reads it, so chunk
-            // loading neither crashes nor pokes the surface through the lid.
-            if (tankTag.contains("FluidName", Tag.TAG_STRING)) {
-                try {
-                    new ResourceLocation(tankTag.getString("FluidName"));
-                } catch (final ResourceLocationException exception) {
-                    tankTag.remove("FluidName");
-                }
+        if (!tag.contains(TAG_TANK, Tag.TAG_COMPOUND)) {
+            tank.setFluid(FluidStack.EMPTY);
+            return;
+        }
+        final CompoundTag tankTag = tag.getCompound(TAG_TANK).copy();
+        // Hand-written NBT (structure blocks, data pack authors) may carry a corrupt fluid
+        // name or an over-capacity amount: sanitize before the tank reads it, so chunk
+        // loading neither crashes nor pokes the surface through the lid.
+        if (tankTag.contains("FluidName", Tag.TAG_STRING)) {
+            try {
+                new ResourceLocation(tankTag.getString("FluidName"));
+            } catch (final ResourceLocationException exception) {
+                tankTag.remove("FluidName");
             }
-            if (tankTag.contains("Amount", Tag.TAG_INT)) {
-                tankTag.putInt("Amount",
-                        Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
-            }
-            tank.readFromNBT(tankTag);
-            // The fill filter runs on fill() only; corrupt NBT could smuggle another fluid in.
-            if (!tank.getFluid().isEmpty() && !tank.isFluidValid(0, tank.getFluid())) {
-                tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-            }
+        }
+        if (tankTag.contains("Amount", Tag.TAG_ANY_NUMERIC)) {
+            tankTag.putInt("Amount",
+                    Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
+        }
+        tank.readFromNBT(tankTag);
+        if (tank.getFluidAmount() > CAPACITY) {
+            tank.getFluid().setAmount(CAPACITY);
+        }
+        // The fill filter runs on fill() only; corrupt NBT could smuggle another fluid in.
+        if (!tank.getFluid().isEmpty() && !tank.isFluidValid(0, tank.getFluid())) {
+            tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
         }
     }
 

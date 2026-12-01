@@ -54,4 +54,30 @@ public final class IceBoltDamageGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 30)
+    public static void blockedOrInvulnerableHitDoesNotFreeze(final GameTestHelper helper) {
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "ice-bolt-invuln-test"));
+        final Vec3 playerPos = helper.absoluteVec(new Vec3(8.5, 2, 12.5));
+        player.setPos(playerPos.x, playerPos.y, playerPos.z);
+        player.setNoGravity(true);
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 12.5));
+        pig.setNoGravity(true);
+        pig.setInvulnerable(true);
+
+        final IceBolt bolt = new IceBolt(helper.getLevel(), player);
+        bolt.setPos(player.getX(), player.getY() + 0.4, player.getZ());
+        bolt.setNoGravity(true);
+        bolt.launch(new Vec3(1, 0, 0));
+        helper.assertTrue(helper.getLevel().addFreshEntity(bolt), "Ice bolt must spawn");
+
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(pig.getTicksFrozen() == 0,
+                    "A target that did not take damage (hurt() == false) must not be frozen");
+            player.discard();
+            pig.discard();
+            helper.succeed();
+        });
+    }
 }

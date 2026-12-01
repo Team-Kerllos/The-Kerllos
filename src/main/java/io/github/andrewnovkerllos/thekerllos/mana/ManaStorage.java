@@ -119,20 +119,20 @@ public final class ManaStorage {
         }
     }
 
-    public static int total(final CompoundTag tag) {
-        int sum = 0;
+    public static long total(final CompoundTag tag) {
+        long sum = 0L;
         for (final ManaAttribute attribute : ManaAttribute.values()) {
-            sum += Math.max(0, get(tag, attribute));
+            sum += Math.max(0L, get(tag, attribute));
         }
         return sum;
     }
 
     /** Sum of every attribute except {@code excluded}, used when validating a single change. */
-    public static int totalExcept(final CompoundTag tag, final ManaAttribute excluded) {
-        int sum = 0;
+    public static long totalExcept(final CompoundTag tag, final ManaAttribute excluded) {
+        long sum = 0L;
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             if (attribute != excluded) {
-                sum += Math.max(0, get(tag, attribute));
+                sum += Math.max(0L, get(tag, attribute));
             }
         }
         return sum;
@@ -173,10 +173,10 @@ public final class ManaStorage {
             return attribute.displayName() + " 不能高于 " + max;
         }
         if (capped) {
-            final int others = totalExcept(tag, attribute);
+            final long others = totalExcept(tag, attribute);
             if (others + value > max) {
                 return "总和会超过上限 " + max + "（其余三项已占 " + others + "，最多还能给 "
-                        + Math.max(0, max - others) + "）";
+                        + Math.max(0L, (long) max - others) + "）";
             }
         }
         return null;

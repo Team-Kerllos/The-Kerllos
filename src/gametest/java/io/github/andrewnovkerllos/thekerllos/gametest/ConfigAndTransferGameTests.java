@@ -36,10 +36,14 @@ public final class ConfigAndTransferGameTests {
                 "itemMin above a capped itemMax must be flagged");
         helper.assertTrue(TheKerllosConfig.auditBounds(0, 1000, 0, -1).isEmpty(),
                 "Default uncapped-item bounds must be consistent");
-        helper.assertTrue(TheKerllosConfig.auditBounds(0, 1000, 5, 5).isEmpty(),
-                "min == max is a legal, if degenerate, range");
-        helper.assertTrue(TheKerllosConfig.auditBounds(1000, 1000, 0, 100).isEmpty(),
-                "playerMin == playerMax is legal for the audit (reject still applies the floor)");
+        helper.assertTrue(TheKerllosConfig.auditBounds(0, 1000, 1, 4).isEmpty(),
+                "4 * min == max is a legal, if degenerate, range");
+        helper.assertTrue(TheKerllosConfig.auditBounds(250, 1000, 0, 100).isEmpty(),
+                "4 * playerMin == playerMax is legal for the audit");
+        helper.assertTrue(TheKerllosConfig.auditBounds(300, 1000, 0, 100).size() == 1,
+                "4 * playerMin > playerMax must be flagged");
+        helper.assertTrue(TheKerllosConfig.auditBounds(0, 1000, 30, 100).size() == 1,
+                "4 * itemMin > itemMax must be flagged");
         helper.succeed();
     }
 

@@ -1,41 +1,48 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.client.ClientFourthState;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.runtime.IJeiRuntime;
+import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.runtime.IIngredientManager;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.Item;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 在 JEI 运行时里按玩家标记增删第四态物品。
+ * 在 JEI 运行时里按玩家标记增删第四态物品与流体。
  *
- * <p>隐藏只针对物品列表；配方页仍会引用这些物品（JEI 的配方内容不随物品列表移除），
- * 所以悬浮窗乱码由 {@code FourthStateTooltip} 负责兜底。</p>
+ * <p>同时监听 {@link TagsUpdatedEvent}，避免 JEI 早于标签同步包启动导致首次登录与切服漏隐藏；
+ * 隐藏只针对列表，配方页乱码仍由 {@code FourthStateTooltip} 兜底。</p>
  */
+@Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class FourthStateJeiHider {
+    private static final List<ItemStack> HIDDEN_ITEMS = new ArrayList<>();
+    private static final List<FluidStack> HIDDEN_FLUIDS = new ArrayList<>();
     private static IJeiRuntime runtime;
     private static Runnable listener;
-    private static boolean hidden;
 
     private FourthStateJeiHider() {
     }
 
     public static void attach(final IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
+        HIDDEN_ITEMS.clear();
+        HIDDEN_FLUIDS.clear();
         if (listener == null) {
             listener = FourthStateJeiHider::apply;
             ClientFourthState.addListener(listener);
         }
-        // JEI 刚建好时物品一定都在列表里，强制按当前标记同步一次。
-        hidden = false;
         apply();
     }
 
@@ -44,37 +51,60 @@ public final class FourthStateJeiHider {
             ClientFourthState.removeListener(listener);
             listener = null;
         }
+        HIDDEN_ITEMS.clear();
+        HIDDEN_FLUIDS.clear();
         runtime = null;
-        hidden = false;
+    }
+
+    @SubscribeEvent
+    public static void onTagsUpdated(final TagsUpdatedEvent event) {
+        if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED
+                || runtime == null) {
+            return;
+        }
+        restoreHidden(runtime.getIngredientManager());
+        apply();
     }
 
     private static void apply() {
         if (runtime == null) {
             return;
         }
-        final boolean shouldHide = !ClientFourthState.isKnown();
-        if (shouldHide == hidden) {
-            return;
-        }
-        final List<ItemStack> stacks = taggedStacks();
-        if (stacks.isEmpty()) {
-            hidden = shouldHide;
-            return;
-        }
         final IIngredientManager manager = runtime.getIngredientManager();
-        if (shouldHide) {
-            manager.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, stacks);
-        } else {
-            manager.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, stacks);
+        if (ClientFourthState.isKnown()) {
+            restoreHidden(manager);
+            return;
         }
-        hidden = shouldHide;
+        final List<ItemStack> toHideItems = new ArrayList<>();
+        for (final ItemStack stack : manager.getAllIngredients(VanillaTypes.ITEM_STACK)) {
+            if (FourthState.isFourthStateItem(stack)) {
+                toHideItems.add(stack);
+            }
+        }
+        if (!toHideItems.isEmpty()) {
+            manager.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, toHideItems);
+            HIDDEN_ITEMS.addAll(toHideItems);
+        }
+        final List<FluidStack> toHideFluids = new ArrayList<>();
+        for (final FluidStack fluid : manager.getAllIngredients(ForgeTypes.FLUID_STACK)) {
+            if (fluid.getFluid().isSame(ManaFluids.FOURTH.source.get())) {
+                toHideFluids.add(fluid);
+            }
+        }
+        if (!toHideFluids.isEmpty()) {
+            manager.removeIngredientsAtRuntime(ForgeTypes.FLUID_STACK, toHideFluids);
+            HIDDEN_FLUIDS.addAll(toHideFluids);
+        }
     }
 
-    private static List<ItemStack> taggedStacks() {
-        final List<ItemStack> stacks = new ArrayList<>();
-        for (final Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(FourthState.ITEM_TAG)) {
-            stacks.add(new ItemStack(holder.value()));
+    private static void restoreHidden(final IIngredientManager manager) {
+        if (!HIDDEN_ITEMS.isEmpty()) {
+            manager.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, List.copyOf(HIDDEN_ITEMS));
+            HIDDEN_ITEMS.clear();
         }
-        return stacks;
+        if (!HIDDEN_FLUIDS.isEmpty()) {
+            manager.addIngredientsAtRuntime(ForgeTypes.FLUID_STACK, List.copyOf(HIDDEN_FLUIDS));
+            HIDDEN_FLUIDS.clear();
+        }
     }
 }

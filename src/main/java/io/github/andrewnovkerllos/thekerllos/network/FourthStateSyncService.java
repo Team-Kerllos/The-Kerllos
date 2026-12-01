@@ -31,6 +31,7 @@ public final class FourthStateSyncService {
         final boolean known = FourthState.isKnown(player);
         DomainNetwork.send(player, new FourthStateSyncPacket(known));
         LAST_SENT.put(player.getUUID(), known);
+        ManaSyncService.send(player);
     }
 
     @SubscribeEvent
@@ -65,6 +66,11 @@ public final class FourthStateSyncService {
     @SubscribeEvent
     public static void onLogout(final PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_SENT.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(final net.minecraftforge.event.server.ServerStoppedEvent event) {
+        LAST_SENT.clear();
     }
 
     @SubscribeEvent

@@ -316,6 +316,11 @@ public final class TheKerllos {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.tick(event.getServer());
             }
         }
+
+        @SubscribeEvent
+        public static void onServerStopped(final net.minecraftforge.event.server.ServerStoppedEvent event) {
+            io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.clear();
+        }
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

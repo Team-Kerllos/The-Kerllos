@@ -17,6 +17,8 @@ public final class ManaTooltip {
 
     @SubscribeEvent
     public static void onItemTooltip(final ItemTooltipEvent event) {
-        event.getToolTip().addAll(ManaTooltipText.buildLines(ManaStorage.peekItemTag(event.getItemStack())));
+        event.getToolTip().addAll(ManaTooltipText.buildLines(
+                ManaStorage.peekItemTag(event.getItemStack()),
+                ClientFourthState.isKnown()));
     }
 }

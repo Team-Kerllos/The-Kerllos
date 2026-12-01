@@ -507,7 +507,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         // must not break chunk loading with a ClassCastException-style read.
         held = tag.contains(TAG_HELD, Tag.TAG_COMPOUND) ? ItemStack.of(tag.getCompound(TAG_HELD)) : ItemStack.EMPTY;
         final CompoundTag tankTag = tag.contains(TAG_TANK, Tag.TAG_COMPOUND)
-                ? tag.getCompound(TAG_TANK) : new CompoundTag();
+                ? tag.getCompound(TAG_TANK).copy() : new CompoundTag();
         // Sanitize hand-written NBT: a corrupt fluid name or over-capacity amount must neither
         // crash chunk loading nor overflow the pool surface.
         if (tankTag.contains("FluidName", Tag.TAG_STRING)) {
@@ -517,10 +517,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 tankTag.remove("FluidName");
             }
         }
-        if (tankTag.contains("Amount", Tag.TAG_INT)) {
+        if (tankTag.contains("Amount", Tag.TAG_ANY_NUMERIC)) {
             tankTag.putInt("Amount", Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
         }
         tank.readFromNBT(tankTag);
+        if (tank.getFluidAmount() > CAPACITY) {
+            tank.getFluid().setAmount(CAPACITY);
+        }
         if (!tank.getFluid().isEmpty() && !tank.isFluidValid(0, tank.getFluid())) {
             tank.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
         }

@@ -128,7 +128,7 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
     public void load(final CompoundTag tag) {
         super.load(tag);
         final CompoundTag tankTag = tag.contains(TAG_TANK, Tag.TAG_COMPOUND)
-                ? tag.getCompound(TAG_TANK) : new CompoundTag();
+                ? tag.getCompound(TAG_TANK).copy() : new CompoundTag();
         // Sanitize hand-written NBT: a corrupt fluid name or over-capacity amount must not crash.
         if (tankTag.contains("FluidName", Tag.TAG_STRING)) {
             try {
@@ -137,10 +137,13 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
                 tankTag.remove("FluidName");
             }
         }
-        if (tankTag.contains("Amount", Tag.TAG_INT)) {
+        if (tankTag.contains("Amount", Tag.TAG_ANY_NUMERIC)) {
             tankTag.putInt("Amount", Math.max(0, Math.min(CAPACITY, tankTag.getInt("Amount"))));
         }
         tank.readFromNBT(tankTag);
+        if (tank.getFluidAmount() > CAPACITY) {
+            tank.getFluid().setAmount(CAPACITY);
+        }
         refreshConverterRegistration();
     }
 

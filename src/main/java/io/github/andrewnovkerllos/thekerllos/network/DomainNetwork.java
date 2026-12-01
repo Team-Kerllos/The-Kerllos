@@ -72,8 +72,16 @@ public final class DomainNetwork {
         fourthStateReceiver = receiver;
     }
 
+    private static boolean canSend(final ServerPlayer player) {
+        return player != null
+                && !(player instanceof net.minecraftforge.common.util.FakePlayer)
+                && player.connection != null;
+    }
+
     public static void send(final ServerPlayer player, final CurseSmokePacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        if (canSend(player)) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
     }
 
     public static void sendTracking(final net.minecraft.world.entity.Entity target, final CurseSmokePacket packet) {
@@ -81,14 +89,20 @@ public final class DomainNetwork {
     }
 
     public static void send(final ServerPlayer player, final DomainSyncPacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        if (canSend(player)) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
     }
 
     public static void send(final ServerPlayer player, final ManaSyncPacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        if (canSend(player)) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
     }
 
     public static void send(final ServerPlayer player, final FourthStateSyncPacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        if (canSend(player)) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
     }
 }

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.compat;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
 import org.slf4j.Logger;
-import com.mojang.logging.LogUtils;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Optional;
@@ -26,14 +28,8 @@ public final class CuriosCompat {
     private static final String SLOT = "kerllos";
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static Method getInventory;
-    private static Method resolve;
-    private static Method getCurios;
-    private static Method getStacks;
-    private static Method getSlots;
-    private static Method getStackInSlot;
-    private static Method setEquippedCurio;
-    private static boolean failed;
+    private static volatile Handles handles;
+    private static volatile boolean failed;
 
     private CuriosCompat() {
     }
@@ -44,14 +40,14 @@ public final class CuriosCompat {
             return false;
         }
         try {
-            ensureReflection();
-            final Object lazy = getInventory.invoke(null, player);
-            final Object resolved = resolve.invoke(lazy);
+            final Handles api = ensureReflection();
+            final Object lazy = api.getInventory().invoke(null, player);
+            final Object resolved = api.resolve().invoke(lazy);
             if (!(resolved instanceof Optional<?> optional) || optional.isEmpty()) {
                 return false;
             }
             final Object handler = optional.get();
-            final Object curios = getCurios.invoke(handler);
+            final Object curios = api.getCurios().invoke(handler);
             if (!(curios instanceof Map<?, ?> map)) {
                 return false;
             }
@@ -59,10 +55,10 @@ public final class CuriosCompat {
             if (stacksHandler == null) {
                 return false;
             }
-            final Object stacks = getStacks.invoke(stacksHandler);
-            final int slots = (int) getSlots.invoke(stacks);
+            final Object stacks = api.getStacks().invoke(stacksHandler);
+            final int slots = (int) api.getSlots().invoke(stacks);
             for (int i = 0; i < slots; i++) {
-                final Object stack = getStackInSlot.invoke(stacks, i);
+                final Object stack = api.getStackInSlot().invoke(stacks, i);
                 if (stack instanceof ItemStack item && item.is(tag)) {
                     return true;
                 }
@@ -84,29 +80,26 @@ public final class CuriosCompat {
     }
 
     /**
-     * Puts {@code stack} into the first Kerllos curio slot. The slot is single-sized, so an
-     * already occupied slot is reported instead of being silently overwritten.
+     * Puts {@code stack} into the first empty Kerllos curio slot. If all slots are occupied,
+     * reports {@link EquipResult#SLOT_OCCUPIED} instead of overwriting.
      */
     public static EquipResult equipInKerllosSlot(final Player player, final ItemStack stack) {
         if (!ModList.get().isLoaded("curios")) {
             return EquipResult.NO_CURIOS;
         }
         // Distinguish "mod absent" from "reflection broke": the latter must not claim Curios is missing.
-        if (failed) {
-            return EquipResult.FAILED;
-        }
-        if (stack.isEmpty()) {
+        if (failed || stack.isEmpty()) {
             return EquipResult.FAILED;
         }
         try {
-            ensureReflection();
-            final Object lazy = getInventory.invoke(null, player);
-            final Object resolved = resolve.invoke(lazy);
+            final Handles api = ensureReflection();
+            final Object lazy = api.getInventory().invoke(null, player);
+            final Object resolved = api.resolve().invoke(lazy);
             if (!(resolved instanceof Optional<?> optional) || optional.isEmpty()) {
-                return EquipResult.NO_CURIOS;
+                return EquipResult.FAILED;
             }
             final Object handler = optional.get();
-            final Object curios = getCurios.invoke(handler);
+            final Object curios = api.getCurios().invoke(handler);
             if (!(curios instanceof Map<?, ?> map)) {
                 return EquipResult.FAILED;
             }
@@ -114,17 +107,25 @@ public final class CuriosCompat {
             if (stacksHandler == null) {
                 return EquipResult.FAILED;
             }
-            final Object stacks = getStacks.invoke(stacksHandler);
-            final int slots = (int) getSlots.invoke(stacks);
+            final Object stacks = api.getStacks().invoke(stacksHandler);
+            final int slots = (int) api.getSlots().invoke(stacks);
             if (slots <= 0) {
                 return EquipResult.FAILED;
             }
-            final Object existing = getStackInSlot.invoke(stacks, 0);
-            if (existing instanceof ItemStack item && !item.isEmpty()) {
-                return EquipResult.SLOT_OCCUPIED;
+            final ItemStack single = stack.copyWithCount(1);
+            for (int i = 0; i < slots; i++) {
+                final Object existing = api.getStackInSlot().invoke(stacks, i);
+                if (existing instanceof ItemStack item && !item.isEmpty()) {
+                    continue;
+                }
+                final Object context = api.slotContextCtor().newInstance(SLOT, player, i, false, true);
+                if (!Boolean.TRUE.equals(api.isStackValid().invoke(null, context, single))) {
+                    return EquipResult.FAILED;
+                }
+                api.setEquippedCurio().invoke(handler, SLOT, i, single);
+                return EquipResult.EQUIPPED;
             }
-            setEquippedCurio.invoke(handler, SLOT, 0, stack.copyWithCount(1));
-            return EquipResult.EQUIPPED;
+            return EquipResult.SLOT_OCCUPIED;
         } catch (final Throwable throwable) {
             // Curios changed its API or is in a broken state: disable quietly instead of spamming.
             failed = true;
@@ -133,20 +134,45 @@ public final class CuriosCompat {
         }
     }
 
-    private static void ensureReflection() throws ReflectiveOperationException {
-        if (getInventory != null) {
-            return;
+    private static Handles ensureReflection() throws ReflectiveOperationException {
+        final Handles current = handles;
+        if (current != null) {
+            return current;
         }
-        final Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
-        getInventory = api.getMethod("getCuriosInventory", net.minecraft.world.entity.LivingEntity.class);
-        resolve = Class.forName("net.minecraftforge.common.util.LazyOptional").getMethod("resolve");
-        final Class<?> handler = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
-        getCurios = handler.getMethod("getCurios");
-        setEquippedCurio = handler.getMethod("setEquippedCurio", String.class, int.class, ItemStack.class);
-        final Class<?> stacksHandler = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler");
-        getStacks = stacksHandler.getMethod("getStacks");
-        final Class<?> stacks = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");
-        getSlots = stacks.getMethod("getSlots");
-        getStackInSlot = stacks.getMethod("getStackInSlot", int.class);
+        synchronized (CuriosCompat.class) {
+            if (handles != null) {
+                return handles;
+            }
+            final Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
+            final Class<?> slotContextClass = Class.forName("top.theillusivec4.curios.api.SlotContext");
+            final Class<?> handler = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
+            final Class<?> stacksHandler = Class.forName("top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler");
+            final Class<?> stacks = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");
+            final Handles built = new Handles(
+                    api.getMethod("getCuriosInventory", LivingEntity.class),
+                    api.getMethod("isStackValid", slotContextClass, ItemStack.class),
+                    slotContextClass.getConstructor(
+                            String.class, LivingEntity.class, int.class, boolean.class, boolean.class),
+                    Class.forName("net.minecraftforge.common.util.LazyOptional").getMethod("resolve"),
+                    handler.getMethod("getCurios"),
+                    handler.getMethod("setEquippedCurio", String.class, int.class, ItemStack.class),
+                    stacksHandler.getMethod("getStacks"),
+                    stacks.getMethod("getSlots"),
+                    stacks.getMethod("getStackInSlot", int.class));
+            handles = built;
+            return built;
+        }
+    }
+
+    private record Handles(
+            Method getInventory,
+            Method isStackValid,
+            Constructor<?> slotContextCtor,
+            Method resolve,
+            Method getCurios,
+            Method setEquippedCurio,
+            Method getStacks,
+            Method getSlots,
+            Method getStackInSlot) {
     }
 }

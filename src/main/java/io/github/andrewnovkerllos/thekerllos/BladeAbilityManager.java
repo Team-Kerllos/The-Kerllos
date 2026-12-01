@@ -65,8 +65,9 @@ public final class BladeAbilityManager {
             final IceBolt bolt = new IceBolt(cast.level, player);
             bolt.setOrbitPhase((float) (i * Math.PI * 2.0d / ORBIT_COUNT));
             bolt.startOrbiting();
-            cast.bolts.add(bolt);
-            cast.level.addFreshEntity(bolt);
+            if (cast.level.addFreshEntity(bolt)) {
+                cast.bolts.add(bolt);
+            }
         }
     }
 
@@ -87,7 +88,8 @@ public final class BladeAbilityManager {
 
     /** Every hit refreshes a full three-second hold, independently of damage immunity. */
     public static void refreshFreeze(final LivingEntity target) {
-        if (!(target.level() instanceof ServerLevel level) || !target.isAlive() || target.isRemoved()) {
+        if (!(target.level() instanceof ServerLevel level) || !target.isAlive() || target.isRemoved()
+                || !target.canFreeze()) {
             return;
         }
         target.setTicksFrozen(FREEZE_VALUE);
@@ -125,14 +127,13 @@ public final class BladeAbilityManager {
                 final IceBolt bolt = new IceBolt(cast.level, cast.player);
                 bolt.shootFromRotation(cast.player, cast.player.getXRot(), cast.player.getYRot(),
                         0.0f, BOLT_SPEED, BOLT_SPREAD);
-                cast.bolts.add(bolt);
                 cast.level.addFreshEntity(bolt);
                 cast.level.playSound(null, cast.player.blockPosition(), SoundEvents.SNOWBALL_THROW,
                         SoundSource.PLAYERS, 1.0f, 1.0f);
                 cast.remaining--;
                 cast.nextShotAt = now + SHOT_INTERVAL_TICKS;
             }
-            if (!cast.charging && cast.remaining == 0 && cast.bolts.isEmpty()) {
+            if (!cast.charging && cast.remaining == 0) {
                 iterator.remove();
             }
         }
@@ -147,6 +148,9 @@ public final class BladeAbilityManager {
                 bolt.launch(look);
             }
         }
+        // Once launched, projectiles manage their own lifetime; keep them out of cast.bolts so a
+        // subsequent cast after cooldown does not destroy airborne bolts from the previous volley.
+        cast.bolts.clear();
         cast.player.getCooldowns().addCooldown(cast.stack.getItem(), COOLDOWN_TICKS);
         cast.player.stopUsingItem();
         cast.stack = ItemStack.EMPTY;

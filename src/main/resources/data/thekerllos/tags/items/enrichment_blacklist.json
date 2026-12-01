@@ -7,6 +7,25 @@
     "thekerllos:source_mana_lens",
     "thekerllos:mana_deducter",
     "thekerllos:smoothstone_source_enrichment_basin",
-    "thekerllos:powered_redglow_mixed_dust"
+    "thekerllos:powered_redglow_mixed_dust",
+    "thekerllos:void_mana_tank",
+    "thekerllos:void_sacrifice_altar",
+    "thekerllos:void_ritual_table",
+    "thekerllos:redglow_suspension_cauldron",
+    "thekerllos:redglow_suspension_bucket",
+    "thekerllos:bottled_lightning",
+    "#minecraft:swords",
+    "#minecraft:pickaxes",
+    "#minecraft:axes",
+    "#minecraft:shovels",
+    "#minecraft:hoes",
+    {
+      "id": "#forge:tools",
+      "required": false
+    },
+    {
+      "id": "#forge:armors",
+      "required": false
+    }
   ]
 }

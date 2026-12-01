@@ -111,13 +111,13 @@ public final class ManaCommand {
                                         .then(Commands.argument("target", EntityArgument.player())
                                                 .executes(context -> recoverSet(context, false))))))
                 .then(Commands.literal("fourthstate")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .executes(context -> fourthStateShowSelf(context.getSource()))
                         .then(Commands.literal("get")
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(context -> fourthStateShow(context.getSource(),
                                                 EntityArgument.getPlayer(context, "target")))))
                         .then(Commands.literal("set")
-                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                                 .then(Commands.argument("known", BoolArgumentType.bool())
                                         .executes(context -> fourthStateSet(context, true))
                                         .then(Commands.argument("target", EntityArgument.player())
@@ -173,13 +173,18 @@ public final class ManaCommand {
     }
 
     private static int show(final CommandSourceStack source, final ServerPlayer player) {
-        final CompoundTag tag = ManaStorage.playerTag(player);
+        final CompoundTag tag = ManaStorage.peekPlayerTag(player);
         final CompoundTag maxTag = ManaStorage.peekPlayerMaxTag(player);
+        final boolean showFourth = canSeeFourthState(source);
+        final long currentTotal = showFourth ? ManaStorage.total(tag)
+                : ManaStorage.totalExcept(tag, ManaAttribute.MANA4);
+        final long maxTotal = showFourth ? ManaStorage.total(maxTag)
+                : ManaStorage.totalExcept(maxTag, ManaAttribute.MANA4);
         final ManaTalent talent = ManaTalent.byId(ManaReforge.getTalent(player));
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值："
-                + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
+                + describe(tag, showFourth) + "（总 " + currentTotal + " / " + ManaStorage.playerMax() + "）"), false);
         source.sendSuccess(() -> Component.literal("上限："
-                + describe(maxTag) + "（总 " + ManaStorage.total(maxTag) + " / " + ManaStorage.playerMax() + "）"), false);
+                + describe(maxTag, showFourth) + "（总 " + maxTotal + " / " + ManaStorage.playerMax() + "）"), false);
         if (talent != ManaTalent.NONE) {
             source.sendSuccess(() -> Component.literal("天赋：").append(talent.coloredName()), false);
         }
@@ -371,8 +376,11 @@ public final class ManaCommand {
 
     private static int maxShow(final CommandSourceStack source, final ServerPlayer player) {
         final CompoundTag tag = ManaStorage.peekPlayerMaxTag(player);
+        final boolean showFourth = canSeeFourthState(source);
+        final long total = showFourth ? ManaStorage.total(tag)
+                : ManaStorage.totalExcept(tag, ManaAttribute.MANA4);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值上限："
-                + describe(tag) + "（总 " + ManaStorage.total(tag) + " / " + ManaStorage.playerMax() + "）"), false);
+                + describe(tag, showFourth) + "（总 " + total + " / " + ManaStorage.playerMax() + "）"), false);
         return 1;
     }
 
@@ -727,7 +735,8 @@ public final class ManaCommand {
             return Integer.MAX_VALUE;
         }
         final int poolMax = playerSide ? ManaStorage.playerMax() : ManaStorage.itemMax();
-        return Math.max(0, poolMax - ManaStorage.totalExcept(tag, attribute));
+        return (int) Math.min(Integer.MAX_VALUE,
+                Math.max(0L, (long) poolMax - ManaStorage.totalExcept(tag, attribute)));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -753,9 +762,21 @@ public final class ManaCommand {
         return attribute;
     }
 
+    private static boolean canSeeFourthState(final CommandSourceStack source) {
+        return source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get())
+                || (source.getEntity() instanceof ServerPlayer viewer && FourthState.isKnown(viewer));
+    }
+
     private static String describe(final CompoundTag tag) {
+        return describe(tag, true);
+    }
+
+    private static String describe(final CompoundTag tag, final boolean showFourth) {
         final StringBuilder builder = new StringBuilder();
         for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (!showFourth && attribute == ManaAttribute.MANA4) {
+                continue;
+            }
             if (builder.length() > 0) {
                 builder.append(" / ");
             }

@@ -66,6 +66,18 @@ public final class TankPersistenceGameTests {
         helper.assertTrue(VoidManaTankItem.storedMana(empty) == 0,
                 "A freshly crafted tank must report 0 mB");
         helper.assertTrue(empty.getTag() == null, "A fresh tank item must not carry NBT");
+
+        final BlockPos rel = new BlockPos(4, 3, 6);
+        helper.setBlock(rel, TheKerllos.VOID_MANA_TANK.get());
+        final BlockPos abs = helper.absolutePos(rel);
+        final VoidManaTankBlockEntity tank = (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(abs);
+        helper.assertTrue(!tank.saveWithoutMetadata().contains("Tank"),
+                "An empty void tank must not write a redundant Tank tag");
+        tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 100),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        tank.load(new CompoundTag());
+        helper.assertTrue(tank.getFluid().isEmpty(),
+                "Loading NBT without a Tank key must clear previous fluid");
         helper.succeed();
     }
 

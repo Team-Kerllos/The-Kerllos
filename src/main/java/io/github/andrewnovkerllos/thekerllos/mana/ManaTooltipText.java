@@ -14,19 +14,27 @@ import java.util.List;
  */
 public final class ManaTooltipText {
     /** Jade green, navy blue, red and white, matching the four attributes in order. */
-    private static final int[] COLORS = {0xFF22E2A2, 0xFF000080, 0xFFE33D3D, 0xFFFFFF};
+    private static final int[] COLORS = {0x22E2A2, 0x000080, 0xE33D3D, 0xFFFFFF};
 
     private ManaTooltipText() {
     }
 
     /** Empty when the stack carries no mana, so ordinary items stay clean. */
     public static List<Component> buildLines(final CompoundTag tag) {
+        return buildLines(tag, true);
+    }
+
+    /** Builds tooltip lines, hiding the fourth attribute when the viewer has not unlocked it. */
+    public static List<Component> buildLines(final CompoundTag tag, final boolean showFourthState) {
         final List<Component> lines = new ArrayList<>(ManaAttribute.values().length);
-        if (tag.isEmpty() || ManaStorage.total(tag) <= 0) {
+        if (tag.isEmpty() || ManaStorage.total(tag) <= 0L) {
             return lines;
         }
         final ManaAttribute[] attributes = ManaAttribute.values();
         for (int i = 0; i < attributes.length; i++) {
+            if (!showFourthState && attributes[i] == ManaAttribute.MANA4) {
+                continue;
+            }
             final int value = ManaStorage.get(tag, attributes[i]);
             // 只列出物品实际含有的魔力：没有对应魔力的属性不显示该行。
             if (value <= 0) {
