@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.mana;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,10 +24,11 @@ public final class ManaRecovery {
 
     public static int getRate(final ServerPlayer player) {
         final CompoundTag data = player.getPersistentData();
-        if (!data.contains(RATE_KEY)) {
+        if (!data.contains(RATE_KEY, Tag.TAG_ANY_NUMERIC)) {
             return DEFAULT_RATE;
         }
-        return Math.max(1, data.getInt(RATE_KEY));
+        final int rate = data.getInt(RATE_KEY);
+        return rate <= 0 ? DEFAULT_RATE : rate;
     }
 
     public static void setRate(final ServerPlayer player, final int ticks) {
@@ -36,25 +38,45 @@ public final class ManaRecovery {
     /** Carries the recovery rate over to a new player instance (respawn clone). */
     public static void copyRate(final ServerPlayer original, final ServerPlayer target) {
         final CompoundTag source = original.getPersistentData();
-        if (source.contains(RATE_KEY)) {
-            target.getPersistentData().putInt(RATE_KEY, source.getInt(RATE_KEY));
+        if (source.contains(RATE_KEY, Tag.TAG_ANY_NUMERIC)) {
+            final int rate = source.getInt(RATE_KEY);
+            if (rate > 0) {
+                target.getPersistentData().putInt(RATE_KEY, rate);
+            }
         }
     }
 
     /**
-     * Restores one point to each of the four attributes, clamped to that attribute's capacity.
+     * Restores one point to each of the four attributes, clamped to that attribute's capacity
+     * and the global {@code playerMax} sum cap.
      *
      * @return true when at least one attribute actually gained a point
      */
     public static boolean restoreOne(final ServerPlayer player) {
-        final CompoundTag current = ManaStorage.playerTag(player);
         final CompoundTag capacity = ManaStorage.peekPlayerMaxTag(player);
+        if (capacity.isEmpty() || ManaStorage.total(capacity) <= 0L) {
+            return false;
+        }
+        final CompoundTag peek = ManaStorage.peekPlayerTag(player);
+        long currentTotal = ManaStorage.total(peek);
+        final long poolMax = ManaStorage.playerMax();
+        if (currentTotal >= poolMax) {
+            return false;
+        }
+        CompoundTag current = null;
         boolean changed = false;
         for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (currentTotal >= poolMax) {
+                break;
+            }
             final int cap = ManaStorage.get(capacity, attribute);
-            final int value = ManaStorage.get(current, attribute);
+            final int value = ManaStorage.get(peek, attribute);
             if (value < cap) {
+                if (current == null) {
+                    current = ManaStorage.playerTag(player);
+                }
                 ManaStorage.set(current, attribute, value + 1);
+                currentTotal++;
                 changed = true;
             }
         }
@@ -83,7 +105,8 @@ public final class ManaRecovery {
 
         @SubscribeEvent
         public static void onPlayerTick(final TickEvent.PlayerTickEvent event) {
-            if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+                    || !player.isAlive()) {
                 return;
             }
             final int rate = getRate(player);

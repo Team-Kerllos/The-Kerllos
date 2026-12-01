@@ -94,6 +94,21 @@ public final class ManaRecoveryGameTests {
                 "A fresh player recovers one point per 20 ticks");
         ManaRecovery.setRate(player, 5);
         helper.assertTrue(ManaRecovery.getRate(player) == 5, "The rate must be settable per player");
+
+        // Wrong-typed or zero rate must fall back to DEFAULT_RATE instead of recovering every tick.
+        player.getPersistentData().putString(ManaRecovery.RATE_KEY, "invalid");
+        helper.assertTrue(ManaRecovery.getRate(player) == ManaRecovery.DEFAULT_RATE,
+                "Non-numeric rate NBT must fall back to DEFAULT_RATE");
+        player.getPersistentData().putInt(ManaRecovery.RATE_KEY, 0);
+        helper.assertTrue(ManaRecovery.getRate(player) == ManaRecovery.DEFAULT_RATE,
+                "Zero rate NBT must fall back to DEFAULT_RATE");
+
+        // Restoring on a player with no capacity must not dirty persistent mana NBT.
+        final FakePlayer emptyPlayer = newPlayer(helper, "empty-recovery");
+        helper.assertFalse(ManaRecovery.restoreOne(emptyPlayer), "No capacity means no restore");
+        helper.assertFalse(emptyPlayer.getPersistentData().contains(ManaStorage.TAG_KEY),
+                "restoreOne must not create an empty mana tag on untouched players");
+        emptyPlayer.discard();
         player.discard();
         helper.succeed();
     }

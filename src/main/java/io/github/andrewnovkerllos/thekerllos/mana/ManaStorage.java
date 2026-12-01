@@ -69,6 +69,9 @@ public final class ManaStorage {
     }
 
     public static CompoundTag itemTag(final ItemStack stack) {
+        if (stack.isEmpty()) {
+            return new CompoundTag();
+        }
         final CompoundTag root = stack.getOrCreateTag();
         if (!root.contains(TAG_KEY, Tag.TAG_COMPOUND)) {
             root.put(TAG_KEY, new CompoundTag());
@@ -97,10 +100,10 @@ public final class ManaStorage {
         final CompoundTag source = original.getPersistentData();
         final CompoundTag destination = target.getPersistentData();
         if (source.contains(TAG_KEY, Tag.TAG_COMPOUND)) {
-            destination.put(TAG_KEY, source.getCompound(TAG_KEY));
+            destination.put(TAG_KEY, source.getCompound(TAG_KEY).copy());
         }
         if (source.contains(MAX_TAG_KEY, Tag.TAG_COMPOUND)) {
-            destination.put(MAX_TAG_KEY, source.getCompound(MAX_TAG_KEY));
+            destination.put(MAX_TAG_KEY, source.getCompound(MAX_TAG_KEY).copy());
         }
     }
 

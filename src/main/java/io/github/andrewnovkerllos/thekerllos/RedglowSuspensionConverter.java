@@ -14,16 +14,19 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 荧红悬浊液的来源（本源镶晶炼药锅内的投水反应）：向**装着水的本源镶晶炼药锅**内
@@ -40,25 +43,43 @@ public final class RedglowSuspensionConverter {
     private static final int INTERVAL_TICKS = 10;
 
     /** Water-filled crystal cauldrons per level, kept by the cauldron BE itself. */
-    private static final Map<ServerLevel, Set<BlockPos>> WATER_CAULDRONS = new WeakHashMap<>();
+    private static final Map<ServerLevel, Set<BlockPos>> WATER_CAULDRONS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private RedglowSuspensionConverter() {
     }
 
     /** The cauldron BE calls this whenever its contents change to water. */
     public static void registerWaterCauldron(final ServerLevel level, final BlockPos pos) {
-        WATER_CAULDRONS.computeIfAbsent(level, ignored -> new HashSet<>()).add(pos.immutable());
+        synchronized (WATER_CAULDRONS) {
+            WATER_CAULDRONS.computeIfAbsent(level, ignored -> ConcurrentHashMap.newKeySet())
+                    .add(pos.immutable());
+        }
     }
 
     /** The cauldron BE calls this when its contents leave the water state (or it is removed). */
     public static void unregisterWaterCauldron(final ServerLevel level, final BlockPos pos) {
-        final Set<BlockPos> positions = WATER_CAULDRONS.get(level);
-        if (positions != null) {
-            positions.remove(pos);
-            if (positions.isEmpty()) {
-                WATER_CAULDRONS.remove(level);
+        synchronized (WATER_CAULDRONS) {
+            final Set<BlockPos> positions = WATER_CAULDRONS.get(level);
+            if (positions != null) {
+                positions.remove(pos);
+                if (positions.isEmpty()) {
+                    WATER_CAULDRONS.remove(level);
+                }
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(final LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            WATER_CAULDRONS.remove(level);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(final ServerStoppingEvent event) {
+        WATER_CAULDRONS.clear();
     }
 
     @SubscribeEvent
@@ -70,12 +91,16 @@ public final class RedglowSuspensionConverter {
             if (level.getGameTime() % INTERVAL_TICKS != 0L) {
                 continue;
             }
-            final Set<BlockPos> positions = WATER_CAULDRONS.get(level);
-            if (positions == null || positions.isEmpty()) {
-                continue;
+            final List<BlockPos> snapshot;
+            synchronized (WATER_CAULDRONS) {
+                final Set<BlockPos> positions = WATER_CAULDRONS.get(level);
+                if (positions == null || positions.isEmpty()) {
+                    continue;
+                }
+                snapshot = new ArrayList<>(positions);
             }
             // Copy: conversion mutates the set through the BE's setFluid callback.
-            for (final BlockPos pos : new ArrayList<>(positions)) {
+            for (final BlockPos pos : snapshot) {
                 // Loaded-chunk-safe lookup: getBlockEntity would force-generate a chunk for a
                 // stale entry left behind when a cauldron's chunk unloads without setRemoved.
                 final net.minecraft.world.level.chunk.LevelChunk chunk =
@@ -135,8 +160,8 @@ public final class RedglowSuspensionConverter {
         final double centerZ = pos.getZ() + 0.5d;
         return Math.abs(item.getX() - centerX) <= 0.45d
                 && Math.abs(item.getZ() - centerZ) <= 0.45d
-                && item.getY() >= pos.getY()
-                && item.getY() <= pos.getY() + 1.5d;
+                && item.getY() >= pos.getY() + SourceCrystalCauldronBlockEntity.FLOOR
+                && item.getY() <= pos.getY() + 1.0d;
     }
 
     private static void consumeOne(final ItemEntity item) {

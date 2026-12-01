@@ -89,7 +89,7 @@ public final class SourceAbsorptionParticles {
             final double dy = this.targetY - this.y;
             final double dz = this.targetZ - this.z;
             final double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (dist < 0.12d) {
+            if (!Double.isFinite(dist) || dist < 0.12d) {
                 remove();
                 return;
             }

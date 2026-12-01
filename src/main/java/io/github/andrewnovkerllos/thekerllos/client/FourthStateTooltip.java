@@ -19,9 +19,9 @@ import java.util.List;
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class FourthStateTooltip {
-    /** 原版 §k 混淆效果：字形每帧随机滚动，底层字符串只决定长度。 */
-    private static final String GARBLE_LINE_1 = "thekerllos";
-    private static final String GARBLE_LINE_2 = "fourth_state";
+    /** 原版 §k 混淆效果：字形每帧随机滚动，占位符不含真实关键字以免无障碍朗读/搜索索引泄密。 */
+    private static final String GARBLE_LINE_1 = "??????????";
+    private static final String GARBLE_LINE_2 = "????????????";
 
     private FourthStateTooltip() {
     }

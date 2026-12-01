@@ -336,16 +336,18 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onClientSetup(final FMLClientSetupEvent event) {
             LOGGER.info("The Kerllos client setup complete");
-            // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
-            io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
-            io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
-                    io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
-            // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
-            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_MANA_TANK.get(),
-                    net.minecraft.client.renderer.RenderType.cutout());
-            // The altar's table cloth has transparent cut-outs.
-            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
-                    net.minecraft.client.renderer.RenderType.cutout());
+            event.enqueueWork(() -> {
+                // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
+                io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
+                        io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
+                // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_MANA_TANK.get(),
+                        net.minecraft.client.renderer.RenderType.cutout());
+                // The altar's table cloth has transparent cut-outs.
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
+                        net.minecraft.client.renderer.RenderType.cutout());
+            });
         }
 
         @SubscribeEvent
@@ -373,6 +375,11 @@ public final class TheKerllos {
     @Mod.EventBusSubscriber(modid = MODID, value = Dist.CLIENT)
     public static final class ClientGameEvents {
         private ClientGameEvents() {
+        }
+
+        @SubscribeEvent
+        public static void onLoggingIn(final net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
+            io.github.andrewnovkerllos.thekerllos.client.ClientManaState.clear();
         }
 
         @SubscribeEvent

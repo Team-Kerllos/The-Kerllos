@@ -38,5 +38,7 @@
   "death.attack.ice_bolt": "%1$s was struck down by an ice bolt",
   "death.attack.ice_bolt.player": "%1$s was struck down by %2$s's ice bolt",
   "tooltip.thekerllos.void_mana_tank.stored": "Void mana: %s / %s mB",
-  "block.thekerllos.void_ritual_table": "Void Ritual Table"
+  "block.thekerllos.void_ritual_table": "Void Ritual Table",
+  "config.jade.plugin_thekerllos.basin_held_item": "Basin Held Item",
+  "config.jade.plugin_thekerllos.altar_held_item": "Altar Held Item"
 }

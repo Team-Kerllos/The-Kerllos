@@ -54,7 +54,7 @@ public class HeartOfAncientPlantsItem extends Item {
         // GameTests use a FakePlayer that is never added to the level's entity list, so the
         // pulse cannot reach it there; keep the explicit first application for the caster.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
-        growCropsInRange(level, center);
+        growCropsInRange(level, center, player);
         DomainExpansionManager.start(level, center);
     }
 
@@ -90,7 +90,7 @@ public class HeartOfAncientPlantsItem extends Item {
     }
 
     /** Read each loaded chunk once; never request generation/loading of missing chunks. */
-    private void growCropsInRange(final ServerLevel level, final Vec3 center) {
+    private void growCropsInRange(final ServerLevel level, final Vec3 center, final Player caster) {
         final BlockPos centerPos = BlockPos.containing(center);
         final int radius = (int) DOMAIN_RADIUS;
         final int minX = centerPos.getX() - radius;
@@ -119,8 +119,17 @@ public class HeartOfAncientPlantsItem extends Item {
                             pos.set(x, y, z);
                             final BlockState state = chunk.getBlockState(pos);
                             if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
-                                // Notify clients/light engine only for actual growth, using the already-loaded chunk.
-                                level.setBlock(pos.immutable(), crop.getStateForAge(crop.getMaxAge()), Block.UPDATE_CLIENTS);
+                                final BlockPos targetPos = pos.immutable();
+                                if (!level.mayInteract(caster, targetPos)
+                                        || !net.minecraftforge.common.ForgeHooks.onCropsGrowPre(
+                                                level, targetPos, state, true)) {
+                                    continue;
+                                }
+                                final BlockState grown = state.hasProperty(CropBlock.AGE)
+                                        ? state.setValue(CropBlock.AGE, crop.getMaxAge())
+                                        : crop.getStateForAge(crop.getMaxAge());
+                                level.setBlock(targetPos, grown, Block.UPDATE_ALL);
+                                net.minecraftforge.common.ForgeHooks.onCropsGrowPost(level, targetPos, state);
                             }
                         }
                     }

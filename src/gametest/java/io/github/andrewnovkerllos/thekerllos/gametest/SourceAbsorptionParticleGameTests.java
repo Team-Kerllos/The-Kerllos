@@ -33,6 +33,26 @@ public final class SourceAbsorptionParticleGameTests {
                         && Math.abs(parsed.targetY() - 64.25d) < 1.0E-9d
                         && Math.abs(parsed.targetZ() - -3.75d) < 1.0E-9d,
                 "fromCommand must parse the convergence target back from the command string");
+
+        // Tiny / huge values must not emit scientific notation (which breaks StringReader.readDouble).
+        final SourceAbsorptionOptions tiny = new SourceAbsorptionOptions(0.0005d, 10000000.25d, -0.0001d);
+        final String tinyText = tiny.writeToString();
+        final String coordPart = tinyText.substring("thekerllos:source_absorption ".length());
+        helper.assertFalse(coordPart.contains("E") || coordPart.contains("e"),
+                "writeToString coordinates must avoid scientific notation: " + tinyText);
+        final SourceAbsorptionOptions parsedTiny = SourceAbsorptionOptions.Deserializer.INSTANCE
+                .fromCommand(TheKerllos.SOURCE_ABSORPTION.get(),
+                        new StringReader(" " + coordPart));
+        helper.assertTrue(Math.abs(parsedTiny.targetX() - 0.0005d) < 1.0E-4d,
+                "Small decimals must survive writeToString/fromCommand round-trip");
+
+        // Non-finite inputs must be sanitized to finite coordinates.
+        final SourceAbsorptionOptions nonFinite = new SourceAbsorptionOptions(
+                Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY);
+        helper.assertTrue(Double.isFinite(nonFinite.targetX())
+                        && Double.isFinite(nonFinite.targetY())
+                        && Double.isFinite(nonFinite.targetZ()),
+                "Non-finite coordinates must be sanitized");
         helper.succeed();
     }
 }

@@ -49,8 +49,9 @@ public class VoidManaTankRenderer implements BlockEntityRenderer<VoidManaTankBlo
         final int green = (tint >> 8) & 0xFF;
         final int blue = tint & 0xFF;
 
-        final float min = VoidManaTankBlockEntity.INNER_MIN;
-        final float max = VoidManaTankBlockEntity.INNER_MAX;
+        final float eps = 0.002f;
+        final float min = VoidManaTankBlockEntity.INNER_MIN + eps;
+        final float max = VoidManaTankBlockEntity.INNER_MAX - eps;
         final float bottom = VoidManaTankBlockEntity.BOTTOM;
         final float top = tank.fluidSurfaceY();
         final float u0 = sprite.getU0();
@@ -61,16 +62,16 @@ public class VoidManaTankRenderer implements BlockEntityRenderer<VoidManaTankBlo
         final VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         final PoseStack.Pose pose = poseStack.last();
 
-        // 顶面同样正反各画一遍，俯视和从下方看都不会缺面。
+        // 顶面同样正反各画一遍，俯视和从下方看都不会缺面，背面法线取反。
         vertex(consumer, pose, min, top, min, u0, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
         vertex(consumer, pose, min, top, max, u0, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
         vertex(consumer, pose, max, top, max, u1, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
         vertex(consumer, pose, max, top, min, u1, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
 
-        vertex(consumer, pose, max, top, min, u1, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
-        vertex(consumer, pose, max, top, max, u1, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
-        vertex(consumer, pose, min, top, max, u0, v1, red, green, blue, alpha, packedLight, 0, 1, 0);
-        vertex(consumer, pose, min, top, min, u0, v0, red, green, blue, alpha, packedLight, 0, 1, 0);
+        vertex(consumer, pose, max, top, min, u1, v0, red, green, blue, alpha, packedLight, 0, -1, 0);
+        vertex(consumer, pose, max, top, max, u1, v1, red, green, blue, alpha, packedLight, 0, -1, 0);
+        vertex(consumer, pose, min, top, max, u0, v1, red, green, blue, alpha, packedLight, 0, -1, 0);
+        vertex(consumer, pose, min, top, min, u0, v0, red, green, blue, alpha, packedLight, 0, -1, 0);
 
         side(consumer, pose, min, bottom, min, max, bottom, min, top, red, green, blue, alpha,
                 packedLight, u0, u1, v0, v1, 0, 0, -1);
@@ -96,10 +97,10 @@ public class VoidManaTankRenderer implements BlockEntityRenderer<VoidManaTankBlo
         vertex(consumer, pose, x1, top, z1, u1, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
         vertex(consumer, pose, x0, top, z0, u0, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
 
-        vertex(consumer, pose, x0, top, z0, u0, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
-        vertex(consumer, pose, x1, top, z1, u1, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
-        vertex(consumer, pose, x1, y1, z1, u1, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
-        vertex(consumer, pose, x0, y0, z0, u0, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
+        vertex(consumer, pose, x0, top, z0, u0, v0, red, green, blue, alpha, packedLight, -nx, -ny, -nz);
+        vertex(consumer, pose, x1, top, z1, u1, v0, red, green, blue, alpha, packedLight, -nx, -ny, -nz);
+        vertex(consumer, pose, x1, y1, z1, u1, v1, red, green, blue, alpha, packedLight, -nx, -ny, -nz);
+        vertex(consumer, pose, x0, y0, z0, u0, v1, red, green, blue, alpha, packedLight, -nx, -ny, -nz);
     }
 
     private static void vertex(final VertexConsumer consumer, final PoseStack.Pose pose,

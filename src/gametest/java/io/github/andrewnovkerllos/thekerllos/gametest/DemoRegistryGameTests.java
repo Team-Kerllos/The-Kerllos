@@ -80,4 +80,27 @@ public final class DemoRegistryGameTests {
                 "Breaking the ritual table must drop slot 16 items");
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void ritualTableLoadClampsSizeAndSupportsReviveCaps(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 4));
+        helper.setBlock(new BlockPos(11, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        final var be = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
+                helper.getLevel(), pos);
+        helper.assertTrue(be != null, "Ritual table must expose its block entity");
+
+        final net.minecraft.nbt.CompoundTag forged = new net.minecraft.nbt.CompoundTag();
+        final net.minecraft.nbt.CompoundTag itemsTag = new net.minecraft.nbt.CompoundTag();
+        itemsTag.putInt("Size", 2);
+        forged.put("items", itemsTag);
+        be.load(forged);
+        helper.assertTrue(be.getItems().getSlots() == 17,
+                "Forged Size must never shrink the 17-slot ritual table inventory");
+
+        be.invalidateCaps();
+        be.reviveCaps();
+        helper.assertTrue(be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER)
+                .isPresent(), "reviveCaps must restore item handler capability");
+        helper.succeed();
+    }
 }

@@ -41,32 +41,49 @@ public final class DomainSigilRenderer {
     private static final double VIEW_DISTANCE_SQUARED = 128.0D * 128.0D;
     private static final int MAX_DOMAINS = 32;
     private static final Map<UUID, DomainSyncPacket> DOMAINS = new LinkedHashMap<>();
+    private static ClientLevel currentLevel;
 
     private DomainSigilRenderer() {
     }
 
     public static void accept(final DomainSyncPacket packet) {
+        final ClientLevel level = Minecraft.getInstance().level;
+        ensureLevel(level);
         if (packet.duration() == 0) {
             DOMAINS.remove(packet.id());
             return;
         }
-        // Malformed coordinates would poison the render transform (NaN propagates into the
-        // whole matrix stack); drop the packet instead of trusting the server blindly.
-        final Vec3 center = packet.center();
-        if (!Double.isFinite(center.x) || !Double.isFinite(center.y) || !Double.isFinite(center.z)
-                || !Float.isFinite(packet.radius()) || !Float.isFinite(packet.height())
-                || packet.radius() <= 0.0f || packet.height() <= 0.0f) {
+        // Match DomainParticles.valid() bounds so malformed coordinates or durations cannot
+        // poison PoseStack with Infinity/NaN or pin an entry in DOMAINS forever.
+        if (level == null || !level.dimension().location().equals(packet.dimension())
+                || !valid(packet)
+                || level.getGameTime() - packet.startTime() >= packet.duration()
+                || packet.startTime() - level.getGameTime() > 300) {
             DOMAINS.remove(packet.id());
-            return;
-        }
-        final ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || !level.dimension().location().equals(packet.dimension())) {
             return;
         }
         if (DOMAINS.size() >= MAX_DOMAINS && !DOMAINS.containsKey(packet.id())) {
             DOMAINS.remove(DOMAINS.keySet().iterator().next());
         }
         DOMAINS.put(packet.id(), packet);
+    }
+
+    private static boolean valid(final DomainSyncPacket packet) {
+        final Vec3 center = packet.center();
+        return Double.isFinite(center.x) && Double.isFinite(center.y) && Double.isFinite(center.z)
+                && Math.abs(center.x) <= 30_000_000 && Math.abs(center.z) <= 30_000_000
+                && Math.abs(center.y) <= 30_000_000
+                && packet.duration() > 0 && packet.duration() <= 300
+                && Float.isFinite(packet.radius()) && packet.radius() > 0.0f && packet.radius() <= 20.0f
+                && Float.isFinite(packet.height()) && packet.height() > 0.0f && packet.height() <= 50.0f
+                && packet.expandTicks() > 0 && packet.expandTicks() <= packet.duration();
+    }
+
+    private static void ensureLevel(final ClientLevel level) {
+        if (currentLevel != level) {
+            currentLevel = level;
+            DOMAINS.clear();
+        }
     }
 
     @SubscribeEvent
@@ -76,6 +93,7 @@ public final class DomainSigilRenderer {
         }
         final Minecraft minecraft = Minecraft.getInstance();
         final ClientLevel level = minecraft.level;
+        ensureLevel(level);
         if (level == null || DOMAINS.isEmpty()) {
             return;
         }
@@ -89,69 +107,83 @@ public final class DomainSigilRenderer {
         final PoseStack pose = event.getPoseStack();
         final Tesselator tesselator = Tesselator.getInstance();
         final BufferBuilder buffer = tesselator.getBuilder();
+        final float partialTick = event.getPartialTick();
 
+        // AFTER_TRANSLUCENT_BLOCKS runs inside RenderType.translucent(); preserve separate alpha
+        // blending for Fabulous graphics and leave blending enabled when returning.
+        RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        RenderSystem.blendFuncSeparate(
+                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.disableCull();
         RenderSystem.depthMask(false);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, SIGIL);
 
-        for (final DomainSyncPacket domain : DOMAINS.values()) {
-            if (!level.dimension().location().equals(domain.dimension())) {
-                continue;
+        try {
+            for (final DomainSyncPacket domain : DOMAINS.values()) {
+                if (!level.dimension().location().equals(domain.dimension())) {
+                    continue;
+                }
+                if (camera.distanceToSqr(domain.center().x, domain.center().y, domain.center().z)
+                        > VIEW_DISTANCE_SQUARED) {
+                    continue;
+                }
+                final double age = (now - domain.startTime()) + partialTick;
+                if (age < 0.0d) {
+                    continue;
+                }
+                // Same growth curve as the particle boundary ring, so both rings stay aligned.
+                final float progress = Math.min(1.0F, (float) (age / Math.max(1, domain.expandTicks())));
+                final float radius = domain.radius() * progress;
+                final float alpha = Math.min(1.0F, (float) (age / 5.0D))
+                        * Math.min(1.0F, (float) ((domain.duration() - age) / 20.0D));
+                if (radius < 0.05F || alpha <= 0.0F) {
+                    continue;
+                }
+                final float half = radius * TEXTURE_HALF / RING_PIXELS;
+                pose.pushPose();
+                try {
+                    pose.translate(domain.center().x - camera.x, domain.center().y + 0.04D - camera.y,
+                            domain.center().z - camera.z);
+                    pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                    pose.scale(half * 2.0F, half * 2.0F, 1.0F);
+                    final Matrix4f matrix = pose.last().pose();
+                    buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                    buffer.vertex(matrix, -0.5F, -0.5F, 0.0F).uv(0.0F, 0.0F)
+                            .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
+                    buffer.vertex(matrix, -0.5F, 0.5F, 0.0F).uv(0.0F, 1.0F)
+                            .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
+                    buffer.vertex(matrix, 0.5F, 0.5F, 0.0F).uv(1.0F, 1.0F)
+                            .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
+                    buffer.vertex(matrix, 0.5F, -0.5F, 0.0F).uv(1.0F, 0.0F)
+                            .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
+                    tesselator.end();
+                } finally {
+                    pose.popPose();
+                }
             }
-            if (camera.distanceToSqr(domain.center().x, domain.center().y, domain.center().z)
-                    > VIEW_DISTANCE_SQUARED) {
-                continue;
-            }
-            final long age = now - domain.startTime();
-            if (age < 0) {
-                continue;
-            }
-            // Same growth curve as the particle boundary ring, so both rings stay aligned.
-            final float progress = Math.min(1.0F, age / (float) Math.max(1, domain.expandTicks()));
-            final float radius = domain.radius() * progress;
-            final float alpha = Math.min(1.0F, age / 5.0F)
-                    * Math.min(1.0F, (domain.duration() - age) / 20.0F);
-            if (radius < 0.05F || alpha <= 0.0F) {
-                continue;
-            }
-            final float half = radius * TEXTURE_HALF / RING_PIXELS;
-            pose.pushPose();
-            pose.translate(domain.center().x - camera.x, domain.center().y + 0.04D - camera.y,
-                    domain.center().z - camera.z);
-            pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
-            pose.scale(half * 2.0F, half * 2.0F, 1.0F);
-            final Matrix4f matrix = pose.last().pose();
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            buffer.vertex(matrix, -0.5F, -0.5F, 0.0F).uv(0.0F, 0.0F)
-                    .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
-            buffer.vertex(matrix, -0.5F, 0.5F, 0.0F).uv(0.0F, 1.0F)
-                    .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
-            buffer.vertex(matrix, 0.5F, 0.5F, 0.0F).uv(1.0F, 1.0F)
-                    .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
-            buffer.vertex(matrix, 0.5F, -0.5F, 0.0F).uv(1.0F, 0.0F)
-                    .color(0.42F, 1.0F, 0.55F, alpha).endVertex();
-            tesselator.end();
-            pose.popPose();
+        } finally {
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
         }
-
-        RenderSystem.depthMask(true);
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
     }
 
     @SubscribeEvent
     public static void onLevelUnload(final LevelEvent.Unload event) {
         if (event.getLevel() == Minecraft.getInstance().level) {
             DOMAINS.clear();
+            currentLevel = null;
         }
     }
 
     @SubscribeEvent
     public static void onDisconnect(final ClientPlayerNetworkEvent.LoggingOut event) {
         DOMAINS.clear();
+        currentLevel = null;
     }
 }

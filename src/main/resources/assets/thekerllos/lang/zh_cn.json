@@ -38,5 +38,7 @@
   "death.attack.ice_bolt": "%1$s 被冰弹击倒",
   "death.attack.ice_bolt.player": "%1$s 被 %2$s 的冰弹击倒",
   "tooltip.thekerllos.void_mana_tank.stored": "虚无魔力：%s / %s mB",
-  "block.thekerllos.void_ritual_table": "虚无仪式台"
+  "block.thekerllos.void_ritual_table": "虚无仪式台",
+  "config.jade.plugin_thekerllos.basin_held_item": "富集池承载物品",
+  "config.jade.plugin_thekerllos.altar_held_item": "献祭台献祭物品"
 }

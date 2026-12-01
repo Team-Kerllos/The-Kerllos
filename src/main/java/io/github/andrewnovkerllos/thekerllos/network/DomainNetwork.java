@@ -18,10 +18,10 @@ public final class DomainNetwork {
     private static final String PROTOCOL = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
-    private static Consumer<DomainSyncPacket> clientReceiver = packet -> { };
-    private static Consumer<CurseSmokePacket> smokeReceiver = packet -> { };
-    private static Consumer<ManaSyncPacket> manaReceiver = packet -> { };
-    private static Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
+    private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
+    private static volatile Consumer<CurseSmokePacket> smokeReceiver = packet -> { };
+    private static volatile Consumer<ManaSyncPacket> manaReceiver = packet -> { };
+    private static volatile Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
     private static boolean registered;
 
     private DomainNetwork() {

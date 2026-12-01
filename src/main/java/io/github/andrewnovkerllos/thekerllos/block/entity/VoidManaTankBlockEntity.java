@@ -48,7 +48,7 @@ public class VoidManaTankBlockEntity extends BlockEntity implements IFluidHandle
             }
         }
     };
-    private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
+    private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
 
     public VoidManaTankBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.VOID_MANA_TANK_BE.get(), pos, state);
@@ -152,6 +152,12 @@ public class VoidManaTankBlockEntity extends BlockEntity implements IFluidHandle
     public void invalidateCaps() {
         super.invalidateCaps();
         fluidHandler.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        fluidHandler = LazyOptional.of(() -> tank);
     }
 
     // ---------------------------------------------------------------- IFluidHandler

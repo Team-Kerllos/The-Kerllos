@@ -29,7 +29,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="curios"
 mandatory=false
-versionRange="[5.0.0,)"
+versionRange="[5.14.0,6)"
 ordering="AFTER"
 side="BOTH"
 
@@ -47,9 +47,9 @@ modId="jade"
 mandatory=false
 versionRange="[11,12)"
 ordering="AFTER"
-side="CLIENT"
+side="BOTH"
 
-# Optional: LDLib2 方块 GUI 试验。void_ritual_table 只在检测到 ldlib2 时注册。
+# Optional: LDLib2 虚无仪式台 GUI。void_ritual_table 无条件注册，检测到 ldlib2 时启用界面。
 [[dependencies.${mod_id}]]
 modId="ldlib2"
 mandatory=false

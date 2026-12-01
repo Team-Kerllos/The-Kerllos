@@ -43,6 +43,7 @@ public final class ManaCommand {
                 .then(Commands.literal("max")
                         .executes(context -> maxShowSelf(context.getSource()))
                         .then(Commands.literal("get")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                                 .then(Commands.argument("target", EntityArgument.player())
                                         .executes(context -> maxShow(context.getSource(),
                                                 EntityArgument.getPlayer(context, "target")))))
@@ -59,6 +60,7 @@ public final class ManaCommand {
                                 .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                                 .then(maxSetAll())))
                 .then(Commands.literal("get")
+                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(context -> show(context.getSource(),
                                         EntityArgument.getPlayer(context, "target")))))
@@ -80,7 +82,6 @@ public final class ManaCommand {
                                 .executes(context -> reset(context.getSource(),
                                         EntityArgument.getPlayer(context, "target")))))
                 .then(Commands.literal("item")
-                        .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                         .executes(context -> itemShow(context.getSource(), "mainhand"))
                         .then(Commands.literal("get")
                                 .executes(context -> itemShow(context.getSource(), "mainhand"))
@@ -91,6 +92,7 @@ public final class ManaCommand {
                         .then(itemDelta("add"))
                         .then(itemDelta("sub"))
                         .then(Commands.literal("reset")
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                                 .executes(context -> itemReset(context.getSource(), "mainhand"))
                                 .then(Commands.argument("slot", StringArgumentType.word())
                                         .executes(context -> itemReset(context.getSource(),
@@ -102,6 +104,7 @@ public final class ManaCommand {
                 .then(Commands.literal("recover")
                         .executes(context -> recoverShowSelf(context.getSource()))
                         .then(Commands.argument("target", EntityArgument.player())
+                                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
                                 .executes(context -> recoverShow(context.getSource(),
                                         EntityArgument.getPlayer(context, "target"))))
                         .then(Commands.literal("set")
@@ -136,8 +139,8 @@ public final class ManaCommand {
     // ---------------------------------------------------------------- player branches
 
     private static ArgumentBuilder<CommandSourceStack, ?> playerSet() {
-        return Commands.argument("attribute", StringArgumentType.word())
-                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+        return Commands.argument("attribute", StringArgumentType.string())
+                .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                 .then(Commands.argument("value", IntegerArgumentType.integer())
                         .executes(context -> selfSet(context))
                         .then(Commands.argument("target", EntityArgument.player())
@@ -145,8 +148,8 @@ public final class ManaCommand {
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> playerDelta(final String mode) {
-        return Commands.argument("attribute", StringArgumentType.word())
-                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+        return Commands.argument("attribute", StringArgumentType.string())
+                .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                 .then(Commands.argument("value", IntegerArgumentType.integer(0))
                         .executes(context -> selfDelta(context, mode))
                         .then(Commands.argument("target", EntityArgument.player())
@@ -319,6 +322,10 @@ public final class ManaCommand {
     }
 
     private static int reset(final CommandSourceStack source, final ServerPlayer player) {
+        if (4L * ManaStorage.playerMin() > ManaStorage.playerMax()) {
+            source.sendFailure(Component.literal("无法重置：4 × playerMin 超过 playerMax"));
+            return 0;
+        }
         // One reset clears both pools: the current values and the capacities they are bound to.
         final CompoundTag tag = ManaStorage.playerTag(player);
         final CompoundTag maxTag = ManaStorage.playerMaxTag(player);
@@ -326,8 +333,7 @@ public final class ManaCommand {
             ManaStorage.set(tag, attribute, ManaStorage.playerMin());
             ManaStorage.set(maxTag, attribute, ManaStorage.playerMin());
         }
-        // All four capacities are min (normally zero), so the talent goes with them.
-        ManaReforge.clearTalentIfPoolEmpty(player);
+        ManaReforge.setTalent(player, ManaTalent.NONE);
         ManaSyncService.send(player);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName()
                 + " 已重置当前魔力值与魔力上限（当前 " + describe(tag)
@@ -338,8 +344,8 @@ public final class ManaCommand {
     // ---------------------------------------------------------------- max mana branches
 
     private static ArgumentBuilder<CommandSourceStack, ?> maxSet() {
-        return Commands.argument("attribute", StringArgumentType.word())
-                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+        return Commands.argument("attribute", StringArgumentType.string())
+                .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                 .then(Commands.argument("value", IntegerArgumentType.integer())
                         .executes(context -> applyMaxSet(context, true))
                         .then(Commands.argument("target", EntityArgument.player())
@@ -347,8 +353,8 @@ public final class ManaCommand {
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> maxDelta(final String mode) {
-        return Commands.argument("attribute", StringArgumentType.word())
-                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+        return Commands.argument("attribute", StringArgumentType.string())
+                .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                 .then(Commands.argument("value", IntegerArgumentType.integer(0))
                         .executes(context -> applyMaxDelta(context, true, mode))
                         .then(Commands.argument("target", EntityArgument.player())
@@ -471,8 +477,9 @@ public final class ManaCommand {
 
     private static ArgumentBuilder<CommandSourceStack, ?> itemSet() {
         return Commands.literal("set")
-                .then(Commands.argument("attribute", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                .then(Commands.argument("attribute", StringArgumentType.string())
+                        .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                         .then(Commands.argument("value", IntegerArgumentType.integer())
                                 .executes(context -> itemApplySet(context, "mainhand"))
                                 .then(Commands.argument("slot", StringArgumentType.word())
@@ -482,8 +489,9 @@ public final class ManaCommand {
 
     private static ArgumentBuilder<CommandSourceStack, ?> itemDelta(final String mode) {
         return Commands.literal(mode)
-                .then(Commands.argument("attribute", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+                .requires(source -> source.hasPermission(TheKerllosConfig.MODIFY_PERMISSION.get()))
+                .then(Commands.argument("attribute", StringArgumentType.string())
+                        .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                         .then(Commands.argument("value", IntegerArgumentType.integer(0))
                                 .executes(context -> itemApplyDelta(context, mode, "mainhand"))
                                 .then(Commands.argument("slot", StringArgumentType.word())
@@ -512,8 +520,11 @@ public final class ManaCommand {
             return 0;
         }
         final CompoundTag tag = ManaStorage.peekItemTag(stack);
+        final boolean showFourth = canSeeFourthState(source);
+        final long total = showFourth ? ManaStorage.total(tag)
+                : ManaStorage.totalExcept(tag, ManaAttribute.MANA4);
         source.sendSuccess(() -> Component.literal("物品[" + slot + "] " + stack.getHoverName().getString()
-                + "：" + describe(tag) + "（总 " + ManaStorage.total(tag)
+                + "：" + describe(tag, showFourth) + "（总 " + total
                 + (ManaStorage.itemCapped() ? " / " + ManaStorage.itemMax() : "，无上限") + "）"), false);
         return 1;
     }
@@ -529,13 +540,14 @@ public final class ManaCommand {
         }
         final ManaAttribute attribute = attribute(context);
         final int value = IntegerArgumentType.getInteger(context, "value");
-        final CompoundTag tag = ManaStorage.itemTag(stack);
-        final String rejection = ManaStorage.reject(tag, attribute, value, ManaStorage.itemMin(),
+        final CompoundTag peek = ManaStorage.peekItemTag(stack);
+        final String rejection = ManaStorage.reject(peek, attribute, value, ManaStorage.itemMin(),
                 ManaStorage.itemCapped() ? ManaStorage.itemMax() : Integer.MAX_VALUE, ManaStorage.itemCapped());
         if (rejection != null) {
             source.sendFailure(Component.literal("无法执行：" + rejection));
             return 0;
         }
+        final CompoundTag tag = ManaStorage.itemTag(stack);
         final int before = ManaStorage.get(tag, attribute);
         ManaStorage.set(tag, attribute, value);
         source.sendSuccess(() -> Component.literal("物品 " + attribute.displayName() + "：" + before
@@ -554,16 +566,17 @@ public final class ManaCommand {
         }
         final ManaAttribute attribute = attribute(context);
         final int amount = IntegerArgumentType.getInteger(context, "value");
-        final CompoundTag tag = ManaStorage.itemTag(stack);
-        final int before = ManaStorage.get(tag, attribute);
+        final CompoundTag peek = ManaStorage.peekItemTag(stack);
+        final int before = ManaStorage.get(peek, attribute);
         final long target = "sub".equals(mode) ? (long) before - amount : (long) before + amount;
         final int value = (int) Math.max(ManaStorage.itemMin(), Math.min(Integer.MAX_VALUE, target));
-        final String rejection = ManaStorage.reject(tag, attribute, value, ManaStorage.itemMin(),
+        final String rejection = ManaStorage.reject(peek, attribute, value, ManaStorage.itemMin(),
                 ManaStorage.itemCapped() ? ManaStorage.itemMax() : Integer.MAX_VALUE, ManaStorage.itemCapped());
         if (rejection != null) {
             source.sendFailure(Component.literal("无法执行：" + rejection));
             return 0;
         }
+        final CompoundTag tag = ManaStorage.itemTag(stack);
         ManaStorage.set(tag, attribute, value);
         source.sendSuccess(() -> Component.literal("物品 " + attribute.displayName() + "：" + before
                 + " → " + value + "（总 " + ManaStorage.total(tag) + "）"), true);
@@ -589,19 +602,23 @@ public final class ManaCommand {
             source.sendFailure(Component.literal("该槽位没有物品：" + slot));
             return 0;
         }
+        if (ManaStorage.itemCapped() && 4L * ManaStorage.itemMin() > ManaStorage.itemMax()) {
+            source.sendFailure(Component.literal("无法重置：4 × itemMin 超过 itemMax"));
+            return 0;
+        }
         final CompoundTag tag = ManaStorage.itemTag(stack);
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             ManaStorage.set(tag, attribute, ManaStorage.itemMin());
         }
-        source.sendSuccess(() -> Component.literal("物品[" + slot + "] 的四项魔力值已归零"), true);
+        source.sendSuccess(() -> Component.literal("物品[" + slot + "] 已重置为 " + describe(tag)), true);
         return 1;
     }
 
     // ---------------------------------------------------------------- transfer
 
     private static ArgumentBuilder<CommandSourceStack, ?> transfer(final String mode) {
-        return Commands.argument("attribute", StringArgumentType.word())
-                .suggests((context, builder) -> SharedSuggestionProvider.suggest(ManaAttribute.ids(), builder))
+        return Commands.argument("attribute", StringArgumentType.string())
+                .suggests((context, builder) -> suggestAttributes(context.getSource(), builder))
                 .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                         .executes(context -> applyTransfer(context, mode, "mainhand"))
                         .then(Commands.argument("slot", StringArgumentType.word())
@@ -620,27 +637,34 @@ public final class ManaCommand {
         }
         final ManaAttribute attribute = attribute(context);
         final int requested = IntegerArgumentType.getInteger(context, "amount");
-        final CompoundTag playerTag = ManaStorage.playerTag(player);
-        final CompoundTag itemTag = ManaStorage.itemTag(stack);
+        final CompoundTag peekPlayer = ManaStorage.peekPlayerTag(player);
+        final CompoundTag peekItem = ManaStorage.peekItemTag(stack);
         final boolean toItem = "to_item".equals(mode);
-        final CompoundTag from = toItem ? playerTag : itemTag;
-        final CompoundTag to = toItem ? itemTag : playerTag;
+        final CompoundTag peekFrom = toItem ? peekPlayer : peekItem;
+        final CompoundTag peekTo = toItem ? peekItem : peekPlayer;
         // The floor must match the source side: a player source cannot go below playerMin and
         // an item source cannot go below itemMin, whatever each side's configured minimum is.
         final int sourceMin = toItem ? ManaStorage.playerMin() : ManaStorage.itemMin();
-        final int available = Math.max(0, ManaStorage.get(from, attribute) - sourceMin);
+        final int targetMin = toItem ? ManaStorage.itemMin() : ManaStorage.playerMin();
+        final long fromCurrent = Math.max(0, ManaStorage.get(peekFrom, attribute));
+        final long toCurrent = Math.max(0, ManaStorage.get(peekTo, attribute));
+        final long available = Math.max(0L, fromCurrent - sourceMin);
         // A player target is additionally limited by that attribute's capacity.
-        final int capacity = toItem ? Integer.MAX_VALUE : ManaStorage.capacityOf(player, attribute);
-        final int space = Math.max(0, Math.min(capacity, valueCeiling(to, attribute, !toItem))
-                - ManaStorage.get(to, attribute));
-        final int moved = Math.min(requested, Math.min(available, space));
-        if (moved <= 0) {
+        final long capacity = toItem ? Integer.MAX_VALUE : ManaStorage.capacityOf(player, attribute);
+        final long ceiling = Math.min(capacity, valueCeiling(peekTo, attribute, !toItem));
+        final long space = Math.max(0L, ceiling - toCurrent);
+        final int moved = (int) Math.min(requested, Math.min(available, space));
+        if (moved <= 0 || toCurrent + moved < targetMin) {
             source.sendFailure(Component.literal("无法转移：" + (available <= 0
-                    ? "来源没有足够的 " + attribute.displayName() : "目标剩余空间不足")));
+                    ? "来源没有足够的 " + attribute.displayName() : "目标剩余空间不足或未达下限")));
             return 0;
         }
-        ManaStorage.set(from, attribute, ManaStorage.get(from, attribute) - moved);
-        ManaStorage.set(to, attribute, ManaStorage.get(to, attribute) + moved);
+        final CompoundTag playerTag = ManaStorage.playerTag(player);
+        final CompoundTag itemTag = ManaStorage.itemTag(stack);
+        final CompoundTag from = toItem ? playerTag : itemTag;
+        final CompoundTag to = toItem ? itemTag : playerTag;
+        ManaStorage.set(from, attribute, (int) (fromCurrent - moved));
+        ManaStorage.set(to, attribute, (int) (toCurrent + moved));
         ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal("已转移 " + moved + " 点 " + attribute.displayName()
                 + (toItem ? " 到物品[" + slot + "]" : " 到 " + player.getGameProfile().getName())
@@ -760,6 +784,19 @@ public final class ManaCommand {
                     Component.literal("未知属性：" + raw + "（可用 mana1 / mana2 / mana3 / mana4）")).create();
         }
         return attribute;
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestAttributes(
+            final CommandSourceStack source,
+            final com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        final boolean showFourth = canSeeFourthState(source);
+        final java.util.List<String> ids = new java.util.ArrayList<>(ManaAttribute.values().length);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (showFourth || attribute != ManaAttribute.MANA4) {
+                ids.add(attribute.id());
+            }
+        }
+        return SharedSuggestionProvider.suggest(ids, builder);
     }
 
     private static boolean canSeeFourthState(final CommandSourceStack source) {

@@ -43,29 +43,38 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         @Override
         protected void onContentsChanged() {
             setChanged();
+            syncBlockStateLevel();
             syncToTrackingPlayers();
             refreshConverterRegistration();
         }
     };
-    private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
+    private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
 
     /**
-     * 主动把方块实体数据包发给附近玩家。`ServerLevel.sendBlockUpdated` 只处理光照与碰撞
-     * 形状变化，不会广播方块实体数据；依赖区块广播时，在 ServerTickEvent 里改的流体
-     * 会漏发，客户端一直渲染旧流体。这里显式发送，保证转化后客户端立刻刷新。
+     * 主动把方块实体数据包发给追踪该区块的玩家（含 64~192 格远视距），并保持方块 LEVEL 属性同步。
      */
     private void syncToTrackingPlayers() {
         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             return;
         }
         final ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
-        final double centerX = worldPosition.getX() + 0.5d;
-        final double centerY = worldPosition.getY() + 0.5d;
-        final double centerZ = worldPosition.getZ() + 0.5d;
-        for (final net.minecraft.server.level.ServerPlayer player : serverLevel.players()) {
-            if (player.distanceToSqr(centerX, centerY, centerZ) <= 64.0d * 64.0d) {
-                player.connection.send(packet);
-            }
+        final net.minecraft.world.level.ChunkPos chunkPos = new net.minecraft.world.level.ChunkPos(worldPosition);
+        for (final net.minecraft.server.level.ServerPlayer player
+                : serverLevel.getChunkSource().chunkMap.getPlayers(chunkPos, false)) {
+            player.connection.send(packet);
+        }
+    }
+
+    private void syncBlockStateLevel() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        final BlockState state = getBlockState();
+        final int target = fillLevel();
+        if (state.hasProperty(SourceCrystalCauldronBlock.LEVEL)
+                && state.getValue(SourceCrystalCauldronBlock.LEVEL) != target) {
+            level.setBlock(worldPosition, state.setValue(SourceCrystalCauldronBlock.LEVEL, target),
+                    Block.UPDATE_CLIENTS);
         }
     }
 
@@ -83,6 +92,7 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         // 所以这里必须手动标记脏数据并同步，否则客户端永远停在旧流体。
         tank.setFluid(stack);
         setChanged();
+        syncBlockStateLevel();
         syncToTrackingPlayers();
         refreshConverterRegistration();
     }
@@ -199,6 +209,12 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
     public void invalidateCaps() {
         super.invalidateCaps();
         fluidHandler.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        fluidHandler = LazyOptional.of(() -> tank);
     }
 
     // ---------------------------------------------------------------- IFluidHandler

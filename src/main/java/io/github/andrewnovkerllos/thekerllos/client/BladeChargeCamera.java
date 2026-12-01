@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -27,8 +28,8 @@ public final class BladeChargeCamera {
     private static final float MAX_TILT_DEGREES = 1.2f;
     /** Maximum roll sway in degrees at full charge. */
     private static final float MAX_ROLL_DEGREES = 0.8f;
-    /** Sway oscillation speed in radians per millisecond. */
-    private static final double SWAY_RADIANS_PER_MILLI = 0.004d;
+    /** Sway oscillation speed in radians per tick (20 ticks/s -> 0.2 rad/tick). */
+    private static final double SWAY_RADIANS_PER_TICK = 0.2d;
 
     @SubscribeEvent
     public static void onComputeFov(final ComputeFovModifierEvent event) {
@@ -51,8 +52,10 @@ public final class BladeChargeCamera {
         if (progress <= 0.0f) {
             return;
         }
-        event.setPitch(event.getPitch() - MAX_TILT_DEGREES * progress);
-        event.setRoll((float) (Math.sin(System.currentTimeMillis() * SWAY_RADIANS_PER_MILLI)
-                * MAX_ROLL_DEGREES * progress));
+        final double tickTime = player.tickCount + event.getPartialTick();
+        event.setPitch(Mth.clamp(event.getPitch() - MAX_TILT_DEGREES * progress, -90.0f, 90.0f));
+        final float sway = (float) (Math.sin(tickTime * SWAY_RADIANS_PER_TICK)
+                * MAX_ROLL_DEGREES * progress);
+        event.setRoll(event.getRoll() + sway);
     }
 }

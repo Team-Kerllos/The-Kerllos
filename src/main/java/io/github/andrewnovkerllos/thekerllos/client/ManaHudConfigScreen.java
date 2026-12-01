@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.client;
 
+import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.slf4j.Logger;
 
 /**
  * 魔力 HUD 位置调节界面：从模组列表的「配置」按钮进入。
@@ -15,6 +17,7 @@ import net.minecraft.network.chat.Component;
  * HUD 下一帧就按新位置绘制；磁盘只在界面关闭时写一次。</p>
  */
 public final class ManaHudConfigScreen extends Screen {
+    private static final Logger LOGGER = LogUtils.getLogger();
     /** Vertical offset of the X / Y rows relative to the screen centre. */
     private static final int X_ROW_OFFSET = -48;
     private static final int Y_ROW_OFFSET = -18;
@@ -24,6 +27,7 @@ public final class ManaHudConfigScreen extends Screen {
     private int offsetY;
     private EditBox xField;
     private EditBox yField;
+    private boolean dirty;
 
     public ManaHudConfigScreen(final Screen parent) {
         super(Component.literal("魔力 HUD 位置"));
@@ -68,13 +72,11 @@ public final class ManaHudConfigScreen extends Screen {
         field.setValue(Integer.toString(initial));
         field.setResponder(text -> {
             final Integer value = parseInt(text);
-            if (value == null) {
-                return;
-            }
+            final int resolved = value == null ? 0 : clamp(value);
             if (horizontal) {
-                this.offsetX = clamp(value);
+                this.offsetX = resolved;
             } else {
-                this.offsetY = clamp(value);
+                this.offsetY = resolved;
             }
             this.apply();
         });
@@ -106,6 +108,19 @@ public final class ManaHudConfigScreen extends Screen {
         // Live preview only: the HUD reads these values every frame. The disk write happens once, on close.
         TheKerllosConfig.HUD_X_OFFSET.set(this.offsetX);
         TheKerllosConfig.HUD_Y_OFFSET.set(this.offsetY);
+        this.dirty = true;
+    }
+
+    private void saveSafely() {
+        if (!this.dirty) {
+            return;
+        }
+        this.dirty = false;
+        try {
+            TheKerllosConfig.CLIENT_SPEC.save();
+        } catch (final RuntimeException exception) {
+            LOGGER.warn("Failed to save client HUD config", exception);
+        }
     }
 
     private static int clamp(final int value) {
@@ -136,9 +151,17 @@ public final class ManaHudConfigScreen extends Screen {
     }
 
     @Override
+    public void removed() {
+        this.syncFields();
+        this.saveSafely();
+        super.removed();
+    }
+
+    @Override
     public void onClose() {
-        // Persist exactly once when the screen closes, not on every keystroke.
-        TheKerllosConfig.CLIENT_SPEC.save();
+        // Persist exactly once when the screen closes, without blocking exit on disk errors.
+        this.syncFields();
+        this.saveSafely();
         if (this.minecraft != null) {
             this.minecraft.setScreen(this.parent);
         }

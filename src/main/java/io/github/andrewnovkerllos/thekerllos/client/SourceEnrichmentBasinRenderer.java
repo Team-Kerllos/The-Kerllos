@@ -71,7 +71,6 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
 
         final float min = SourceEnrichmentBasinBlockEntity.POOL_MIN;
         final float max = SourceEnrichmentBasinBlockEntity.POOL_MAX;
-        final float floor = SourceEnrichmentBasinBlockEntity.POOL_FLOOR;
         final float top = basin.fluidSurfaceY();
         final float u0 = sprite.getU0();
         final float u1 = sprite.getU1();
@@ -84,35 +83,11 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
         final VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         final PoseStack.Pose pose = poseStack.last();
 
-        // Top surface, facing up so it is lit like a normal block face.
+        // Top surface only (inner side walls would be coplanar with the opaque basin rim and z-fight).
         vertex(consumer, pose, min, top, min, u0, v0, red, green, blue, alpha, packedLight, 0.0f, 1.0f, 0.0f);
         vertex(consumer, pose, min, top, max, u0, v1, red, green, blue, alpha, packedLight, 0.0f, 1.0f, 0.0f);
         vertex(consumer, pose, max, top, max, u1, v1, red, green, blue, alpha, packedLight, 0.0f, 1.0f, 0.0f);
         vertex(consumer, pose, max, top, min, u1, v0, red, green, blue, alpha, packedLight, 0.0f, 1.0f, 0.0f);
-
-        // Four inner walls between the pool floor and the surface, visible from above when partly full.
-        side(consumer, pose, min, floor, min, max, floor, min, top, red, green, blue, alpha,
-                packedLight, u0, u1, v0, v1, 0.0f, 0.0f, -1.0f);
-        side(consumer, pose, max, floor, max, min, floor, max, top, red, green, blue, alpha,
-                packedLight, u0, u1, v0, v1, 0.0f, 0.0f, 1.0f);
-        side(consumer, pose, max, floor, min, max, floor, max, top, red, green, blue, alpha,
-                packedLight, u0, u1, v0, v1, 1.0f, 0.0f, 0.0f);
-        side(consumer, pose, min, floor, max, min, floor, min, top, red, green, blue, alpha,
-                packedLight, u0, u1, v0, v1, -1.0f, 0.0f, 0.0f);
-    }
-
-    /** One vertical wall spanning floor..top between two horizontal points. */
-    private static void side(final VertexConsumer consumer, final PoseStack.Pose pose,
-                             final float x0, final float y0, final float z0,
-                             final float x1, final float y1, final float z1,
-                             final float top, final int red, final int green, final int blue,
-                             final int alpha, final int packedLight,
-                             final float u0, final float u1, final float v0, final float v1,
-                             final float nx, final float ny, final float nz) {
-        vertex(consumer, pose, x0, y0, z0, u0, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
-        vertex(consumer, pose, x1, y1, z1, u1, v1, red, green, blue, alpha, packedLight, nx, ny, nz);
-        vertex(consumer, pose, x1, top, z1, u1, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
-        vertex(consumer, pose, x0, top, z0, u0, v0, red, green, blue, alpha, packedLight, nx, ny, nz);
     }
 
     private static void vertex(final VertexConsumer consumer, final PoseStack.Pose pose,
@@ -136,7 +111,9 @@ public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<Source
         if (stack.isEmpty()) {
             return;
         }
-        final Direction facing = basin.getBlockState().getValue(SourceEnrichmentBasinBlock.FACING);
+        final Direction facing = basin.getBlockState().hasProperty(SourceEnrichmentBasinBlock.FACING)
+                ? basin.getBlockState().getValue(SourceEnrichmentBasinBlock.FACING)
+                : Direction.NORTH;
 
         poseStack.pushPose();
         // Bottom of the item rests exactly on the shelf surface.

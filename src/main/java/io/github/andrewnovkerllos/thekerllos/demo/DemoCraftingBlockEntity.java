@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
@@ -30,7 +31,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             setChanged();
         }
     };
-    private final LazyOptional<IItemHandler> itemsCapability = LazyOptional.of(() -> items);
+    private LazyOptional<IItemHandler> itemsCapability = LazyOptional.of(() -> items);
 
     public DemoCraftingBlockEntity(final BlockPos pos, final BlockState state) {
         super(DemoRegistry.DEMO_BLOCK_ENTITY.get(), pos, state);
@@ -50,10 +51,16 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
-        // Guard like every other BE in the mod: a missing or wrongly-typed items key must not
-        // resize the handler to zero slots (which would make every later access go out of bounds).
+        // Guard against missing/wrongly-typed items tags or forged Size values that would resize
+        // the handler to <17 (GUI OOB), <0 (chunk load crash), or huge sizes (OOM).
         if (tag.contains(ITEMS_TAG, Tag.TAG_COMPOUND)) {
-            items.deserializeNBT(tag.getCompound(ITEMS_TAG));
+            final CompoundTag itemsTag = tag.getCompound(ITEMS_TAG).copy();
+            itemsTag.putInt("Size", SLOT_COUNT);
+            items.deserializeNBT(itemsTag);
+        } else {
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                items.setStackInSlot(i, ItemStack.EMPTY);
+            }
         }
     }
 
@@ -71,6 +78,12 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         itemsCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        itemsCapability = LazyOptional.of(() -> items);
     }
 
     /** Convenience for callers that need the block entity through the registry object. */

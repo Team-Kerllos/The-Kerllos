@@ -47,8 +47,8 @@ public final class ManaReforge {
      * be aligned with. Call this after anything that can empty the capacity pool.
      */
     public static void clearTalentIfPoolEmpty(final ServerPlayer player) {
-        if (getTalent(player) != ManaTalent.NONE.id()
-                && ManaStorage.total(ManaStorage.peekPlayerMaxTag(player)) <= 0) {
+        if (ManaTalent.byId(getTalent(player)) != ManaTalent.NONE
+                && ManaStorage.total(ManaStorage.peekPlayerMaxTag(player)) <= 0L) {
             setTalent(player, ManaTalent.NONE);
         }
     }
@@ -93,7 +93,7 @@ public final class ManaReforge {
      * the spot instead of receiving a chat error.
      */
     public static boolean reforge(final ServerPlayer player) {
-        if (getTalent(player) != ManaTalent.NONE.id()) {
+        if (ManaTalent.byId(getTalent(player)) != ManaTalent.NONE) {
             detonate(player);
             return false;
         }

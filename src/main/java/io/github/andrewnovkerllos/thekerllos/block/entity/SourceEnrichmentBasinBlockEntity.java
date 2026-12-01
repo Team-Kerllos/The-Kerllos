@@ -66,7 +66,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             }
         }
     };
-    private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
+    private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
 
     private ItemStack held = ItemStack.EMPTY;
     /** 服务端专用：上一次液量，用来判断"这次变多"（不入 NBT）。 */
@@ -571,6 +571,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public void invalidateCaps() {
         super.invalidateCaps();
         fluidHandler.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        fluidHandler = LazyOptional.of(() -> tank);
     }
 
     // ---------------------------------------------------------------- IFluidHandler

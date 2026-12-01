@@ -29,22 +29,32 @@ public class SourceManaLensItem extends Item {
     public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand hand) {
         final ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel && player instanceof ServerPlayer serverPlayer) {
-            switch (CuriosCompat.equipInKerllosSlot(serverPlayer, stack)) {
+            return switch (CuriosCompat.equipInKerllosSlot(serverPlayer, stack)) {
                 case EQUIPPED -> {
                     // The equip itself is the feedback; no chat/action bar line on success.
                     if (!serverPlayer.getAbilities().instabuild) {
                         stack.shrink(1);
                     }
+                    yield InteractionResultHolder.consume(stack);
                 }
-                case SLOT_OCCUPIED -> serverPlayer.displayClientMessage(
-                        Component.translatable("item.thekerllos.source_mana_lens.slot_occupied"), true);
-                case NO_CURIOS -> serverPlayer.displayClientMessage(
-                        Component.translatable("item.thekerllos.source_mana_lens.no_curios"), true);
-                case FAILED -> serverPlayer.displayClientMessage(
-                        Component.translatable("item.thekerllos.source_mana_lens.failed"), true);
-            }
+                case SLOT_OCCUPIED -> {
+                    serverPlayer.displayClientMessage(
+                            Component.translatable("item.thekerllos.source_mana_lens.slot_occupied"), true);
+                    yield InteractionResultHolder.fail(stack);
+                }
+                case NO_CURIOS -> {
+                    serverPlayer.displayClientMessage(
+                            Component.translatable("item.thekerllos.source_mana_lens.no_curios"), true);
+                    yield InteractionResultHolder.fail(stack);
+                }
+                case FAILED -> {
+                    serverPlayer.displayClientMessage(
+                            Component.translatable("item.thekerllos.source_mana_lens.failed"), true);
+                    yield InteractionResultHolder.fail(stack);
+                }
+            };
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.pass(stack);
     }
 
     @Override

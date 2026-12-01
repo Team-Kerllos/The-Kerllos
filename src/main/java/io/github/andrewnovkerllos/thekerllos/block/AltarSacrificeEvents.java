@@ -49,9 +49,9 @@ public final class AltarSacrificeEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onLivingDeath(final LivingDeathEvent event) {
-        if (!(event.getEntity().level() instanceof ServerLevel level)) {
+        if (event.isCanceled() || !(event.getEntity().level() instanceof ServerLevel level)) {
             return;
         }
         final LivingEntity dead = event.getEntity();
@@ -112,7 +112,11 @@ public final class AltarSacrificeEvents {
     private static VoidManaTankBlockEntity resolveTarget(final ServerLevel level, final BlockPos altarPos,
                                                          final VoidSacrificeAltarBlockEntity altar) {
         final BlockPos locked = altar.getTargetTank();
-        if (locked != null && blockEntityAt(level, locked) instanceof VoidManaTankBlockEntity existing
+        if (locked != null
+                && Math.abs(locked.getX() - altarPos.getX()) <= TANK_SEARCH_RADIUS
+                && Math.abs(locked.getY() - altarPos.getY()) <= TANK_SEARCH_RADIUS
+                && Math.abs(locked.getZ() - altarPos.getZ()) <= TANK_SEARCH_RADIUS
+                && blockEntityAt(level, locked) instanceof VoidManaTankBlockEntity existing
                 && !isFull(existing)) {
             return existing;
         }

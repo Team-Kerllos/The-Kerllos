@@ -14,6 +14,11 @@ public final class FourthStateClientEvents {
     }
 
     @SubscribeEvent
+    public static void onLoggingIn(final ClientPlayerNetworkEvent.LoggingIn event) {
+        ClientFourthState.clear();
+    }
+
+    @SubscribeEvent
     public static void onLoggingOut(final ClientPlayerNetworkEvent.LoggingOut event) {
         ClientFourthState.clear();
     }

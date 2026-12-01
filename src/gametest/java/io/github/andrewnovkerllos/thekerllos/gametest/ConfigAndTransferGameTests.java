@@ -85,6 +85,18 @@ public final class ConfigAndTransferGameTests {
         helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA1) == 0,
                 "The item must be left exactly at its configured floor");
 
+        // Failed item write / zero-transfer must not attach an empty mana tag to a clean stack.
+        final ItemStack clean = new ItemStack(TheKerllos.ICE_SHARD.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, clean);
+        helper.assertTrue(dispatcher.execute("mana transfer to_player mana1 10 mainhand", source) == 0,
+                "Zero-mana item transfer must fail");
+        helper.assertTrue(clean.getTag() == null,
+                "A rejected transfer must leave a clean item without NBT");
+        helper.assertTrue(dispatcher.execute("mana item set mana1 -5 mainhand", source) == 0,
+                "Invalid negative item set must be rejected");
+        helper.assertTrue(clean.getTag() == null,
+                "A rejected item set must leave a clean item without NBT");
+
         player.discard();
         helper.succeed();
     }

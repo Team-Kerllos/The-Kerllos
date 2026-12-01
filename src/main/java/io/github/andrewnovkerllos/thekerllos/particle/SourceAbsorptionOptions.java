@@ -27,9 +27,9 @@ public class SourceAbsorptionOptions implements ParticleOptions {
     private final double targetZ;
 
     public SourceAbsorptionOptions(final double targetX, final double targetY, final double targetZ) {
-        this.targetX = targetX;
-        this.targetY = targetY;
-        this.targetZ = targetZ;
+        this.targetX = Double.isFinite(targetX) ? targetX : 0.0d;
+        this.targetY = Double.isFinite(targetY) ? targetY : 0.0d;
+        this.targetZ = Double.isFinite(targetZ) ? targetZ : 0.0d;
     }
 
     public double targetX() {
@@ -58,7 +58,8 @@ public class SourceAbsorptionOptions implements ParticleOptions {
 
     @Override
     public String writeToString() {
-        return "thekerllos:source_absorption " + targetX + " " + targetY + " " + targetZ;
+        return String.format(java.util.Locale.ROOT, "thekerllos:source_absorption %.4f %.4f %.4f",
+                targetX, targetY, targetZ);
     }
 
     /** 1.20.1 的网络/命令反序列化器。 */

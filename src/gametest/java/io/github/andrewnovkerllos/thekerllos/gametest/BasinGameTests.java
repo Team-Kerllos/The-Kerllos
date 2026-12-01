@@ -531,6 +531,13 @@ public final class BasinGameTests {
 
         // Partial fill on a stacked drop splits out one partially drained item without altering the rest.
         final BlockPos splitPos = helper.absolutePos(new BlockPos(10, 3, 8));
+        // Clear any leftover drops from prior GameTest runs sharing run-gametest/world.
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(splitPos).inflate(1.5d))) {
+            if (stale != drop) {
+                stale.discard();
+            }
+        }
         helper.setBlock(new BlockPos(10, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
         final SourceEnrichmentBasinBlockEntity splitBasin =
                 (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(splitPos);
@@ -552,8 +559,11 @@ public final class BasinGameTests {
                 entity -> entity != stackedDrop
                         && entity.getItem().is(TheKerllos.ICE_SHARD.get())
                         && ManaStorage.get(ManaStorage.peekItemTag(entity.getItem()), ManaAttribute.MANA1) == 5);
-        helper.assertTrue(partials.size() == 1,
+        helper.assertTrue(partials.size() == 1 && partials.get(0).getItem().getCount() == 1,
                 "The partially drained item must split into its own 1-count drop with 5 mana");
+        drop.discard();
+        stackedDrop.discard();
+        partials.forEach(ItemEntity::discard);
         helper.succeed();
     }
 
