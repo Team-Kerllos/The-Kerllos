@@ -4,7 +4,7 @@
     "model_format": "java_block",
     "box_uv": false
   },
-  "name": "虚无黑曜石方块",
+  "name": "虚无黑曜石",
   "parent": "minecraft:block/block",
   "java_block_version": "4764375",
   "ambientocclusion": true,

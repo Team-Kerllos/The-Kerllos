@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "thekerllos:block/void_obsidian_slab"
+    },
+    "type=double": {
+      "model": "thekerllos:block/void_obsidian"
+    },
+    "type=top": {
+      "model": "thekerllos:block/void_obsidian_slab_top"
+    }
+  }
+}

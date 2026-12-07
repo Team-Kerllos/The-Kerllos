@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "thekerllos:block/void_obsidian",
+    "side": "thekerllos:block/void_obsidian",
+    "top": "thekerllos:block/void_obsidian"
+  }
+}
