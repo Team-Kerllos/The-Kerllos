@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "thekerllos:block/polished_void_obsidian",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "thekerllos:block/polished_void_obsidian"
+    },
+    "axis=z": {
+      "model": "thekerllos:block/polished_void_obsidian",
+      "x": 90
+    }
+  }
+}

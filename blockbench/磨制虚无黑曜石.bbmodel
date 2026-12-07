@@ -1,0 +1,190 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "磨制虚无黑曜石",
+  "parent": "minecraft:block/block",
+  "java_block_version": "4764375",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "polished_void_obsidian",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 0,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "down"
+        }
+      },
+      "type": "cube",
+      "uuid": "13e94d8c-6032-45f2-8661-1dba1f6bed0c"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "13e94d8c-6032-45f2-8661-1dba1f6bed0c"
+  ],
+  "textures": [
+    {
+      "name": "polished_void_obsidian_top.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "eb3d0c93-377b-4d78-8403-b68f6bbfb263",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABUElEQVR4nG2TsUoDQRCG55ItDmIhig9gYUAQIV0gTyHY2Bmw8QVMb6cvYCOkTJmnEKzTBM4iL2GRJkS+2fvj3F0Gjt2dnfnnn39ui7PT+32/f2LXty+GrVfvvu52v77ejF593VRL225/3E+8YnpsSCaAb/r8aWV5ZYPByAPHk6H7FYePe4x9EtrDdGbfX5XvL4d3h6rxDJhZLiaQ4uL8cc+BIOizh6oC2LcttlsIQMG0EE2sZNJIliJ9UV7M3zosxDJqdgBY1AkyMQGUvllVGSB848nM8xJoWRyz+cdTh+6mypUjm8g25fEd71mCKpFC65WmkUVPXIiFGJAIkHqOJiYaafqfdzM4jjQmdloo64to7crSqB3TaMHqKnHOYoCQcUqaDOZvATo4+R8Eph+KM37A+DhHoR0AOm31j4nIWb1r7fEk87yXDXFiKwKPPj3tP0B16F2ZLQV/AAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "polished_void_obsidian_side.png",
+      "folder": "",
+      "namespace": "",
+      "id": "1",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "2186f1c8-3819-42b3-ba8f-a56f89303188",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA90lEQVR4nH1TMQrCQBA8NwYsLMTK1sKAjbXgKwK+xUf4GV8hWNsIsbD1ASkC4VA2OHFu75JpvNvzZmZ3LpPl4vjJsrlTbHcn96ou3bppntFeMZtt+r33tZO2fTuLdVFGe74IqLC4AeiF/aEIaurIQvJ8lVTX39u1iupw0hM4AvpVZawZcMRtTDHAkKQkov8ZO+odeF8HBbBzC4/7OXAIdCm434Iv8/BsIpGDlmLElFVZ1UDEEVpCGWNHC0MJqLhgg8NU/gzMAW2LvgMkgUMoW6LUPGToD9ovx2a/CRVVcbHvIKXM9dGXCHALnH3yIaUI7CxsHS7U/RflG4OVm2IPawAAAABJRU5ErkJggg=="
+    }
+  ]
+}

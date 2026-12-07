@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "thekerllos:block/polished_void_obsidian_top",
+    "side": "thekerllos:block/polished_void_obsidian_side"
+  }
+}
