@@ -419,6 +419,12 @@ public final class TheKerllos {
                 // The altar's table cloth has transparent cut-outs.
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
                         net.minecraft.client.renderer.RenderType.cutout());
+                // Switch the void sand item model to core-top when BlockStateTag.has_core=true (for Jade/JEI icons).
+                net.minecraft.client.renderer.item.ItemProperties.register(VOID_SAND_ITEM.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "has_core"),
+                        (stack, level, entity, seed) ->
+                                io.github.andrewnovkerllos.thekerllos.item.VoidSandBlockItem.hasEmbeddedCore(stack)
+                                        ? 1.0F : 0.0F);
             });
         }
 

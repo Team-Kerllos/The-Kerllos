@@ -65,7 +65,7 @@ public final class DemoRegistryGameTests {
                 helper.getLevel(), pos);
         helper.assertTrue(be != null, "Ritual table must expose its block entity");
         be.getItems().setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
-        be.getItems().setStackInSlot(16, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 2));
+        be.getItems().setStackInSlot(8, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 2));
 
         helper.getLevel().removeBlock(pos, false);
 
@@ -77,7 +77,8 @@ public final class DemoRegistryGameTests {
                 "Breaking the ritual table must drop slot 0 items");
         helper.assertTrue(drops.stream().anyMatch(e ->
                         e.getItem().is(net.minecraft.world.item.Items.EMERALD) && e.getItem().getCount() == 2),
-                "Breaking the ritual table must drop slot 16 items");
+                "Breaking the ritual table must drop slot 8 items");
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
     }
 
@@ -94,13 +95,93 @@ public final class DemoRegistryGameTests {
         itemsTag.putInt("Size", 2);
         forged.put("items", itemsTag);
         be.load(forged);
-        helper.assertTrue(be.getItems().getSlots() == 17,
-                "Forged Size must never shrink the 17-slot ritual table inventory");
+        helper.assertTrue(be.getItems().getSlots() == 9,
+                "Forged Size must never shrink the 9-slot ritual table center inventory");
 
         be.invalidateCaps();
         be.reviveCaps();
         helper.assertTrue(be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER)
                 .isPresent(), "reviveCaps must restore item handler capability");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void voidRitualArrayMultiblockValidationAndStrictStates(final GameTestHelper helper) {
+        final var entries = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.entries();
+        helper.assertTrue(entries.size() == 118, "Void ritual array must contain 118 non-air blocks");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PEDESTAL_OFFSETS.length == 8,
+                "Void ritual array must map 8 pedestals");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.ingredients().size() == 9,
+                "JEI ingredient summary must list 9 block types");
+
+        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos center = helper.absolutePos(centerRel);
+        helper.setBlock(centerRel, DemoRegistry.DEMO_BLOCK.get());
+        final var incomplete = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                .check(helper.getLevel(), center);
+        helper.assertFalse(incomplete.formed(), "Bare ritual table must not count as formed");
+        helper.assertTrue(!incomplete.failureMessage().getString().isBlank(),
+                "Incomplete check must provide a user-facing hint");
+
+        // Build the exact 118-block multiblock around center.
+        for (final var entry : entries) {
+            helper.getLevel().setBlock(entry.worldPos(center), entry.previewState().get(), 2);
+        }
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Complete 118-block void ritual array must validate as formed");
+
+        // Extra blocks in air spaces must be ignored.
+        helper.getLevel().setBlock(center.offset(0, 1, 0), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Air slots inside the multiblock must be ignored");
+
+        // Strict void sand check: unembedded sand must break formation.
+        final BlockPos sandPos = center.offset(0, -1, -1);
+        final var validSand = helper.getLevel().getBlockState(sandPos);
+        helper.getLevel().setBlock(sandPos, validSand.setValue(
+                io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.FALSE), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Void sand without embedded core must invalidate formation");
+        helper.getLevel().setBlock(sandPos, validSand, 2);
+
+        // Strict polished void obsidian axis check: horizontal axis must break formation.
+        final BlockPos pillarPos = center.offset(-3, 1, -3);
+        final var validPillar = helper.getLevel().getBlockState(pillarPos);
+        helper.getLevel().setBlock(pillarPos, validPillar.setValue(
+                net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Horizontal polished void obsidian must invalidate formation");
+        helper.getLevel().setBlock(pillarPos, validPillar, 2);
+
+        // Strict slab check: top slab must break formation.
+        final BlockPos slabPos = center.offset(-1, 0, -1);
+        final var validSlab = helper.getLevel().getBlockState(slabPos);
+        helper.getLevel().setBlock(slabPos, validSlab.setValue(
+                net.minecraft.world.level.block.SlabBlock.TYPE,
+                net.minecraft.world.level.block.state.properties.SlabType.TOP), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Top slab instead of bottom slab must invalidate formation");
+        helper.getLevel().setBlock(slabPos, validSlab, 2);
+
+        // Strict stairs check: flipped half or wrong facing must break formation.
+        final BlockPos stairsPos = center.offset(-2, -1, -1);
+        final var validStairs = helper.getLevel().getBlockState(stairsPos);
+        helper.getLevel().setBlock(stairsPos, validStairs.setValue(
+                net.minecraft.world.level.block.StairBlock.HALF,
+                net.minecraft.world.level.block.state.properties.Half.TOP), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Upside-down stairs where bottom stairs are required must invalidate formation");
+        helper.getLevel().setBlock(stairsPos, validStairs, 2);
+
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Restoring all strict states must re-form the multiblock");
         helper.succeed();
     }
 }

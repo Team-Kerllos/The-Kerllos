@@ -12,12 +12,16 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -101,6 +105,9 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
                 holder.pos.getX() + 0.5D, holder.pos.getY() + 0.5D, holder.pos.getZ() + 0.5D) > 64.0D) {
             return false;
         }
+        if (!VoidRitualArrayMultiblock.isFormed(level, holder.pos)) {
+            return false;
+        }
         if (holder instanceof BoundBlockUIHolder bound) {
             return bound.openedBe != null
                     && !bound.openedBe.isRemoved()
@@ -165,7 +172,10 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
         final UIElement root = new UIElement().layout(layout -> layout.width(PANEL_W).height(PANEL_H));
         root.getStyle().backgroundTexture(PANEL_TEXTURE);
 
-        int index = 0;
+        int centerIndex = 0;
+        int pedestalIndex = 0;
+        final Level level = player.level();
+        final BlockPos tablePos = demo.getBlockPos();
         for (int r = 0; r < SLOT_ROWS.length; r++) {
             final int rowIndex = r;
             final UIElement row = new UIElement().layout(layout -> {
@@ -175,7 +185,18 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             for (int c = 0; c < GRID_COLUMNS; c++) {
                 final int left = c == 0 ? GRID_X : GRID_GAP_X;
                 if (hasSlot(SLOT_ROWS[rowIndex], c)) {
-                    final ItemSlot slot = new ItemSlot().bind(demo.getItems(), index++);
+                    final ItemSlot slot;
+                    if (isCenterGrid(rowIndex, c)) {
+                        // 中央 3×3 九宫格：正常可交互槽位（索引 0..8）。
+                        slot = new ItemSlot().bind(demo.getItems(), centerIndex++);
+                    } else {
+                        // 外圈 8 个小方格：不可交互，仅实时显示对应虚无仪式基座中的物品。
+                        final BlockPos offset = VoidRitualArrayMultiblock.PEDESTAL_OFFSETS[pedestalIndex++];
+                        slot = new ItemSlot().bind(new PedestalDisplaySlot(level, tablePos.offset(offset)));
+                        slot.slotStyle(style -> style.acceptQuickMove(false)
+                                .hoverOverlay(NO_SLOT_BG)
+                                .showItemTooltips(true));
+                    }
                     slot.layout(layout -> layout.width(SLOT).height(SLOT).marginLeft(left));
                     slot.getStyle().backgroundTexture(NO_SLOT_BG);
                     row.addChild(slot);
@@ -218,6 +239,10 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
         return row;
     }
 
+    private static boolean isCenterGrid(final int row, final int column) {
+        return row >= 2 && row <= 4 && column >= 2 && column <= 4;
+    }
+
     private static boolean hasSlot(final int[] columns, final int column) {
         for (final int candidate : columns) {
             if (candidate == column) {
@@ -225,5 +250,66 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             }
         }
         return false;
+    }
+
+    /** 只读展示槽：完全禁止点击放取/拖拽/快捷移动，只实时镜像对应虚无仪式基座上存放的物品。 */
+    private static final class PedestalDisplaySlot extends Slot {
+        private final Level level;
+        private final BlockPos pedestalPos;
+
+        private PedestalDisplaySlot(final Level level, final BlockPos pedestalPos) {
+            super(new SimpleContainer(1), 0, 0, 0);
+            this.level = level;
+            this.pedestalPos = pedestalPos.immutable();
+        }
+
+        @Override
+        public ItemStack getItem() {
+            if (level != null && level.isLoaded(pedestalPos)
+                    && level.getBlockEntity(pedestalPos) instanceof VoidRitualPedestalBlockEntity pedestal) {
+                return pedestal.getHeld().copy();
+            }
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean hasItem() {
+            return !getItem().isEmpty();
+        }
+
+        @Override
+        public boolean mayPlace(final ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(final Player player) {
+            return false;
+        }
+
+        @Override
+        public boolean allowModification(final Player player) {
+            return false;
+        }
+
+        @Override
+        public void set(final ItemStack stack) {
+            // 只读展示槽忽略任何写入。
+        }
+
+        @Override
+        public void setByPlayer(final ItemStack stack) {
+            // 只读展示槽忽略任何玩家写入。
+        }
+
+        @Override
+        public ItemStack remove(final int amount) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public void setChanged() {
+            // 只读展示槽不修改容器状态。
+        }
     }
 }

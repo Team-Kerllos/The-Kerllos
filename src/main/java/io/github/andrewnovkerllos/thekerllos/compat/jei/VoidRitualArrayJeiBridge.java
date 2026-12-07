@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.compat.jei;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+
+import java.util.List;
+
+/**
+ * 虚无仪式阵 JEI 预览的 LDLib2 桥接类：仅在 {@code ModList.get().isLoaded("ldlib2")} 为真时
+ * 由 {@link TheKerllosJeiPlugin} 调用，未装 LDLib2 时 JVM 不会加载本类及 {@link VoidRitualArrayCategory}。
+ */
+final class VoidRitualArrayJeiBridge {
+    private VoidRitualArrayJeiBridge() {
+    }
+
+    static void registerCategories(final IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(
+                new VoidRitualArrayCategory(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    static void registerRecipes(final IRecipeRegistration registration) {
+        registration.addRecipes(VoidRitualArrayCategory.RECIPE_TYPE,
+                List.of(VoidRitualArrayCategory.PreviewRecipe.INSTANCE));
+    }
+
+    static void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalysts(VoidRitualArrayCategory.RECIPE_TYPE,
+                DemoRegistry.DEMO_ITEM.get(),
+                TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get());
+    }
+}

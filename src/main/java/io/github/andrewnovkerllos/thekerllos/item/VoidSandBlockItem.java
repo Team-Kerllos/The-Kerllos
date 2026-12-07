@@ -35,4 +35,14 @@ public class VoidSandBlockItem extends BlockItem {
         }
         return blockStateTag.contains("has_core", Tag.TAG_ANY_NUMERIC) && blockStateTag.getBoolean("has_core");
     }
+
+    /** 构造携带 {@code BlockStateTag.has_core=true} 的虚无沙物品，用于 Jade 图标与 JEI 材料展示。 */
+    public static ItemStack createEmbeddedCoreStack(final int count) {
+        final ItemStack stack = new ItemStack(
+                io.github.andrewnovkerllos.thekerllos.TheKerllos.VOID_SAND_ITEM.get(), count);
+        final CompoundTag blockStateTag = new CompoundTag();
+        blockStateTag.putString("has_core", "true");
+        stack.getOrCreateTag().put("BlockStateTag", blockStateTag);
+        return stack;
+    }
 }

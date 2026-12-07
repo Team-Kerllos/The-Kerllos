@@ -31,7 +31,8 @@ public final class TheKerllosJadePlugin implements IWailaPlugin {
                 VoidSacrificeAltarBlock.class);
         registration.registerBlockComponent(new HeldItemProvider(PEDESTAL_HELD),
                 VoidRitualPedestalBlock.class);
-        registration.registerBlockComponent(new VoidSandNameProvider(VOID_SAND_NAME),
-                VoidSandBlock.class);
+        final VoidSandNameProvider voidSandProvider = new VoidSandNameProvider(VOID_SAND_NAME);
+        registration.registerBlockComponent(voidSandProvider, VoidSandBlock.class);
+        registration.registerBlockIcon(voidSandProvider, VoidSandBlock.class);
     }
 }

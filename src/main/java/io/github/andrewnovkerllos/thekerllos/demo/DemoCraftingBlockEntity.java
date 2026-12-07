@@ -17,12 +17,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 虚无仪式台的方块实体：17 个输入槽（布局取自设计表 AC9:AK17，中央 3×3 加外圈 8 个菱形位），
- * 物品用普通 ItemStackHandler 存盘。不引用任何 LDLib2 类型——GUI 的构建全部在
- * {@link DemoGuiBridge}（仅当实例装有 ldlib2 时才被加载）。
+ * 虚无仪式台的方块实体：中央 3×3 九宫格共 9 个可交互输入槽（外圈 8 格在 GUI 中只读镜像
+ * 多方块结构内对应 8 座虚无仪式基座上的物品，不重复存盘）。不引用任何 LDLib2 类型——GUI
+ * 的构建全部在 {@link DemoGuiBridge}（仅当实例装有 ldlib2 时才被加载）。
  */
 public class DemoCraftingBlockEntity extends BlockEntity {
-    private static final int SLOT_COUNT = 17;
+    public static final int SLOT_COUNT = 9;
     private static final String ITEMS_TAG = "items";
 
     private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
