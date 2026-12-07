@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.demo;
 
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
+import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -73,6 +75,12 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
     /** 直接调用 {@link BlockUIMenuType#openUI} 打开仪式台界面。 */
     public static void open(final ServerPlayer player, final BlockPos pos) {
         BlockUIMenuType.openUI(player, pos);
+    }
+
+    /** 判断给定容器菜单是否属于虚无仪式台，供客户端渲染背景暗化时识别。 */
+    public static boolean isRitualTableMenu(final AbstractContainerMenu menu) {
+        return menu instanceof ModularUIContainerMenu modularMenu
+                && modularMenu.uiHolder instanceof BoundBlockUIHolder;
     }
 
     @Override
