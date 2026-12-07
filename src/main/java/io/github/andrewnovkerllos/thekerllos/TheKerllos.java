@@ -220,9 +220,7 @@ public final class TheKerllos {
     /** Void ritual pedestal: holds a single hovering item above its top cap. */
     public static final RegistryObject<Block> VOID_RITUAL_PEDESTAL = BLOCKS.register("void_ritual_pedestal",
             () -> new io.github.andrewnovkerllos.thekerllos.block.VoidRitualPedestalBlock(
-                    BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
-                            .strength(5.0F, 1200.0F)
-                            .requiresCorrectToolForDrops()
+                    BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)
                             .noOcclusion()));
 
     public static final RegistryObject<Item> VOID_RITUAL_PEDESTAL_ITEM = ITEMS.register("void_ritual_pedestal",

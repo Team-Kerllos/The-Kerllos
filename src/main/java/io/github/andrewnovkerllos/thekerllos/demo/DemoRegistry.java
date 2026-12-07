@@ -5,9 +5,9 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -29,10 +29,7 @@ public final class DemoRegistry {
 
     public static final RegistryObject<Block> DEMO_BLOCK = BLOCKS.register("void_ritual_table",
             () -> {
-                final BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
-                        .mapColor(MapColor.METAL)
-                        .strength(5.0F)
-                        .requiresCorrectToolForDrops()
+                final BlockBehaviour.Properties properties = BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)
                         .noOcclusion();
                 return net.minecraftforge.fml.ModList.get().isLoaded("ldlib2")
                         ? DemoGuiBridge.createBlock(properties)

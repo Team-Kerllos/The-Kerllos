@@ -264,6 +264,32 @@ public final class AltarSacrificeGameTests {
                         Blocks.OBSIDIAN.defaultBlockState().getShape(helper.getLevel(), polishedPos),
                         net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
                 "Polished void obsidian shape must match a full obsidian block");
+
+        // All seven void-obsidian-based blocks must match vanilla obsidian mining time and diamond-pickaxe tier.
+        final float obsidianSpeed = Blocks.OBSIDIAN.defaultBlockState().getDestroySpeed(helper.getLevel(), fullPos);
+        final float obsidianResistance = Blocks.OBSIDIAN.getExplosionResistance();
+        final net.minecraft.world.level.block.Block[] obsidianFamily = {
+                TheKerllos.VOID_OBSIDIAN.get(),
+                TheKerllos.POLISHED_VOID_OBSIDIAN.get(),
+                TheKerllos.VOID_OBSIDIAN_STAIRS.get(),
+                TheKerllos.VOID_OBSIDIAN_SLAB.get(),
+                TheKerllos.VOID_OBSIDIAN_WALL.get(),
+                TheKerllos.VOID_RITUAL_PEDESTAL.get(),
+                io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.DEMO_BLOCK.get()
+        };
+        for (final net.minecraft.world.level.block.Block block : obsidianFamily) {
+            final var state = block.defaultBlockState();
+            helper.assertTrue(state.getDestroySpeed(helper.getLevel(), fullPos) == obsidianSpeed,
+                    block + " must match vanilla obsidian destroy speed (50.0)");
+            helper.assertTrue(block.getExplosionResistance() == obsidianResistance,
+                    block + " must match vanilla obsidian explosion resistance (1200.0)");
+            helper.assertTrue(state.requiresCorrectToolForDrops(),
+                    block + " must require the correct tool for drops");
+            helper.assertTrue(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                    block + " must be mineable with pickaxe");
+            helper.assertTrue(state.is(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL),
+                    block + " must require a diamond tool like vanilla obsidian");
+        }
         helper.succeed();
     }
 }
