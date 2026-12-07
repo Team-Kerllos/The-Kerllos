@@ -213,6 +213,23 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity::new,
                     VOID_SACRIFICE_ALTAR.get()).build(null));
 
+    /** Void ritual pedestal: holds a single hovering item above its top cap. */
+    public static final RegistryObject<Block> VOID_RITUAL_PEDESTAL = BLOCKS.register("void_ritual_pedestal",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.VoidRitualPedestalBlock(
+                    BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)
+                            .strength(5.0F, 1200.0F)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
+    public static final RegistryObject<Item> VOID_RITUAL_PEDESTAL_ITEM = ITEMS.register("void_ritual_pedestal",
+            () -> new BlockItem(VOID_RITUAL_PEDESTAL.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity>>
+            VOID_RITUAL_PEDESTAL_BE = BLOCK_ENTITY_TYPES.register("void_ritual_pedestal",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity::new,
+                    VOID_RITUAL_PEDESTAL.get()).build(null));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -249,6 +266,7 @@ public final class TheKerllos {
                         output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
+                        output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })
@@ -371,6 +389,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
             event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
+            event.registerBlockEntityRenderer(VOID_RITUAL_PEDESTAL_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::new);
             event.registerBlockEntityRenderer(REDGLOW_SUSPENSION_CAULDRON_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceCrystalCauldronRenderer::new);
         }

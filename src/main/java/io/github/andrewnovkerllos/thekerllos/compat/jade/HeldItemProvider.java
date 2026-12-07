@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.compat.jade;
 
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.client.ClientFourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
@@ -51,6 +52,9 @@ public class HeldItemProvider implements IBlockComponentProvider {
         }
         if (blockEntity instanceof VoidSacrificeAltarBlockEntity altar) {
             return altar.getHeld();
+        }
+        if (blockEntity instanceof VoidRitualPedestalBlockEntity pedestal) {
+            return pedestal.getHeld();
         }
         return ItemStack.EMPTY;
     }

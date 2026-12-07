@@ -1,21 +1,38 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
+import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
 
 /** 献祭台第一条件：范围内生物死亡 + 台面有虚无反应核心 → 给储罐注入虚无魔力。 */
 @GameTestHolder(TheKerllos.MODID)
@@ -102,6 +119,84 @@ public final class AltarSacrificeGameTests {
             helper.assertFalse(fullHeight && (twelveWide || tenWide),
                     "No full-height 12x12 or 10x10 pillar may exist: the neck narrows like the model");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void ritualPedestalCollisionAndHeldItemWorkflow(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(4, 3, 6);
+        final BlockPos pos = helper.absolutePos(rel);
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new AABB(pos).inflate(2.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(rel, TheKerllos.VOID_RITUAL_PEDESTAL.get());
+        final VoxelShape shape = helper.getBlockState(rel).getShape(helper.getLevel(), pos);
+        helper.assertTrue(shape.min(Direction.Axis.X) == 2.0d / 16.0d
+                        && shape.max(Direction.Axis.X) == 14.0d / 16.0d
+                        && shape.min(Direction.Axis.Z) == 2.0d / 16.0d
+                        && shape.max(Direction.Axis.Z) == 14.0d / 16.0d
+                        && shape.min(Direction.Axis.Y) == 0.0d
+                        && shape.max(Direction.Axis.Y) == 1.0d,
+                "Pedestal bounds must match 2..14 on X/Z and 0..16 on Y");
+        final VoxelShape expected = net.minecraft.world.phys.shapes.Shapes.or(
+                net.minecraft.world.level.block.Block.box(2.0d, 0.0d, 2.0d, 14.0d, 2.0d, 14.0d),
+                net.minecraft.world.level.block.Block.box(4.0d, 2.0d, 4.0d, 12.0d, 14.0d, 12.0d),
+                net.minecraft.world.level.block.Block.box(2.0d, 14.0d, 2.0d, 14.0d, 16.0d, 14.0d));
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        shape, expected, net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Pedestal collision must exactly match the 3-tier geometry");
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        shape, net.minecraft.world.phys.shapes.Shapes.create(
+                                new AABB(2.5d / 16.0d, 6.0d / 16.0d, 2.5d / 16.0d,
+                                        3.5d / 16.0d, 10.0d / 16.0d, 3.5d / 16.0d)),
+                        net.minecraft.world.phys.shapes.BooleanOp.AND),
+                "Middle section outside 4..12 must be empty air around the pillar");
+
+        final VoidRitualPedestalBlockEntity pedestal =
+                (VoidRitualPedestalBlockEntity) helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(pedestal != null && pedestal.getHeld().isEmpty(),
+                "New pedestal must start empty");
+
+        // Place item on pedestal, verify persistence, offhand-safe sneak take, and break drop.
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "pedestal-test"));
+        final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.VOID_REACTION_CORE.get(), 2));
+        player.setShiftKeyDown(false);
+        helper.getBlockState(rel).use(helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(pedestal.getHeld().is(TheKerllos.VOID_REACTION_CORE.get())
+                        && pedestal.getHeld().getCount() == 1,
+                "Right-clicking must place exactly 1 item onto the pedestal");
+        helper.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
+                "Non-creative placement must consume 1 item");
+
+        final CompoundTag saved = pedestal.saveWithoutMetadata();
+        final VoidRitualPedestalBlockEntity restored =
+                new VoidRitualPedestalBlockEntity(pos, helper.getBlockState(rel));
+        restored.load(saved);
+        helper.assertTrue(restored.getHeld().is(TheKerllos.VOID_REACTION_CORE.get()),
+                "Held item must persist through NBT save/load");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.setShiftKeyDown(true);
+        final var rightClick = new PlayerInteractEvent.RightClickBlock(
+                player, InteractionHand.MAIN_HAND, pos, hit);
+        MinecraftForge.EVENT_BUS.post(rightClick);
+        helper.assertTrue(rightClick.getUseBlock() == Event.Result.ALLOW,
+                "Offhand shield must not block sneak-taking from pedestal");
+        helper.getBlockState(rel).use(helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(pedestal.getHeld().isEmpty(), "Sneak-use must clear the pedestal");
+
+        // Breaking a populated pedestal must drop its held item.
+        pedestal.setHeld(new ItemStack(Items.DIAMOND));
+        helper.setBlock(rel, Blocks.AIR);
+        final List<ItemEntity> popped = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new AABB(pos).inflate(2.0d), entity -> entity.getItem().is(Items.DIAMOND));
+        helper.assertTrue(popped.size() == 1, "Removing pedestal must drop the held item");
+        popped.forEach(ItemEntity::discard);
+        player.discard();
         helper.succeed();
     }
 }
