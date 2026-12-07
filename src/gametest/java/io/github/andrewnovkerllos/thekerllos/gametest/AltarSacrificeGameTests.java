@@ -199,4 +199,57 @@ public final class AltarSacrificeGameTests {
         player.discard();
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void voidObsidianBuildingBlocksMatchVanillaShapesAndWallConnections(final GameTestHelper helper) {
+        final BlockPos fullRel = new BlockPos(2, 3, 2);
+        final BlockPos stairRel = new BlockPos(4, 3, 2);
+        final BlockPos slabRel = new BlockPos(6, 3, 2);
+        final BlockPos wallARel = new BlockPos(8, 3, 2);
+        final BlockPos wallBRel = new BlockPos(9, 3, 2);
+
+        helper.setBlock(fullRel, TheKerllos.VOID_OBSIDIAN.get());
+        helper.setBlock(stairRel, TheKerllos.VOID_OBSIDIAN_STAIRS.get());
+        helper.setBlock(slabRel, TheKerllos.VOID_OBSIDIAN_SLAB.get());
+        helper.setBlock(wallARel, TheKerllos.VOID_OBSIDIAN_WALL.get());
+        helper.setBlock(wallBRel, TheKerllos.VOID_OBSIDIAN_WALL.get());
+
+        final BlockPos fullPos = helper.absolutePos(fullRel);
+        final BlockPos stairPos = helper.absolutePos(stairRel);
+        final BlockPos slabPos = helper.absolutePos(slabRel);
+        final BlockPos wallAPos = helper.absolutePos(wallARel);
+
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        helper.getBlockState(fullRel).getShape(helper.getLevel(), fullPos),
+                        Blocks.OBSIDIAN.defaultBlockState().getShape(helper.getLevel(), fullPos),
+                        net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Void obsidian shape must match vanilla obsidian");
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        helper.getBlockState(stairRel).getShape(helper.getLevel(), stairPos),
+                        Blocks.STONE_BRICK_STAIRS.defaultBlockState().getShape(helper.getLevel(), stairPos),
+                        net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Void obsidian stairs shape must match vanilla stairs");
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        helper.getBlockState(slabRel).getShape(helper.getLevel(), slabPos),
+                        Blocks.STONE_BRICK_SLAB.defaultBlockState().getShape(helper.getLevel(), slabPos),
+                        net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Void obsidian slab shape must match vanilla slab");
+
+        // Adjacent void obsidian walls must connect via the minecraft:walls block tag.
+        final var wallAState = helper.getBlockState(wallARel);
+        helper.assertTrue(wallAState.is(net.minecraft.tags.BlockTags.WALLS),
+                "Void obsidian wall must be tagged in #minecraft:walls");
+        helper.assertTrue(wallAState.getValue(net.minecraft.world.level.block.WallBlock.EAST_WALL)
+                        == net.minecraft.world.level.block.state.properties.WallSide.LOW,
+                "Adjacent void obsidian walls must connect to each other");
+        final var vanillaWallState = Blocks.STONE_BRICK_WALL.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.WallBlock.EAST_WALL,
+                        net.minecraft.world.level.block.state.properties.WallSide.LOW);
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        wallAState.getShape(helper.getLevel(), wallAPos),
+                        vanillaWallState.getShape(helper.getLevel(), wallAPos),
+                        net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Void obsidian wall shape must match vanilla wall");
+        helper.succeed();
+    }
 }

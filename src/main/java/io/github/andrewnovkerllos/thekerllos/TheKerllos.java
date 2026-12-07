@@ -17,6 +17,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.Blocks;
@@ -230,6 +233,32 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity::new,
                     VOID_RITUAL_PEDESTAL.get()).build(null));
 
+    /** Void obsidian building block series: full block, stairs, slab, and wall with standard vanilla shapes. */
+    public static final RegistryObject<Block> VOID_OBSIDIAN = BLOCKS.register("void_obsidian",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_ITEM = ITEMS.register("void_obsidian",
+            () -> new BlockItem(VOID_OBSIDIAN.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> VOID_OBSIDIAN_STAIRS = BLOCKS.register("void_obsidian_stairs",
+            () -> new StairBlock(() -> VOID_OBSIDIAN.get().defaultBlockState(),
+                    BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_STAIRS_ITEM = ITEMS.register("void_obsidian_stairs",
+            () -> new BlockItem(VOID_OBSIDIAN_STAIRS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> VOID_OBSIDIAN_SLAB = BLOCKS.register("void_obsidian_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_SLAB_ITEM = ITEMS.register("void_obsidian_slab",
+            () -> new BlockItem(VOID_OBSIDIAN_SLAB.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> VOID_OBSIDIAN_WALL = BLOCKS.register("void_obsidian_wall",
+            () -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_WALL_ITEM = ITEMS.register("void_obsidian_wall",
+            () -> new BlockItem(VOID_OBSIDIAN_WALL.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -267,6 +296,10 @@ public final class TheKerllos {
                         output.accept(VOID_MANA_TANK_ITEM.get());
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
                         output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_STAIRS_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_SLAB_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_WALL_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })
