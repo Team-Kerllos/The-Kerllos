@@ -72,6 +72,11 @@ public final class TheKerllos {
             SOURCE_ABSORPTION = PARTICLES.register("source_absorption",
             () -> new io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionParticleType());
 
+    /** Void absorption: slower void-tinted convergence motes used by the void sacrifice altar. */
+    public static final RegistryObject<ParticleType<io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions>>
+            VOID_ABSORPTION = PARTICLES.register("void_absorption",
+            () -> new io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionParticleType());
+
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);

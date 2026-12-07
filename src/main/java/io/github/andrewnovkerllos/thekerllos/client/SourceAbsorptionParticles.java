@@ -25,6 +25,7 @@ public final class SourceAbsorptionParticles {
 
     /** 只在第一次失败时打一条告警，避免刷屏；用于确认粒子贴图是否被正确加载。 */
     private static boolean warnedAboutSprite;
+    private static boolean warnedAboutVoidSprite;
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     /** 由 {@code TheKerllos.ClientModEvents} 统一调用，保持单一注册路径。 */
@@ -32,12 +33,29 @@ public final class SourceAbsorptionParticles {
         event.registerSpriteSet(TheKerllos.SOURCE_ABSORPTION.get(),
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
                     final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
-                            options.targetX(), options.targetY(), options.targetZ(), sprites);
+                            options.targetX(), options.targetY(), options.targetZ(),
+                            40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, sprites);
                     if (!particle.hasSprite()) {
                         if (!warnedAboutSprite) {
                             warnedAboutSprite = true;
                             LOGGER.warn("source_absorption particle has no sprite; "
                                     + "check assets/thekerllos/particles/source_absorption.json");
+                        }
+                        return null;
+                    }
+                    return particle;
+                });
+        event.registerSpriteSet(TheKerllos.VOID_ABSORPTION.get(),
+                sprites -> (options, level, x, y, z, vx, vy, vz) -> {
+                    // 与本源吸收粒子保持同一汇聚机制，颜色采用虚无主题色，牵引速度放慢且寿命拉长。
+                    final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
+                            options.targetX(), options.targetY(), options.targetZ(),
+                            90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, sprites);
+                    if (!particle.hasSprite()) {
+                        if (!warnedAboutVoidSprite) {
+                            warnedAboutVoidSprite = true;
+                            LOGGER.warn("void_absorption particle has no sprite; "
+                                    + "check assets/thekerllos/particles/void_absorption.json");
                         }
                         return null;
                     }
@@ -50,22 +68,29 @@ public final class SourceAbsorptionParticles {
         private final double targetX;
         private final double targetY;
         private final double targetZ;
+        private final double pullBase;
+        private final double pullScale;
         private boolean spriteReady;
 
         private AbsorbParticle(final ClientLevel level, final double x, final double y, final double z,
                               final double targetX, final double targetY, final double targetZ,
+                              final int maxLifetime, final float friction,
+                              final double pullBase, final double pullScale,
+                              final float red, final float green, final float blue,
                               final SpriteSet sprites) {
             super(level, x, y, z, 0.0d, 0.0d, 0.0d);
             this.targetX = targetX;
             this.targetY = targetY;
             this.targetZ = targetZ;
+            this.pullBase = pullBase;
+            this.pullScale = pullScale;
             this.gravity = 0.0f;
-            this.friction = 0.98f;
+            this.friction = friction;
             this.hasPhysics = false;
-            this.lifetime = 40;
+            this.lifetime = maxLifetime;
             // 尺寸 0.0875~0.125（在 0.07~0.10 基础上放大 25%）。
             this.quadSize = 0.0875f + this.random.nextFloat() * 0.0375f;
-            this.setColor(0.55f, 1.0f, 0.85f);
+            this.setColor(red, green, blue);
             try {
                 this.pickSprite(sprites);
                 this.spriteReady = this.sprite != null;
@@ -93,7 +118,7 @@ public final class SourceAbsorptionParticles {
                 remove();
                 return;
             }
-            final double pull = 0.012d + 0.03d * (1.0d - Math.min(1.0d, dist / 1.6d));
+            final double pull = this.pullBase + this.pullScale * (1.0d - Math.min(1.0d, dist / 1.6d));
             this.xd += dx / dist * pull;
             this.yd += dy / dist * pull;
             this.zd += dz / dist * pull;

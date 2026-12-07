@@ -5,8 +5,8 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -79,14 +79,16 @@ public final class AltarSacrificeEvents {
         }
     }
 
-    /** 选一座罐（优先沿用已锁定的），把魔力注入并朝它甩粒子。 */
+    /** 选一座罐（优先沿用已锁定的），把魔力注入并朝它放出虚无吸收粒子。 */
     public static void sacrifice(final ServerLevel level, final BlockPos altarPos,
                                  final VoidSacrificeAltarBlockEntity altar) {
+        final double sx = altarPos.getX() + 0.5d;
+        final double sy = altarPos.getY() + 1.37d;
+        final double sz = altarPos.getZ() + 0.5d;
         VoidManaTankBlockEntity tank = resolveTarget(level, altarPos, altar);
         if (tank == null) {
-            level.sendParticles(ParticleTypes.PORTAL,
-                    altarPos.getX() + 0.5d, altarPos.getY() + 1.37d, altarPos.getZ() + 0.5d,
-                    8, 0.2d, 0.2d, 0.2d, 0.05d);
+            level.sendParticles(new VoidAbsorptionOptions(sx, sy, sz),
+                    sx, sy, sz, 8, 0.5d, 0.3d, 0.5d, 0.0d);
             return;
         }
         final int filled = tank.fill(new FluidStack(ManaFluids.VOID.source.get(), VOID_MB_PER_SACRIFICE),
@@ -94,14 +96,12 @@ public final class AltarSacrificeEvents {
         if (filled <= 0) {
             return;
         }
-        final double sx = altarPos.getX() + 0.5d;
-        final double sy = altarPos.getY() + 1.37d;
-        final double sz = altarPos.getZ() + 0.5d;
         final BlockPos tankPos = tank.getBlockPos();
-        final double vx = (tankPos.getX() + 0.5d - sx) * 0.35d;
-        final double vy = (tankPos.getY() + 0.5d - sy) * 0.35d;
-        final double vz = (tankPos.getZ() + 0.5d - sz) * 0.35d;
-        level.sendParticles(ParticleTypes.PORTAL, sx, sy, sz, 24, vx, vy, vz, 1.2d);
+        final double tx = tankPos.getX() + 0.5d;
+        final double ty = tankPos.getY() + 0.5d;
+        final double tz = tankPos.getZ() + 0.5d;
+        level.sendParticles(new VoidAbsorptionOptions(tx, ty, tz),
+                sx, sy, sz, 12, 0.35d, 0.25d, 0.35d, 0.0d);
     }
 
     /**

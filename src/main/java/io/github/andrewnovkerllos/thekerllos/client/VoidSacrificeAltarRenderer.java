@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 献祭台上的悬浮物品渲染（球壳粒子已迁移至 {@link VoidSacrificeAltarBlockEntity#clientTick}，
+ * 献祭台上的悬浮物品渲染（虚无汇聚粒子由 {@link VoidSacrificeAltarBlockEntity#clientTick} 生成，
  * 避免在光影阴影 Pass 或预览世界中重复生成粒子）。
  */
 public class VoidSacrificeAltarRenderer implements BlockEntityRenderer<VoidSacrificeAltarBlockEntity> {

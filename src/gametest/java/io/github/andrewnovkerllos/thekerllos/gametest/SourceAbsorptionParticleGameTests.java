@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 import com.mojang.brigadier.StringReader;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions;
+import io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -53,6 +54,31 @@ public final class SourceAbsorptionParticleGameTests {
                         && Double.isFinite(nonFinite.targetY())
                         && Double.isFinite(nonFinite.targetZ()),
                 "Non-finite coordinates must be sanitized");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void voidAbsorptionCommandStringRoundTrips(final GameTestHelper helper)
+            throws Exception {
+        final VoidAbsorptionOptions original = new VoidAbsorptionOptions(-4.25d, 70.5d, 19.75d);
+        final String text = original.writeToString();
+        helper.assertTrue(text.startsWith("thekerllos:void_absorption "),
+                "writeToString must start with the void_absorption id followed by a space");
+        final StringReader reader = new StringReader(
+                " " + text.substring("thekerllos:void_absorption ".length()));
+        final VoidAbsorptionOptions parsed = VoidAbsorptionOptions.Deserializer.INSTANCE
+                .fromCommand(TheKerllos.VOID_ABSORPTION.get(), reader);
+        helper.assertTrue(Math.abs(parsed.targetX() - -4.25d) < 1.0E-9d
+                        && Math.abs(parsed.targetY() - 70.5d) < 1.0E-9d
+                        && Math.abs(parsed.targetZ() - 19.75d) < 1.0E-9d,
+                "fromCommand must parse the void convergence target back from the command string");
+
+        final VoidAbsorptionOptions nonFinite = new VoidAbsorptionOptions(
+                Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY);
+        helper.assertTrue(Double.isFinite(nonFinite.targetX())
+                        && Double.isFinite(nonFinite.targetY())
+                        && Double.isFinite(nonFinite.targetZ()),
+                "Non-finite void particle coordinates must be sanitized");
         helper.succeed();
     }
 }
