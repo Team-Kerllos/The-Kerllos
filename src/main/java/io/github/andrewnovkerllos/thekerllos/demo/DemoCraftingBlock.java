@@ -48,7 +48,12 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     public InteractionResult use(final BlockState state, final Level level, final BlockPos pos,
                                  final Player player, final InteractionHand hand, final BlockHitResult hit) {
         if (level.isClientSide) {
-            return InteractionResult.sidedSuccess(true);
+            if (!VoidRitualArrayMultiblock.isFormed(level, pos)) {
+                return InteractionResult.CONSUME;
+            }
+            return ModList.get().isLoaded("ldlib2")
+                    ? InteractionResult.sidedSuccess(true)
+                    : InteractionResult.PASS;
         }
         if (!(player instanceof ServerPlayer serverPlayer)
                 || DemoCraftingBlockEntity.at(level, pos) == null) {
@@ -80,6 +85,7 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
                     Block.popResource(level, pos, stack);
                 }
             }
+            demo.dropPendingLegacyDrops(level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

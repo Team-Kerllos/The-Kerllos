@@ -30,7 +30,8 @@ import java.util.function.Supplier;
  * 固定多方块结构「虚无仪式阵」（{@code thekerllos:void_ritual_array}）。
  *
  * <p>尺寸 9×7×9（相对正中心主方块「虚无仪式台」为 {@code dx ∈ [-4, 4], dy ∈ [-2, 4], dz ∈ [-4, 4]}），
- * 共 118 个实体方块且呈完美 90° 四向旋转对称；结构内所有空气格均忽略不限制。</p>
+ * 完整预览共 118 个实体方块（102 块必选结构方块 + 16 个柱顶可选虚无魔力储罐位，成型至少需要
+ * {@value #MIN_VOID_TANKS} 座储罐），呈完美 90° 四向旋转对称；结构内所有空气格均忽略不限制。</p>
  * <ul>
  *   <li>4 块虚无沙：严格要求已埋入虚无反应核心（{@code has_core=true}）。</li>
  *   <li>24 块虚无黑曜石楼梯：严格校验朝向（{@code facing}）与上下（{@code half}）。</li>
@@ -241,11 +242,14 @@ public final class VoidRitualArrayMultiblock {
 
     /**
      * 在世界中直接以 {@code centerPos} 为中心放置完整 118 块虚无仪式阵（含全部 16 座储罐），
-     * 若中心已为虚无仪式台则保留原方块实体与其中物品。供多方块调试工具使用。
+     * 已有且满足目标状态的方块（含中心仪式台、已存魔力的储罐、已放物品的基座等）均原样保留。
+     * 供多方块调试工具使用。
      */
     public static void buildInWorld(final Level level, final BlockPos centerPos) {
-        // 先放置 y=-2 的托底黑曜石，避免 y=-1 的虚无沙落空；entries() 顺序里先放支撑再放沙子即可。
-        // 按 dy 升序逐层放置，保证任何受重力方块下方已有支撑。
+        if (level.isClientSide) {
+            return;
+        }
+        // 按 dy 升序逐层放置，保证任何受重力方块（如 y=-1 的虚无沙）下方已有支撑。
         final List<Entry> ordered = new ArrayList<>(entries());
         ordered.sort(java.util.Comparator.comparingInt(Entry::dy));
         for (final Entry entry : ordered) {
@@ -253,8 +257,7 @@ public final class VoidRitualArrayMultiblock {
             if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
                 continue;
             }
-            if (entry.dx() == 0 && entry.dy() == 0 && entry.dz() == 0
-                    && level.getBlockState(target).is(DemoRegistry.DEMO_BLOCK.get())) {
+            if (entry.matcher().test(level.getBlockState(target))) {
                 continue;
             }
             level.setBlock(target, entry.previewState().get(), Block.UPDATE_ALL);
@@ -265,17 +268,17 @@ public final class VoidRitualArrayMultiblock {
         return check(level, centerPos).formed();
     }
 
-    /** 汇总 JEI 预览底部显示的 9 种建筑材料（按数量降序，末尾为中心主方块）。 */
+    /** 汇总 JEI 预览底部显示的 9 种建筑材料（按最低成型数量降序，储罐为最少所需 {@value #MIN_VOID_TANKS} 座，末尾为中心主方块）。 */
     public static List<ItemStack> ingredients() {
         return List.of(
                 new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get(), 28),
                 new ItemStack(TheKerllos.VOID_OBSIDIAN_SLAB_ITEM.get(), 24),
                 new ItemStack(TheKerllos.VOID_OBSIDIAN_STAIRS_ITEM.get(), 24),
-                new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get(), 16),
                 new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get(), 9),
                 new ItemStack(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get(), 8),
                 VoidSandBlockItem.createEmbeddedCoreStack(4),
                 new ItemStack(TheKerllos.VOID_OBSIDIAN_WALL_ITEM.get(), 4),
+                new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get(), MIN_VOID_TANKS),
                 new ItemStack(DemoRegistry.DEMO_ITEM.get(), 1)
         );
     }

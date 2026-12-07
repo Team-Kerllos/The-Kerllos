@@ -96,9 +96,12 @@ public class VoidRitualPedestalBlock extends BaseEntityBlock {
     public void onRemove(final BlockState state, final Level level, final BlockPos pos, final BlockState newState,
                          final boolean movedByPiston) {
         if (!state.is(newState.getBlock())
+                && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof VoidRitualPedestalBlockEntity pedestal
                 && !pedestal.getHeld().isEmpty()) {
-            Block.popResource(level, pos, pedestal.getHeld());
+            final ItemStack drop = pedestal.getHeld().copy();
+            pedestal.setHeld(ItemStack.EMPTY);
+            Block.popResource(level, pos, drop);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

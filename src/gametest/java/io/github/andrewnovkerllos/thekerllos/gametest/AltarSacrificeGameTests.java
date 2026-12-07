@@ -381,4 +381,35 @@ public final class AltarSacrificeGameTests {
         player.discard();
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void voidSandPistonMoveDoesNotDuplicateVoidCore(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(5, 5, 10);
+        final BlockPos pos = helper.absolutePos(rel);
+        final AABB scanBox = new AABB(pos).inflate(2.5d);
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox)) {
+            stale.discard();
+        }
+        helper.setBlock(rel.below(), Blocks.STONE);
+        final var embedded = TheKerllos.VOID_SAND.get().defaultBlockState()
+                .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.TRUE);
+
+        // 1. 模拟活塞推动清除源格（flags = 82 含 Block.UPDATE_MOVE_BY_PISTON）：不得弹出额外核心。
+        helper.setBlock(rel, embedded);
+        helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 82);
+        final List<ItemEntity> afterPistonMove = helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox,
+                e -> e.getItem().is(TheKerllos.VOID_REACTION_CORE.get()));
+        helper.assertTrue(afterPistonMove.isEmpty(),
+                "Piston-moved embedded void sand must not drop an extra void reaction core");
+
+        // 2. 普通方块移除（flags = 3）仍应恰好弹出 1 个核心。
+        helper.setBlock(rel, embedded);
+        helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        final List<ItemEntity> afterNormalBreak = helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox,
+                e -> e.getItem().is(TheKerllos.VOID_REACTION_CORE.get()));
+        helper.assertTrue(afterNormalBreak.size() == 1 && afterNormalBreak.get(0).getItem().getCount() == 1,
+                "Normal removal of embedded void sand must still drop exactly 1 void reaction core");
+        afterNormalBreak.forEach(ItemEntity::discard);
+        helper.succeed();
+    }
 }

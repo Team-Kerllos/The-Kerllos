@@ -107,7 +107,7 @@ public final class VoidRitualArrayCategory
                 .setScalable(true)
                 .setShowHoverBlockTips(true)
                 .setAllowXEILookup(true)
-                .setCenter(new Vector3f(4.5f, 3.0f, 4.5f))
+                .setCenter(new Vector3f(4.5f, 3.5f, 4.5f))
                 .setCameraYawAndPitch(25.0f, -35.0f)
                 .setZoom(14.0f)
                 .layout(layout -> layout.width(WIDTH).height(SCENE_H));

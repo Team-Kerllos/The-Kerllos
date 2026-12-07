@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 81 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。
+预期：执行全部 93 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。
 
 构建发布包后可检查测试隔离：
 
@@ -43,26 +43,26 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-其余 70 个测试按类分组：
+其余 82 个测试按类分组：
 
 | 测试类 | 覆盖 |
 | --- | --- |
 | `ManaGameTests`（9） | 悬浮窗四色与文案、重铸滚动互异且和为200、天赋id映射、天赋持久化、充能粉光泽无附魔、重铸覆写不叠加、玩家池总和上限、物品池默认无上限、配置边界合理性。 |
-| `BasinGameTests`（15） | 碰撞/含水/朝向、置物持久化、500mB 魔力罐、掉落物转流体、富集黑名单、冰碎片10mB进料、铁锭催化合金、萤红粉红石火把充能（每件固定500本源）、充能产物在后续池扫描中存活、炼药锅+水桶→镶晶炼药锅+空桶（500mB）、491mB 时部分填充（物品保留余量）、置物组件保留、损坏NBT容错、破坏时掉落、池满中断不复制魔力。 |
+| `BasinGameTests`（16） | 碰撞/含水/朝向、置物持久化、500mB 魔力罐、掉落物转流体、富集黑名单、冰碎片10mB进料与余量不足10mB直接充满、铁锭催化合金、萤红粉红石火把充能（每件固定500本源）、充能产物在后续池扫描中存活、炼药锅+水桶→镶晶炼药锅+空桶（500mB）、491mB 时部分填充（物品保留余量）、置物组件保留、损坏NBT容错、破坏时掉落、池满中断不复制魔力。 |
 | `TalentGameTests`（3） | 上限池清零清天赋、零天赋no-op、重铸改写上限并补满当前值。 |
 | `ManaRecoveryGameTests`（4） | 每属性恢复+1至上限、降上限裁剪当前值、扣除器各-1、恢复间隔默认20tick。 |
-| `FluidGameTests`（8） | 四种魔力流体注册完整、魔力流体方块可放置、荧红悬浊液注册、荧红悬浊液桶、镶晶炼药锅接受任意流体、碰撞箱复刻原版炼药锅、物品必须在锅内才触发投水转化、炼药锅投水转化（水→等量悬浊液）。 |
+| `FluidGameTests`（9） | 四种魔力流体注册完整、魔力流体方块可放置、荧红悬浊液注册、荧红悬浊液桶、镶晶炼药锅接受任意流体、碰撞箱复刻原版炼药锅、物品必须在锅内才触发投水转化、炼药锅投水转化（水→等量悬浊液）、空桶同步与区块广播。 |
 | `ConfigAndTransferGameTests`（2） | 配置min>max审计、transfer双向搬运与下限钳制（走真实命令调度器）。 |
 | `PlayerCloneGameTests`（2） | 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留：事件单元路径 + 真实 PlayerList.respawn 生产路径。 |
 | `ItemAbilityGameTests`（6） | 蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限、虚无反应核心/献祭台/储罐配方注册。 |
 | `EquipmentGameTests`（2） | 无 Curios 时右键透镜不消耗、不抛异常；直接穿戴尝试返回 NO_CURIOS。 |
 | `FourthStateGameTests`（4） | 玩家标记默认未标记并可在克隆时交接、空标签不匹配普通物品、同步包往返、客户端状态清空时通知监听者（换服重新隐藏）。 |
 | `VoidTankGameTests`（3） | 1000mB 只收虚无魔力与液面映射、碰撞贴合模型、损坏NBT消毒（非法流体名/超容量/外来流体）。 |
-| `AltarSacrificeGameTests`（3） | 台面有虚无反应核心时，范围内生物死亡给相邻虚无储罐注入魔力；无核心不注入；碰撞箱贴合模型（无全高 12×12/10×10 整柱）。 |
+| `AltarSacrificeGameTests`（7） | 献祭台死亡注魔与碰撞箱贴合模型、虚无仪式基座碰撞箱与放取/破坏掉落、虚无黑曜石系列建筑方块与统一挖掘硬度/钻石镐需求、虚无沙埋核/取核/坠落/破坏返还与活塞防刷核回归。 |
 | `IceBoltDamageGameTests`（1） | 同 tick 落下的两发冰弹各造成 1 点伤害，验证冰弹通过 bypasses_cooldown 伤害类型穿过受击冷却。 |
 | `TankPersistenceGameTests`（6） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力、损坏NBT存量报告为0、爆炸战利品表带 copy_nbt 保留魔力。 |
-| `SourceAbsorptionParticleGameTests`（1） | 粒子参数 writeToString/fromCommand 往返，/particle 不吸向世界原点。 |
-| `DemoRegistryGameTests`（1） | 无 ldlib2 的 GameTest 环境下虚无仪式台仍注册、右键不打开 GUI 不崩。 |
+| `SourceAbsorptionParticleGameTests`（2） | 本源与虚无吸收粒子参数 writeToString/fromCommand 往返及非有限坐标消毒。 |
+| `DemoRegistryGameTests`（5） | 无 ldlib2 注册与右键无异常、破坏掉落内容、NBT Size 钳制与 reviveCaps、虚无仪式阵 118 块严格校验/可选储罐/JEI 最低储罐数/调试工具保留已有储罐魔力与基座物品、旧 17→9 槽热加载与真实磁盘加载无损迁移。 |
 
 ## 环境与测试方法
 

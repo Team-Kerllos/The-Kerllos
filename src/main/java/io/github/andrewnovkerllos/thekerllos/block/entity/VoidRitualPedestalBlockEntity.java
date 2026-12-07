@@ -29,7 +29,7 @@ public class VoidRitualPedestalBlockEntity extends BlockEntity {
     }
 
     public void setHeld(final ItemStack stack) {
-        this.held = stack;
+        this.held = (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack.copy();
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);

@@ -111,8 +111,14 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(entries.size() == 118, "Void ritual array must contain 118 non-air blocks");
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PEDESTAL_OFFSETS.length == 8,
                 "Void ritual array must map 8 pedestals");
-        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.ingredients().size() == 9,
+        final var ingredients = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.ingredients();
+        helper.assertTrue(ingredients.size() == 9,
                 "JEI ingredient summary must list 9 block types");
+        helper.assertTrue(ingredients.stream()
+                        .filter(stack -> stack.is(TheKerllos.VOID_MANA_TANK_ITEM.get()))
+                        .mapToInt(net.minecraft.world.item.ItemStack::getCount)
+                        .sum() == io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.MIN_VOID_TANKS,
+                "JEI ingredient summary must require MIN_VOID_TANKS (1) void mana tank");
 
         final BlockPos centerRel = new BlockPos(7, 4, 7);
         final BlockPos center = helper.absolutePos(centerRel);
@@ -200,7 +206,7 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(noTankCheck.missingVoidTank(), "CheckResult must flag missingVoidTank");
 
         // Debug tool: sneak right-clicking the controller in survival mode with no building materials
-        // builds the full multiblock and preserves items already stored inside the controller BE.
+        // builds the full multiblock and preserves existing controller items, tank mana, and pedestal items.
         for (final var entry : entries) {
             if (entry.dx() != 0 || entry.dy() != 0 || entry.dz() != 0) {
                 helper.getLevel().setBlock(entry.worldPos(center),
@@ -211,6 +217,25 @@ public final class DemoRegistryGameTests {
                 helper.getLevel(), center);
         helper.assertTrue(tableBe != null, "Controller BE must exist before debug build");
         tableBe.getItems().setStackInSlot(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR));
+
+        // 预先在 1 座储罐位放入含 500 mB 虚无魔力的储罐，以及在 1 座基座放上钻石，验证调试工具重搭不覆盖。
+        final BlockPos preTankPos = center.offset(tankOffsets[0]);
+        helper.getLevel().setBlock(preTankPos, TheKerllos.VOID_MANA_TANK.get().defaultBlockState(), 3);
+        final var preTankBe = (io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity)
+                helper.getLevel().getBlockEntity(preTankPos);
+        helper.assertTrue(preTankBe != null, "Pre-placed void mana tank BE must exist");
+        preTankBe.fill(new net.minecraftforge.fluids.FluidStack(
+                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get(), 500),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+
+        final BlockPos prePedestalPos = center.offset(
+                io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PEDESTAL_OFFSETS[0]);
+        helper.getLevel().setBlock(prePedestalPos, TheKerllos.VOID_RITUAL_PEDESTAL.get().defaultBlockState(), 3);
+        final var prePedestalBe = (io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity)
+                helper.getLevel().getBlockEntity(prePedestalPos);
+        helper.assertTrue(prePedestalBe != null, "Pre-placed pedestal BE must exist");
+        prePedestalBe.setHeld(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+
         final FakePlayer builder = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "multiblock-debug-test"));
         builder.setItemInHand(InteractionHand.MAIN_HAND,
@@ -226,7 +251,97 @@ public final class DemoRegistryGameTests {
                 "Debug tool must assemble a fully formed void ritual array");
         helper.assertTrue(tableBe.getItems().getStackInSlot(4).is(net.minecraft.world.item.Items.NETHER_STAR),
                 "Debug tool must preserve existing items in the controller block entity");
+        final var tankAfter = (io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity)
+                helper.getLevel().getBlockEntity(preTankPos);
+        helper.assertTrue(tankAfter != null && tankAfter.getFluid().getAmount() == 500,
+                "Debug tool must preserve stored void mana in pre-existing tanks");
+        final var pedestalAfter = (io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity)
+                helper.getLevel().getBlockEntity(prePedestalPos);
+        helper.assertTrue(pedestalAfter != null && pedestalAfter.getHeld().is(net.minecraft.world.item.Items.DIAMOND),
+                "Debug tool must preserve held item in pre-existing pedestals");
+
+        // 已成型但未装 ldlib2 时，右键仪式台服务端应返回 PASS（与客户端保持一致）。
+        final InteractionResult noLdlibFormed = DemoRegistry.DEMO_BLOCK.get().use(
+                helper.getLevel().getBlockState(center), helper.getLevel(), center, builder,
+                InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(center),
+                        net.minecraft.core.Direction.UP, center, false));
+        helper.assertTrue(noLdlibFormed == InteractionResult.PASS,
+                "Formed ritual table without ldlib2 must return PASS");
+
         builder.discard();
         helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void ritualTableMigratesLegacy17SlotOverflowWithoutLosingItems(final GameTestHelper helper) {
+        final BlockPos hotPos = helper.absolutePos(new BlockPos(12, 3, 4));
+        final BlockPos diskPos = helper.absolutePos(new BlockPos(16, 3, 4));
+        final var hotBox = new net.minecraft.world.phys.AABB(hotPos).inflate(2.0d);
+        final var diskBox = new net.minecraft.world.phys.AABB(diskPos).inflate(2.0d);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hotBox)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, diskBox)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 1. 热加载路径（BE 已挂载到 ServerLevel 后调用 load）：槽 12 的 2 颗钻石立即弹出，槽 0 正常保留。
+        helper.setBlock(new BlockPos(12, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        final var hotBe = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
+                helper.getLevel(), hotPos);
+        helper.assertTrue(hotBe != null, "Hot ritual table BE must exist");
+
+        final var hotLegacyTag = new net.minecraft.nbt.CompoundTag();
+        final var hotItems = new net.minecraft.nbt.CompoundTag();
+        hotItems.putInt("Size", 17);
+        final var hotList = new net.minecraft.nbt.ListTag();
+        final var keptEntry = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 1)
+                .save(new net.minecraft.nbt.CompoundTag());
+        keptEntry.putInt("Slot", 0);
+        hotList.add(keptEntry);
+        final var overflowEntry = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 2)
+                .save(new net.minecraft.nbt.CompoundTag());
+        overflowEntry.putInt("Slot", 12);
+        hotList.add(overflowEntry);
+        hotItems.put("Items", hotList);
+        hotLegacyTag.put("items", hotItems);
+        hotBe.load(hotLegacyTag);
+
+        helper.assertTrue(hotBe.getItems().getSlots() == 9,
+                "Legacy 17-slot NBT must still clamp handler size to 9");
+        helper.assertTrue(hotBe.getItems().getStackInSlot(0).is(net.minecraft.world.item.Items.GOLD_INGOT),
+                "Slot 0 item must be preserved during legacy migration");
+        final var hotDrops = helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, hotBox,
+                e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
+        helper.assertTrue(hotDrops.size() == 1 && hotDrops.get(0).getItem().getCount() == 2,
+                "Hot-loaded legacy slot 12 diamonds must be popped without loss");
+        hotDrops.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 2. 真实区块从磁盘加载路径（load 时 level == null，随后 setLevel + onLoad 才挂上 ServerLevel）。
+        final var diskBe = new io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity(
+                diskPos, DemoRegistry.DEMO_BLOCK.get().defaultBlockState());
+        final var diskLegacyTag = new net.minecraft.nbt.CompoundTag();
+        final var diskItems = new net.minecraft.nbt.CompoundTag();
+        diskItems.putInt("Size", 17);
+        final var diskList = new net.minecraft.nbt.ListTag();
+        final var diskOverflow = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3)
+                .save(new net.minecraft.nbt.CompoundTag());
+        diskOverflow.putInt("Slot", 15);
+        diskList.add(diskOverflow);
+        diskItems.put("Items", diskList);
+        diskLegacyTag.put("items", diskItems);
+
+        diskBe.load(diskLegacyTag);
+        diskBe.setLevel(helper.getLevel());
+        diskBe.onLoad();
+
+        helper.runAfterDelay(2, () -> {
+            final var diskDrops = helper.getLevel().getEntitiesOfClass(
+                    net.minecraft.world.entity.item.ItemEntity.class, diskBox,
+                    e -> e.getItem().is(net.minecraft.world.item.Items.EMERALD));
+            helper.assertTrue(diskDrops.size() == 1 && diskDrops.get(0).getItem().getCount() == 3,
+                    "Disk-loaded legacy slot 15 emeralds must be popped after onLoad injects ServerLevel");
+            diskDrops.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
     }
 }

@@ -71,6 +71,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     private ItemStack held = ItemStack.EMPTY;
     /** 服务端专用：上一次液量，用来判断"这次变多"（不入 NBT）。 */
     private int serverLastFluidAmount = -1;
+    /** 服务端专用：同 tick 粒子发射节流，防止整组冰之碎片同刻触发数百颗粒子。 */
+    private long lastAbsorptionParticleTick = Long.MIN_VALUE;
 
     public SourceEnrichmentBasinBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.SOURCE_ENRICHMENT_BASIN_BE.get(), pos, state);
@@ -92,7 +94,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return held;
     }
 
-    /** 液量增加时朝池心喷 10 颗本源吸收粒子；增量只触发一轮。 */
+    /** 液量增加时朝池心喷 10 颗本源吸收粒子；同一游戏刻最多触发一轮。 */
     private void spawnAbsorptionIfGrew(final net.minecraft.server.level.ServerLevel serverLevel) {
         final int amount = tank.getFluidAmount();
         final int last = serverLastFluidAmount;
@@ -100,6 +102,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (amount <= last) {
             return;
         }
+        final long now = serverLevel.getGameTime();
+        if (now == lastAbsorptionParticleTick) {
+            return;
+        }
+        lastAbsorptionParticleTick = now;
         final double cx = worldPosition.getX() + 0.5d;
         final double cy = worldPosition.getY() + 0.95d;
         final double cz = worldPosition.getZ() + 0.5d;

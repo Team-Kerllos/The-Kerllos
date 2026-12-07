@@ -49,7 +49,9 @@ public class VoidSandBlock extends SandBlock {
                 return InteractionResult.PASS;
             }
             if (!level.isClientSide) {
-                level.setBlock(pos, state.setValue(HAS_CORE, Boolean.TRUE), Block.UPDATE_ALL);
+                if (!level.setBlock(pos, state.setValue(HAS_CORE, Boolean.TRUE), Block.UPDATE_ALL)) {
+                    return InteractionResult.PASS;
+                }
                 if (!player.getAbilities().instabuild) {
                     inHand.shrink(1);
                 }
@@ -61,7 +63,9 @@ public class VoidSandBlock extends SandBlock {
         // 仅主手空手右键时取出核心，避免主手持物时由副手空手误触发。
         if (hand == InteractionHand.MAIN_HAND && inHand.isEmpty()) {
             if (!level.isClientSide) {
-                level.setBlock(pos, state.setValue(HAS_CORE, Boolean.FALSE), Block.UPDATE_ALL);
+                if (!level.setBlock(pos, state.setValue(HAS_CORE, Boolean.FALSE), Block.UPDATE_ALL)) {
+                    return InteractionResult.PASS;
+                }
                 Block.popResourceFromFace(level, pos, Direction.UP,
                         new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
                 level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, 0.8f, 1.0f);
@@ -77,9 +81,12 @@ public class VoidSandBlock extends SandBlock {
         if (isFree(level.getBlockState(pos.below())) && pos.getY() >= level.getMinBuildHeight()) {
             BlockState fallingState = state;
             if (state.getValue(HAS_CORE)) {
-                // 先把方块状态清为纯虚无沙（同方块切换不触发 onRemove 核心掉落），再弹出核心并坠落纯沙。
+                // 先用 UPDATE_CLIENTS 清为纯虚无沙（同方块切换不触发 onRemove 核心掉落，也不触发多余邻居重入），
+                // 成功后再弹出核心并由紧接着的 FallingBlockEntity.fall 发出真正的邻居更新。
                 fallingState = state.setValue(HAS_CORE, Boolean.FALSE);
-                level.setBlock(pos, fallingState, Block.UPDATE_ALL);
+                if (!level.setBlock(pos, fallingState, Block.UPDATE_CLIENTS)) {
+                    return;
+                }
                 Block.popResource(level, pos, new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
             }
             final FallingBlockEntity falling = FallingBlockEntity.fall(level, pos, fallingState);
@@ -90,7 +97,8 @@ public class VoidSandBlock extends SandBlock {
     @Override
     public void onRemove(final BlockState state, final Level level, final BlockPos pos,
                          final BlockState newState, final boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && state.getValue(HAS_CORE)) {
+        // 活塞推动会以 movedByPiston=true 将源位替换为 MOVING_PISTON 并保留原状态到目标格，不得在此弹出核心。
+        if (!movedByPiston && !level.isClientSide && !state.is(newState.getBlock()) && state.getValue(HAS_CORE)) {
             Block.popResource(level, pos, new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
         }
         super.onRemove(state, level, pos, newState, movedByPiston);

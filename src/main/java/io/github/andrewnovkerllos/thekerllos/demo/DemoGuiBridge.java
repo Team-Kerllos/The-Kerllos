@@ -94,6 +94,9 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
                 DemoCraftingBlockEntity.at(player.level(), pos));
     }
 
+    /** 多方块成型状态复检间隔（tick），避免 stillValid 每刻遍历 118 格。 */
+    private static final long FORMED_CHECK_INTERVAL_TICKS = 10L;
+
     @Override
     public boolean stillValid(final BlockUIMenuType.BlockUIHolder holder) {
         final Level level = holder.player.level();
@@ -105,14 +108,17 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
                 holder.pos.getX() + 0.5D, holder.pos.getY() + 0.5D, holder.pos.getZ() + 0.5D) > 64.0D) {
             return false;
         }
+        if (holder instanceof BoundBlockUIHolder bound) {
+            if (bound.openedBe == null
+                    || bound.openedBe.isRemoved()
+                    || level != bound.openedLevel
+                    || level.getBlockEntity(holder.pos) != bound.openedBe) {
+                return false;
+            }
+            return bound.isFormedCached(level, holder.pos);
+        }
         if (!VoidRitualArrayMultiblock.isFormed(level, holder.pos)) {
             return false;
-        }
-        if (holder instanceof BoundBlockUIHolder bound) {
-            return bound.openedBe != null
-                    && !bound.openedBe.isRemoved()
-                    && level == bound.openedLevel
-                    && level.getBlockEntity(holder.pos) == bound.openedBe;
         }
         return DemoCraftingBlockEntity.at(level, holder.pos) != null;
     }
@@ -144,6 +150,8 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
     private static final class BoundBlockUIHolder extends BlockUIMenuType.BlockUIHolder {
         private final Level openedLevel;
         private final DemoCraftingBlockEntity openedBe;
+        private long lastFormedCheckTick = Long.MIN_VALUE;
+        private boolean formedCache = true;
 
         private BoundBlockUIHolder(final BlockUIMenuType.BlockUI blockUI, final Player player,
                                    final BlockPos pos, final BlockState blockState,
@@ -151,6 +159,17 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             super(blockUI, player, pos, blockState);
             this.openedLevel = player.level();
             this.openedBe = openedBe;
+        }
+
+        private boolean isFormedCached(final Level level, final BlockPos centerPos) {
+            final long now = level.getGameTime();
+            if (lastFormedCheckTick == Long.MIN_VALUE
+                    || now < lastFormedCheckTick
+                    || now - lastFormedCheckTick >= FORMED_CHECK_INTERVAL_TICKS) {
+                formedCache = VoidRitualArrayMultiblock.isFormed(level, centerPos);
+                lastFormedCheckTick = now;
+            }
+            return formedCache;
         }
     }
 
