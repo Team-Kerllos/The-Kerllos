@@ -5,12 +5,13 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.block.VoidRitualPedestalBlock;
 import io.github.andrewnovkerllos.thekerllos.block.VoidSacrificeAltarBlock;
+import io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 
-/** Jade (WAILA) integration: shows the item held by the basin, sacrifice altar, and ritual pedestal. */
+/** Jade (WAILA) integration: shows held items and custom state titles for Kerllos blocks. */
 @WailaPlugin
 public final class TheKerllosJadePlugin implements IWailaPlugin {
     public static final ResourceLocation BASIN_HELD =
@@ -19,6 +20,8 @@ public final class TheKerllosJadePlugin implements IWailaPlugin {
             new ResourceLocation(TheKerllos.MODID, "altar_held_item");
     public static final ResourceLocation PEDESTAL_HELD =
             new ResourceLocation(TheKerllos.MODID, "pedestal_held_item");
+    public static final ResourceLocation VOID_SAND_NAME =
+            new ResourceLocation(TheKerllos.MODID, "void_sand_name");
 
     @Override
     public void registerClient(final IWailaClientRegistration registration) {
@@ -28,5 +31,7 @@ public final class TheKerllosJadePlugin implements IWailaPlugin {
                 VoidSacrificeAltarBlock.class);
         registration.registerBlockComponent(new HeldItemProvider(PEDESTAL_HELD),
                 VoidRitualPedestalBlock.class);
+        registration.registerBlockComponent(new VoidSandNameProvider(VOID_SAND_NAME),
+                VoidSandBlock.class);
     }
 }

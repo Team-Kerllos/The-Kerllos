@@ -45,7 +45,10 @@
   "block.thekerllos.void_obsidian_stairs": "Void Obsidian Stairs",
   "block.thekerllos.void_obsidian_slab": "Void Obsidian Slab",
   "block.thekerllos.void_obsidian_wall": "Void Obsidian Wall",
+  "block.thekerllos.void_sand": "Void Sand",
+  "block.thekerllos.void_sand.with_core": "Void Sand with Embedded Void Reaction Core",
   "config.jade.plugin_thekerllos.basin_held_item": "Basin Held Item",
   "config.jade.plugin_thekerllos.altar_held_item": "Altar Held Item",
-  "config.jade.plugin_thekerllos.pedestal_held_item": "Pedestal Held Item"
+  "config.jade.plugin_thekerllos.pedestal_held_item": "Pedestal Held Item",
+  "config.jade.plugin_thekerllos.void_sand_name": "Void Sand Core Name"
 }

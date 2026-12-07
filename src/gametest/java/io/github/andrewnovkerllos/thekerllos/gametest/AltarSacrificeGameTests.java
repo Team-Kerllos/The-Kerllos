@@ -292,4 +292,93 @@ public final class AltarSacrificeGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void voidSandEmbedsAndReturnsVoidCoreOnUseFallAndBreak(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(3, 5, 10);
+        final BlockPos pos = helper.absolutePos(rel);
+        final AABB scanBox = new AABB(pos).inflate(2.5d);
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox)) {
+            stale.discard();
+        }
+        // Place solid support beneath so the sand does not fall during the use-interaction check.
+        helper.setBlock(rel.below(), Blocks.STONE);
+        helper.setBlock(rel, TheKerllos.VOID_SAND.get());
+
+        final var sandState = helper.getBlockState(rel);
+        helper.assertTrue(sandState.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL),
+                "Void sand must be mineable with shovel");
+        helper.assertTrue(sandState.getDestroySpeed(helper.getLevel(), pos)
+                        == Blocks.SAND.defaultBlockState().getDestroySpeed(helper.getLevel(), pos),
+                "Void sand destroy speed must match vanilla sand");
+        helper.assertFalse(sandState.getValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE),
+                "Fresh void sand must not have an embedded core");
+
+        // 1. Right-click with void reaction core consumes 1 core and toggles has_core=true.
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "void-sand-test"));
+        final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.VOID_REACTION_CORE.get(), 2));
+        helper.getBlockState(rel).use(helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(helper.getBlockState(rel)
+                        .getValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE),
+                "Using a void reaction core on void sand must embed it");
+        helper.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
+                "Embedding a core must consume 1 void reaction core");
+
+        // 2. Empty-hand right-click returns exactly 1 core as a world drop and clears has_core.
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.getBlockState(rel).use(helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        helper.assertFalse(helper.getBlockState(rel)
+                        .getValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE),
+                "Empty-hand right-click must clear has_core");
+        final List<ItemEntity> returnedByUse = helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox,
+                e -> e.getItem().is(TheKerllos.VOID_REACTION_CORE.get()));
+        helper.assertTrue(returnedByUse.size() == 1 && returnedByUse.get(0).getItem().getCount() == 1,
+                "Empty-hand right-click must drop exactly 1 void reaction core");
+        returnedByUse.forEach(ItemEntity::discard);
+
+        // 3. Falling returns exactly 1 core and spawns a plain (has_core=false) falling sand entity.
+        helper.setBlock(rel, TheKerllos.VOID_SAND.get().defaultBlockState()
+                .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.TRUE));
+        helper.setBlock(rel.below(), Blocks.AIR);
+        helper.getBlockState(rel).tick(helper.getLevel(), pos, helper.getLevel().random);
+        final List<ItemEntity> returnedByFall = helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox,
+                e -> e.getItem().is(TheKerllos.VOID_REACTION_CORE.get()));
+        helper.assertTrue(returnedByFall.size() == 1 && returnedByFall.get(0).getItem().getCount() == 1,
+                "Falling void sand must drop exactly 1 void reaction core without duplication");
+        returnedByFall.forEach(ItemEntity::discard);
+        final var fallingEntities = helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.FallingBlockEntity.class, scanBox);
+        helper.assertTrue(fallingEntities.size() == 1
+                        && fallingEntities.get(0).getBlockState().is(TheKerllos.VOID_SAND.get())
+                        && !fallingEntities.get(0).getBlockState()
+                        .getValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE),
+                "Falling void sand entity must have has_core=false");
+        fallingEntities.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 4. Breaking/removing embedded void sand drops exactly 1 core.
+        helper.setBlock(rel.below(), Blocks.STONE);
+        helper.setBlock(rel, TheKerllos.VOID_SAND.get().defaultBlockState()
+                .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.TRUE));
+        helper.setBlock(rel, Blocks.AIR);
+        final List<ItemEntity> returnedByBreak = helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox,
+                e -> e.getItem().is(TheKerllos.VOID_REACTION_CORE.get()));
+        helper.assertTrue(returnedByBreak.size() == 1 && returnedByBreak.get(0).getItem().getCount() == 1,
+                "Breaking embedded void sand must drop exactly 1 void reaction core");
+        returnedByBreak.forEach(ItemEntity::discard);
+
+        // 5. BlockItem with BlockStateTag.has_core=true resolves to the embedded translation key.
+        final ItemStack embeddedItem = new ItemStack(TheKerllos.VOID_SAND_ITEM.get());
+        final CompoundTag stateTag = new CompoundTag();
+        stateTag.putString("has_core", "true");
+        embeddedItem.getOrCreateTag().put("BlockStateTag", stateTag);
+        helper.assertTrue(embeddedItem.getHoverName().getContents()
+                        instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                        && "block.thekerllos.void_sand.with_core".equals(tc.getKey()),
+                "Void sand item with has_core=true must use block.thekerllos.void_sand.with_core");
+
+        player.discard();
+        helper.succeed();
+    }
 }

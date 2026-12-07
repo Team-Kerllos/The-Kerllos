@@ -264,6 +264,15 @@ public final class TheKerllos {
     public static final RegistryObject<Item> VOID_OBSIDIAN_WALL_ITEM = ITEMS.register("void_obsidian_wall",
             () -> new BlockItem(VOID_OBSIDIAN_WALL.get(), new Item.Properties()));
 
+    /** Void sand: behaves like vanilla sand, with a top-face core toggle powered by a void reaction core. */
+    public static final RegistryObject<Block> VOID_SAND = BLOCKS.register("void_sand",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock(
+                    BlockBehaviour.Properties.copy(Blocks.SAND)));
+
+    public static final RegistryObject<Item> VOID_SAND_ITEM = ITEMS.register("void_sand",
+            () -> new io.github.andrewnovkerllos.thekerllos.item.VoidSandBlockItem(
+                    VOID_SAND.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -306,6 +315,7 @@ public final class TheKerllos {
                         output.accept(VOID_OBSIDIAN_STAIRS_ITEM.get());
                         output.accept(VOID_OBSIDIAN_SLAB_ITEM.get());
                         output.accept(VOID_OBSIDIAN_WALL_ITEM.get());
+                        output.accept(VOID_SAND_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })
