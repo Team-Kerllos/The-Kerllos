@@ -182,6 +182,51 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
                         .isFormed(helper.getLevel(), center),
                 "Restoring all strict states must re-form the multiblock");
+
+        // Void mana tanks are optional as long as at least 1 remains on the 16 pillar-ring positions.
+        final BlockPos[] tankOffsets = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.TANK_OFFSETS;
+        for (int i = 1; i < tankOffsets.length; i++) {
+            helper.getLevel().setBlock(center.offset(tankOffsets[i]),
+                    net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Multiblock must remain formed with only 1 void mana tank");
+        helper.getLevel().setBlock(center.offset(tankOffsets[0]),
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        final var noTankCheck = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                .check(helper.getLevel(), center);
+        helper.assertFalse(noTankCheck.formed(), "Multiblock must fail with 0 void mana tanks");
+        helper.assertTrue(noTankCheck.missingVoidTank(), "CheckResult must flag missingVoidTank");
+
+        // Debug tool: sneak right-clicking the controller in survival mode with no building materials
+        // builds the full multiblock and preserves items already stored inside the controller BE.
+        for (final var entry : entries) {
+            if (entry.dx() != 0 || entry.dy() != 0 || entry.dz() != 0) {
+                helper.getLevel().setBlock(entry.worldPos(center),
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        final var tableBe = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
+                helper.getLevel(), center);
+        helper.assertTrue(tableBe != null, "Controller BE must exist before debug build");
+        tableBe.getItems().setStackInSlot(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR));
+        final FakePlayer builder = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "multiblock-debug-test"));
+        builder.setItemInHand(InteractionHand.MAIN_HAND,
+                new net.minecraft.world.item.ItemStack(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get()));
+        builder.setShiftKeyDown(true);
+        final var useResult = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+                new net.minecraft.world.item.context.UseOnContext(
+                        builder, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
+        helper.assertTrue(useResult.consumesAction(), "Sneak-using debug tool on ritual table must succeed");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Debug tool must assemble a fully formed void ritual array");
+        helper.assertTrue(tableBe.getItems().getStackInSlot(4).is(net.minecraft.world.item.Items.NETHER_STAR),
+                "Debug tool must preserve existing items in the controller block entity");
+        builder.discard();
         helper.succeed();
     }
 }

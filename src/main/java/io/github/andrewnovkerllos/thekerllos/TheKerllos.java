@@ -133,6 +133,11 @@ public final class TheKerllos {
     public static final RegistryObject<Item> MANA_DEDUCTER = ITEMS.register("mana_deducter",
             () -> new ManaDeducterItem(new Item.Properties().stacksTo(1)));
 
+    /** Multiblock debug tool: sneak-right-click a multiblock controller to assemble it in any game mode. */
+    public static final RegistryObject<Item> MULTIBLOCK_DEBUG_TOOL = ITEMS.register("multiblock_debug_tool",
+            () -> new io.github.andrewnovkerllos.thekerllos.item.MultiblockDebugToolItem(
+                    new Item.Properties().stacksTo(1)));
+
     /** Void reaction core: crafting component only, no use assigned yet. */
     public static final RegistryObject<Item> VOID_REACTION_CORE = ITEMS.register("void_reaction_core",
             () -> new Item(new Item.Properties()));
@@ -305,6 +310,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());
+                        output.accept(MULTIBLOCK_DEBUG_TOOL.get());
                         output.accept(VOID_REACTION_CORE.get());
                         output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());

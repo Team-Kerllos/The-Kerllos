@@ -63,7 +63,21 @@ public final class VoidRitualArrayMultiblock {
             new BlockPos(0, 0, 3)
     };
 
-    private static volatile List<Entry> cachedEntries;
+    /** 虚无仪式阵四个角柱顶环共 16 个可选虚无魔力储罐位；成型至少需要 {@value #MIN_VOID_TANKS} 座。 */
+    public static final int MIN_VOID_TANKS = 1;
+    public static final BlockPos[] TANK_OFFSETS = {
+            new BlockPos(-3, 3, -4), new BlockPos(3, 3, -4),
+            new BlockPos(-4, 3, -3), new BlockPos(-2, 3, -3),
+            new BlockPos(2, 3, -3), new BlockPos(4, 3, -3),
+            new BlockPos(-3, 3, -2), new BlockPos(3, 3, -2),
+            new BlockPos(-3, 3, 2), new BlockPos(3, 3, 2),
+            new BlockPos(-4, 3, 3), new BlockPos(-2, 3, 3),
+            new BlockPos(2, 3, 3), new BlockPos(4, 3, 3),
+            new BlockPos(-3, 3, 4), new BlockPos(3, 3, 4)
+    };
+
+    private static volatile List<Entry> cachedRequiredEntries;
+    private static volatile List<Entry> cachedPreviewEntries;
 
     private VoidRitualArrayMultiblock() {
     }
@@ -86,11 +100,18 @@ public final class VoidRitualArrayMultiblock {
     }
 
     /** 成型校验结果。 */
-    public record CheckResult(boolean formed, @Nullable BlockPos mismatchPos, @Nullable Entry expected) {
-        public static final CheckResult FORMED = new CheckResult(true, null, null);
+    public record CheckResult(boolean formed, @Nullable BlockPos mismatchPos, @Nullable Entry expected,
+                              boolean missingVoidTank) {
+        public static final CheckResult FORMED = new CheckResult(true, null, null, false);
 
         public Component failureMessage() {
-            if (formed || expected == null || mismatchPos == null) {
+            if (formed) {
+                return Component.empty();
+            }
+            if (missingVoidTank) {
+                return Component.translatable("message.thekerllos.void_ritual_array.missing_tank", MIN_VOID_TANKS);
+            }
+            if (expected == null || mismatchPos == null) {
                 return Component.empty();
             }
             return Component.translatable("message.thekerllos.void_ritual_array.incomplete",
@@ -99,106 +120,145 @@ public final class VoidRitualArrayMultiblock {
         }
     }
 
-    /** 懒初始化 118 个精确方块条目（仅在注册完成后首次读取时构建）。 */
+    /** 懒初始化完整 118 块预览/搭建条目（含 102 块必选方块与全部 16 座可选虚无魔力储罐）。 */
     public static List<Entry> entries() {
-        List<Entry> result = cachedEntries;
+        List<Entry> result = cachedPreviewEntries;
         if (result != null) {
             return result;
         }
         synchronized (VoidRitualArrayMultiblock.class) {
-            result = cachedEntries;
+            result = cachedPreviewEntries;
             if (result != null) {
                 return result;
             }
-            final List<Entry> list = new ArrayList<>(118);
-
-            // 1. 磨制虚无黑曜石 (28 块，严格要求 axis=y)
-            addPillarY(list, new int[][]{
-                    {-3, -1, -3}, {0, -1, -3}, {3, -1, -3},
-                    {-2, -1, -2}, {2, -1, -2},
-                    {-3, -1, 0}, {3, -1, 0},
-                    {-2, -1, 2}, {2, -1, 2},
-                    {-3, -1, 3}, {0, -1, 3}, {3, -1, 3},
-                    {-3, 0, -3}, {3, 0, -3}, {-3, 0, 3}, {3, 0, 3},
-                    {-3, 1, -3}, {3, 1, -3}, {-3, 1, 3}, {3, 1, 3},
-                    {-3, 2, -3}, {3, 2, -3}, {-3, 2, 3}, {3, 2, 3},
-                    {-3, 3, -3}, {3, 3, -3}, {-3, 3, 3}, {3, 3, 3}
-            });
-
-            // 2. 虚无魔力储罐 (16 座，四根角柱顶环 y=+3)
-            addBlock(list, TheKerllos.VOID_MANA_TANK, new int[][]{
-                    {-3, 3, -4}, {3, 3, -4},
-                    {-4, 3, -3}, {-2, 3, -3}, {2, 3, -3}, {4, 3, -3},
-                    {-3, 3, -2}, {3, 3, -2},
-                    {-3, 3, 2}, {3, 3, 2},
-                    {-4, 3, 3}, {-2, 3, 3}, {2, 3, 3}, {4, 3, 3},
-                    {-3, 3, 4}, {3, 3, 4}
-            });
-
-            // 3. 虚无黑曜石 (9 块：y=-2 四块托沙 + y=-1 五块中心底座)
-            addBlock(list, TheKerllos.VOID_OBSIDIAN, new int[][]{
-                    {0, -2, -1}, {-1, -2, 0}, {1, -2, 0}, {0, -2, 1},
-                    {-1, -1, -1}, {1, -1, -1}, {0, -1, 0}, {-1, -1, 1}, {1, -1, 1}
-            });
-
-            // 4. 虚无黑曜石台阶 (24 块，严格要求 type=bottom)
-            addBottomSlab(list, new int[][]{
-                    {-2, -1, -3}, {-1, -1, -3}, {1, -1, -3}, {2, -1, -3},
-                    {-3, -1, -2}, {0, -1, -2}, {3, -1, -2},
-                    {-3, -1, -1}, {3, -1, -1},
-                    {-2, -1, 0}, {2, -1, 0},
-                    {-3, -1, 1}, {3, -1, 1},
-                    {-3, -1, 2}, {0, -1, 2}, {3, -1, 2},
-                    {-2, -1, 3}, {-1, -1, 3}, {1, -1, 3}, {2, -1, 3},
-                    {-1, 0, -1}, {1, 0, -1}, {-1, 0, 1}, {1, 0, 1}
-            });
-
-            // 5. 虚无黑曜石楼梯 (24 块，严格要求 facing 与 half)
-            addStairs(list, Direction.EAST, Half.BOTTOM, new int[][]{{-2, -1, -1}, {-2, -1, 1}});
-            addStairs(list, Direction.EAST, Half.TOP, new int[][]{{-4, 2, -3}, {2, 2, -3}, {-4, 2, 3}, {2, 2, 3}});
-            addStairs(list, Direction.NORTH, Half.BOTTOM, new int[][]{{-1, -1, 2}, {1, -1, 2}});
-            addStairs(list, Direction.NORTH, Half.TOP, new int[][]{{-3, 2, -2}, {3, 2, -2}, {-3, 2, 4}, {3, 2, 4}});
-            addStairs(list, Direction.SOUTH, Half.BOTTOM, new int[][]{{-1, -1, -2}, {1, -1, -2}});
-            addStairs(list, Direction.SOUTH, Half.TOP, new int[][]{{-3, 2, -4}, {3, 2, -4}, {-3, 2, 2}, {3, 2, 2}});
-            addStairs(list, Direction.WEST, Half.BOTTOM, new int[][]{{2, -1, -1}, {2, -1, 1}});
-            addStairs(list, Direction.WEST, Half.TOP, new int[][]{{-2, 2, -3}, {4, 2, -3}, {-2, 2, 3}, {4, 2, 3}});
-
-            // 6. 虚无黑曜石墙 (4 根，四柱顶端 y=+4)
-            addBlock(list, TheKerllos.VOID_OBSIDIAN_WALL, new int[][]{
-                    {-3, 4, -3}, {3, 4, -3}, {-3, 4, 3}, {3, 4, 3}
-            });
-
-            // 7. 虚无仪式基座 (8 座，与 PEDESTAL_OFFSETS 一致)
-            for (final BlockPos offset : PEDESTAL_OFFSETS) {
-                addBlock(list, TheKerllos.VOID_RITUAL_PEDESTAL,
+            final List<Entry> required = buildRequiredEntries();
+            final List<Entry> all = new ArrayList<>(required.size() + TANK_OFFSETS.length);
+            all.addAll(required);
+            for (final BlockPos offset : TANK_OFFSETS) {
+                addBlock(all, TheKerllos.VOID_MANA_TANK,
                         new int[][]{{offset.getX(), offset.getY(), offset.getZ()}});
             }
-
-            // 8. 埋有虚无反应核心的虚无沙 (4 块，严格要求 has_core=true)
-            addCoreSand(list, new int[][]{{0, -1, -1}, {-1, -1, 0}, {1, -1, 0}, {0, -1, 1}});
-
-            // 9. 中心主控方块：虚无仪式台 (1 座)
-            addBlock(list, DemoRegistry.DEMO_BLOCK, new int[][]{{0, 0, 0}});
-
-            result = Collections.unmodifiableList(list);
-            cachedEntries = result;
+            cachedRequiredEntries = Collections.unmodifiableList(required);
+            result = Collections.unmodifiableList(all);
+            cachedPreviewEntries = result;
             return result;
         }
     }
 
+    /** 102 块必选方块条目（不含 16 个可选虚无魔力储罐位）。 */
+    public static List<Entry> requiredEntries() {
+        entries();
+        return cachedRequiredEntries;
+    }
+
+    private static List<Entry> buildRequiredEntries() {
+        final List<Entry> list = new ArrayList<>(102);
+
+        // 1. 磨制虚无黑曜石 (28 块，严格要求 axis=y)
+        addPillarY(list, new int[][]{
+                {-3, -1, -3}, {0, -1, -3}, {3, -1, -3},
+                {-2, -1, -2}, {2, -1, -2},
+                {-3, -1, 0}, {3, -1, 0},
+                {-2, -1, 2}, {2, -1, 2},
+                {-3, -1, 3}, {0, -1, 3}, {3, -1, 3},
+                {-3, 0, -3}, {3, 0, -3}, {-3, 0, 3}, {3, 0, 3},
+                {-3, 1, -3}, {3, 1, -3}, {-3, 1, 3}, {3, 1, 3},
+                {-3, 2, -3}, {3, 2, -3}, {-3, 2, 3}, {3, 2, 3},
+                {-3, 3, -3}, {3, 3, -3}, {-3, 3, 3}, {3, 3, 3}
+        });
+
+        // 2. 虚无黑曜石 (9 块：y=-2 四块托沙 + y=-1 五块中心底座)
+        addBlock(list, TheKerllos.VOID_OBSIDIAN, new int[][]{
+                {0, -2, -1}, {-1, -2, 0}, {1, -2, 0}, {0, -2, 1},
+                {-1, -1, -1}, {1, -1, -1}, {0, -1, 0}, {-1, -1, 1}, {1, -1, 1}
+        });
+
+        // 3. 虚无黑曜石台阶 (24 块，严格要求 type=bottom)
+        addBottomSlab(list, new int[][]{
+                {-2, -1, -3}, {-1, -1, -3}, {1, -1, -3}, {2, -1, -3},
+                {-3, -1, -2}, {0, -1, -2}, {3, -1, -2},
+                {-3, -1, -1}, {3, -1, -1},
+                {-2, -1, 0}, {2, -1, 0},
+                {-3, -1, 1}, {3, -1, 1},
+                {-3, -1, 2}, {0, -1, 2}, {3, -1, 2},
+                {-2, -1, 3}, {-1, -1, 3}, {1, -1, 3}, {2, -1, 3},
+                {-1, 0, -1}, {1, 0, -1}, {-1, 0, 1}, {1, 0, 1}
+        });
+
+        // 4. 虚无黑曜石楼梯 (24 块，严格要求 facing 与 half)
+        addStairs(list, Direction.EAST, Half.BOTTOM, new int[][]{{-2, -1, -1}, {-2, -1, 1}});
+        addStairs(list, Direction.EAST, Half.TOP, new int[][]{{-4, 2, -3}, {2, 2, -3}, {-4, 2, 3}, {2, 2, 3}});
+        addStairs(list, Direction.NORTH, Half.BOTTOM, new int[][]{{-1, -1, 2}, {1, -1, 2}});
+        addStairs(list, Direction.NORTH, Half.TOP, new int[][]{{-3, 2, -2}, {3, 2, -2}, {-3, 2, 4}, {3, 2, 4}});
+        addStairs(list, Direction.SOUTH, Half.BOTTOM, new int[][]{{-1, -1, -2}, {1, -1, -2}});
+        addStairs(list, Direction.SOUTH, Half.TOP, new int[][]{{-3, 2, -4}, {3, 2, -4}, {-3, 2, 2}, {3, 2, 2}});
+        addStairs(list, Direction.WEST, Half.BOTTOM, new int[][]{{2, -1, -1}, {2, -1, 1}});
+        addStairs(list, Direction.WEST, Half.TOP, new int[][]{{-2, 2, -3}, {4, 2, -3}, {-2, 2, 3}, {4, 2, 3}});
+
+        // 5. 虚无黑曜石墙 (4 根，四柱顶端 y=+4)
+        addBlock(list, TheKerllos.VOID_OBSIDIAN_WALL, new int[][]{
+                {-3, 4, -3}, {3, 4, -3}, {-3, 4, 3}, {3, 4, 3}
+        });
+
+        // 6. 虚无仪式基座 (8 座，与 PEDESTAL_OFFSETS 一致)
+        for (final BlockPos offset : PEDESTAL_OFFSETS) {
+            addBlock(list, TheKerllos.VOID_RITUAL_PEDESTAL,
+                    new int[][]{{offset.getX(), offset.getY(), offset.getZ()}});
+        }
+
+        // 7. 埋有虚无反应核心的虚无沙 (4 块，严格要求 has_core=true)
+        addCoreSand(list, new int[][]{{0, -1, -1}, {-1, -1, 0}, {1, -1, 0}, {0, -1, 1}});
+
+        // 8. 中心主控方块：虚无仪式台 (1 座)
+        addBlock(list, DemoRegistry.DEMO_BLOCK, new int[][]{{0, 0, 0}});
+        return list;
+    }
+
     /** 检查以 {@code centerPos}（虚无仪式台）为中心的虚无仪式阵是否已完整成型。 */
     public static CheckResult check(final Level level, final BlockPos centerPos) {
-        for (final Entry entry : entries()) {
+        for (final Entry entry : requiredEntries()) {
             final BlockPos target = entry.worldPos(centerPos);
             if (!level.isLoaded(target)) {
-                return new CheckResult(false, target, entry);
+                return new CheckResult(false, target, entry, false);
             }
             final BlockState actual = level.getBlockState(target);
             if (!entry.matcher().test(actual)) {
-                return new CheckResult(false, target, entry);
+                return new CheckResult(false, target, entry, false);
             }
         }
+        int tankCount = 0;
+        for (final BlockPos offset : TANK_OFFSETS) {
+            final BlockPos target = centerPos.offset(offset);
+            if (level.isLoaded(target) && level.getBlockState(target).is(TheKerllos.VOID_MANA_TANK.get())) {
+                tankCount++;
+            }
+        }
+        if (tankCount < MIN_VOID_TANKS) {
+            return new CheckResult(false, centerPos.offset(TANK_OFFSETS[0]), null, true);
+        }
         return CheckResult.FORMED;
+    }
+
+    /**
+     * 在世界中直接以 {@code centerPos} 为中心放置完整 118 块虚无仪式阵（含全部 16 座储罐），
+     * 若中心已为虚无仪式台则保留原方块实体与其中物品。供多方块调试工具使用。
+     */
+    public static void buildInWorld(final Level level, final BlockPos centerPos) {
+        // 先放置 y=-2 的托底黑曜石，避免 y=-1 的虚无沙落空；entries() 顺序里先放支撑再放沙子即可。
+        // 按 dy 升序逐层放置，保证任何受重力方块下方已有支撑。
+        final List<Entry> ordered = new ArrayList<>(entries());
+        ordered.sort(java.util.Comparator.comparingInt(Entry::dy));
+        for (final Entry entry : ordered) {
+            final BlockPos target = entry.worldPos(centerPos);
+            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                continue;
+            }
+            if (entry.dx() == 0 && entry.dy() == 0 && entry.dz() == 0
+                    && level.getBlockState(target).is(DemoRegistry.DEMO_BLOCK.get())) {
+                continue;
+            }
+            level.setBlock(target, entry.previewState().get(), Block.UPDATE_ALL);
+        }
     }
 
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
