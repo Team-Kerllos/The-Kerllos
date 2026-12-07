@@ -17,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -240,6 +241,12 @@ public final class TheKerllos {
     public static final RegistryObject<Item> VOID_OBSIDIAN_ITEM = ITEMS.register("void_obsidian",
             () -> new BlockItem(VOID_OBSIDIAN.get(), new Item.Properties()));
 
+    public static final RegistryObject<Block> POLISHED_VOID_OBSIDIAN = BLOCKS.register("polished_void_obsidian",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> POLISHED_VOID_OBSIDIAN_ITEM = ITEMS.register("polished_void_obsidian",
+            () -> new BlockItem(POLISHED_VOID_OBSIDIAN.get(), new Item.Properties()));
+
     public static final RegistryObject<Block> VOID_OBSIDIAN_STAIRS = BLOCKS.register("void_obsidian_stairs",
             () -> new StairBlock(() -> VOID_OBSIDIAN.get().defaultBlockState(),
                     BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
@@ -297,6 +304,7 @@ public final class TheKerllos {
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
                         output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(VOID_OBSIDIAN_ITEM.get());
+                        output.accept(POLISHED_VOID_OBSIDIAN_ITEM.get());
                         output.accept(VOID_OBSIDIAN_STAIRS_ITEM.get());
                         output.accept(VOID_OBSIDIAN_SLAB_ITEM.get());
                         output.accept(VOID_OBSIDIAN_WALL_ITEM.get());

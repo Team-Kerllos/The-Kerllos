@@ -250,6 +250,20 @@ public final class AltarSacrificeGameTests {
                         vanillaWallState.getShape(helper.getLevel(), wallAPos),
                         net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
                 "Void obsidian wall shape must match vanilla wall");
+
+        // Polished void obsidian uses RotatedPillarBlock (axis=x/y/z) with full-block collision.
+        final BlockPos polishedRel = new BlockPos(11, 3, 2);
+        final BlockPos polishedPos = helper.absolutePos(polishedRel);
+        helper.setBlock(polishedRel, TheKerllos.POLISHED_VOID_OBSIDIAN.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+        helper.assertTrue(helper.getBlockState(polishedRel)
+                        .getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == Direction.Axis.X,
+                "Polished void obsidian must support X/Y/Z pillar axis");
+        helper.assertFalse(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        helper.getBlockState(polishedRel).getShape(helper.getLevel(), polishedPos),
+                        Blocks.OBSIDIAN.defaultBlockState().getShape(helper.getLevel(), polishedPos),
+                        net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Polished void obsidian shape must match a full obsidian block");
         helper.succeed();
     }
 }
