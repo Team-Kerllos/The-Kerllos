@@ -1,0 +1,190 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "虚无沙_反应核心",
+  "parent": "minecraft:block/block",
+  "java_block_version": "4764375",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "void_sand_core",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 0,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "down"
+        }
+      },
+      "type": "cube",
+      "uuid": "2d13e248-4957-4b2c-b7c8-c866bd51fe57"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "2d13e248-4957-4b2c-b7c8-c866bd51fe57"
+  ],
+  "textures": [
+    {
+      "name": "void_sand_core_top.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "cbc59a62-b737-464e-a8c6-8a3ecaf58504",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACy0lEQVR4nF1TS08TURT+pralnSmlpSUttbwK9BHDQ0AeCxJloSGRSDQmLjQ+QmLY+BvUP2FijHHh1oWJxmiMMbIAihgQDBZsoU0ptLa0lM50+oAx5zZF9Esmd+ae+c757rnf4a7fXlaCgXkQJHEXeTGJgpyGr+cG9tPbqDOfZmssMgOTpZPFXZ5LiEUW4WjuB+c581gRau1IJVZhbKhDsSCiKEvIZ0VGSOwsQKs1YTe2At5ghmC04LBYQGvHBNo9Q1BTllDgPZweN/zh59C4u1Fa/w6ncRAlJYEjKEjE18BP9jKVIgDBD6aIoD5JJrh/u1DU2zB88Q6SOyFEg0tIxbcQfbMEg9GK/YeXASxA8OeYas7uuKXojQIi8mf0td1D1/AEI6bim9j8OQ/pIA1bkwdV7MXDEAcNLIHF0g11jc6MXDYGeLwQsylG9n96icNyCSPTfYw0++QbW+ttLTgJaqhKp7eipXUMnZkOJpsqE3nykQ/3766i3TfD3qto7hyAZZUDr3OAuCq6gejWLAtSdZLtHDdhcjyI6akNvHqWhMH8le2RfB1vAF9bf5xQJR7sgo6hQGHVS4U8C3ycS+N/aGr0sNjawIFjXqHiqu6BKxUTHexBlnLsnNF3GQTXRnFtysoeAu21eYdgbXSxb/IIFedaXA8USY4hYwrBlHGxBCSVQLKr5FNqDQbHbuLXyhdsNcX/3kJBrkglA8Gf+6fbm68D4GvNcPecZ9Kp+k74B4A48wTdgrp6PnJfxgQUwyJy2SScrl64fCNwtvcy4tyHF4hsLGK9IQRp7BwcBQWp6B64C+NvFXIjHYMMQokIhwEVjGY7LPZWHJXLiHvl42aeLQwguDwPR/MouL7hpwpN3HGSbApSLg1v11UmUS9UpKq0RWh1PLQ1AkqSBrxgr8xCdVxpRCkJNYZAPzQ6+1lMOQLkfBJysQxOqJCrvD+ailI03uazFAAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "void_sand.png",
+      "folder": "",
+      "namespace": "",
+      "id": "1",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "e158d00f-aa4c-4341-834f-2a7530caadb3",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABWElEQVR4nHWSMUsDQRCF95ZrNIgIwUgSbFJolUAUtRIklTZiYe3/yp8QC+1s7BQNnJUWaQTFgCAiannhLfmWuZVMs7tv38y+eTvZ6VlRjp9vnWJ5peW+Pl/dz/e7a65vhf087O3lIZz94/2FIwTavYjjp6uQ3N0+Dsn7g5OA1ZbWXH217bKDw8tSFx+Twi0sNkKyyKiyoUJK1KrQ3iOps3kUQakSJqJW9pJMiKfwulCRXn8nVqdXVhLwgmQVzvp7wzIFCZuAcfDAPQYBiiQ11lDhGJd64enZ9nVzfR4JYDIY83gwelCbSaQIpv39Tirmcacfii10Z9WsZIzTqyIhH8MVKqpzrmqagXqjV5k6XtOZO4WdFxXJRQZgJjDK/goKUcV9Tm/0yoxTpLOx61rtZuVbrcI4yshl/m1L6Wq/Mk8JmgFrZposDxj78I0poRjd/Uu27ivZejUF6bsvdDFikTIAAAAASUVORK5CYII="
+    }
+  ]
+}

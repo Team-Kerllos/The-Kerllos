@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "thekerllos:block/void_sand_core_top",
+    "side": "thekerllos:block/void_sand"
+  }
+}

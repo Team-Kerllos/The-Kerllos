@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "has_core=false": {
+      "model": "thekerllos:block/void_sand"
+    },
+    "has_core=true": {
+      "model": "thekerllos:block/void_sand_core"
+    }
+  }
+}
