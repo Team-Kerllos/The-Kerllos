@@ -210,6 +210,22 @@ public final class BasinGameTests {
         helper.assertTrue(stack.getItem().getCount() == 15,
                 "The remainder of the stack must stay as a drop");
 
+        // When the pool is already full, no shard may be consumed.
+        helper.assertTrue(basin.convertShard(stack) == 0,
+                "A full pool must not consume any ice shards");
+        helper.assertTrue(stack.getItem().getCount() == 15,
+                "All shards must remain untouched when the pool is full");
+
+        // When fewer than 10 mB remain free, one shard tops off the pool and is consumed.
+        basin.drain(5, IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(basin.getFluid().getAmount() == 495, "Pool should now have 5 mB free");
+        helper.assertTrue(basin.convertShard(stack) == 5,
+                "With 5 mB free, a shard must top off the pool by 5 mB");
+        helper.assertTrue(basin.getFluid().getAmount() == 500, "The pool must be completely full");
+        helper.assertTrue(stack.getItem().getCount() == 14,
+                "Exactly one shard must be consumed to top off the remaining 5 mB");
+        stack.discard();
+
         helper.succeed();
     }
 

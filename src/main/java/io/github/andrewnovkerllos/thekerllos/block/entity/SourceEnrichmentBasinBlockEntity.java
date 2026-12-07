@@ -287,21 +287,27 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
     }
 
-    /** 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，每个碎片单独结算。 */
+    /**
+     * 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，每个碎片单独结算；
+     * 池内剩余空间不足 {@value #ICE_SHARD_MB} mB 时直接充满并消耗该碎片，已满则不消耗。
+     */
     public int convertShard(final net.minecraft.world.entity.item.ItemEntity drop) {
         if (basinType() != ManaAttribute.MANA1) {
             return 0;
         }
         final int[] converted = {0};
         forEachItem(drop, () -> {
-            if (tank.getCapacity() - tank.getFluidAmount() < ICE_SHARD_MB) {
+            final int free = tank.getCapacity() - tank.getFluidAmount();
+            if (free <= 0) {
                 return false;
             }
-            if (tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), ICE_SHARD_MB),
-                    IFluidHandler.FluidAction.EXECUTE) != ICE_SHARD_MB) {
+            final int toFill = Math.min(ICE_SHARD_MB, free);
+            final int filled = tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), toFill),
+                    IFluidHandler.FluidAction.EXECUTE);
+            if (filled <= 0) {
                 return false;
             }
-            converted[0] += ICE_SHARD_MB;
+            converted[0] += filled;
             return true;
         });
         return converted[0];
