@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "thekerllos:block/source_slab"
+    },
+    "type=double": {
+      "model": "thekerllos:block/source_planks"
+    },
+    "type=top": {
+      "model": "thekerllos:block/source_slab_top"
+    }
+  }
+}

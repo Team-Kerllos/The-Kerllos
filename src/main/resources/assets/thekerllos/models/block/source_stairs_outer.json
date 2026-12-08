@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "thekerllos:block/source_planks",
+    "side": "thekerllos:block/source_planks",
+    "top": "thekerllos:block/source_planks"
+  }
+}
