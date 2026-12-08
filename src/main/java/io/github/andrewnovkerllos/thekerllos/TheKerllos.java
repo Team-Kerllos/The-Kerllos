@@ -75,6 +75,18 @@ public final class TheKerllos {
     public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.SoulTransformingShapedRecipe>>
             SOUL_TRANSFORMING_SHAPED = RECIPE_SERIALIZERS.register("soul_transforming_shaped",
             io.github.andrewnovkerllos.thekerllos.recipe.SoulTransformingShapedRecipe.Serializer::new);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<?>>
+            TRUNK_PLACER_TYPES = DeferredRegister.create(Registries.TRUNK_PLACER_TYPE, MODID);
+    public static final RegistryObject<net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<io.github.andrewnovkerllos.thekerllos.worldgen.SourceTreeTrunkPlacer>>
+            SOURCE_TRUNK_PLACER = TRUNK_PLACER_TYPES.register("source_trunk_placer",
+            () -> new net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<>(
+                    io.github.andrewnovkerllos.thekerllos.worldgen.SourceTreeTrunkPlacer.CODEC));
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType<?>>
+            FOLIAGE_PLACER_TYPES = DeferredRegister.create(Registries.FOLIAGE_PLACER_TYPE, MODID);
+    public static final RegistryObject<net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType<io.github.andrewnovkerllos.thekerllos.worldgen.CrystalClusterFoliagePlacer>>
+            CRYSTAL_CLUSTER_FOLIAGE_PLACER = FOLIAGE_PLACER_TYPES.register("crystal_cluster_foliage_placer",
+            () -> new net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType<>(
+                    io.github.andrewnovkerllos.thekerllos.worldgen.CrystalClusterFoliagePlacer.CODEC));
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
             PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
 
@@ -375,6 +387,8 @@ public final class TheKerllos {
         BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
+        TRUNK_PLACER_TYPES.register(modEventBus);
+        FOLIAGE_PLACER_TYPES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.register(modEventBus);
         // 虚无仪式台：方块/物品/方块实体无条件注册（标签与战利品表引用它们，条件注册

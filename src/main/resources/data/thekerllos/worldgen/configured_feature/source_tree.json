@@ -9,10 +9,19 @@
       }
     },
     "foliage_placer": {
-      "type": "minecraft:blob_foliage_placer",
-      "height": 3,
+      "type": "thekerllos:crystal_cluster_foliage_placer",
+      "radius": 3,
       "offset": 0,
-      "radius": 2
+      "height": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 6
+        }
+      },
+      "intact_chance": 0.25,
+      "hanging_chance": 0.3,
+      "hanging_max_length": 3
     },
     "foliage_provider": {
       "type": "minecraft:simple_state_provider",
@@ -29,15 +38,21 @@
     "ignore_vines": true,
     "minimum_size": {
       "type": "minecraft:two_layers_feature_size",
-      "limit": 1,
+      "limit": 2,
       "lower_size": 0,
-      "upper_size": 1
+      "upper_size": 2
     },
     "trunk_placer": {
-      "type": "minecraft:straight_trunk_placer",
-      "base_height": 5,
-      "height_rand_a": 2,
-      "height_rand_b": 0
+      "type": "thekerllos:source_trunk_placer",
+      "base_height": 6,
+      "height_rand_a": 4,
+      "height_rand_b": 0,
+      "mega": false,
+      "crown_base_radius": 3,
+      "crown_extra_radius_max": 2,
+      "branch_chance": 0.0,
+      "branch_length": 5,
+      "side_root_max_height": 0
     },
     "trunk_provider": {
       "type": "minecraft:simple_state_provider",

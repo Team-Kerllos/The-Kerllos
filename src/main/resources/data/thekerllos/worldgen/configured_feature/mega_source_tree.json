@@ -1,0 +1,67 @@
+{
+  "type": "minecraft:tree",
+  "config": {
+    "decorators": [],
+    "dirt_provider": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:dirt"
+      }
+    },
+    "foliage_placer": {
+      "type": "thekerllos:crystal_cluster_foliage_placer",
+      "radius": 6,
+      "offset": 0,
+      "height": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 7,
+          "max_inclusive": 11
+        }
+      },
+      "intact_chance": 0.25,
+      "hanging_chance": 0.3,
+      "hanging_max_length": 3
+    },
+    "foliage_provider": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "thekerllos:source_leaves",
+        "Properties": {
+          "distance": "7",
+          "persistent": "false",
+          "waterlogged": "false"
+        }
+      }
+    },
+    "force_dirt": false,
+    "ignore_vines": true,
+    "minimum_size": {
+      "type": "minecraft:two_layers_feature_size",
+      "limit": 3,
+      "lower_size": 1,
+      "upper_size": 2
+    },
+    "trunk_placer": {
+      "type": "thekerllos:source_trunk_placer",
+      "base_height": 9,
+      "height_rand_a": 6,
+      "height_rand_b": 0,
+      "mega": true,
+      "crown_base_radius": 6,
+      "crown_extra_radius_max": 3,
+      "branch_chance": 0.7,
+      "branch_length": 5,
+      "side_root_max_height": 3
+    },
+    "trunk_provider": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "thekerllos:source_log",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    }
+  }
+}
