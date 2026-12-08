@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "thekerllos:void_obsidian_slab"
+    "thekerllos:void_obsidian_slab",
+    "thekerllos:source_slab"
   ]
 }

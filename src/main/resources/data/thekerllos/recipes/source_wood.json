@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "bark",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "thekerllos:source_log"
+    }
+  },
+  "result": {
+    "item": "thekerllos:source_wood",
+    "count": 3
+  }
+}

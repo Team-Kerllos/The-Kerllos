@@ -1,6 +1,16 @@
 {
   "replace": false,
   "values": [
-    "thekerllos:source_log"
+    "thekerllos:source_log",
+    "thekerllos:source_wood",
+    "thekerllos:stripped_source_log",
+    "thekerllos:stripped_source_wood",
+    "thekerllos:source_planks",
+    "thekerllos:source_stairs",
+    "thekerllos:source_slab",
+    "thekerllos:source_fence",
+    "thekerllos:source_fence_gate",
+    "thekerllos:source_pressure_plate",
+    "thekerllos:source_button"
   ]
 }

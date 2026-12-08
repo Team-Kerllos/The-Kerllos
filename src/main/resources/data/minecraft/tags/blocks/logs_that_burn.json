@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "thekerllos:source_log"
+    "thekerllos:source_log",
+    "thekerllos:source_wood",
+    "thekerllos:stripped_source_log",
+    "thekerllos:stripped_source_wood"
   ]
 }

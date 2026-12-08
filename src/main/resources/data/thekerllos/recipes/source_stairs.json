@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_stairs",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "thekerllos:source_planks"
+    }
+  },
+  "result": {
+    "item": "thekerllos:source_stairs",
+    "count": 4
+  }
+}

@@ -17,7 +17,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -25,6 +29,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -297,12 +303,77 @@ public final class TheKerllos {
             () -> new io.github.andrewnovkerllos.thekerllos.item.VoidSandBlockItem(
                     VOID_SAND.get(), new Item.Properties()));
 
-    /** 本源原木：原版 RotatedPillarBlock，模型内自带 cutout 与自发光本源结晶层。 */
+    /** 本源原木：支持斧头去皮为去皮本源原木，模型内自带 cutout 与自发光本源结晶层。 */
+    public static final RegistryObject<Block> STRIPPED_SOURCE_LOG = BLOCKS.register("stripped_source_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_LOG)));
+
+    public static final RegistryObject<Item> STRIPPED_SOURCE_LOG_ITEM = ITEMS.register("stripped_source_log",
+            () -> new BlockItem(STRIPPED_SOURCE_LOG.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> STRIPPED_SOURCE_WOOD = BLOCKS.register("stripped_source_wood",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_WOOD)));
+
+    public static final RegistryObject<Item> STRIPPED_SOURCE_WOOD_ITEM = ITEMS.register("stripped_source_wood",
+            () -> new BlockItem(STRIPPED_SOURCE_WOOD.get(), new Item.Properties()));
+
     public static final RegistryObject<Block> SOURCE_LOG = BLOCKS.register("source_log",
-            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.OAK_LOG)));
+            () -> new io.github.andrewnovkerllos.thekerllos.block.StrippablePillarBlock(
+                    BlockBehaviour.Properties.copy(Blocks.OAK_LOG), STRIPPED_SOURCE_LOG));
 
     public static final RegistryObject<Item> SOURCE_LOG_ITEM = ITEMS.register("source_log",
             () -> new BlockItem(SOURCE_LOG.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_WOOD = BLOCKS.register("source_wood",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.StrippablePillarBlock(
+                    BlockBehaviour.Properties.copy(Blocks.OAK_WOOD), STRIPPED_SOURCE_WOOD));
+
+    public static final RegistryObject<Item> SOURCE_WOOD_ITEM = ITEMS.register("source_wood",
+            () -> new BlockItem(SOURCE_WOOD.get(), new Item.Properties()));
+
+    /** 本源木质建筑套件：木板、楼梯、台阶、栅栏、栅栏门、压力板、按钮（不含门与活板门）。 */
+    public static final RegistryObject<Block> SOURCE_PLANKS = BLOCKS.register("source_planks",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)));
+
+    public static final RegistryObject<Item> SOURCE_PLANKS_ITEM = ITEMS.register("source_planks",
+            () -> new BlockItem(SOURCE_PLANKS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_STAIRS = BLOCKS.register("source_stairs",
+            () -> new StairBlock(() -> SOURCE_PLANKS.get().defaultBlockState(),
+                    BlockBehaviour.Properties.copy(Blocks.OAK_STAIRS)));
+
+    public static final RegistryObject<Item> SOURCE_STAIRS_ITEM = ITEMS.register("source_stairs",
+            () -> new BlockItem(SOURCE_STAIRS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_SLAB = BLOCKS.register("source_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.OAK_SLAB)));
+
+    public static final RegistryObject<Item> SOURCE_SLAB_ITEM = ITEMS.register("source_slab",
+            () -> new BlockItem(SOURCE_SLAB.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_FENCE = BLOCKS.register("source_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.copy(Blocks.OAK_FENCE)));
+
+    public static final RegistryObject<Item> SOURCE_FENCE_ITEM = ITEMS.register("source_fence",
+            () -> new BlockItem(SOURCE_FENCE.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_FENCE_GATE = BLOCKS.register("source_fence_gate",
+            () -> new FenceGateBlock(BlockBehaviour.Properties.copy(Blocks.OAK_FENCE_GATE), WoodType.OAK));
+
+    public static final RegistryObject<Item> SOURCE_FENCE_GATE_ITEM = ITEMS.register("source_fence_gate",
+            () -> new BlockItem(SOURCE_FENCE_GATE.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_PRESSURE_PLATE = BLOCKS.register("source_pressure_plate",
+            () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.EVERYTHING,
+                    BlockBehaviour.Properties.copy(Blocks.OAK_PRESSURE_PLATE), BlockSetType.OAK));
+
+    public static final RegistryObject<Item> SOURCE_PRESSURE_PLATE_ITEM = ITEMS.register("source_pressure_plate",
+            () -> new BlockItem(SOURCE_PRESSURE_PLATE.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_BUTTON = BLOCKS.register("source_button",
+            () -> new ButtonBlock(BlockBehaviour.Properties.copy(Blocks.OAK_BUTTON), BlockSetType.OAK, 30, true));
+
+    public static final RegistryObject<Item> SOURCE_BUTTON_ITEM = ITEMS.register("source_button",
+            () -> new BlockItem(SOURCE_BUTTON.get(), new Item.Properties()));
 
     /** 本源树叶：继承原版 LeavesBlock，扩展树冠连通支撑距离，模型内自带 cutout_mipped 与整体自发光效果。 */
     public static final RegistryObject<Block> SOURCE_LEAVES = BLOCKS.register("source_leaves",
@@ -365,6 +436,16 @@ public final class TheKerllos {
                         output.accept(VOID_OBSIDIAN_WALL_ITEM.get());
                         output.accept(VOID_SAND_ITEM.get());
                         output.accept(SOURCE_LOG_ITEM.get());
+                        output.accept(SOURCE_WOOD_ITEM.get());
+                        output.accept(STRIPPED_SOURCE_LOG_ITEM.get());
+                        output.accept(STRIPPED_SOURCE_WOOD_ITEM.get());
+                        output.accept(SOURCE_PLANKS_ITEM.get());
+                        output.accept(SOURCE_STAIRS_ITEM.get());
+                        output.accept(SOURCE_SLAB_ITEM.get());
+                        output.accept(SOURCE_FENCE_ITEM.get());
+                        output.accept(SOURCE_FENCE_GATE_ITEM.get());
+                        output.accept(SOURCE_PRESSURE_PLATE_ITEM.get());
+                        output.accept(SOURCE_BUTTON_ITEM.get());
                         output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(SOURCE_SAPLING_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "thekerllos:void_obsidian_stairs"
+    "thekerllos:void_obsidian_stairs",
+    "thekerllos:source_stairs"
   ]
 }

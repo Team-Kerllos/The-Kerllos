@@ -942,4 +942,85 @@ public final class BasinGameTests {
                 "At least one seeded 2x2 mega source tree must exhibit upper-middle branches extending >= 4 blocks");
         helper.succeed();
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceWoodKitStrippingTagsLootAndRecipesWork(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(4, 2, 4);
+        final BlockPos abs = helper.absolutePos(rel);
+
+        // 1. Axe stripping preserves AXIS for both source_log -> stripped_source_log and source_wood -> stripped_source_wood.
+        final FakePlayer player = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "source-wood-strip-test"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        final var stripCtx = new net.minecraft.world.item.context.UseOnContext(
+                player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
+
+        final BlockState logX = TheKerllos.SOURCE_LOG.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X);
+        final BlockState strippedLog = logX.getToolModifiedState(stripCtx, net.minecraftforge.common.ToolActions.AXE_STRIP, true);
+        helper.assertTrue(strippedLog != null
+                        && strippedLog.is(TheKerllos.STRIPPED_SOURCE_LOG.get())
+                        && strippedLog.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == Direction.Axis.X,
+                "Stripping source_log must yield stripped_source_log preserving axis=x");
+
+        final BlockState woodZ = TheKerllos.SOURCE_WOOD.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z);
+        final BlockState strippedWood = woodZ.getToolModifiedState(stripCtx, net.minecraftforge.common.ToolActions.AXE_STRIP, true);
+        helper.assertTrue(strippedWood != null
+                        && strippedWood.is(TheKerllos.STRIPPED_SOURCE_WOOD.get())
+                        && strippedWood.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == Direction.Axis.Z,
+                "Stripping source_wood must yield stripped_source_wood preserving axis=z");
+        player.discard();
+
+        // 2. Vanilla block & item tags.
+        helper.assertTrue(TheKerllos.SOURCE_WOOD.get().defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS_THAT_BURN)
+                        && TheKerllos.STRIPPED_SOURCE_LOG.get().defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS)
+                        && TheKerllos.STRIPPED_SOURCE_WOOD.get().defaultBlockState().is(net.minecraft.tags.BlockTags.LOGS),
+                "All source log/wood variants must belong to vanilla log tags");
+        helper.assertTrue(TheKerllos.SOURCE_PLANKS.get().defaultBlockState().is(net.minecraft.tags.BlockTags.PLANKS)
+                        && new ItemStack(TheKerllos.SOURCE_PLANKS_ITEM.get()).is(net.minecraft.tags.ItemTags.PLANKS),
+                "source_planks must belong to #minecraft:planks");
+        helper.assertTrue(TheKerllos.SOURCE_STAIRS.get().defaultBlockState().is(net.minecraft.tags.BlockTags.WOODEN_STAIRS)
+                        && TheKerllos.SOURCE_SLAB.get().defaultBlockState().is(net.minecraft.tags.BlockTags.WOODEN_SLABS)
+                        && TheKerllos.SOURCE_FENCE.get().defaultBlockState().is(net.minecraft.tags.BlockTags.WOODEN_FENCES)
+                        && TheKerllos.SOURCE_FENCE_GATE.get().defaultBlockState().is(net.minecraft.tags.BlockTags.FENCE_GATES)
+                        && TheKerllos.SOURCE_PRESSURE_PLATE.get().defaultBlockState()
+                                .is(net.minecraft.tags.BlockTags.WOODEN_PRESSURE_PLATES)
+                        && TheKerllos.SOURCE_BUTTON.get().defaultBlockState().is(net.minecraft.tags.BlockTags.WOODEN_BUTTONS),
+                "All source wood building blocks must carry their vanilla wooden tags");
+        helper.assertTrue(TheKerllos.SOURCE_PLANKS.get().defaultBlockState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)
+                        && TheKerllos.SOURCE_FENCE.get().defaultBlockState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)
+                        && TheKerllos.SOURCE_BUTTON.get().defaultBlockState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE),
+                "Source wood kit blocks must be mineable with axe");
+
+        // 3. Loot tables: double slab drops 2, planks drop 1.
+        final BlockState doubleSlab = TheKerllos.SOURCE_SLAB.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                        net.minecraft.world.level.block.state.properties.SlabType.DOUBLE);
+        helper.setBlock(rel, doubleSlab);
+        final java.util.List<ItemStack> doubleDrops = net.minecraft.world.level.block.Block.getDrops(
+                doubleSlab, helper.getLevel(), abs, null, null, new ItemStack(Items.IRON_AXE));
+        helper.assertTrue(doubleDrops.size() == 1
+                        && doubleDrops.get(0).is(TheKerllos.SOURCE_SLAB_ITEM.get())
+                        && doubleDrops.get(0).getCount() == 2,
+                "Double source_slab must drop 2 slabs");
+
+        // 4. All 9 wood crafting recipes are registered with vanilla output counts.
+        final var recipes = helper.getLevel().getRecipeManager();
+        final var regAccess = helper.getLevel().registryAccess();
+        final String[] recipeIds = {
+                "source_planks", "source_wood", "stripped_source_wood",
+                "source_stairs", "source_slab", "source_fence",
+                "source_fence_gate", "source_pressure_plate", "source_button"
+        };
+        final int[] expectedCounts = {4, 3, 3, 4, 6, 3, 1, 1, 1};
+        for (int i = 0; i < recipeIds.length; i++) {
+            final var r = recipes.byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, recipeIds[i]));
+            helper.assertTrue(r.isPresent(), "Missing crafting recipe thekerllos:" + recipeIds[i]);
+            helper.assertTrue(r.get().getResultItem(regAccess).getCount() == expectedCounts[i],
+                    "Recipe " + recipeIds[i] + " must output count " + expectedCounts[i]);
+        }
+        helper.succeed();
+    }
 }

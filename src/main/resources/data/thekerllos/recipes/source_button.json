@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "group": "wooden_button",
+  "ingredients": [
+    {
+      "item": "thekerllos:source_planks"
+    }
+  ],
+  "result": {
+    "item": "thekerllos:source_button",
+    "count": 1
+  }
+}

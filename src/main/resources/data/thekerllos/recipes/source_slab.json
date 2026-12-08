@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_slab",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "thekerllos:source_planks"
+    }
+  },
+  "result": {
+    "item": "thekerllos:source_slab",
+    "count": 6
+  }
+}

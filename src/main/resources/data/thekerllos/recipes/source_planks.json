@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "thekerllos:source_logs"
+    }
+  ],
+  "result": {
+    "item": "thekerllos:source_planks",
+    "count": 4
+  }
+}
