@@ -418,4 +418,100 @@ public final class AltarSacrificeGameTests {
         afterNormalBreak.forEach(ItemEntity::discard);
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void voidObsidianCraftingTransformsSoulBlocksAndKitRecipesMatchVanilla(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var recipeManager = level.getRecipeManager();
+        final var registryAccess = level.registryAccess();
+        final var dummyMenu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(final net.minecraft.world.entity.player.Player player, final int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(final net.minecraft.world.entity.player.Player player) {
+                return false;
+            }
+        };
+
+        // 1. Void obsidian recipe: mixed soul sand / soul soil corners + lapis + center obsidian.
+        final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        grid.setItem(0, new ItemStack(Items.SOUL_SAND));
+        grid.setItem(1, new ItemStack(Items.LAPIS_LAZULI));
+        grid.setItem(2, new ItemStack(Items.SOUL_SOIL));
+        grid.setItem(3, new ItemStack(Items.LAPIS_LAZULI));
+        grid.setItem(4, new ItemStack(Items.OBSIDIAN));
+        grid.setItem(5, new ItemStack(Items.LAPIS_LAZULI));
+        grid.setItem(6, new ItemStack(Items.SOUL_SOIL));
+        grid.setItem(7, new ItemStack(Items.LAPIS_LAZULI));
+        grid.setItem(8, new ItemStack(Items.SOUL_SAND));
+
+        final var found = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
+        helper.assertTrue(found.isPresent(), "Void obsidian crafting recipe must match");
+        final var recipe = found.get();
+        final ItemStack result = recipe.assemble(grid, registryAccess);
+        helper.assertTrue(result.is(TheKerllos.VOID_OBSIDIAN_ITEM.get()) && result.getCount() == 1,
+                "Void obsidian recipe must produce 1 void obsidian");
+        final var remaining = recipe.getRemainingItems(grid);
+        helper.assertTrue(remaining.get(0).is(Items.SAND) && remaining.get(0).getCount() == 1,
+                "Soul sand at slot 0 must convert to sand in-place");
+        helper.assertTrue(remaining.get(2).is(Items.DIRT) && remaining.get(2).getCount() == 1,
+                "Soul soil at slot 2 must convert to dirt in-place");
+        helper.assertTrue(remaining.get(6).is(Items.DIRT) && remaining.get(6).getCount() == 1,
+                "Soul soil at slot 6 must convert to dirt in-place");
+        helper.assertTrue(remaining.get(8).is(Items.SAND) && remaining.get(8).getCount() == 1,
+                "Soul sand at slot 8 must convert to sand in-place");
+        for (final int consumed : new int[]{1, 3, 4, 5, 7}) {
+            helper.assertTrue(remaining.get(consumed).isEmpty(),
+                    "Lapis and obsidian slots must leave no remainder");
+        }
+
+        // 2. Stairs (6 -> 4), slab (3 -> 6), wall (6 -> 6).
+        final var stairsGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 3, 4, 6, 7, 8}) {
+            stairsGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        }
+        final var stairsRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, stairsGrid, level);
+        helper.assertTrue(stairsRecipe.isPresent()
+                        && stairsRecipe.get().assemble(stairsGrid, registryAccess).is(TheKerllos.VOID_OBSIDIAN_STAIRS_ITEM.get())
+                        && stairsRecipe.get().assemble(stairsGrid, registryAccess).getCount() == 4,
+                "Void obsidian stairs recipe must match vanilla pattern and output 4");
+
+        final var slabGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 1, 2}) {
+            slabGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        }
+        final var slabRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, slabGrid, level);
+        helper.assertTrue(slabRecipe.isPresent()
+                        && slabRecipe.get().assemble(slabGrid, registryAccess).is(TheKerllos.VOID_OBSIDIAN_SLAB_ITEM.get())
+                        && slabRecipe.get().assemble(slabGrid, registryAccess).getCount() == 6,
+                "Void obsidian slab recipe must match vanilla pattern and output 6");
+
+        final var wallGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 1, 2, 3, 4, 5}) {
+            wallGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        }
+        final var wallRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, wallGrid, level);
+        helper.assertTrue(wallRecipe.isPresent()
+                        && wallRecipe.get().assemble(wallGrid, registryAccess).is(TheKerllos.VOID_OBSIDIAN_WALL_ITEM.get())
+                        && wallRecipe.get().assemble(wallGrid, registryAccess).getCount() == 6,
+                "Void obsidian wall recipe must match vanilla pattern and output 6");
+
+        // 3. No stonecutter recipes and no polished void obsidian recipe.
+        final boolean hasStonecutting = recipeManager
+                .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING).stream()
+                .anyMatch(r -> r.getId().getNamespace().equals(TheKerllos.MODID));
+        helper.assertFalse(hasStonecutting, "No stonecutter recipes should exist for void obsidian");
+        final boolean hasPolishedRecipe = recipeManager.getRecipes().stream()
+                .anyMatch(r -> r.getResultItem(registryAccess).is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()));
+        helper.assertFalse(hasPolishedRecipe, "Polished void obsidian must not have a recipe yet");
+
+        helper.succeed();
+    }
 }

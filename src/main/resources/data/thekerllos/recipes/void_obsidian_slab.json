@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "thekerllos:void_obsidian"
+    }
+  },
+  "result": {
+    "item": "thekerllos:void_obsidian_slab",
+    "count": 6
+  }
+}

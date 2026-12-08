@@ -68,6 +68,11 @@ public final class TheKerllos {
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MODID);
     public static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, MODID);
+    public static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MODID);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.SoulTransformingShapedRecipe>>
+            SOUL_TRANSFORMING_SHAPED = RECIPE_SERIALIZERS.register("soul_transforming_shaped",
+            io.github.andrewnovkerllos.thekerllos.recipe.SoulTransformingShapedRecipe.Serializer::new);
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
             PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
 
@@ -342,6 +347,7 @@ public final class TheKerllos {
         BLOCKS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.register(modEventBus);
         // 虚无仪式台：方块/物品/方块实体无条件注册（标签与战利品表引用它们，条件注册

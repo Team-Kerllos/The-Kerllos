@@ -1,0 +1,29 @@
+{
+  "type": "thekerllos:soul_transforming_shaped",
+  "category": "building",
+  "pattern": [
+    "SLS",
+    "LOL",
+    "SLS"
+  ],
+  "key": {
+    "S": [
+      {
+        "item": "minecraft:soul_sand"
+      },
+      {
+        "item": "minecraft:soul_soil"
+      }
+    ],
+    "L": {
+      "item": "minecraft:lapis_lazuli"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "result": {
+    "item": "thekerllos:void_obsidian",
+    "count": 1
+  }
+}
