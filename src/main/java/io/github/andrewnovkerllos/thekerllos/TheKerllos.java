@@ -19,6 +19,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -298,6 +299,14 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_LEAVES_ITEM = ITEMS.register("source_leaves",
             () -> new BlockItem(SOURCE_LEAVES.get(), new Item.Properties()));
 
+    /** 本源树苗：使用 SourceTreeGrower 驱动 thekerllos:source_tree 特征生长。 */
+    public static final RegistryObject<Block> SOURCE_SAPLING = BLOCKS.register("source_sapling",
+            () -> new SaplingBlock(new io.github.andrewnovkerllos.thekerllos.worldgen.SourceTreeGrower(),
+                    BlockBehaviour.Properties.copy(Blocks.OAK_SAPLING)));
+
+    public static final RegistryObject<Item> SOURCE_SAPLING_ITEM = ITEMS.register("source_sapling",
+            () -> new BlockItem(SOURCE_SAPLING.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -344,6 +353,7 @@ public final class TheKerllos {
                         output.accept(VOID_SAND_ITEM.get());
                         output.accept(SOURCE_LOG_ITEM.get());
                         output.accept(SOURCE_LEAVES_ITEM.get());
+                        output.accept(SOURCE_SAPLING_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })

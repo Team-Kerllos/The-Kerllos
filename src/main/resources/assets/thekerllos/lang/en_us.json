@@ -65,6 +65,7 @@
   "block.thekerllos.void_sand.with_core": "Void Sand with Embedded Void Reaction Core",
   "block.thekerllos.source_log": "Source Log",
   "block.thekerllos.source_leaves": "Source Leaves",
+  "block.thekerllos.source_sapling": "Source Sapling",
   "config.jade.plugin_thekerllos.basin_held_item": "Basin Held Item",
   "config.jade.plugin_thekerllos.altar_held_item": "Altar Held Item",
   "config.jade.plugin_thekerllos.pedestal_held_item": "Pedestal Held Item",

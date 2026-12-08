@@ -692,4 +692,71 @@ public final class BasinGameTests {
                 "Bare-hand break must not drop source_leaves block");
         helper.succeed();
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceSaplingGrowsSourceTreeAndLeavesDropSapling(final GameTestHelper helper) {
+        final net.minecraft.world.level.block.Block saplingBlock = TheKerllos.SOURCE_SAPLING.get();
+        helper.assertTrue(saplingBlock instanceof net.minecraft.world.level.block.SaplingBlock,
+                "source_sapling must be a SaplingBlock");
+        final BlockPos dirtRel = new BlockPos(8, 1, 8);
+        final BlockPos saplingRel = new BlockPos(8, 2, 8);
+        final BlockPos saplingAbs = helper.absolutePos(saplingRel);
+        helper.setBlock(dirtRel, net.minecraft.world.level.block.Blocks.DIRT);
+        final BlockState readySapling = saplingBlock.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.SaplingBlock.STAGE, 1);
+        helper.setBlock(saplingRel, readySapling);
+
+        helper.assertTrue(readySapling.is(net.minecraft.tags.BlockTags.SAPLINGS),
+                "source_sapling must belong to #minecraft:saplings block tag");
+        helper.assertTrue(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get())
+                        .is(net.minecraft.tags.ItemTags.SAPLINGS),
+                "source_sapling item must belong to #minecraft:saplings item tag");
+
+        final java.util.List<ItemStack> saplingDrops = net.minecraft.world.level.block.Block.getDrops(
+                readySapling, helper.getLevel(), saplingAbs, null, null, ItemStack.EMPTY);
+        helper.assertTrue(saplingDrops.size() == 1
+                        && saplingDrops.get(0).is(TheKerllos.SOURCE_SAPLING_ITEM.get()),
+                "source_sapling must drop itself");
+
+        // Trigger real vanilla tree growth via SaplingBlock.advanceTree -> SourceTreeGrower -> thekerllos:source_tree.
+        ((net.minecraft.world.level.block.SaplingBlock) saplingBlock).advanceTree(
+                helper.getLevel(), saplingAbs, readySapling, helper.getLevel().random);
+
+        int logs = 0;
+        int leaves = 0;
+        boolean allLeavesSupported = true;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = 0; dy <= 10; dy++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    final BlockState s = helper.getLevel().getBlockState(saplingAbs.offset(dx, dy, dz));
+                    if (s.is(TheKerllos.SOURCE_LOG.get())) {
+                        logs++;
+                    } else if (s.is(TheKerllos.SOURCE_LEAVES.get())) {
+                        leaves++;
+                        if (s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
+                                || s.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) >= 7) {
+                            allLeavesSupported = false;
+                        }
+                    }
+                }
+            }
+        }
+        helper.assertTrue(logs >= 5, "Grown source tree must place at least 5 source_log blocks, got " + logs);
+        helper.assertTrue(leaves >= 20, "Grown source tree must place source_leaves canopy, got " + leaves);
+        helper.assertTrue(allLeavesSupported, "Generated source_leaves must be non-persistent with distance < 7");
+
+        // Verify source_leaves loot table drops source_sapling when mined normally (no shears / silk touch).
+        final BlockState leafState = TheKerllos.SOURCE_LEAVES.get().defaultBlockState();
+        boolean droppedSapling = false;
+        for (int i = 0; i < 200; i++) {
+            final java.util.List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(
+                    leafState, helper.getLevel(), saplingAbs, null, null, ItemStack.EMPTY);
+            if (drops.stream().anyMatch(stack -> stack.is(TheKerllos.SOURCE_SAPLING_ITEM.get()))) {
+                droppedSapling = true;
+                break;
+            }
+        }
+        helper.assertTrue(droppedSapling, "Breaking source_leaves normally must be able to drop source_sapling");
+        helper.succeed();
+    }
 }
