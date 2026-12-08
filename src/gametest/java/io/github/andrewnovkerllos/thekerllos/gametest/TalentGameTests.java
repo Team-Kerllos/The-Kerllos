@@ -22,7 +22,7 @@ public final class TalentGameTests {
     private TalentGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void emptyingTheCapacityClearsTheTalent(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-pool"));
         final CompoundTag tag = ManaStorage.playerMaxTag(player);
@@ -42,7 +42,7 @@ public final class TalentGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void zeroTalentIsNotDisturbed(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-none"));
         ManaReforge.clearTalentIfPoolEmpty(player);
@@ -52,7 +52,7 @@ public final class TalentGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void reforgeRewritesCapacityNotCurrentMana(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-roll"));
         final CompoundTag current = ManaStorage.playerTag(player);

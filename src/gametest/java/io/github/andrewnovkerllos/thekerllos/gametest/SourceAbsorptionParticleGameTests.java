@@ -17,7 +17,7 @@ public final class SourceAbsorptionParticleGameTests {
     private SourceAbsorptionParticleGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void commandStringRoundTripsThroughDeserializer(final GameTestHelper helper)
             throws Exception {
         final SourceAbsorptionOptions original = new SourceAbsorptionOptions(12.5d, 64.25d, -3.75d);
@@ -57,7 +57,7 @@ public final class SourceAbsorptionParticleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void voidAbsorptionCommandStringRoundTrips(final GameTestHelper helper)
             throws Exception {
         final VoidAbsorptionOptions original = new VoidAbsorptionOptions(-4.25d, 70.5d, 19.75d);

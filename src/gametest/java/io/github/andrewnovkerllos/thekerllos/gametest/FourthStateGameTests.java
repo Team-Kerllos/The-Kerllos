@@ -25,7 +25,7 @@ public final class FourthStateGameTests {
     private FourthStateGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void flagDefaultsUnknownAndSurvivesClone(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "fourth-state-test"));
@@ -44,7 +44,7 @@ public final class FourthStateGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void unknownItemIsNotTagged(final GameTestHelper helper) {
         helper.assertFalse(FourthState.isFourthStateItem(
                         new net.minecraft.world.item.ItemStack(TheKerllos.SOURCE_MANA_LENS.get())),
@@ -54,7 +54,7 @@ public final class FourthStateGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void syncPacketRoundTrips(final GameTestHelper helper) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
@@ -76,7 +76,7 @@ public final class FourthStateGameTests {
      * listeners — including the logout reset, otherwise switching to an unmarked server leaves
      * fourth-state items visible in JEI.
      */
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void clientStateNotifiesOnClear(final GameTestHelper helper) {
         final int[] notifications = {0};
         final Runnable listener = () -> notifications[0]++;

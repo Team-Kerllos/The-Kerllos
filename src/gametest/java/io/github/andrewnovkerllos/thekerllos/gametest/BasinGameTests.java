@@ -41,7 +41,7 @@ public final class BasinGameTests {
     private BasinGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinHasFullBlockCollisionAndWaterloggedState(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(8, 3, 8);
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
@@ -69,7 +69,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinShelfStoresAndPersistsOneItem(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
         helper.setBlock(new BlockPos(10, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -89,7 +89,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinTankHoldsFiveHundredMillibucketsOfMana(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(7, 3, 12));
         helper.setBlock(new BlockPos(7, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -121,7 +121,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void dropWithMatchingManaBecomesFluid(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(9, 3, 12));
         helper.setBlock(new BlockPos(9, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -157,7 +157,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void blacklistedItemsAreNeverConverted(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(6, 3, 12));
         helper.setBlock(new BlockPos(6, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -182,7 +182,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void iceShardDropFeedsTenMillibuckets(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(5, 3, 12));
         helper.setBlock(new BlockPos(5, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -229,7 +229,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void ironAlloysIntoFrostSteelOnlyWithCatalyst(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 12));
         helper.setBlock(new BlockPos(11, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -286,7 +286,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void redglowChargesIntoPoweredDustWithRedstoneTorch(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(13, 3, 12));
         helper.setBlock(new BlockPos(13, 3, 12), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -331,7 +331,7 @@ public final class BasinGameTests {
      * 充能产物带着 500 本源魔力，若掉在池扫描 AABB 内会被下一轮 serverTick 重新吸收销毁
      * （H1 配方失效缺陷）。这里推进真实 tick，验证产物在后续扫描中存活。
      */
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void chargedDustSurvivesTheNextPoolScan(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(14, 3, 13));
         helper.setBlock(new BlockPos(14, 3, 13), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -365,7 +365,7 @@ public final class BasinGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinTopsUpWhenNearlyFull(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(6, 3, 11));
         helper.setBlock(new BlockPos(6, 3, 11), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -390,7 +390,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void cauldronAndWaterBucketMakeCrystalCauldron(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(5, 3, 5));
         helper.setBlock(new BlockPos(5, 3, 5), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -429,7 +429,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinUsePreservesItemComponents(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
@@ -477,7 +477,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinLoadIgnoresWrongTypedHeldTag(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
         helper.setBlock(new BlockPos(12, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -496,7 +496,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void basinDropsOnlyWhenBroken(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState();
@@ -521,7 +521,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void interruptedConversionCannotDuplicateMana(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(12, 3, 8));
         helper.setBlock(new BlockPos(12, 3, 8), TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
@@ -583,7 +583,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void sneakTakeWorksEvenWithOffhandItem(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 8));
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState();
@@ -608,7 +608,7 @@ public final class BasinGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void sourceLogRegisteredWithPillarAxesTagsAndDrop(final GameTestHelper helper) {
         final net.minecraft.world.level.block.Block block = TheKerllos.SOURCE_LOG.get();
         helper.assertTrue(block instanceof net.minecraft.world.level.block.RotatedPillarBlock,

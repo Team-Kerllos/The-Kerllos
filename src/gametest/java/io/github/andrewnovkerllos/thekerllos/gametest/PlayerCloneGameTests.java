@@ -34,7 +34,7 @@ public final class PlayerCloneGameTests {
     }
 
     /** Unit path: the event handler itself, with the exact Forge constructor order. */
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void respawnCloneCarriesAllManaKeys(final GameTestHelper helper) {
         final FakePlayer original = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "clone-old"));
@@ -68,7 +68,7 @@ public final class PlayerCloneGameTests {
      * creates the replacement player, Forge's restoreFrom fires the clone event and the whole
      * ForgeEventFactory chain runs exactly as it would after an in-game death.
      */
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void realRespawnCarriesAllManaKeys(final GameTestHelper helper) {
         try {
             runRealRespawn(helper);

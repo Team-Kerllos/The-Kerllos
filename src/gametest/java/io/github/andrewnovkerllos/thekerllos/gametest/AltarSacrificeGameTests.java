@@ -41,7 +41,7 @@ public final class AltarSacrificeGameTests {
     private AltarSacrificeGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void deathNearAltarWithCoreFeedsTheTank(final GameTestHelper helper) {
         final BlockPos altarPos = helper.absolutePos(new BlockPos(6, 3, 6));
         helper.setBlock(new BlockPos(6, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
@@ -67,7 +67,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void deathWithoutCoreDoesNotFeedTheTank(final GameTestHelper helper) {
         final BlockPos altarPos = helper.absolutePos(new BlockPos(11, 3, 6));
         helper.setBlock(new BlockPos(11, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
@@ -92,7 +92,7 @@ public final class AltarSacrificeGameTests {
      * 十字臂在 y10..16。断言：整体 X/Z 被十字臂撑到 0..1（底座段收进 2/16），
      * 且不存在全高 12×12 或 10×10 的整柱——那是旧版颈部隐形墙的几何来源。
      */
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void altarCollisionFollowsTheModel(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(9, 3, 6));
         helper.setBlock(new BlockPos(9, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
@@ -122,7 +122,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void ritualPedestalCollisionAndHeldItemWorkflow(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(4, 3, 6);
         final BlockPos pos = helper.absolutePos(rel);
@@ -200,7 +200,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void voidObsidianBuildingBlocksMatchVanillaShapesAndWallConnections(final GameTestHelper helper) {
         final BlockPos fullRel = new BlockPos(2, 3, 2);
         final BlockPos stairRel = new BlockPos(4, 3, 2);
@@ -293,7 +293,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void voidSandEmbedsAndReturnsVoidCoreOnUseFallAndBreak(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(3, 5, 10);
         final BlockPos pos = helper.absolutePos(rel);
@@ -388,7 +388,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void voidSandPistonMoveDoesNotDuplicateVoidCore(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(5, 5, 10);
         final BlockPos pos = helper.absolutePos(rel);
@@ -419,7 +419,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void voidObsidianCraftingTransformsSoulBlocksAndKitRecipesMatchVanilla(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipeManager = level.getRecipeManager();

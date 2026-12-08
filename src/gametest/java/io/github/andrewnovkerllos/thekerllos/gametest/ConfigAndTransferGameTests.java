@@ -28,7 +28,7 @@ public final class ConfigAndTransferGameTests {
     private ConfigAndTransferGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void boundsAuditFlagsMinAboveMax(final GameTestHelper helper) {
         helper.assertTrue(TheKerllosConfig.auditBounds(5, 4, 0, -1).size() == 1,
                 "playerMin above playerMax must be flagged");
@@ -47,7 +47,7 @@ public final class ConfigAndTransferGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void transferMovesManaBetweenPlayerAndItem(final GameTestHelper helper) throws Exception {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "transfer-test"));

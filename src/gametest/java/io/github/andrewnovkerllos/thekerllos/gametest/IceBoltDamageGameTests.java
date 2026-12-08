@@ -25,7 +25,7 @@ public final class IceBoltDamageGameTests {
     private IceBoltDamageGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void twoBoltsInSameTickBothDamage(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "ice-bolt-damage-test"));
@@ -55,7 +55,7 @@ public final class IceBoltDamageGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 30)
+    @GameTest(template = "small_arena", timeoutTicks = 30)
     public static void blockedOrInvulnerableHitDoesNotFreeze(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "ice-bolt-invuln-test"));

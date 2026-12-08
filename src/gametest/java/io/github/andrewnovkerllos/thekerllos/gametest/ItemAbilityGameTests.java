@@ -50,13 +50,15 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class ItemAbilityGameTests {
     private static final String ARENA = "ability_arena";
+    private static final String SMALL_ARENA = "small_arena";
+    private static final String TINY = "tiny";
     private static final Map<UUID, List<Spawn>> SPAWNS = new HashMap<>();
     private static final List<FreezeProbe> FREEZE_PROBES = new ArrayList<>();
 
     private ItemAbilityGameTests() {
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 30)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 30)
     public static void iceBoltDisappearsOnBlockImpact(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
         helper.setBlock(10, 3, 8, Blocks.STONE);
@@ -72,7 +74,7 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 30)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 30)
     public static void iceBoltDisappearsOnEntityImpact(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
         final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 8.5));
@@ -94,9 +96,9 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 30)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 30)
     public static void switchingHotbarCancelsAllOrbiters(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
         final List<Spawn> spawns = record(player);
         for (int attempt = 0; attempt < 3; attempt++) {
             player.getInventory().selected = 0;
@@ -117,9 +119,9 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 40)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
     public static void changingSelectedStackIsCaughtByServerTick(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
         final List<Spawn> spawns = record(player);
         TheKerllos.KERLLOS_BLADE.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -137,9 +139,9 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 80)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 80)
     public static void fullChargeLaunchesFourAndTenFollowups(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
+        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
         player.setXRot(-90); // Fire upward so terrain cannot remove projectiles before assertions.
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
         final List<Spawn> spawns = record(player);
@@ -170,10 +172,10 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 100)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 100)
     public static void iceBoltFreezeHolds140ForSixtyTicksThenThaws(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(24.5, 2, 24.5));
-        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(26.5, 2, 24.5));
+        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 8.5));
         pig.setNoGravity(true);
         final IceBolt bolt = new IceBolt(helper.getLevel(), player);
         bolt.setPos(player.getX(), player.getY() + 0.4, player.getZ());
@@ -272,7 +274,7 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 40)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
     public static void blueIceYieldsIceShard(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
         // Survival player: the drop hook intentionally skips creative instabuild.
@@ -295,7 +297,7 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 40)
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
     public static void mysticLeafDropsFromShearedLeaves(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
         player.getAbilities().instabuild = false;
@@ -344,7 +346,7 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 20)
+    @GameTest(template = TINY, timeoutTicks = 20)
     public static void mysticLeafFortuneMatchesVanillaOreBounds(final GameTestHelper helper) {
         final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(20261108L);
         int max = 0;
@@ -360,7 +362,7 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 20)
+    @GameTest(template = TINY, timeoutTicks = 20)
     public static void voidReactionCoreRecipeIsRegistered(final GameTestHelper helper) {
         final var recipe = helper.getLevel().getRecipeManager()
                 .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_reaction_core"));
@@ -372,7 +374,7 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 20)
+    @GameTest(template = TINY, timeoutTicks = 20)
     public static void voidSacrificeAltarRecipeIsRegistered(final GameTestHelper helper) {
         final var recipe = helper.getLevel().getRecipeManager()
                 .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_sacrifice_altar"));
@@ -383,7 +385,7 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 20)
+    @GameTest(template = TINY, timeoutTicks = 20)
     public static void voidManaTankRecipeIsRegistered(final GameTestHelper helper) {
         final var recipe = helper.getLevel().getRecipeManager()
                 .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_mana_tank"));

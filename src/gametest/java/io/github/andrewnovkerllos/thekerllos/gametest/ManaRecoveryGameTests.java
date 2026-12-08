@@ -26,7 +26,7 @@ public final class ManaRecoveryGameTests {
         return new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void recoveryGainsOnePerAttributeUpToCapacity(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "recovery");
         final CompoundTag current = ManaStorage.playerTag(player);
@@ -51,7 +51,7 @@ public final class ManaRecoveryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void loweringCapacityTrimsCurrentMana(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "clamp");
         final CompoundTag current = ManaStorage.playerTag(player);
@@ -69,7 +69,7 @@ public final class ManaRecoveryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void deducterRemovesOneFromEachAttribute(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "deducter");
         final CompoundTag current = ManaStorage.playerTag(player);
@@ -87,7 +87,7 @@ public final class ManaRecoveryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void recoveryRateDefaultsToTwentyTicks(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "rate");
         helper.assertTrue(ManaRecovery.getRate(player) == ManaRecovery.DEFAULT_RATE,

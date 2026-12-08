@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 93 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。
+预期：执行全部 95 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。连续本地迭代时可追加 `--daemon` 复用 Gradle 进程进一步节省启动时间（交付前注意关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -66,7 +66,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 ## 环境与测试方法
 
-- 测试使用自带 `thekerllos:ability_arena` 模板，关闭类名前缀。结构48×12×48，仅有石地板；领域位于结构中心，避免影响相邻测试。
+- 测试按场景选用三档自带模板（均关闭类名前缀）：`thekerllos:tiny`（1×2×1，用于纯逻辑/注册/配方/网络包/NBT/标签测试）、`thekerllos:small_arena`（17×9×15，用于单方块/机器/流体/9×7×9 仪式阵与近距冰弹测试）与 `thekerllos:ability_arena`（48×7×48，仅用于 20 格半径古植之心领域测试）。同时关闭测试端 DEBUG/REGISTRIES 冗余日志，并在短生命周期 JVM 上使用 C1 编译层以缩短启动与建场耗时。
 - Forge 47.3.0 mapped/universal JAR 中未发现可直接依赖的 `data/forge/structures/empty.nbt`，因此提交标准 gzip NBT 模板。`generate_template.py` 可用 Python 3 标准库确定性重建；**运行测试不需要 Python**。
 - 测试 FakePlayer 不加入玩家列表或世界实体列表。其 `tick()` 为空且没有真实网络连接，因此正常蓄满测试每服务器 tick 调用一次原生 `ServerPlayer.doTick()` 推进蓄力，避免自动 tick 加手动 tick 的双重推进。真实猪、冰弹仍由 ServerLevel 推进。
 - FakePlayerNetHandler 的 `handleSetCarriedItem()` 是空实现。切槽测试临时构造原生 `ServerGamePacketListenerImpl` 处理实际切槽包，然后在 finally 还原 FakePlayer handler；同时断言实际栏位变化和使用停止，不能用 FakePlayer 的空回调冒充切槽。另有不经回调的 tick 兜底测试。

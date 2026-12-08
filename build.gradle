@@ -113,6 +113,11 @@ minecraft {
         gameTestServer {
             workingDirectory project.file('run-gametest')
             property 'forge.enabledGameTestNamespaces', mod_id
+            // 仅输出 INFO 及以上日志并关闭 REGISTRIES 全量调试打印，保留测试结果汇总。
+            property 'forge.logging.markers', ''
+            property 'forge.logging.console.level', 'info'
+            // 短生命周期测试服务端只用 C1 编译层，减少启动期 JIT 耗时。
+            jvmArgs '-XX:+TieredCompilation', '-XX:TieredStopAtLevel=1'
             mods {
                 "${mod_id}" {
                     source sourceSets.gametest

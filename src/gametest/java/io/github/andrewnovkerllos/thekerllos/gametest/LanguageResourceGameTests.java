@@ -24,7 +24,7 @@ public final class LanguageResourceGameTests {
     private LanguageResourceGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void everyRegisteredItemHasChineseAndEnglishNames(final GameTestHelper helper) {
         final JsonObject chinese = language(helper, "zh_cn");
         final JsonObject english = language(helper, "en_us");

@@ -30,7 +30,7 @@ public final class DemoRegistryGameTests {
     private DemoRegistryGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void ritualTableIsRegisteredWithoutLdlib2(final GameTestHelper helper) {
         helper.assertTrue(!ModList.get().isLoaded("ldlib2"),
                 "The gametest environment must have ldlib2 stripped from the classpath");
@@ -57,7 +57,7 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void ritualTableDropsContainedItemsWhenBroken(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 4));
         helper.setBlock(new BlockPos(10, 3, 4), DemoRegistry.DEMO_BLOCK.get());
@@ -82,7 +82,7 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void ritualTableLoadClampsSizeAndSupportsReviveCaps(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 4));
         helper.setBlock(new BlockPos(11, 3, 4), DemoRegistry.DEMO_BLOCK.get());
@@ -105,7 +105,7 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void voidRitualArrayMultiblockValidationAndStrictStates(final GameTestHelper helper) {
         final var entries = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.entries();
         helper.assertTrue(entries.size() == 118, "Void ritual array must contain 118 non-air blocks");
@@ -272,7 +272,7 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void ritualTableMigratesLegacy17SlotOverflowWithoutLosingItems(final GameTestHelper helper) {
         final BlockPos hotPos = helper.absolutePos(new BlockPos(12, 3, 4));
         final BlockPos diskPos = helper.absolutePos(new BlockPos(16, 3, 4));

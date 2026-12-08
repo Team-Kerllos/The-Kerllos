@@ -24,7 +24,7 @@ public final class FluidGameTests {
     private FluidGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void fourManaFluidsAreRegistered(final GameTestHelper helper) {
         final List<ManaFluids.ManaFluidSet> sets = List.of(
                 ManaFluids.SOURCE, ManaFluids.VOID, ManaFluids.CONSTRUCT, ManaFluids.FOURTH);
@@ -40,7 +40,7 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void manaFluidBlockCanBePlaced(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(4, 3, 4);
         helper.setBlock(pos, ManaFluids.SOURCE.block.get());
@@ -49,7 +49,7 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void redglowSuspensionIsRegistered(final GameTestHelper helper) {
         final ManaFluids.ManaFluidSet set = ManaFluids.REDGLOW_SUSPENSION;
         helper.assertTrue(set.type.get() != null, "redglow_suspension must have a fluid type");
@@ -67,7 +67,7 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void redglowSuspensionBucketIsRegistered(final GameTestHelper helper) {
         helper.assertTrue(TheKerllos.REDGLOW_SUSPENSION_BUCKET.get()
                         instanceof net.minecraft.world.item.BucketItem,
@@ -75,7 +75,7 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void crystalCauldronAcceptsAnyFluid(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));
         helper.setBlock(new BlockPos(2, 3, 2), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
@@ -97,7 +97,7 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void crystalCauldronCollisionMatchesVanilla(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
         helper.setBlock(new BlockPos(3, 3, 3), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
@@ -115,7 +115,7 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 60)
+    @GameTest(template = "small_arena", timeoutTicks = 60)
     public static void cauldronReactionRequiresItemsInside(final GameTestHelper helper) {
         final BlockPos cauldronPos = helper.absolutePos(new BlockPos(7, 3, 7));
         helper.setBlock(new BlockPos(7, 3, 7), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
@@ -140,7 +140,7 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 120)
+    @GameTest(template = "small_arena", timeoutTicks = 120)
     public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
             final GameTestHelper helper) {
         // 注意：本测试必须独占一块场地——manaFluidBlockCanBePlaced 占 (4,3,4)、
@@ -187,7 +187,7 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void crystalCauldronRejectsUnderchargedDustAndReregistersOnLoad(
             final GameTestHelper helper) {
         final BlockPos cauldronPos = helper.absolutePos(new BlockPos(11, 3, 9));

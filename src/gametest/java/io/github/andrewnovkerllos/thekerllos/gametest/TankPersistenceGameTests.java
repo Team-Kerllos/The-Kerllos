@@ -22,7 +22,7 @@ public final class TankPersistenceGameTests {
     private TankPersistenceGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void breakingAFilledTankKeepsItsMana(final GameTestHelper helper) {
         helper.setBlock(new BlockPos(6, 3, 6), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
@@ -38,7 +38,7 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void placingTheItemRestoresTheMana(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(10, 3, 6);
         helper.setBlock(rel, TheKerllos.VOID_MANA_TANK.get());
@@ -60,7 +60,7 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void emptyTankItemHasNoTooltipData(final GameTestHelper helper) {
         final ItemStack empty = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
         helper.assertTrue(VoidManaTankItem.storedMana(empty) == 0,
@@ -81,7 +81,7 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void tankUseKeepsAcceptingOnlyVoidMana(final GameTestHelper helper) {
         helper.setBlock(new BlockPos(2, 3, 2), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
@@ -95,7 +95,7 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void corruptStoredManaNbtReportsZero(final GameTestHelper helper) {
         // Production shape is BlockEntityTag.Tank.{FluidName,Amount} (see saveAdditional and the
         // loot-table copy_nbt target). Build each case with that wrapper so the sanitization
@@ -145,7 +145,7 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void explosionLootKeepsTheStoredMana(final GameTestHelper helper) {
         // Explosions drop through the loot table, not playerDestroy: the table must copy the
         // Tank tag into BlockEntityTag.Tank (the shulker-box pattern) or an explosion silently

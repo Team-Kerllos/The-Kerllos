@@ -21,7 +21,7 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class ManaGameTests {
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void tooltipLinesUseTheFourColours(final GameTestHelper helper) {
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
         final CompoundTag tag = ManaStorage.itemTag(stack);
@@ -85,7 +85,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void reforgeRollsAreDistinctAndSumToTwoHundred(final GameTestHelper helper) {
         final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(777L);
         for (int i = 0; i < 500; i++) {
@@ -101,7 +101,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void talentIdsMapToTheThreeNatures(final GameTestHelper helper) {
         final var talent = io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.class;
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(1)
@@ -115,7 +115,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void talentPersistsPerPlayer(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-test"));
         final var reforge = io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.class;
@@ -135,7 +135,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void poweredDustGlintsWithoutEnchantments(final GameTestHelper helper) {
         final ItemStack plain = new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get());
         final ItemStack powered = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
@@ -146,7 +146,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void reforgeOverwritesInsteadOfAdding(final GameTestHelper helper) {
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
         final CompoundTag tag = ManaStorage.itemTag(stack);
@@ -176,7 +176,7 @@ public final class ManaGameTests {
     private ManaGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void playerPoolEnforcesTotalCap(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "mana-test"));
         player.setPos(helper.absoluteVec(new Vec3(8.5, 3, 8.5)).x,
@@ -205,7 +205,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void itemPoolIsUncappedByDefault(final GameTestHelper helper) {
         helper.assertTrue(!ManaStorage.itemCapped(), "Item mana must be uncapped by default");
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
@@ -218,7 +218,7 @@ public final class ManaGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void configProvidesSaneBounds(final GameTestHelper helper) {
         helper.assertTrue(ManaStorage.playerMin() >= 0, "Player minimum must not be negative");
         helper.assertTrue(ManaStorage.playerMax() > ManaStorage.playerMin(),

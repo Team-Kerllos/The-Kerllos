@@ -21,7 +21,7 @@ public final class DomainPacketGameTests {
     private DomainPacketGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void domainPacketRoundTripsIncludingCancellation(final GameTestHelper helper) {
         final UUID id = UUID.fromString("3b68145b-261c-494b-9f25-76726564e384");
         final DomainSyncPacket active = new DomainSyncPacket(id, new ResourceLocation("minecraft", "the_nether"),
@@ -42,7 +42,7 @@ public final class DomainPacketGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void curseSmokePacketRoundTripsIncludingRemoval(final GameTestHelper helper) {
         final UUID targetUuid = UUID.fromString("97584880-986f-43ec-9956-6ec12b277bb3");
         final CurseSmokePacket marked = new CurseSmokePacket(targetUuid, 32167,

@@ -25,7 +25,7 @@ public final class EquipmentGameTests {
     private EquipmentGameTests() {
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void lensRightClickWithoutCuriosKeepsStack(final GameTestHelper helper) {
         if (ModList.get().isLoaded("curios")) {
             // The equip path itself is only reachable with Curios installed; covered in game.
@@ -46,7 +46,7 @@ public final class EquipmentGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void equipWithoutCuriosReportsUnavailable(final GameTestHelper helper) {
         if (ModList.get().isLoaded("curios")) {
             helper.succeed();
