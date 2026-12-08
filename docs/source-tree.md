@@ -37,6 +37,5 @@
 
 ## 防误枯萎设计
 
-原版 `LeavesBlock` 的最大支撑曼哈顿距离为 6（`distance = 7` 触发枯萎）。为使 1×1（最大半径 5 + 下垂 3）与 2×2（最大半径 9 + 下垂 3）的本源树在不设置 `persistent=true`（砍树后树叶仍可正常自然枯萎）的前提下绝不误枯萎：
-- `SourceTreeTrunkPlacer` 根据实际掷出的树冠半径，在树冠下腹内部隐藏布置与半径匹配的 `thekerllos:source_log` 辐射内撑及尖顶原木芯；
-- `CrystalClusterFoliagePlacer` 生成下垂叶时同时按内撑几何做安全距离裁剪，确保每棵树生成的全部本源树叶 `distance <= 6`。
+原版 `LeavesBlock` 的最大支撑曼哈顿距离为 6（`distance = 7` 触发枯萎）。为使 1×1（最大半径 5 + 下垂 3）与 2×2（最大半径 9 + 下垂 3）的本源树顶端仅保留与原版一致的纯净主干（不塞入任何规则十字/X 状冠内原木骨架），同时绝不误枯萎且砍树后仍能正常自然枯萎：
+- `thekerllos:source_leaves` 使用 `SourceLeavesBlock`（继承 `LeavesBlock`），在 `randomTick` 枯萎前沿连通非持久本源树叶执行有界 BFS（额外向外搜索至多 11 格，总连通支撑距离达 17 格），找到原木或 `distance < 7` 的本源树叶则保持存活，树干砍除后全部树叶正常自然枯萎掉落。

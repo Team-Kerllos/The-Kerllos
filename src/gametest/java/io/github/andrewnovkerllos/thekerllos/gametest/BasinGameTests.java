@@ -736,25 +736,33 @@ public final class BasinGameTests {
         }
         int leaves = 0;
         int unsupportedLeaves = 0;
+        int straySideLogs = 0;
         for (int dx = -6; dx <= 6; dx++) {
             for (int dy = 0; dy <= 18; dy++) {
                 for (int dz = -6; dz <= 6; dz++) {
-                    final BlockState s = helper.getLevel().getBlockState(saplingAbs.offset(dx, dy, dz));
+                    final BlockPos p = saplingAbs.offset(dx, dy, dz);
+                    final BlockState s = helper.getLevel().getBlockState(p);
                     if (s.is(TheKerllos.SOURCE_LEAVES.get())) {
                         leaves++;
                         if (s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
-                                || s.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) >= 7) {
+                                || !io.github.andrewnovkerllos.thekerllos.block.SourceLeavesBlock
+                                        .isSupported(helper.getLevel(), p, s)) {
                             unsupportedLeaves++;
                         }
+                    } else if (s.is(TheKerllos.SOURCE_LOG.get()) && (dx != 0 || dz != 0)) {
+                        straySideLogs++;
                     }
                 }
             }
         }
-        helper.assertTrue(trunkColumn >= 6 && trunkColumn <= 11,
-                "1x1 source tree trunk column must be 6..10 (+1 spire core), got " + trunkColumn);
+        helper.assertTrue(trunkColumn >= 6 && trunkColumn <= 10,
+                "1x1 source tree trunk column must be 6..10 with no extra top core, got " + trunkColumn);
+        helper.assertTrue(straySideLogs == 0,
+                "1x1 source tree must keep a pure straight trunk with no artificial cross/X crown ribs, stray="
+                        + straySideLogs);
         helper.assertTrue(leaves >= 40, "1x1 crystal cluster crown must place source_leaves, got " + leaves);
         helper.assertTrue(unsupportedLeaves == 0,
-                "Every generated 1x1 source_leaves block must be non-persistent with distance < 7, unsupported="
+                "Every generated 1x1 source_leaves block must be non-persistent and log-supported, unsupported="
                         + unsupportedLeaves);
 
         // Verify source_leaves loot table drops source_sapling when mined normally (no shears / silk touch).
@@ -838,11 +846,24 @@ public final class BasinGameTests {
             helper.assertTrue(sideRootCount >= 2,
                     "seed=" + seed + " 2x2 mega source tree must generate side roots, got " + sideRootCount);
 
-            // Verify massive crystal cluster canopy + zero unsupported leaves + complete leaf capping of trunk & branches.
+            // Verify massive crystal cluster canopy + extended log support + pure 2x2 trunk top (no cross/X ribs).
             int leaves = 0;
             int unsupportedLeaves = 0;
             int outerBranchLogs = 0;
             int uncappedCrownOrTipLogs = 0;
+            int trunkHeight = 0;
+            for (int y = 0; y <= 20; y++) {
+                if (helper.getLevel().getBlockState(originAbs.above(y)).is(TheKerllos.SOURCE_LOG.get())) {
+                    trunkHeight++;
+                } else {
+                    break;
+                }
+            }
+            helper.assertTrue(trunkHeight >= 9 && trunkHeight <= 15,
+                    "seed=" + seed + " 2x2 trunk height must be 9..15, got " + trunkHeight);
+
+            int topCrossOrDiagRibs = 0;
+            BlockPos sampleOuterLeaf = null;
             for (int dx = -14; dx <= 15; dx++) {
                 for (int dy = 0; dy <= 28; dy++) {
                     for (int dz = -14; dz <= 15; dz++) {
@@ -850,8 +871,12 @@ public final class BasinGameTests {
                         final BlockState s = helper.getLevel().getBlockState(p);
                         if (s.is(TheKerllos.SOURCE_LEAVES.get())) {
                             leaves++;
+                            if (sampleOuterLeaf == null && Math.abs(dx) >= 5) {
+                                sampleOuterLeaf = p;
+                            }
                             if (s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
-                                    || s.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) >= 7) {
+                                    || !io.github.andrewnovkerllos.thekerllos.block.SourceLeavesBlock
+                                            .isSupported(helper.getLevel(), p, s)) {
                                 unsupportedLeaves++;
                             }
                         } else if (s.is(TheKerllos.SOURCE_LOG.get())) {
@@ -861,8 +886,10 @@ public final class BasinGameTests {
                             if (dy >= 4 && dy <= 16 && distFromTrunk >= 4) {
                                 outerBranchLogs++;
                             }
-                            // Every log above bare-trunk/root zone (dy >= 4) except the inner 1..2 horizontal branch collar
-                            // must be capped above by either another log or source_leaves (no poking top logs or bare tips).
+                            // No artificial cross/X rib logs at the top of the 2x2 trunk (dy >= trunkHeight - 2 and adjacent to trunk).
+                            if (dy >= trunkHeight - 1 && distFromTrunk >= 1 && distFromTrunk <= 2) {
+                                topCrossOrDiagRibs++;
+                            }
                             final BlockState above = helper.getLevel().getBlockState(p.above());
                             final boolean isInnerBranchStem = dy >= 4 && dy <= 14 && distFromTrunk >= 1 && distFromTrunk <= 2
                                     && s.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
@@ -876,16 +903,39 @@ public final class BasinGameTests {
                     }
                 }
             }
+            helper.assertTrue(topCrossOrDiagRibs == 0,
+                    "seed=" + seed + " 2x2 trunk top must not have fixed cross/X crown ribs, found=" + topCrossOrDiagRibs);
             helper.assertTrue(leaves >= 200,
                     "seed=" + seed + " 2x2 crystal cluster crown must place dense source_leaves, got " + leaves);
             helper.assertTrue(unsupportedLeaves == 0,
-                    "seed=" + seed + " every generated 2x2 source_leaves must have distance < 7, unsupported="
+                    "seed=" + seed + " every generated 2x2 source_leaves must be log-supported, unsupported="
                             + unsupportedLeaves);
             helper.assertTrue(uncappedCrownOrTipLogs == 0,
-                    "seed=" + seed + " main trunk top, crown ribs, and upturned branch tips must all be leaf-wrapped, uncapped="
+                    "seed=" + seed + " main trunk top and upturned branch tips must all be leaf-wrapped, uncapped="
                             + uncappedCrownOrTipLogs);
             if (outerBranchLogs >= 1) {
                 treesWithBranches++;
+            }
+            // On last seed, remove all logs & set all leaves distance=7 to prove chopped canopy still decays naturally.
+            if (seed == seeds[seeds.length - 1] && sampleOuterLeaf != null) {
+                for (int dx = -14; dx <= 15; dx++) {
+                    for (int dy = 0; dy <= 28; dy++) {
+                        for (int dz = -14; dz <= 15; dz++) {
+                            final BlockPos p = originAbs.offset(dx, dy, dz);
+                            final BlockState s = helper.getLevel().getBlockState(p);
+                            if (s.is(TheKerllos.SOURCE_LOG.get())) {
+                                helper.getLevel().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                            } else if (s.is(TheKerllos.SOURCE_LEAVES.get())) {
+                                helper.getLevel().setBlock(p,
+                                        s.setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 7), 2);
+                            }
+                        }
+                    }
+                }
+                final BlockState detached = helper.getLevel().getBlockState(sampleOuterLeaf);
+                helper.assertFalse(io.github.andrewnovkerllos.thekerllos.block.SourceLeavesBlock
+                                .isSupported(helper.getLevel(), sampleOuterLeaf, detached),
+                        "Once logs are removed, outer source_leaves must no longer be supported and will decay");
             }
         }
         helper.assertTrue(treesWithBranches >= 1,
