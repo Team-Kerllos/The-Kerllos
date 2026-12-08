@@ -1,0 +1,507 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "本源原木",
+  "parent": "minecraft:block/block",
+  "java_block_version": "4764375",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "bark_body",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 0,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "down"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4,
+          "cullface": "west"
+        }
+      },
+      "type": "cube",
+      "uuid": "f1912529-bcbd-4fbf-af57-22fe6a2a0f9f"
+    },
+    {
+      "name": "emissive_crystals",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 15,
+      "shade": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": false
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": false
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 5,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 6,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 7,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 8,
+          "cullface": "west"
+        }
+      },
+      "type": "cube",
+      "uuid": "ffbfc78b-c2a5-4437-a5ca-873139b58394"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "f1912529-bcbd-4fbf-af57-22fe6a2a0f9f",
+    "ffbfc78b-c2a5-4437-a5ca-873139b58394"
+  ],
+  "textures": [
+    {
+      "name": "top.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "a35faf9d-2492-443b-8eeb-d96707078571",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABgElEQVR4nH1T20rDQBAdy7YJbS4lFkXrpehDKQp99FN88i/8Fv/BT/FdkD4oVVSoRKnNtiRtQTmzzLotsQeSnZ1MzpyZnd3q31z/zMeaFpMpVaMGAbDdFX48s9cPap6fEOKBWjMgBeP2Yp9c6DynwPfN2oxIjyfsD2xcxO/Lu3dS05cRUTeiweOInZ5vVGSepqIgyvSXJc608QGd04QVKpENdM8OjZHPSxUJhm+aY5jg+2FIup+YzPmcg8sgfhB5ntkjuaqGdXZCsiD9XJpyPLMX2a1tZfdhYJqrhB1OyVLkU2q3Y0uIYCF1lQAV6QGyidM2Ui/5cdW4JeAYK42jXdoEkS/ruq02/RwGiuW7CtwmY6AUT9VxssIqjUQvUI78LCVIw/kYFzyuyUqQdJso/rcsUaZAwKzasNoRdgbHwq+tDBkrcL9jwqAEGVL6m4sySAK1yGZs7LWMJmSHPFHCwe6FcpTVD3ZIxb0OXQ0mNL5/stdZVpwz4znljq9fc1ztX8rKxxeP2FakAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "north.png",
+      "folder": "",
+      "namespace": "",
+      "id": "1",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "28b7eda2-c96f-441e-a924-d3e9e95a387b",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACDElEQVR4nD1TyW4bMRTje5LG47Ed5NKil6CnHvtt/ZV+Y3tpU7SJES+zaCnIsSNgFmn0OHwkZV+/f2vT6wn9h0e0UlEuI6aXNzx8ecL09whPAecfv7H7/Alhu8Hl5zOGp4+o04Ll7QJnUR1neIoo1wkWAwrnXQRHqw33UeeM1pqxGG1dd7gjXyYsxzMKPwCw4GiliJGZIfQbvY/PL2i5otWqPQLwLsKCcdHMTQW88mnURt8kUecgQ0+h1aXAuyTWzlvcD6S2oroDDVammU+kw7BuTFFA8TAgX0aAzDZp1YCbymVqRA3bDt4nUVY77tJFIF0yjwF1vrca4FIyOMo46ekhIA59a7kg7nqUeUHo4trKJoklQVmvFlspEo+oFqNaiUNP9ivAOGsNdIMWuKt/6rSKGCPqkjVJ+x78s/ntK23MRZ4T5C4emeTztVEHpwuh75AediYGzAXtc8N8PMtvzgVElrcWrr/+oeWMtRl3AqDmLOvqvIjq9OeVHGUvi6kHNbLoRs3UgoWwRjKGxqStIaqiyoLuYdA7c7K22vRDhkstpMNWRRJyye+ec42WwV2OKNK1KrUUJO5ZFxQko+r5PHIDY6hzIKvMUK6zwM1MOWGImAvW0AlXXymof0tRQERmvDny+fruAgGW01UAvFjjdVpamfPtwLTG43wHYXQl6rKq3z3udcjEju5MC/4DDetXQeacpgQAAAAASUVORK5CYII="
+    },
+    {
+      "name": "east.png",
+      "folder": "",
+      "namespace": "",
+      "id": "2",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "26f69235-f325-4e78-81ce-8790991d0d14",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACDklEQVR4nD1Ty27bMBCcXZKSIjtBLi16CXrqsd/WX+k3tpc2RZoYiWU9+Chm5JSARWm9O5yZXdrX79/a8vKG4cM9Wqko04zl+RV3Xx6wPJ3gKeD84zcOnz8h3PSYfj5ifPiIumzYXic4i+q8wlNEuSywGFD43UVwtdq4GR91zWitqRhNcTjckacF2+mMwj+YHRytFDEyM4Sh1/v8+IyWK1qtyhGAdxEWbA+6sYAL+W1WzPtE6jqODCmpbsW8S2LtfMTjKGpCdQcaUJZVe7od98QU5UG8HZGnGSCzPu0eMKlMC4gabrrmQxJlyXGXLwLhqTGgrttuTAjw7XUyD44yL+DuIVgcB7RcEA8DyrohdHGX0iexJOhucCWDIvPqusFilBQBACaAeVUM7AZluosJfdpNjLHVLesjHXVyo5nvi0zYNrVvK7vMPiGfL3Qc7IKFoUO6O+wMSrXK9rm19XTWqfwWEFleJVx+/UXLGRLDAAFqztKlRHcsf154hNrLGP3wEGBRnslItxCaRlLuZp7Q2AFSZUF3N+pdwJK6+8DhohGebm9ES0Zu+X/PGfMYGhm0XEwjXaumlrLikXXhOkjjgHyelSBjOJ1slRnKZRU4XScTDhHngjVm1ly6OJ45w1IUEJE53lz5fGEXGrtAgO3tIgD+WONsUVnz9cI0Xed3EI7urn13v7s/6pKJ3fVW/gMWCVdBxkWoFAAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "south.png",
+      "folder": "",
+      "namespace": "",
+      "id": "3",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "b20db834-4823-42c2-aab9-bab3820ce8e2",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACCElEQVR4nD1Ty27cMBDjjCSvs9kEubToJeipx35bf6Xf2F76QJsEye76IWkK0rsVYNgea2iSQ9nnr19ifn7D+O4B0TraacL89Ir7T4+Y/7zAS8Lx20/cfvyAdLPD6fsv7B/fo88r1tcTnE19WuAlo51nWE5o02I+ZACw6IHr6ktFRKgZsdUd7lZPM9aXIxo/sCs5ojUxMjOkcafn6deTRe2I3rVHAD5kWLKt6KYGM4v6NrEWviuizkWGlNTXBh+KWLuXHPmwFzWhugMBtHnRvdztt40lEyjy3R71NAFktiubB9zUTrNQ080AH4soS467fBHIUMxzQl8k1SwluJxMjjbNuntKyPsRURvy7Yi2rEhDhqTsilgSlIuynWbRPKJazpIiAGADmBZjDZxGRLCZTOnTZmLO6GsVYjmMxj/TzOviO8em8V3MI5N6PMsH5xTSOKDc324MmAuOzw3Ly1F/5buAyPIi4fzjL6JWSIy5GwF6rUFd2uiO+fezpkIw1tqyGj2yvHkmCZbSFkm5W/kHIwtSZcNwv9ezgCU1BM5wSUK5u2FTyMi1/p85qRKUDEhfke49mFrGOB/YlxQkuV6PEzcQNZROjsos2nnRlJhQMmGImAv2qMY5K561wkoWEJEZby66fZ0CAda3swB4scf5sS31cmBCx/kKwjOwad/cHx4OOmRidzmV/wAuNldBRMBywgAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "west.png",
+      "folder": "",
+      "namespace": "",
+      "id": "4",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "c3fbd623-af1d-45a8-8d88-d1fec03d2400",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACCklEQVR4nD1Ty3LbMBDDLilZcZxMLu30kumpx35bf6Xf2F7adNLEk1jWg+R2ANnljPxYciEAC9rX799ifn3H8OEBURvqOGF+ecP9l0fMz0d4l3D68Ru3nz8h3eww/nzC/vEj2rxifRvhbGrTAu8y6nk2ywl1Wsz7DK5ogetqS0FEqBmx1R3uKOOM9XhC5QYAS46oVYzMDGnY6ff09IIoDdGazgjA+wxLthXdgg1mFuV9Us13nahz1fMsSW2t8L4ja3N+5MNe1ITqDgRQ50Xf3d1e8vgQKN/tUcYJILNdt3nAQ3WchZpuevjQibLkuIO+CIRvzQltuUpN4evbGJ4cdZrhyc1TQt4PiFKRbwery4rU503KrhNLgm4GNzKoMo+olrOkCAAgACeiGloYnWczmdCrjWDOaGsRYncYgm8216Zewv8cm8Z3MY9MyuksH5xTSEOP7v52Y8Bc1GYEWY4nzbvVRkkhlhcJ519/EaWExLBAgFaKdOmgO+Y/r5oKwVijH/TIshs9Uw4spS2ScrdcQtSCVNnQ3+9FW8CSuvnAcElCd3ejJhm5lv8zZ42gZEAfFOnWlFoakg/sS2CQ5Ho5TTogVKaTozJDPS8CNzMjE4bIcjL2cBIuXYxnKbAuC4jIjDcX3b5OgQDr+1nB4sMe52ZdyuXChK7zFYTR3bTL/egfDrpk5h6azrziHyMYV0FCwYSOAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "north_crystals.png",
+      "folder": "",
+      "namespace": "",
+      "id": "5",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "emissive",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "78454156-4417-4837-ae13-9262a89e50f2",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkUlEQVR4nGNUerSIgRLARIae/xQZ8OXYLewusBVQQzEZF+CxUmPEasDhDwiTiTUMxQAGBgZGbIYhA2wGM+EwGMWZ+FzJRKxT0Q3evm0LbhfYEhEGsMBkwqYJVxhgA0w4NDHicw2yGBM2TcgAZjCyJpj/wZqUiM8LIAMwLGFCcyK+wMPqQiZk56Cnc2IAKV7ACgBf9zI7U0wecwAAAABJRU5ErkJggg=="
+    },
+    {
+      "name": "east_crystals.png",
+      "folder": "",
+      "namespace": "",
+      "id": "6",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "emissive",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "62909399-959d-4eec-9aa4-a3dc33879858",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAj0lEQVR4nGNUerSIgRLARKS6/xQZ8OXYLZJc8B9dgMdKjRGZbyug9h+nAV/w2AYD27dtgbMZKQ5EWyTnoDuPKAO2IzkHBA5/uEWSQUzoAQTyFohANxgL+I/XCzyYBmMNbCaYk2EA2WZ83oBZwEggFkAG4HPJf0IpEawZl0tA3iA2HeB0CbGZCac3iDUAJwAA5iwx5g+OjQkAAAAASUVORK5CYII="
+    },
+    {
+      "name": "south_crystals.png",
+      "folder": "",
+      "namespace": "",
+      "id": "7",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "emissive",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "27203def-6a19-4e6a-bf6e-d5fe2291c973",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAk0lEQVR4nGNUerSIgRLAhE3QVkDtPzKN1wBbLIq2b9sCpg9/uIXVYGTAqPRoEUiQkUgXY6hlIkEz2EKiwgAP+I/OZmIgAXw5dguDzURIE3LA8VipMaKzmXAphgH0mEAHTEQoZiRogC3CZkIx8h+rAYeRbEb2BrqXkAMR7jwlzLyAnFgIJjJssYCsgWAiIzUhUd8AACryLgDKV3biAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "west_crystals.png",
+      "folder": "",
+      "namespace": "",
+      "id": "8",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "emissive",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "fd901d34-271d-4dee-a280-d1671ea9db9a",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlklEQVR4nGNUerSIgRLAhMb/DyJsBdT+k2XAl2O3wPThDxCaZAN4rNQYoUwYjReAXMpEinPRwfZtWxiYQAS5AORiJiRnYwQeMa5jQuagBx6y63AY9h89GlECD9l12LwKijVGHAnpP7ExwYRNEJYe8ID/eA3gQXI6IQuYCFlFyAJSDIA7GzlGiDYA2dnI0U20AWjhAmcDAFCHMpIcVV7SAAAAAElFTkSuQmCC"
+    }
+  ]
+}
