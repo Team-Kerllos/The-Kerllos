@@ -274,8 +274,8 @@ public final class DemoRegistryGameTests {
 
     @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void ritualTableMigratesLegacy17SlotOverflowWithoutLosingItems(final GameTestHelper helper) {
-        final BlockPos hotPos = helper.absolutePos(new BlockPos(12, 3, 4));
-        final BlockPos diskPos = helper.absolutePos(new BlockPos(16, 3, 4));
+        final BlockPos hotPos = helper.absolutePos(new BlockPos(5, 3, 4));
+        final BlockPos diskPos = helper.absolutePos(new BlockPos(11, 3, 9));
         final var hotBox = new net.minecraft.world.phys.AABB(hotPos).inflate(2.0d);
         final var diskBox = new net.minecraft.world.phys.AABB(diskPos).inflate(2.0d);
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hotBox)
@@ -283,8 +283,9 @@ public final class DemoRegistryGameTests {
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, diskBox)
                 .forEach(net.minecraft.world.entity.Entity::discard);
 
-        // 1. 热加载路径（BE 已挂载到 ServerLevel 后调用 load）：槽 12 的 2 颗钻石立即弹出，槽 0 正常保留。
-        helper.setBlock(new BlockPos(12, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        // 1. 热加载路径（BE 已挂载到 ServerLevel 后调用 load）：
+        // 旧中央 3×3 为 {3,4,5,7,8,9,11,12,13} -> 新槽 0..8；旧外圈 {0,1,2,6,10,14,15,16} -> 立即弹出。
+        helper.setBlock(new BlockPos(5, 3, 4), DemoRegistry.DEMO_BLOCK.get());
         final var hotBe = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
                 helper.getLevel(), hotPos);
         helper.assertTrue(hotBe != null, "Hot ritual table BE must exist");
@@ -293,14 +294,22 @@ public final class DemoRegistryGameTests {
         final var hotItems = new net.minecraft.nbt.CompoundTag();
         hotItems.putInt("Size", 17);
         final var hotList = new net.minecraft.nbt.ListTag();
-        final var keptEntry = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 1)
+        final var oldCenter0 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 1)
                 .save(new net.minecraft.nbt.CompoundTag());
-        keptEntry.putInt("Slot", 0);
-        hotList.add(keptEntry);
-        final var overflowEntry = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 2)
+        oldCenter0.putInt("Slot", 3); // 旧中央第 0 格 -> 新槽 0
+        hotList.add(oldCenter0);
+        final var oldCenter7 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 2)
                 .save(new net.minecraft.nbt.CompoundTag());
-        overflowEntry.putInt("Slot", 12);
-        hotList.add(overflowEntry);
+        oldCenter7.putInt("Slot", 12); // 旧中央第 7 格 -> 新槽 7
+        hotList.add(oldCenter7);
+        final var oldOuter0 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 4)
+                .save(new net.minecraft.nbt.CompoundTag());
+        oldOuter0.putInt("Slot", 0); // 旧外圈北格 -> 弹出
+        hotList.add(oldOuter0);
+        final var oldOuter16 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 5)
+                .save(new net.minecraft.nbt.CompoundTag());
+        oldOuter16.putInt("Slot", 16); // 旧外圈南格 -> 弹出
+        hotList.add(oldOuter16);
         hotItems.put("Items", hotList);
         hotLegacyTag.put("items", hotItems);
         hotBe.load(hotLegacyTag);
@@ -308,13 +317,22 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(hotBe.getItems().getSlots() == 9,
                 "Legacy 17-slot NBT must still clamp handler size to 9");
         helper.assertTrue(hotBe.getItems().getStackInSlot(0).is(net.minecraft.world.item.Items.GOLD_INGOT),
-                "Slot 0 item must be preserved during legacy migration");
-        final var hotDrops = helper.getLevel().getEntitiesOfClass(
+                "Legacy center slot 3 must map to new center slot 0");
+        helper.assertTrue(hotBe.getItems().getStackInSlot(7).is(net.minecraft.world.item.Items.DIAMOND)
+                        && hotBe.getItems().getStackInSlot(7).getCount() == 2,
+                "Legacy center slot 12 must map to new center slot 7");
+        final var hotIronDrops = helper.getLevel().getEntitiesOfClass(
                 net.minecraft.world.entity.item.ItemEntity.class, hotBox,
-                e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
-        helper.assertTrue(hotDrops.size() == 1 && hotDrops.get(0).getItem().getCount() == 2,
-                "Hot-loaded legacy slot 12 diamonds must be popped without loss");
-        hotDrops.forEach(net.minecraft.world.entity.Entity::discard);
+                e -> e.getItem().is(net.minecraft.world.item.Items.IRON_INGOT));
+        final var hotLapisDrops = helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, hotBox,
+                e -> e.getItem().is(net.minecraft.world.item.Items.LAPIS_LAZULI));
+        helper.assertTrue(hotIronDrops.size() == 1 && hotIronDrops.get(0).getItem().getCount() == 4,
+                "Hot-loaded legacy outer slot 0 iron ingots must be popped without loss");
+        helper.assertTrue(hotLapisDrops.size() == 1 && hotLapisDrops.get(0).getItem().getCount() == 5,
+                "Hot-loaded legacy outer slot 16 lapis must be popped without loss");
+        hotIronDrops.forEach(net.minecraft.world.entity.Entity::discard);
+        hotLapisDrops.forEach(net.minecraft.world.entity.Entity::discard);
 
         // 2. 真实区块从磁盘加载路径（load 时 level == null，随后 setLevel + onLoad 才挂上 ServerLevel）。
         final var diskBe = new io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity(
@@ -323,14 +341,21 @@ public final class DemoRegistryGameTests {
         final var diskItems = new net.minecraft.nbt.CompoundTag();
         diskItems.putInt("Size", 17);
         final var diskList = new net.minecraft.nbt.ListTag();
-        final var diskOverflow = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3)
+        final var diskCenter3 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.REDSTONE, 6)
                 .save(new net.minecraft.nbt.CompoundTag());
-        diskOverflow.putInt("Slot", 15);
-        diskList.add(diskOverflow);
+        diskCenter3.putInt("Slot", 7); // 旧中央第 3 格 -> 新槽 3
+        diskList.add(diskCenter3);
+        final var diskOuter = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3)
+                .save(new net.minecraft.nbt.CompoundTag());
+        diskOuter.putInt("Slot", 15); // 旧外圈东南格 -> 延迟安全弹出
+        diskList.add(diskOuter);
         diskItems.put("Items", diskList);
         diskLegacyTag.put("items", diskItems);
 
         diskBe.load(diskLegacyTag);
+        helper.assertTrue(diskBe.getItems().getStackInSlot(3).is(net.minecraft.world.item.Items.REDSTONE)
+                        && diskBe.getItems().getStackInSlot(3).getCount() == 6,
+                "Disk-loaded legacy center slot 7 must map to new center slot 3");
         diskBe.setLevel(helper.getLevel());
         diskBe.onLoad();
 
@@ -339,7 +364,7 @@ public final class DemoRegistryGameTests {
                     net.minecraft.world.entity.item.ItemEntity.class, diskBox,
                     e -> e.getItem().is(net.minecraft.world.item.Items.EMERALD));
             helper.assertTrue(diskDrops.size() == 1 && diskDrops.get(0).getItem().getCount() == 3,
-                    "Disk-loaded legacy slot 15 emeralds must be popped after onLoad injects ServerLevel");
+                    "Disk-loaded legacy outer slot 15 emeralds must be popped after onLoad injects ServerLevel");
             diskDrops.forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });

@@ -303,15 +303,47 @@ public final class TheKerllos {
             () -> new io.github.andrewnovkerllos.thekerllos.item.VoidSandBlockItem(
                     VOID_SAND.get(), new Item.Properties()));
 
-    /** 本源原木：支持斧头去皮为去皮本源原木，模型内自带 cutout 与自发光本源结晶层。 */
+    /** 本源原木：支持斧头去皮为去皮本源原木，模型内自带 cutout 与自发光本源结晶层；可燃性与原版橡木一致。 */
     public static final RegistryObject<Block> STRIPPED_SOURCE_LOG = BLOCKS.register("stripped_source_log",
-            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_LOG)));
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_LOG)) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> STRIPPED_SOURCE_LOG_ITEM = ITEMS.register("stripped_source_log",
             () -> new BlockItem(STRIPPED_SOURCE_LOG.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> STRIPPED_SOURCE_WOOD = BLOCKS.register("stripped_source_wood",
-            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_WOOD)));
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_WOOD)) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> STRIPPED_SOURCE_WOOD_ITEM = ITEMS.register("stripped_source_wood",
             () -> new BlockItem(STRIPPED_SOURCE_WOOD.get(), new Item.Properties()));
@@ -330,34 +362,114 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_WOOD_ITEM = ITEMS.register("source_wood",
             () -> new BlockItem(SOURCE_WOOD.get(), new Item.Properties()));
 
-    /** 本源木质建筑套件：木板、楼梯、台阶、栅栏、栅栏门、压力板、按钮（不含门与活板门）。 */
+    /** 本源木质建筑套件：木板、楼梯、台阶、栅栏、栅栏门、压力板、按钮（不含门与活板门），可燃性对齐原版橡木。 */
     public static final RegistryObject<Block> SOURCE_PLANKS = BLOCKS.register("source_planks",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)));
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 20;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> SOURCE_PLANKS_ITEM = ITEMS.register("source_planks",
             () -> new BlockItem(SOURCE_PLANKS.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> SOURCE_STAIRS = BLOCKS.register("source_stairs",
             () -> new StairBlock(() -> SOURCE_PLANKS.get().defaultBlockState(),
-                    BlockBehaviour.Properties.copy(Blocks.OAK_STAIRS)));
+                    BlockBehaviour.Properties.copy(Blocks.OAK_STAIRS)) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 20;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> SOURCE_STAIRS_ITEM = ITEMS.register("source_stairs",
             () -> new BlockItem(SOURCE_STAIRS.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> SOURCE_SLAB = BLOCKS.register("source_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.OAK_SLAB)));
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.OAK_SLAB)) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 20;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> SOURCE_SLAB_ITEM = ITEMS.register("source_slab",
             () -> new BlockItem(SOURCE_SLAB.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> SOURCE_FENCE = BLOCKS.register("source_fence",
-            () -> new FenceBlock(BlockBehaviour.Properties.copy(Blocks.OAK_FENCE)));
+            () -> new FenceBlock(BlockBehaviour.Properties.copy(Blocks.OAK_FENCE)) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 20;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> SOURCE_FENCE_ITEM = ITEMS.register("source_fence",
             () -> new BlockItem(SOURCE_FENCE.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> SOURCE_FENCE_GATE = BLOCKS.register("source_fence_gate",
-            () -> new FenceGateBlock(BlockBehaviour.Properties.copy(Blocks.OAK_FENCE_GATE), WoodType.OAK));
+            () -> new FenceGateBlock(BlockBehaviour.Properties.copy(Blocks.OAK_FENCE_GATE), WoodType.OAK) {
+                @Override
+                public int getFlammability(final net.minecraft.world.level.block.state.BlockState state,
+                                           final net.minecraft.world.level.BlockGetter level,
+                                           final net.minecraft.core.BlockPos pos,
+                                           final net.minecraft.core.Direction direction) {
+                    return 20;
+                }
+
+                @Override
+                public int getFireSpreadSpeed(final net.minecraft.world.level.block.state.BlockState state,
+                                              final net.minecraft.world.level.BlockGetter level,
+                                              final net.minecraft.core.BlockPos pos,
+                                              final net.minecraft.core.Direction direction) {
+                    return 5;
+                }
+            });
 
     public static final RegistryObject<Item> SOURCE_FENCE_GATE_ITEM = ITEMS.register("source_fence_gate",
             () -> new BlockItem(SOURCE_FENCE_GATE.get(), new Item.Properties()));
@@ -531,6 +643,11 @@ public final class TheKerllos {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            // 对齐原版树叶与树苗（30% 堆肥概率）。
+            net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(SOURCE_LEAVES_ITEM.get(), 0.3F);
+            net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(SOURCE_SAPLING_ITEM.get(), 0.3F);
+        });
         LOGGER.info("The Kerllos common setup complete");
     }
 

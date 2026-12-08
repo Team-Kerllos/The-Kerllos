@@ -23,7 +23,9 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 虚无仪式台的方块实体：中央 3×3 九宫格共 9 个可交互输入槽（外圈 8 格在 GUI 中只读镜像
@@ -32,6 +34,11 @@ import java.util.List;
  */
 public class DemoCraftingBlockEntity extends BlockEntity {
     public static final int SLOT_COUNT = 9;
+    /**
+     * 旧版 17 槽按 7×7 菱形行序（r0:{3}, r1:{1,5}, r2:{2,3,4}, r3:{0,2,3,4,6}, r4:{2,3,4}, r5:{1,5}, r6:{3}）
+     * 绑定时，中央 3×3 对应的旧槽位索引；其余 8 槽（0,1,2,6,10,14,15,16）为旧外圈槽位。
+     */
+    private static final int[] LEGACY_CENTER_TO_NEW = {3, 4, 5, 7, 8, 9, 11, 12, 13};
     private static final String ITEMS_TAG = "items";
     private static final String LEGACY_DROPS_TAG = "legacy_drops";
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -93,11 +100,12 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         if (tag.contains(ITEMS_TAG, Tag.TAG_COMPOUND)) {
             final CompoundTag saved = tag.getCompound(ITEMS_TAG);
             final int savedSize = saved.contains("Size", Tag.TAG_INT) ? saved.getInt("Size") : SLOT_COUNT;
-            final CompoundTag itemsTag = saved.copy();
-            itemsTag.putInt("Size", SLOT_COUNT);
-            items.deserializeNBT(itemsTag);
-            if (savedSize > SLOT_COUNT && saved.contains("Items", Tag.TAG_LIST)) {
-                collectLegacyOverflowSlots(saved.getList("Items", Tag.TAG_COMPOUND), savedSize);
+            if (savedSize > SLOT_COUNT) {
+                migrateLegacyLayout(saved, savedSize);
+            } else {
+                final CompoundTag itemsTag = saved.copy();
+                itemsTag.putInt("Size", SLOT_COUNT);
+                items.deserializeNBT(itemsTag);
             }
         } else {
             for (int i = 0; i < SLOT_COUNT; i++) {
@@ -124,7 +132,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         }
     }
 
-    /** 弹出所有尚未落地的旧版超界槽位物品（供 onLoad 与方块被破坏时兜底调用）。 */
+    /** 弹出所有尚未落地的旧版外圈/超界槽位物品（供 onLoad 与方块被破坏时兜底调用）。 */
     public void dropPendingLegacyDrops(final Level targetLevel, final BlockPos pos) {
         if (targetLevel.isClientSide || pendingLegacyDrops.isEmpty()) {
             return;
@@ -134,24 +142,47 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         for (final ItemStack stack : toDrop) {
             if (!stack.isEmpty()) {
                 Block.popResource(targetLevel, pos, stack);
-                LOGGER.warn("Void ritual table at {} migrated legacy overflow item -> {}", pos, stack);
+                LOGGER.warn("Void ritual table at {} migrated legacy outer/overflow item -> {}", pos, stack);
             }
         }
         setChanged();
     }
 
-    private void collectLegacyOverflowSlots(final ListTag list, final int savedSize) {
+    /**
+     * 旧 17 槽存档精确迁移：旧中央 3×3（{3,4,5,7,8,9,11,12,13}）按行序迁入新槽 0..8，
+     * 旧外圈 8 槽（{0,1,2,6,10,14,15,16}）及其他超界槽位转入 {@link #pendingLegacyDrops} 弹出。
+     */
+    private void migrateLegacyLayout(final CompoundTag saved, final int savedSize) {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            items.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        if (!saved.contains("Items", Tag.TAG_LIST)) {
+            return;
+        }
+        final ListTag list = saved.getList("Items", Tag.TAG_COMPOUND);
         // 上限防止恶意伪造超大 Size + 超长列表；正常旧档最多 17 槽。
         final int maxEntries = Math.min(list.size(), 64);
+        final Map<Integer, ItemStack> byOldSlot = new LinkedHashMap<>();
         for (int i = 0; i < maxEntries; i++) {
             final CompoundTag entry = list.getCompound(i);
             final int slot = entry.getInt("Slot");
-            if (slot < SLOT_COUNT || slot >= savedSize) {
+            if (slot < 0 || slot >= savedSize) {
                 continue;
             }
             final ItemStack stack = ItemStack.of(entry);
             if (!stack.isEmpty()) {
-                pendingLegacyDrops.add(stack);
+                byOldSlot.put(slot, stack);
+            }
+        }
+        for (int newSlot = 0; newSlot < SLOT_COUNT; newSlot++) {
+            final ItemStack centerStack = byOldSlot.remove(LEGACY_CENTER_TO_NEW[newSlot]);
+            if (centerStack != null && !centerStack.isEmpty()) {
+                items.setStackInSlot(newSlot, centerStack);
+            }
+        }
+        for (final ItemStack outerStack : byOldSlot.values()) {
+            if (!outerStack.isEmpty()) {
+                pendingLegacyDrops.add(outerStack);
             }
         }
     }

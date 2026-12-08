@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 95 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。连续本地迭代时可追加 `--daemon` 复用 Gradle 进程进一步节省启动时间（交付前注意关闭残留 daemon）。
+预期：执行全部 100 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。连续本地迭代时可追加 `--daemon` 复用 Gradle 进程进一步节省启动时间（交付前注意关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -43,12 +43,13 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-其余 82 个测试按类分组：
+其余 89 个测试按类分组：
 
 | 测试类 | 覆盖 |
 | --- | --- |
 | `ManaGameTests`（9） | 悬浮窗四色与文案、重铸滚动互异且和为200、天赋id映射、天赋持久化、充能粉光泽无附魔、重铸覆写不叠加、玩家池总和上限、物品池默认无上限、配置边界合理性。 |
-| `BasinGameTests`（16） | 碰撞/含水/朝向、置物持久化、500mB 魔力罐、掉落物转流体、富集黑名单、冰碎片10mB进料与余量不足10mB直接充满、铁锭催化合金、萤红粉红石火把充能（每件固定500本源）、充能产物在后续池扫描中存活、炼药锅+水桶→镶晶炼药锅+空桶（500mB）、491mB 时部分填充（物品保留余量）、置物组件保留、损坏NBT容错、破坏时掉落、池满中断不复制魔力。 |
+| `BasinGameTests`（16） | 碰撞/含水/朝向、置物持久化、500mB 魔力罐、掉落物转流体、富集黑名单、冰碎片10mB进料与余量不足10mB直接充满、铁锭催化合金、萤红粉红石火把充能（每件固定500本源）、充能产物在后续池扫描中存活、炼药锅+水桶→镶晶炼药锅+空桶（500mB）、491mB 时部分填充（物品保留余量）、置物组件保留、损坏NBT容错、破坏时掉落、池满中断不复制魔力、副手不阻断潜行取物。 |
+| `SourceTreeGameTests`（6） | 本源原木三轴/标签/掉落、本源树叶衰减/可燃/堆肥/剪刀与丝触、1×1 与 2×2 本源树自包含树形生成与砍树自然枯萎、2×2 分枝与侧根遇阻截断防穿墙悬空、本源木质全套去皮/可燃/燃料/标签/双层台阶掉落与 9 项工作台配方。 |
 | `TalentGameTests`（3） | 上限池清零清天赋、零天赋no-op、重铸改写上限并补满当前值。 |
 | `ManaRecoveryGameTests`（4） | 每属性恢复+1至上限、降上限裁剪当前值、扣除器各-1、恢复间隔默认20tick。 |
 | `FluidGameTests`（9） | 四种魔力流体注册完整、魔力流体方块可放置、荧红悬浊液注册、荧红悬浊液桶、镶晶炼药锅接受任意流体、碰撞箱复刻原版炼药锅、物品必须在锅内才触发投水转化、炼药锅投水转化（水→等量悬浊液）、空桶同步与区块广播。 |
@@ -58,15 +59,15 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `EquipmentGameTests`（2） | 无 Curios 时右键透镜不消耗、不抛异常；直接穿戴尝试返回 NO_CURIOS。 |
 | `FourthStateGameTests`（4） | 玩家标记默认未标记并可在克隆时交接、空标签不匹配普通物品、同步包往返、客户端状态清空时通知监听者（换服重新隐藏）。 |
 | `VoidTankGameTests`（3） | 1000mB 只收虚无魔力与液面映射、碰撞贴合模型、损坏NBT消毒（非法流体名/超容量/外来流体）。 |
-| `AltarSacrificeGameTests`（7） | 献祭台死亡注魔与碰撞箱贴合模型、虚无仪式基座碰撞箱与放取/破坏掉落、虚无黑曜石系列建筑方块与统一挖掘硬度/钻石镐需求、虚无沙埋核/取核/坠落/破坏返还与活塞防刷核回归。 |
+| `AltarSacrificeGameTests`（8） | 献祭台死亡注魔与碰撞箱贴合模型、虚无仪式基座碰撞箱与放取/破坏掉落、虚无黑曜石系列建筑方块与统一挖掘硬度/钻石镐需求、虚无沙埋核/取核/坠落/破坏返还与抗爆 1200.0/活塞防刷核、虚无黑曜石灵魂转化合成与建筑配方。 |
 | `IceBoltDamageGameTests`（1） | 同 tick 落下的两发冰弹各造成 1 点伤害，验证冰弹通过 bypasses_cooldown 伤害类型穿过受击冷却。 |
 | `TankPersistenceGameTests`（6） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力、损坏NBT存量报告为0、爆炸战利品表带 copy_nbt 保留魔力。 |
 | `SourceAbsorptionParticleGameTests`（2） | 本源与虚无吸收粒子参数 writeToString/fromCommand 往返及非有限坐标消毒。 |
-| `DemoRegistryGameTests`（5） | 无 ldlib2 注册与右键无异常、破坏掉落内容、NBT Size 钳制与 reviveCaps、虚无仪式阵 118 块严格校验/可选储罐/JEI 最低储罐数/调试工具保留已有储罐魔力与基座物品、旧 17→9 槽热加载与真实磁盘加载无损迁移。 |
+| `DemoRegistryGameTests`（5） | 无 ldlib2 注册与右键无异常、破坏掉落内容、NBT Size 钳制与 reviveCaps、虚无仪式阵 118 块严格校验/可选储罐/JEI 最低储罐数/调试工具保留已有储罐魔力与基座物品、旧 17→9 槽精确映射热加载与真实磁盘加载无损迁移。 |
 
 ## 环境与测试方法
 
-- 测试按场景选用三档自带模板（均关闭类名前缀）：`thekerllos:tiny`（1×2×1，用于纯逻辑/注册/配方/网络包/NBT/标签测试）、`thekerllos:small_arena`（17×9×15，用于单方块/机器/流体/9×7×9 仪式阵与近距冰弹测试）与 `thekerllos:ability_arena`（48×7×48，仅用于 20 格半径古植之心领域测试）。同时关闭测试端 DEBUG/REGISTRIES 冗余日志，并在短生命周期 JVM 上使用 C1 编译层以缩短启动与建场耗时。
+- 测试按场景选用四档自带模板（均关闭类名前缀）：`thekerllos:tiny`（1×2×1，用于纯逻辑/注册/配方/网络包/NBT/标签测试）、`thekerllos:small_arena`（17×9×15，用于单方块/机器/流体/9×7×9 仪式阵与近距冰弹测试）、`thekerllos:tree_arena`（32×32×32，用于 1×1 与 2×2 本源树自包含生长测试）与 `thekerllos:ability_arena`（48×7×48，仅用于 20 格半径古植之心领域测试）。同时关闭测试端 DEBUG/REGISTRIES 冗余日志，并在短生命周期 JVM 上使用 C1 编译层以缩短启动与建场耗时。
 - Forge 47.3.0 mapped/universal JAR 中未发现可直接依赖的 `data/forge/structures/empty.nbt`，因此提交标准 gzip NBT 模板。`generate_template.py` 可用 Python 3 标准库确定性重建；**运行测试不需要 Python**。
 - 测试 FakePlayer 不加入玩家列表或世界实体列表。其 `tick()` 为空且没有真实网络连接，因此正常蓄满测试每服务器 tick 调用一次原生 `ServerPlayer.doTick()` 推进蓄力，避免自动 tick 加手动 tick 的双重推进。真实猪、冰弹仍由 ServerLevel 推进。
 - FakePlayerNetHandler 的 `handleSetCarriedItem()` 是空实现。切槽测试临时构造原生 `ServerGamePacketListenerImpl` 处理实际切槽包，然后在 finally 还原 FakePlayer handler；同时断言实际栏位变化和使用停止，不能用 FakePlayer 的空回调冒充切槽。另有不经回调的 tick 兜底测试。

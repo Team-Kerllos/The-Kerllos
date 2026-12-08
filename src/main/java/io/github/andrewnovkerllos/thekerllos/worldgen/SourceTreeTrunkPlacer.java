@@ -144,7 +144,11 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
             final int[] off = slots.get(i);
             final int rootHeight = 1 + random.nextInt(sideRootMaxHeight);
             for (int y = 0; y < rootHeight; y++) {
-                placeLogIfFree(level, blockSetter, random, cursor.setWithOffset(startPos, off[0], y, off[1]), config);
+                cursor.setWithOffset(startPos, off[0], y, off[1]);
+                // 若下层被实体方块阻挡则立即终止该条侧根，避免生成浮空原木。
+                if (!isFree(level, cursor) || !placeLog(level, blockSetter, random, cursor.immutable(), config)) {
+                    break;
+                }
             }
         }
     }
@@ -175,38 +179,58 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
             final int baseZ = dir == Direction.SOUTH ? 1 : (dir == Direction.NORTH ? 0 : random.nextInt(2));
             BlockPos current = startPos.offset(baseX, startY, baseZ);
 
-            // 水平伸出约 5 格（4–6 格，均值 5），中段微抬，末端 2 格上翘
+            // 水平伸出约 5 格（4–6 格，均值 5），中段微抬，末端 2 格上翘；遇实体地形立即截断，绝不穿墙悬空。
             final int reach = Math.max(3, branchLength + random.nextInt(3) - 1);
-            BlockPos elbowPos = current;
+            BlockPos elbowPos = null;
+            boolean reachedEnd = true;
             for (int step = 1; step <= reach; step++) {
                 current = current.relative(dir);
                 if (step == reach / 2 + 1) {
-                    placeAxisLog(level, blockSetter, random, current, dir.getAxis(), config);
+                    if (!placeAxisLog(level, blockSetter, random, current, dir.getAxis(), config)) {
+                        reachedEnd = false;
+                        break;
+                    }
                     current = current.above();
+                    // 弯肘处向上抬升的那一格使用竖直 Y 轴，贴合树干上折纹理。
+                    if (!placeAxisLog(level, blockSetter, random, current, Direction.Axis.Y, config)) {
+                        reachedEnd = false;
+                        break;
+                    }
                     elbowPos = current;
+                } else if (!placeAxisLog(level, blockSetter, random, current, dir.getAxis(), config)) {
+                    reachedEnd = false;
+                    break;
                 }
-                placeAxisLog(level, blockSetter, random, current, dir.getAxis(), config);
+            }
+
+            final int collarOffset = -(Math.max(1, crownBaseRadius - 2));
+            if (elbowPos != null) {
+                attachments.add(new FoliagePlacer.FoliageAttachment(elbowPos.above(), collarOffset, false));
+            }
+            if (!reachedEnd) {
+                continue;
             }
             final BlockPos tip1 = current.above();
+            if (!placeLog(level, blockSetter, random, tip1, config)) {
+                continue;
+            }
             final BlockPos tip2 = tip1.above();
-            placeLog(level, blockSetter, random, tip1, config);
-            placeLog(level, blockSetter, random, tip2, config);
-
-            // 中后段弯折处贴合小叶团 + 上翘枝顶饱满水晶簇子冠
-            final int collarOffset = -(Math.max(1, crownBaseRadius - 2));
-            attachments.add(new FoliagePlacer.FoliageAttachment(elbowPos.above(), collarOffset, false));
             final int tipOffset = -(Math.max(1, crownBaseRadius - 3));
-            attachments.add(new FoliagePlacer.FoliageAttachment(tip2.above(), tipOffset, false));
+            if (placeLog(level, blockSetter, random, tip2, config)) {
+                attachments.add(new FoliagePlacer.FoliageAttachment(tip2.above(), tipOffset, false));
+            } else {
+                attachments.add(new FoliagePlacer.FoliageAttachment(tip1.above(), tipOffset, false));
+            }
         }
     }
 
-    private void placeAxisLog(final LevelSimulatedReader level,
-                              final BiConsumer<BlockPos, BlockState> blockSetter,
-                              final RandomSource random,
-                              final BlockPos pos,
-                              final Direction.Axis axis,
-                              final TreeConfiguration config) {
-        placeLog(level, blockSetter, random, pos, config,
+    private boolean placeAxisLog(final LevelSimulatedReader level,
+                                 final BiConsumer<BlockPos, BlockState> blockSetter,
+                                 final RandomSource random,
+                                 final BlockPos pos,
+                                 final Direction.Axis axis,
+                                 final TreeConfiguration config) {
+        return placeLog(level, blockSetter, random, pos, config,
                 state -> state.hasProperty(RotatedPillarBlock.AXIS)
                         ? state.setValue(RotatedPillarBlock.AXIS, axis)
                         : state);

@@ -48,4 +48,5 @@ def write_arena(name, width, height, depth):
 
 write_arena('ability_arena', 48, 7, 48)
 write_arena('small_arena', 17, 9, 15)
+write_arena('tree_arena', 32, 32, 32)
 write_arena('tiny', 1, 2, 1)
