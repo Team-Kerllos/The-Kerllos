@@ -98,9 +98,9 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
             for (int y = 0; y < freeTreeHeight; y++) {
                 placeLog(level, blockSetter, random, startPos.above(y), config);
             }
-            // 延伸 1 格尖顶核心并放短内撑，保证 1×1（半径 3–5 + 1–3 下垂叶）全部树叶 distance <= 6。
-            placeLog(level, blockSetter, random, startPos.above(freeTreeHeight), config);
-            placeSingleCrownSupport(level, blockSetter, random, startPos.above(freeTreeHeight - 2),
+            // 短内撑放在 y = freeTreeHeight - 1（树冠第 1 层内部），上下均有树叶完全包裹，
+            // 且主干顶端不再突出到 freeTreeHeight，保证冠顶至少 2 层完整树叶覆盖。
+            placeSingleCrownSupport(level, blockSetter, random, startPos.above(freeTreeHeight - 1),
                     effectiveRadius, config);
             attachments.add(new FoliagePlacer.FoliageAttachment(startPos.above(freeTreeHeight), extraRadius, false));
             return attachments;
@@ -213,12 +213,14 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
 
             // 水平伸出约 5 格（4–6 格，均值 5），中段微抬，末端 2 格上翘
             final int reach = Math.max(3, branchLength + random.nextInt(3) - 1);
+            BlockPos elbowPos = current;
             for (int step = 1; step <= reach; step++) {
                 current = current.relative(dir);
                 if (step == reach / 2 + 1) {
                     // 中后段先斜抬 1 格，形成自然微弧
                     placeAxisLog(level, blockSetter, random, current, dir.getAxis(), config);
                     current = current.above();
+                    elbowPos = current;
                 }
                 placeAxisLog(level, blockSetter, random, current, dir.getAxis(), config);
             }
@@ -228,9 +230,11 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
             placeLog(level, blockSetter, random, tip1, config);
             placeLog(level, blockSetter, random, tip2, config);
 
-            // 在上翘枝顶挂一簇小型水晶树冠（radiusOffset = -(crownBaseRadius - 3) 使子冠半径落在约 3 格）
-            final int subOffset = -(Math.max(1, crownBaseRadius - 3));
-            attachments.add(new FoliagePlacer.FoliageAttachment(tip2.above(), subOffset, false));
+            // 中后段弯折处补一簇贴合小叶团，防止外段斜枝裸露；上翘枝顶挂饱满水晶簇子冠（包裹 tip1/tip2 及顶面）
+            final int collarOffset = -(Math.max(1, crownBaseRadius - 2));
+            attachments.add(new FoliagePlacer.FoliageAttachment(elbowPos.above(), collarOffset, false));
+            final int tipOffset = -(Math.max(1, crownBaseRadius - 3));
+            attachments.add(new FoliagePlacer.FoliageAttachment(tip2.above(), tipOffset, false));
         }
     }
 
@@ -240,18 +244,16 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
                                        final BlockPos trunkTop,
                                        final int radius,
                                        final TreeConfiguration config) {
-        // 1. 尖顶中心原木芯：支撑高耸的 7–11 层水晶尖顶
-        for (int dy = 0; dy <= 3; dy++) {
+        // 1. 冠内原木芯严格限制在 trunkTop + 0..2（即最小 7 层树冠的第 3–5 层内部），
+        // 确保即便最小 7 层树冠（顶层 trunkTop + 3）也在顶面和四周完整包裹原木，同时支撑 11 层尖顶不误枯萎。
+        for (int dy = 0; dy <= 2; dy++) {
             placeLog(level, blockSetter, random, trunkTop.offset(0, dy, 0), config);
             placeLog(level, blockSetter, random, trunkTop.offset(1, dy, 0), config);
             placeLog(level, blockSetter, random, trunkTop.offset(0, dy, 1), config);
             placeLog(level, blockSetter, random, trunkTop.offset(1, dy, 1), config);
         }
-        placeLog(level, blockSetter, random, trunkTop.offset(0, 4, 0), config);
-        placeLog(level, blockSetter, random, trunkTop.offset(1, 4, 1), config);
-        placeLog(level, blockSetter, random, trunkTop.offset(0, 5, 0), config);
 
-        // 2. 下腹内撑辐射枝（位于 y = trunkTop - 2），覆盖半径 6–9 格整圆下腹与 1–3 格下垂叶
+        // 2. 下腹内撑辐射枝（位于 y = trunkTop - 2，即树冠第 1 层内部，上下与外侧均有完整树叶包裹）
         final BlockPos waistBase = trunkTop.below(2);
         final int spokeReach = Math.max(2, radius - 3);
         for (int step = 1; step <= spokeReach; step++) {
@@ -265,8 +267,8 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
             placeAxisLog(level, blockSetter, random, waistBase.offset(1, 0, 1 + step), Direction.Axis.Z, config);
         }
 
-        // 四斜向内撑（含 R>=7 时的外叉节点，保证 22.5° 扇区外缘及下垂叶 distance <= 6）
-        final int diagReach = Math.max(2, (int) Math.floor((radius - 2.0) / Math.sqrt(2.0)));
+        // 四斜向内撑（严格收缩在安全核心半径内，避免从圆周底缘或破碎切面露骨）
+        final int diagReach = Math.max(1, (int) Math.floor((radius - 2.6) / Math.sqrt(2.0)));
         final int[][] diagOrigins = {{0, 0, -1, -1}, {1, 0, 1, -1}, {0, 1, -1, 1}, {1, 1, 1, 1}};
         for (final int[] d : diagOrigins) {
             for (int step = 1; step <= diagReach; step++) {
@@ -283,16 +285,20 @@ public final class SourceTreeTrunkPlacer extends TrunkPlacer {
             }
         }
 
-        // 3. 中上层内撑十字（位于 y = trunkTop + 1，完全藏在树冠内部），保证中高层宽缘树叶 distance <= 6
-        final BlockPos upperBase = trunkTop.above(1);
-        final int upperReach = Math.max(2, radius - 4);
+        // 3. 中层内撑十字（位于 y = trunkTop，即第 3 层内部，完全被第 4 层及以上树叶严密覆盖）
+        final BlockPos upperBase = trunkTop;
+        final int upperReach = Math.max(2, Math.min(4, radius - 4));
         for (int step = 1; step <= upperReach; step++) {
             placeAxisLog(level, blockSetter, random, upperBase.offset(-step, 0, 0), Direction.Axis.X, config);
+            placeAxisLog(level, blockSetter, random, upperBase.offset(-step, 0, 1), Direction.Axis.X, config);
+            placeAxisLog(level, blockSetter, random, upperBase.offset(1 + step, 0, 0), Direction.Axis.X, config);
             placeAxisLog(level, blockSetter, random, upperBase.offset(1 + step, 0, 1), Direction.Axis.X, config);
             placeAxisLog(level, blockSetter, random, upperBase.offset(0, 0, -step), Direction.Axis.Z, config);
+            placeAxisLog(level, blockSetter, random, upperBase.offset(1, 0, -step), Direction.Axis.Z, config);
+            placeAxisLog(level, blockSetter, random, upperBase.offset(0, 0, 1 + step), Direction.Axis.Z, config);
             placeAxisLog(level, blockSetter, random, upperBase.offset(1, 0, 1 + step), Direction.Axis.Z, config);
         }
-        final int upperDiag = Math.max(1, (int) Math.floor((radius - 3.5) / Math.sqrt(2.0)));
+        final int upperDiag = Math.max(1, Math.min(3, (int) Math.floor((radius - 3.6) / Math.sqrt(2.0))));
         for (final int[] d : diagOrigins) {
             for (int step = 1; step <= upperDiag; step++) {
                 placeLog(level, blockSetter, random,

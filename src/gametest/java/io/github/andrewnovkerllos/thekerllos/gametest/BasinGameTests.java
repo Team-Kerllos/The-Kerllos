@@ -781,84 +781,115 @@ public final class BasinGameTests {
         final BlockState readySapling = saplingBlock.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SaplingBlock.STAGE, 1);
 
-        // Plant 2x2 source saplings on grass blocks.
-        for (int dx = 0; dx <= 1; dx++) {
-            for (int dz = 0; dz <= 1; dz++) {
-                helper.setBlock(originRel.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
-                helper.setBlock(originRel.offset(dx, 0, dz), readySapling);
-            }
-        }
-
-        // Fixed seed that triggers 2x2 growth including upper-middle upturned branches.
-        saplingBlock.advanceTree(helper.getLevel(), originAbs, readySapling,
-                net.minecraft.util.RandomSource.create(20261209L));
-
-        // Ground blocks under all 4 saplings must remain grass blocks.
-        for (int dx = 0; dx <= 1; dx++) {
-            for (int dz = 0; dz <= 1; dz++) {
-                helper.assertTrue(helper.getLevel().getBlockState(originAbs.offset(dx, -1, dz))
-                                .is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK),
-                        "2x2 mega source tree must not modify ground block at (" + dx + "," + dz + ")");
-            }
-        }
-
-        // 2x2 trunk must reach at least height 9 (1.5x of 6).
-        for (int y = 0; y < 9; y++) {
-            for (int dx = 0; dx <= 1; dx++) {
-                for (int dz = 0; dz <= 1; dz++) {
-                    helper.assertTrue(helper.getLevel().getBlockState(originAbs.offset(dx, y, dz))
-                                    .is(TheKerllos.SOURCE_LOG.get()),
-                            "2x2 trunk must be solid source_log at (" + dx + "," + y + "," + dz + ")");
+        // Test 6 diverse seeds to cover intact/shattered, radii 6..9, layers 7..11, and branches.
+        final long[] seeds = {20261209L, 20261210L, 20261211L, 20261212L, 20261213L, 20261214L};
+        int treesWithBranches = 0;
+        for (final long seed : seeds) {
+            // Reset test volume before each seed.
+            for (int dx = -14; dx <= 15; dx++) {
+                for (int dy = 0; dy <= 28; dy++) {
+                    for (int dz = -14; dz <= 15; dz++) {
+                        helper.getLevel().setBlock(originAbs.offset(dx, dy, dz),
+                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    }
                 }
             }
-        }
-
-        // Side roots (1..3 tall source_log) must exist on at least 2 of the 8 side columns at y=0.
-        final int[][] sideOffsets = {{-1, 0}, {-1, 1}, {2, 0}, {2, 1}, {0, -1}, {1, -1}, {0, 2}, {1, 2}};
-        int sideRootCount = 0;
-        for (final int[] off : sideOffsets) {
-            if (helper.getLevel().getBlockState(originAbs.offset(off[0], 0, off[1])).is(TheKerllos.SOURCE_LOG.get())) {
-                sideRootCount++;
-                // Root height must not exceed 3 blocks.
-                helper.assertFalse(helper.getLevel().getBlockState(originAbs.offset(off[0], 3, off[1]))
-                                .is(TheKerllos.SOURCE_LOG.get()),
-                        "2x2 side root must not exceed 3 blocks tall");
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    helper.setBlock(originRel.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+                    helper.setBlock(originRel.offset(dx, 0, dz), readySapling);
+                }
             }
-        }
-        helper.assertTrue(sideRootCount >= 2,
-                "2x2 mega source tree must generate side roots around the sapling base, got " + sideRootCount);
 
-        // Verify massive crystal cluster canopy + zero unsupported leaves + upper-middle branch logs extending >= 4.
-        int leaves = 0;
-        int unsupportedLeaves = 0;
-        int outerBranchLogs = 0;
-        for (int dx = -14; dx <= 15; dx++) {
-            for (int dy = 0; dy <= 28; dy++) {
-                for (int dz = -14; dz <= 15; dz++) {
-                    final BlockState s = helper.getLevel().getBlockState(originAbs.offset(dx, dy, dz));
-                    if (s.is(TheKerllos.SOURCE_LEAVES.get())) {
-                        leaves++;
-                        if (s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
-                                || s.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) >= 7) {
-                            unsupportedLeaves++;
-                        }
-                    } else if (s.is(TheKerllos.SOURCE_LOG.get()) && dy >= 4 && dy <= 16) {
-                        final int distFromTrunk = Math.max(
-                                dx < 0 ? -dx : Math.max(0, dx - 1),
-                                dz < 0 ? -dz : Math.max(0, dz - 1));
-                        if (distFromTrunk >= 4) {
-                            outerBranchLogs++;
+            saplingBlock.advanceTree(helper.getLevel(), originAbs, readySapling,
+                    net.minecraft.util.RandomSource.create(seed));
+
+            // Ground blocks under all 4 saplings must remain grass blocks.
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    helper.assertTrue(helper.getLevel().getBlockState(originAbs.offset(dx, -1, dz))
+                                    .is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK),
+                            "seed=" + seed + " 2x2 mega source tree must not modify ground block at (" + dx + "," + dz + ")");
+                }
+            }
+
+            // 2x2 trunk must reach at least height 9 (1.5x of 6).
+            for (int y = 0; y < 9; y++) {
+                for (int dx = 0; dx <= 1; dx++) {
+                    for (int dz = 0; dz <= 1; dz++) {
+                        helper.assertTrue(helper.getLevel().getBlockState(originAbs.offset(dx, y, dz))
+                                        .is(TheKerllos.SOURCE_LOG.get()),
+                                "seed=" + seed + " 2x2 trunk must be solid source_log at (" + dx + "," + y + "," + dz + ")");
+                    }
+                }
+            }
+
+            // Side roots (1..3 tall source_log) must exist on at least 2 of the 8 side columns at y=0.
+            final int[][] sideOffsets = {{-1, 0}, {-1, 1}, {2, 0}, {2, 1}, {0, -1}, {1, -1}, {0, 2}, {1, 2}};
+            int sideRootCount = 0;
+            for (final int[] off : sideOffsets) {
+                if (helper.getLevel().getBlockState(originAbs.offset(off[0], 0, off[1])).is(TheKerllos.SOURCE_LOG.get())) {
+                    sideRootCount++;
+                    helper.assertFalse(helper.getLevel().getBlockState(originAbs.offset(off[0], 3, off[1]))
+                                    .is(TheKerllos.SOURCE_LOG.get()),
+                            "seed=" + seed + " 2x2 side root must not exceed 3 blocks tall");
+                }
+            }
+            helper.assertTrue(sideRootCount >= 2,
+                    "seed=" + seed + " 2x2 mega source tree must generate side roots, got " + sideRootCount);
+
+            // Verify massive crystal cluster canopy + zero unsupported leaves + complete leaf capping of trunk & branches.
+            int leaves = 0;
+            int unsupportedLeaves = 0;
+            int outerBranchLogs = 0;
+            int uncappedCrownOrTipLogs = 0;
+            for (int dx = -14; dx <= 15; dx++) {
+                for (int dy = 0; dy <= 28; dy++) {
+                    for (int dz = -14; dz <= 15; dz++) {
+                        final BlockPos p = originAbs.offset(dx, dy, dz);
+                        final BlockState s = helper.getLevel().getBlockState(p);
+                        if (s.is(TheKerllos.SOURCE_LEAVES.get())) {
+                            leaves++;
+                            if (s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
+                                    || s.getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) >= 7) {
+                                unsupportedLeaves++;
+                            }
+                        } else if (s.is(TheKerllos.SOURCE_LOG.get())) {
+                            final int distFromTrunk = Math.max(
+                                    dx < 0 ? -dx : Math.max(0, dx - 1),
+                                    dz < 0 ? -dz : Math.max(0, dz - 1));
+                            if (dy >= 4 && dy <= 16 && distFromTrunk >= 4) {
+                                outerBranchLogs++;
+                            }
+                            // Every log above bare-trunk/root zone (dy >= 4) except the inner 1..2 horizontal branch collar
+                            // must be capped above by either another log or source_leaves (no poking top logs or bare tips).
+                            final BlockState above = helper.getLevel().getBlockState(p.above());
+                            final boolean isInnerBranchStem = dy >= 4 && dy <= 14 && distFromTrunk >= 1 && distFromTrunk <= 2
+                                    && s.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
+                                            != Direction.Axis.Y;
+                            if (dy >= 4 && !isInnerBranchStem
+                                    && !above.is(TheKerllos.SOURCE_LOG.get())
+                                    && !above.is(TheKerllos.SOURCE_LEAVES.get())) {
+                                uncappedCrownOrTipLogs++;
+                            }
                         }
                     }
                 }
             }
+            helper.assertTrue(leaves >= 200,
+                    "seed=" + seed + " 2x2 crystal cluster crown must place dense source_leaves, got " + leaves);
+            helper.assertTrue(unsupportedLeaves == 0,
+                    "seed=" + seed + " every generated 2x2 source_leaves must have distance < 7, unsupported="
+                            + unsupportedLeaves);
+            helper.assertTrue(uncappedCrownOrTipLogs == 0,
+                    "seed=" + seed + " main trunk top, crown ribs, and upturned branch tips must all be leaf-wrapped, uncapped="
+                            + uncappedCrownOrTipLogs);
+            if (outerBranchLogs >= 1) {
+                treesWithBranches++;
+            }
         }
-        helper.assertTrue(leaves >= 200, "2x2 crystal cluster crown must place dense source_leaves, got " + leaves);
-        helper.assertTrue(unsupportedLeaves == 0,
-                "Every generated 2x2 source_leaves block must be non-persistent with distance < 7, unsupported="
-                        + unsupportedLeaves);
-        helper.assertTrue(outerBranchLogs >= 1,
-                "Seeded 2x2 mega source tree must exhibit upper-middle branches extending >= 4 blocks");
+        helper.assertTrue(treesWithBranches >= 1,
+                "At least one seeded 2x2 mega source tree must exhibit upper-middle branches extending >= 4 blocks");
         helper.succeed();
     }
 }

@@ -93,8 +93,8 @@ public final class CrystalClusterFoliagePlacer extends FoliagePlacer {
             shardAngles[i] = phase + i * (Math.PI * 2.0 / shardCount) + (intact ? 0.0 : (random.nextDouble() - 0.5) * 0.35);
         }
 
-        // 树冠垂直偏移为 0；树干伸入树冠下腹 2 层（1×1）或 3 层（2×2），水晶簇主尖向上矗立。
-        final int overlap = doubleTrunk ? 3 : (isSubCrown ? 1 : 2);
+        // 树冠垂直偏移为 0；1×1 树干伸入冠底 2 层，2×2 主干伸入 3 层，侧枝子冠伸入 2 层以完整包住上翘枝干与弯肘。
+        final int overlap = doubleTrunk ? 3 : 2;
         final BlockPos origin = attachment.pos().above(offset);
         final int baseY = origin.getY() - overlap;
         final double centerX = doubleTrunk ? 0.5 : 0.0;
@@ -140,9 +140,12 @@ public final class CrystalClusterFoliagePlacer extends FoliagePlacer {
                                 scale += 0.09;
                             }
                         }
-                        localMaxR = Math.min(effectiveRadius, Math.max(0.65, baseLayerR * scale));
-                        // 破碎晶尖顶部允许轻微斜断缺角
-                        if (t > 0.88 && dist > (doubleTrunk ? 1.1 : 0.5) && random.nextFloat() < 0.35f) {
+                        // 保护树冠内部原木核心与下腹内撑：破碎切面不得切穿内撑安全半径，避免树干或内撑裸露
+                        final double safeInnerR = computeProtectedCoreRadius(effectiveRadius, layer, doubleTrunk, isSubCrown);
+                        localMaxR = Math.min(effectiveRadius, Math.max(safeInnerR, baseLayerR * scale));
+                        // 破碎晶尖顶部允许外圈轻微斜断，但始终保留中心原木芯正上方的完整树叶封顶
+                        final double protectedCapR = doubleTrunk ? 1.55 : 1.05;
+                        if (t > 0.88 && dist > protectedCapR && random.nextFloat() < 0.35f) {
                             continue;
                         }
                     }
@@ -158,6 +161,20 @@ public final class CrystalClusterFoliagePlacer extends FoliagePlacer {
                                 rimHangCandidates.add(cursor.immutable());
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // 侧枝子冠兜底：确保上翘枝顶（origin.below()）顶面与四侧面均有树叶完整包裹
+        if (isSubCrown) {
+            final BlockPos tipLog = origin.below();
+            tryPlaceLeaf(level, foliageSetter, random, config, origin);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx != 0 || dz != 0) {
+                        tryPlaceLeaf(level, foliageSetter, random, config, tipLog.offset(dx, 0, dz));
+                        tryPlaceLeaf(level, foliageSetter, random, config, tipLog.offset(dx, -1, dz));
                     }
                 }
             }
@@ -188,23 +205,49 @@ public final class CrystalClusterFoliagePlacer extends FoliagePlacer {
     }
 
     /**
+     * 计算当前层的受保护内核半径：确保破碎水晶簇切面不会削穿冠内原木芯或承重内撑，避免原木外露。
+     */
+    private static double computeProtectedCoreRadius(final int effectiveRadius,
+                                                     final int layer,
+                                                     final boolean doubleTrunk,
+                                                     final boolean isSubCrown) {
+        if (isSubCrown) {
+            return layer <= 2 ? 1.6 : 1.05;
+        }
+        if (!doubleTrunk) {
+            if (layer <= 2) {
+                return Math.max(1.6, effectiveRadius - 1.2);
+            }
+            return 1.05;
+        }
+        // 2×2：第 0–2 层保护下腹辐射内撑（半径 <= R-2）；第 3–4 层保护中层十字内撑；上层保护 2×2 中心芯
+        if (layer <= 2) {
+            return Math.max(2.5, effectiveRadius - 1.5);
+        }
+        if (layer <= 4) {
+            return Math.max(2.5, Math.min(5.2, effectiveRadius - 2.0));
+        }
+        return 1.55;
+    }
+
+    /**
      * 计算水晶簇各高度层的基准圆半径：底缘微收（晶底倒角）、中下部最宽、中上部收束成水晶尖簇。
      */
     private static double computeCrystalProfileRadius(final int effectiveRadius,
                                                       final double t,
                                                       final boolean doubleTrunk) {
         if (t < 0.18) {
-            // 晶簇底部倒角：从 0.84R 过渡至 1.0R
-            return effectiveRadius * (0.84 + 0.16 * (t / 0.18));
+            // 晶簇底部倒角：从 0.88R 过渡至 1.0R，确保下腹内撑被底层树叶严密托底
+            return effectiveRadius * (0.88 + 0.12 * (t / 0.18));
         }
         if (t <= 0.42) {
             // 晶簇最宽腰身
             return effectiveRadius;
         }
-        // 中上部向晶尖平滑收束
+        // 中上部向晶尖锐利收束（指数 < 1 呈现利落的水晶棱锥轮廓，避免顶部过胖导致外缘超距）
         final double upperT = (t - 0.42) / 0.58;
-        final double tipRadius = doubleTrunk ? 1.15 : 0.55;
-        return tipRadius + (effectiveRadius - tipRadius) * (1.0 - Math.pow(upperT, 1.15));
+        final double tipRadius = doubleTrunk ? 1.35 : 0.65;
+        return tipRadius + (effectiveRadius - tipRadius) * (1.0 - Math.pow(upperT, 0.88));
     }
 
     /**
@@ -218,12 +261,12 @@ public final class CrystalClusterFoliagePlacer extends FoliagePlacer {
                                       final boolean isSubCrown) {
         final int dx = anchor.getX() - origin.getX();
         final int dz = anchor.getZ() - origin.getZ();
-        final int supportY = isSubCrown ? origin.getY() - 1 : origin.getY() - 2;
+        final int supportY = doubleTrunk ? origin.getY() - 2 : origin.getY() - 1;
         final int minLogDist;
         if (!doubleTrunk) {
             int best = Math.abs(dx) + Math.abs(dz);
             if (!isSubCrown) {
-                // 1×1 主冠内撑：中心 (0,0) + 4 正方向 reach=min(2,R-2) + R>=5 时的 4 对角 reach=2
+                // 1×1 主冠内撑位于 y = origin - 1：中心 (0,0) + 4 正方向 reach=min(2,R-2) + R>=5 时的 4 对角 reach=2
                 final int cReach = Math.min(2, Math.max(0, effectiveRadius - 2));
                 best = Math.min(best, Math.abs(Math.abs(dx) - cReach) + Math.abs(dz));
                 best = Math.min(best, Math.abs(dx) + Math.abs(Math.abs(dz) - cReach));
@@ -238,11 +281,11 @@ public final class CrystalClusterFoliagePlacer extends FoliagePlacer {
             final int oz = dz <= 0 ? 0 : 1;
             int best = Math.abs(dx - ox) + Math.abs(dz - oz);
             final int spoke = Math.max(2, effectiveRadius - 3);
-            best = Math.min(best, Math.abs(dx + spoke) + Math.abs(dz));
-            best = Math.min(best, Math.abs(dx - (1 + spoke)) + Math.abs(dz - 1));
-            best = Math.min(best, Math.abs(dx) + Math.abs(dz + spoke));
-            best = Math.min(best, Math.abs(dx - 1) + Math.abs(dz - (1 + spoke)));
-            final int diag = Math.max(2, (int) Math.floor((effectiveRadius - 2.2) / Math.sqrt(2.0)));
+            best = Math.min(best, Math.abs(dx + spoke) + Math.abs(dz - oz));
+            best = Math.min(best, Math.abs(dx - (1 + spoke)) + Math.abs(dz - oz));
+            best = Math.min(best, Math.abs(dx - ox) + Math.abs(dz + spoke));
+            best = Math.min(best, Math.abs(dx - ox) + Math.abs(dz - (1 + spoke)));
+            final int diag = Math.max(1, (int) Math.floor((effectiveRadius - 2.6) / Math.sqrt(2.0)));
             final int sx = dx <= 0 ? -1 : 1;
             final int sz = dz <= 0 ? -1 : 1;
             for (int step = 1; step <= diag; step++) {
