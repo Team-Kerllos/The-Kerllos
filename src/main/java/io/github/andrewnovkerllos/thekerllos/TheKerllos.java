@@ -17,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -290,6 +291,13 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_LOG_ITEM = ITEMS.register("source_log",
             () -> new BlockItem(SOURCE_LOG.get(), new Item.Properties()));
 
+    /** 本源树叶：原版 LeavesBlock，模型内自带 cutout_mipped 与整体自发光效果。 */
+    public static final RegistryObject<Block> SOURCE_LEAVES = BLOCKS.register("source_leaves",
+            () -> new LeavesBlock(BlockBehaviour.Properties.copy(Blocks.OAK_LEAVES)));
+
+    public static final RegistryObject<Item> SOURCE_LEAVES_ITEM = ITEMS.register("source_leaves",
+            () -> new BlockItem(SOURCE_LEAVES.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -335,6 +343,7 @@ public final class TheKerllos {
                         output.accept(VOID_OBSIDIAN_WALL_ITEM.get());
                         output.accept(VOID_SAND_ITEM.get());
                         output.accept(SOURCE_LOG_ITEM.get());
+                        output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })

@@ -643,4 +643,53 @@ public final class BasinGameTests {
                 "source_log loot table must drop itself");
         helper.succeed();
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 20)
+    public static void sourceLeavesRegisteredWithDecayTagsAndShearsDrop(final GameTestHelper helper) {
+        final net.minecraft.world.level.block.Block block = TheKerllos.SOURCE_LEAVES.get();
+        helper.assertTrue(block instanceof net.minecraft.world.level.block.LeavesBlock,
+                "source_leaves must be a LeavesBlock");
+        final BlockPos logRel = new BlockPos(11, 3, 9);
+        final BlockPos leafRel = new BlockPos(12, 3, 9);
+        final BlockPos leafAbs = helper.absolutePos(leafRel);
+        helper.setBlock(logRel, TheKerllos.SOURCE_LOG.get());
+        helper.setBlock(leafRel, block.defaultBlockState());
+
+        final BlockState leafState = helper.getLevel().getBlockState(leafAbs);
+        helper.assertTrue(leafState.is(net.minecraft.tags.BlockTags.LEAVES),
+                "source_leaves must belong to #minecraft:leaves block tag");
+        helper.assertTrue(leafState.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE),
+                "source_leaves must belong to #minecraft:mineable/hoe");
+        helper.assertTrue(new ItemStack(TheKerllos.SOURCE_LEAVES_ITEM.get()).is(net.minecraft.tags.ItemTags.LEAVES),
+                "source_leaves item must belong to #minecraft:leaves item tag");
+        helper.assertTrue(Float.compare(leafState.getDestroySpeed(helper.getLevel(), leafAbs),
+                        net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                                .getDestroySpeed(helper.getLevel(), leafAbs)) == 0,
+                "source_leaves destroy speed must match oak leaves");
+
+        // Adjacent to source_log (#minecraft:logs), LeavesBlock.tick resolves distance=1 so leaves stay supported.
+        leafState.tick(helper.getLevel(), leafAbs, helper.getLevel().random);
+        helper.assertTrue(helper.getLevel().getBlockState(leafAbs)
+                        .getValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE) == 1,
+                "source_leaves next to source_log must resolve distance=1");
+
+        // Shears and Silk Touch drop the leaf block; bare hand does not.
+        final java.util.List<ItemStack> shearDrops = net.minecraft.world.level.block.Block.getDrops(
+                leafState, helper.getLevel(), leafAbs, null, null, new ItemStack(Items.SHEARS));
+        helper.assertTrue(shearDrops.size() == 1 && shearDrops.get(0).is(TheKerllos.SOURCE_LEAVES_ITEM.get()),
+                "Shearing source_leaves must drop itself");
+
+        final ItemStack silkHoe = new ItemStack(Items.IRON_HOE);
+        silkHoe.enchant(Enchantments.SILK_TOUCH, 1);
+        final java.util.List<ItemStack> silkDrops = net.minecraft.world.level.block.Block.getDrops(
+                leafState, helper.getLevel(), leafAbs, null, null, silkHoe);
+        helper.assertTrue(silkDrops.size() == 1 && silkDrops.get(0).is(TheKerllos.SOURCE_LEAVES_ITEM.get()),
+                "Silk Touch on source_leaves must drop itself");
+
+        final java.util.List<ItemStack> handDrops = net.minecraft.world.level.block.Block.getDrops(
+                leafState, helper.getLevel(), leafAbs, null, null, ItemStack.EMPTY);
+        helper.assertTrue(handDrops.stream().noneMatch(s -> s.is(TheKerllos.SOURCE_LEAVES_ITEM.get())),
+                "Bare-hand break must not drop source_leaves block");
+        helper.succeed();
+    }
 }
