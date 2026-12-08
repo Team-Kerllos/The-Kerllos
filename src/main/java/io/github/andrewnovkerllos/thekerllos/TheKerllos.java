@@ -283,6 +283,13 @@ public final class TheKerllos {
             () -> new io.github.andrewnovkerllos.thekerllos.item.VoidSandBlockItem(
                     VOID_SAND.get(), new Item.Properties()));
 
+    /** 本源原木：原版 RotatedPillarBlock，模型内自带 cutout 与自发光本源结晶层。 */
+    public static final RegistryObject<Block> SOURCE_LOG = BLOCKS.register("source_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.OAK_LOG)));
+
+    public static final RegistryObject<Item> SOURCE_LOG_ITEM = ITEMS.register("source_log",
+            () -> new BlockItem(SOURCE_LOG.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -327,6 +334,7 @@ public final class TheKerllos {
                         output.accept(VOID_OBSIDIAN_SLAB_ITEM.get());
                         output.accept(VOID_OBSIDIAN_WALL_ITEM.get());
                         output.accept(VOID_SAND_ITEM.get());
+                        output.accept(SOURCE_LOG_ITEM.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })

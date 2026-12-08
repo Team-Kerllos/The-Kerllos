@@ -607,4 +607,40 @@ public final class BasinGameTests {
         player.discard();
         helper.succeed();
     }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 20)
+    public static void sourceLogRegisteredWithPillarAxesTagsAndDrop(final GameTestHelper helper) {
+        final net.minecraft.world.level.block.Block block = TheKerllos.SOURCE_LOG.get();
+        helper.assertTrue(block instanceof net.minecraft.world.level.block.RotatedPillarBlock,
+                "source_log must be a RotatedPillarBlock");
+        final BlockPos rel = new BlockPos(11, 3, 9);
+        final BlockPos abs = helper.absolutePos(rel);
+        for (final Direction.Axis axis : Direction.Axis.values()) {
+            final BlockState state = block.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, axis);
+            helper.setBlock(rel, state);
+            helper.assertTrue(helper.getLevel().getBlockState(abs)
+                            .getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == axis,
+                    "source_log must preserve axis=" + axis.getName());
+        }
+        final BlockState yState = block.defaultBlockState();
+        helper.assertTrue(yState.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE),
+                "source_log must be mineable with axe");
+        helper.assertTrue(yState.is(net.minecraft.tags.BlockTags.LOGS)
+                        && yState.is(net.minecraft.tags.BlockTags.LOGS_THAT_BURN),
+                "source_log must belong to vanilla logs and logs_that_burn block tags");
+        final ItemStack item = new ItemStack(TheKerllos.SOURCE_LOG_ITEM.get());
+        helper.assertTrue(item.is(net.minecraft.tags.ItemTags.LOGS)
+                        && item.is(net.minecraft.tags.ItemTags.LOGS_THAT_BURN),
+                "source_log item must belong to vanilla logs and logs_that_burn item tags");
+        helper.assertTrue(Float.compare(yState.getDestroySpeed(helper.getLevel(), abs),
+                        net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState()
+                                .getDestroySpeed(helper.getLevel(), abs)) == 0,
+                "source_log destroy speed must match oak log");
+        final java.util.List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(
+                yState, helper.getLevel(), abs, null, null, new ItemStack(Items.IRON_AXE));
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(TheKerllos.SOURCE_LOG_ITEM.get()),
+                "source_log loot table must drop itself");
+        helper.succeed();
+    }
 }

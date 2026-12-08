@@ -63,6 +63,7 @@
   "block.thekerllos.void_obsidian_wall": "虚无黑曜石墙",
   "block.thekerllos.void_sand": "虚无沙",
   "block.thekerllos.void_sand.with_core": "埋有虚无反应核心的虚无沙",
+  "block.thekerllos.source_log": "本源原木",
   "config.jade.plugin_thekerllos.basin_held_item": "富集池承载物品",
   "config.jade.plugin_thekerllos.altar_held_item": "献祭台献祭物品",
   "config.jade.plugin_thekerllos.pedestal_held_item": "仪式基座承载物品",
