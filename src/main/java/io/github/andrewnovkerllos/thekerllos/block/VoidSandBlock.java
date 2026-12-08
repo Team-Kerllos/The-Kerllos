@@ -13,8 +13,11 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -38,6 +41,15 @@ public class VoidSandBlock extends SandBlock {
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(HAS_CORE);
+    }
+
+    @Override
+    public float getExplosionResistance(final BlockState state, final BlockGetter level,
+                                        final BlockPos pos, final Explosion explosion) {
+        if (state.getValue(HAS_CORE)) {
+            return Blocks.OBSIDIAN.getExplosionResistance();
+        }
+        return super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override

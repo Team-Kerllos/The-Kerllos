@@ -313,6 +313,9 @@ public final class AltarSacrificeGameTests {
                 "Void sand destroy speed must match vanilla sand");
         helper.assertFalse(sandState.getValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE),
                 "Fresh void sand must not have an embedded core");
+        helper.assertTrue(sandState.getExplosionResistance(helper.getLevel(), pos, null)
+                        == Blocks.SAND.defaultBlockState().getExplosionResistance(helper.getLevel(), pos, null),
+                "Plain void sand explosion resistance must match vanilla sand");
 
         // 1. Right-click with void reaction core consumes 1 core and toggles has_core=true.
         final FakePlayer player = new FakePlayer(helper.getLevel(),
@@ -323,6 +326,9 @@ public final class AltarSacrificeGameTests {
         helper.assertTrue(helper.getBlockState(rel)
                         .getValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE),
                 "Using a void reaction core on void sand must embed it");
+        helper.assertTrue(helper.getBlockState(rel).getExplosionResistance(helper.getLevel(), pos, null)
+                        == Blocks.OBSIDIAN.getExplosionResistance(),
+                "Embedded void sand explosion resistance must match vanilla obsidian (1200.0)");
         helper.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
                 "Embedding a core must consume 1 void reaction core");
 
