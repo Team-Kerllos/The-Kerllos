@@ -607,4 +607,118 @@ public final class BasinGameTests {
         player.discard();
         helper.succeed();
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceBasinAcceptsCompostablesAndSourceLogs(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(7, 3, 7);
+        final BlockPos pos = helper.absolutePos(rel);
+        // Clear any leftover drops from prior GameTest runs sharing run-gametest/world.
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1.5d))) {
+            stale.discard();
+        }
+        helper.setBlock(rel, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+
+        // 1. Compostable items yield 5 mB each (vanilla seeds, apples, and source leaves/sapling).
+        final ItemEntity seeds = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.WHEAT_SEEDS, 3));
+        helper.getLevel().addFreshEntity(seeds);
+        helper.assertTrue(basin.convertCompostable(seeds) == 15,
+                "3 wheat seeds must yield 3 * 5 = 15 mB source mana");
+        helper.assertTrue(seeds.isRemoved(), "All 3 consumed seeds must be removed");
+        helper.assertTrue(basin.getFluid().getAmount() == 15, "Pool must hold 15 mB");
+
+        final ItemEntity leaves = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.SOURCE_LEAVES_ITEM.get(), 2));
+        helper.getLevel().addFreshEntity(leaves);
+        helper.assertTrue(basin.convertCompostable(leaves) == 10,
+                "2 source leaves (compostable) must yield 10 mB source mana");
+        helper.assertTrue(leaves.isRemoved(), "Consumed source leaves must be removed");
+
+        // 2. Non-compostable items (cobblestone, vanilla oak log, source wood) must be ignored.
+        final ItemEntity cobble = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.COBBLESTONE, 2));
+        final ItemEntity oakLog = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.OAK_LOG, 1));
+        final ItemEntity sourceWood = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.SOURCE_WOOD_ITEM.get(), 1));
+        helper.getLevel().addFreshEntity(cobble);
+        helper.getLevel().addFreshEntity(oakLog);
+        helper.getLevel().addFreshEntity(sourceWood);
+        helper.assertTrue(basin.convertCompostable(cobble) == 0 && basin.convertSourceLog(cobble) == 0,
+                "Cobblestone must not enrich the basin");
+        helper.assertTrue(basin.convertCompostable(oakLog) == 0 && basin.convertSourceLog(oakLog) == 0,
+                "Vanilla oak log must not enrich the basin");
+        helper.assertTrue(basin.convertCompostable(sourceWood) == 0 && basin.convertSourceLog(sourceWood) == 0,
+                "source_wood must not match source_log/stripped_source_log feed");
+        cobble.discard();
+        oakLog.discard();
+        sourceWood.discard();
+
+        // 3. source_log and stripped_source_log yield 100 mB each.
+        basin.drain(basin.getFluid().getAmount(), IFluidHandler.FluidAction.EXECUTE);
+        final ItemEntity sourceLog = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.SOURCE_LOG_ITEM.get(), 2));
+        helper.getLevel().addFreshEntity(sourceLog);
+        helper.assertTrue(basin.convertSourceLog(sourceLog) == 200,
+                "2 source_log must yield 200 mB source mana");
+        helper.assertTrue(sourceLog.isRemoved(), "Consumed source_log stack must be removed");
+
+        final ItemEntity strippedLogs = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.STRIPPED_SOURCE_LOG_ITEM.get(), 4));
+        helper.getLevel().addFreshEntity(strippedLogs);
+        helper.assertTrue(basin.convertSourceLog(strippedLogs) == 300,
+                "With 300 mB free, 4 stripped_source_log must fill 300 mB and consume 3 logs");
+        helper.assertTrue(basin.getFluid().getAmount() == 500, "Basin must be completely full");
+        helper.assertTrue(strippedLogs.getItem().getCount() == 1,
+                "1 unconverted stripped_source_log must remain when full");
+        strippedLogs.discard();
+
+        // 4. Compostable top-off when fewer than 5 mB remain free.
+        basin.drain(3, IFluidHandler.FluidAction.EXECUTE);
+        final ItemEntity apples = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.APPLE, 2));
+        helper.getLevel().addFreshEntity(apples);
+        helper.assertTrue(basin.convertCompostable(apples) == 3,
+                "With 3 mB free, 1 apple must top off 3 mB");
+        helper.assertTrue(basin.getFluid().getAmount() == 500, "Basin must be full after top-off");
+        helper.assertTrue(apples.getItem().getCount() == 1, "Exactly 1 apple must be consumed for top-off");
+        apples.discard();
+
+        // 5. Real serverTick dispatch routes both compostable and source_log drops resting on top of the basin.
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1.5d))) {
+            stale.discard();
+        }
+        basin.drain(500, IFluidHandler.FluidAction.EXECUTE);
+        final ItemEntity tickSeed = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
+                new ItemStack(Items.WHEAT_SEEDS, 1), 0.0d, 0.0d, 0.0d);
+        tickSeed.setNoGravity(true);
+        final ItemEntity tickLog = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.STRIPPED_SOURCE_LOG_ITEM.get(), 1), 0.0d, 0.0d, 0.0d);
+        tickLog.setNoGravity(true);
+        helper.getLevel().addFreshEntity(tickSeed);
+        helper.getLevel().addFreshEntity(tickLog);
+
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(tickSeed.isRemoved() && tickLog.isRemoved(),
+                    "Real serverTick must consume both compostable and stripped_source_log drops");
+            helper.assertTrue(basin.getFluid().getAmount() == 105,
+                    "1 seed (5 mB) + 1 stripped_source_log (100 mB) must fill 105 mB, got "
+                            + basin.getFluid().getAmount());
+            helper.succeed();
+        });
+    }
 }

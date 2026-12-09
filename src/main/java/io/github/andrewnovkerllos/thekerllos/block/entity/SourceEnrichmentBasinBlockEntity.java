@@ -43,6 +43,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     private static final String TAG_TANK = "Tank";
     /** 每个冰之碎片化作的本源魔力，mB。 */
     public static final int ICE_SHARD_MB = 10;
+    /** 每件堆肥桶可接收物品化作的本源魔力，mB。 */
+    public static final int COMPOSTABLE_MB = 5;
+    /** 每个本源原木或去皮本源原木化作的本源魔力，mB。 */
+    public static final int SOURCE_LOG_MB = 100;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
     /** 萤红混合粉 → 充能萤红混合粉 所需的魔力，mB（红石火把催化）。 */
@@ -166,9 +170,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
                 continue;
             }
-            // Ice shards feed the pool directly; iron ingots wait for enough mana to alloy.
+            // Ice shards, source logs, and compostables feed the pool; iron/redglow craft when catalyzed.
             if (stack.is(TheKerllos.ICE_SHARD.get())) {
                 convertShard(drop);
+            } else if (isSourceLogFeed(stack)) {
+                convertSourceLog(drop);
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
                 tryAlloyIron(drop);
             } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
@@ -178,7 +184,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     convertDrop(drop, type);
                 }
             } else {
-                convertDrop(drop, type);
+                if (convertDrop(drop, type) == 0
+                        && !drop.isRemoved()
+                        && !hasAnyMana(drop.getItem())
+                        && isCompostableFeed(drop.getItem())) {
+                    convertCompostable(drop);
+                }
             }
         }
     }
@@ -294,12 +305,68 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
     }
 
+    /** 物品是否携带任意正数魔力 NBT（避免将玩家注入其他属性魔力的可堆肥物品按 5 mB 误消耗）。 */
+    private static boolean hasAnyMana(final ItemStack stack) {
+        final CompoundTag manaTag = ManaStorage.peekItemTag(stack);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (ManaStorage.get(manaTag, attribute) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 是否为可投入本源富集池换取 {@value #SOURCE_LOG_MB} mB 魔力的本源原木/去皮本源原木。 */
+    public static boolean isSourceLogFeed(final ItemStack stack) {
+        return stack.is(TheKerllos.SOURCE_LOG_ITEM.get())
+                || stack.is(TheKerllos.STRIPPED_SOURCE_LOG_ITEM.get());
+    }
+
+    /** 是否为原版堆肥桶接收的可堆肥物品（不在富集黑名单内）。 */
+    public static boolean isCompostableFeed(final ItemStack stack) {
+        return !stack.isEmpty()
+                && !stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)
+                && net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(stack.getItem()) > 0.0f;
+    }
+
     /**
      * 冰之碎片在此化为 {@value #ICE_SHARD_MB} mB 本源魔力，每个碎片单独结算；
      * 池内剩余空间不足 {@value #ICE_SHARD_MB} mB 时直接充满并消耗该碎片，已满则不消耗。
      */
     public int convertShard(final net.minecraft.world.entity.item.ItemEntity drop) {
-        if (basinType() != ManaAttribute.MANA1) {
+        if (!drop.getItem().is(TheKerllos.ICE_SHARD.get())) {
+            return 0;
+        }
+        return convertFixedSourceFeed(drop, ICE_SHARD_MB);
+    }
+
+    /**
+     * 本源原木与去皮本源原木在此化为 {@value #SOURCE_LOG_MB} mB 本源魔力，逐件结算；
+     * 池内剩余空间不足 {@value #SOURCE_LOG_MB} mB 时直接充满并消耗该原木，已满则不消耗。
+     */
+    public int convertSourceLog(final net.minecraft.world.entity.item.ItemEntity drop) {
+        if (!isSourceLogFeed(drop.getItem())) {
+            return 0;
+        }
+        return convertFixedSourceFeed(drop, SOURCE_LOG_MB);
+    }
+
+    /**
+     * 任何堆肥桶可接收物品在此化为 {@value #COMPOSTABLE_MB} mB 本源魔力，逐件结算；
+     * 池内剩余空间不足 {@value #COMPOSTABLE_MB} mB 时直接充满并消耗该物品，已满则不消耗。
+     */
+    public int convertCompostable(final net.minecraft.world.entity.item.ItemEntity drop) {
+        if (!isCompostableFeed(drop.getItem())) {
+            return 0;
+        }
+        return convertFixedSourceFeed(drop, COMPOSTABLE_MB);
+    }
+
+    private int convertFixedSourceFeed(final net.minecraft.world.entity.item.ItemEntity drop, final int mbPerItem) {
+        if (basinType() != ManaAttribute.MANA1 || mbPerItem <= 0) {
+            return 0;
+        }
+        if (drop.getItem().is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
             return 0;
         }
         final int[] converted = {0};
@@ -308,7 +375,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             if (free <= 0) {
                 return false;
             }
-            final int toFill = Math.min(ICE_SHARD_MB, free);
+            final int toFill = Math.min(mbPerItem, free);
             final int filled = tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), toFill),
                     IFluidHandler.FluidAction.EXECUTE);
             if (filled <= 0) {
