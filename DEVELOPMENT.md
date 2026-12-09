@@ -40,18 +40,28 @@ $env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhtt
 
 构建产物 jar 输出到 `build/libs/`。开发客户端使用 `run/` 目录，关闭游戏窗口即结束 `runClient`。`runServer` 同样可用，运行前需自行接受 Minecraft EULA。
 
-### LDLib2 编译依赖（仅本机步骤）
+### 强制前置依赖（LDLib2 / Lodestone / Kotlin for Forge，仅本机步骤）
 
-`build.gradle` 以 `compileOnly fg.deobf("maven.modrinth:ldlib2:2.2.41")` 引用 LDLib2。Modrinth 分发的 jar 是 SRG 名生产包，`fg.deobf` 需要其位于 Gradle 可解析的仓库；当前本机的做法是把 SRG jar 装进 mavenLocal。**新环境/CI 构建前必须执行一次**（jar 可从装有 LDLib2 的测试实例 `mods/` 目录取出，或从 Modrinth 下载 `ldlib2-2.2.41.jar`）：
+`mods.toml` 已将 **LDLib2**（`ldlib2`，`[2.2,2.3)`）与 **Lodestone**（`lodestone`，`[1.20.1-1.6.4,)`）设为**强制前置**；`build.gradle` 通过 `fg.deobf` 引用它们，并在开发/GameTest 运行时加载 `kotlinforforge`（LDLib2 运行时依赖）。Modrinth/CurseForge 分发的生产 jar 为 SRG 命名，当前本机做法是把三个 jar 装进 `mavenLocal`。**新环境/CI 构建前必须安装一次**（jar 可从测试实例 `mods/` 目录取出）：
 
 ```powershell
-# 例：jar 已放到 %TEMP%\ldlib2-2.2.41.jar
-mvn install:install-file -Dfile="$env:TEMP\ldlib2-2.2.41.jar" `
+# 1. LDLib2 2.2.41
+mvn install:install-file -Dfile="ldlib2-forge-1.20.1-2.2.41.jar" `
   -DgroupId=maven.modrinth -DartifactId=ldlib2 -Dversion=2.2.41 `
+  -Dpackaging=jar -DgeneratePom=true
+
+# 2. Lodestone 1.20.1-1.6.4.1
+mvn install:install-file -Dfile="lodestone-1.20.1-1.6.4.1.jar" `
+  -DgroupId=team.lodestar.lodestone -DartifactId=lodestone -Dversion=1.20.1-1.6.4.1 `
+  -Dpackaging=jar -DgeneratePom=true
+
+# 3. Kotlin for Forge 4.11.0（LDLib2 运行时依赖）
+mvn install:install-file -Dfile="kotlinforforge-4.11.0-all.jar" `
+  -DgroupId=thedarkcolour -DartifactId=kotlinforforge -Dversion=4.11.0 `
   -Dpackaging=jar -DgeneratePom=true
 ```
 
-完成后 `gradlew build` 才能解析该坐标。未装 LDLib2 时模组本体照常构建与运行（可选依赖），仅虚无仪式台相关类不注册。
+完成后 `gradlew build` 与 `gradlew runGameTestServer` 即可离线解析并真实加载强制前置。
 
 Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 

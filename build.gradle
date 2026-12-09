@@ -22,12 +22,12 @@ sourceSets {
         // Gradle already supplies src/gametest/java and src/gametest/resources.
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += output + compileClasspath + sourceSets.main.runtimeClasspath
-        // The compile-only optional deps (Jade/JEI/LDLib2) ship as SRG-named jars; FML
+        // The compile-only optional deps (Jade/JEI) ship as SRG-named jars; FML
         // force-loads anything on the gametest runtime classpath and crashes with
-        // NoSuchMethodError (or, for LDLib2, a missing kotlinforforge dependency).
-        // The tests never touch them, so strip those jars from the test runtime.
+        // NoSuchMethodError. The mandatory deps (LDLib2 + Kotlin for Forge + Lodestone)
+        // stay on the runtime classpath via fg.deobf so FML verifies and loads them.
         runtimeClasspath = runtimeClasspath.filter { file ->
-            !(file.name =~ /(?i)^(jade|jei|ldlib2)[^\/\\]*\.jar$/)
+            !(file.name =~ /(?i)^(jade|jei)[^\/\\]*\.jar$/)
         }
     }
 }
@@ -90,6 +90,10 @@ minecraft {
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             property 'forge.logging.console.level', 'debug'
 
+            // Remap Mixin refmaps of deobfuscated mandatory dependencies (LDLib2 / Lodestone) in userdev.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -148,8 +152,8 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 // ForgeGradle adds the Forge Maven repository and Maven Central automatically.
 repositories {
-    // LDLib2 方块 GUI 试验依赖：2.2.41 的 SRG jar 从测试实例取出装进本机 mavenLocal，
-    // 由 fg.deobf 在构建时重映射；不入库。
+    // LDLib2 / Lodestone / Kotlin for Forge 本地依赖：SRG jar 从测试实例装进本机 mavenLocal，
+    // 由 fg.deobf 在构建与测试运行时重映射；不入库。
     mavenLocal()
     // JEI API is compile-only: the test client provides JEI at runtime.
     maven { url = "https://maven.blamejared.com/" }
@@ -161,8 +165,10 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     compileOnly "mezz.jei:jei-1.20.1-forge:15.49.0.200"
     compileOnly "maven.modrinth:jade:11.13.1+forge"
-    // 方块 GUI 试验：LDLib2（双端模组依赖，测试实例已装 ldlib2-forge-1.20.1-2.2.41.jar）
-    compileOnly fg.deobf("maven.modrinth:ldlib2:2.2.41")
+    // 强制前置：LDLib2（及其运行时依赖 Kotlin for Forge）与 Lodestone（测试实例已装对应版本 jar）
+    implementation fg.deobf("maven.modrinth:ldlib2:2.2.41")
+    implementation fg.deobf("team.lodestar.lodestone:lodestone:1.20.1-1.6.4.1")
+    runtimeOnly "thedarkcolour:kotlinforforge:4.11.0"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

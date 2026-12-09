@@ -49,10 +49,18 @@ versionRange="[11,12)"
 ordering="AFTER"
 side="BOTH"
 
-# Optional: LDLib2 虚无仪式台 GUI。void_ritual_table 无条件注册，检测到 ldlib2 时启用界面。
+# Mandatory: LDLib2（虚无仪式台 GUI、多方块 JEI 3D 预览等核心界面与渲染依赖；运行时需同时安装 Kotlin for Forge）。
 [[dependencies.${mod_id}]]
 modId="ldlib2"
-mandatory=false
+mandatory=true
 versionRange="[2.2,2.3)"
+ordering="AFTER"
+side="BOTH"
+
+# Mandatory: Lodestone（Lodestar 渲染与特效前置库）。
+[[dependencies.${mod_id}]]
+modId="lodestone"
+mandatory=true
+versionRange="[1.20.1-1.6.4,)"
 ordering="AFTER"
 side="BOTH"

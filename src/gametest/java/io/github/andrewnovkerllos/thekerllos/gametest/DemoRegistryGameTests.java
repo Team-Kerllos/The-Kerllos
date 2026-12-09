@@ -21,8 +21,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.UUID;
 
 /**
- * 虚无仪式台无条件注册（标签/战利品表引用它，条件注册会刷缺失引用错误）；
- * 未装 ldlib2 时右键不打开 GUI、桥接类不加载。
+ * 虚无仪式台注册、强制前置依赖（ldlib2 + lodestone）与多方块校验测试。
  */
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
@@ -31,17 +30,29 @@ public final class DemoRegistryGameTests {
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)
-    public static void ritualTableIsRegisteredWithoutLdlib2(final GameTestHelper helper) {
-        helper.assertTrue(!ModList.get().isLoaded("ldlib2"),
-                "The gametest environment must have ldlib2 stripped from the classpath");
+    public static void mandatoryPrerequisitesAreLoadedAndRitualTableIsRegistered(final GameTestHelper helper) {
+        helper.assertTrue(ModList.get().isLoaded("ldlib2"),
+                "Mandatory prerequisite ldlib2 must be loaded");
+        helper.assertTrue(ModList.get().isLoaded("lodestone"),
+                "Mandatory prerequisite lodestone must be loaded");
+
+        final var modInfo = ModList.get().getModContainerById(TheKerllos.MODID)
+                .orElseThrow().getModInfo();
+        final boolean ldlibMandatory = modInfo.getDependencies().stream()
+                .anyMatch(dep -> "ldlib2".equals(dep.getModId()) && dep.isMandatory());
+        final boolean lodestoneMandatory = modInfo.getDependencies().stream()
+                .anyMatch(dep -> "lodestone".equals(dep.getModId()) && dep.isMandatory());
+        helper.assertTrue(ldlibMandatory, "mods.toml must declare ldlib2 as a mandatory dependency");
+        helper.assertTrue(lodestoneMandatory, "mods.toml must declare lodestone as a mandatory dependency");
+
         helper.assertTrue(ForgeRegistries.BLOCKS.containsKey(
                         new ResourceLocation(TheKerllos.MODID, "void_ritual_table")),
-                "The ritual table must be registered even without ldlib2");
+                "The ritual table block must be registered");
         helper.assertTrue(ForgeRegistries.ITEMS.containsKey(
                         new ResourceLocation(TheKerllos.MODID, "void_ritual_table")),
-                "The ritual table item must be registered even without ldlib2");
+                "The ritual table item must be registered");
 
-        // Without ldlib2, right-clicking must be a harmless no-op (no GUI, no crash).
+        // Unformed ritual table must reject GUI opening cleanly.
         final BlockPos pos = helper.absolutePos(new BlockPos(9, 3, 4));
         helper.setBlock(new BlockPos(9, 3, 4), DemoRegistry.DEMO_BLOCK.get());
         final FakePlayer player = new FakePlayer(helper.getLevel(),
@@ -51,8 +62,8 @@ public final class DemoRegistryGameTests {
                 InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(pos.getX() + 0.5d,
                         pos.getY() + 0.5d, pos.getZ() + 0.5d),
                         net.minecraft.core.Direction.UP, pos, false));
-        helper.assertTrue(result != InteractionResult.SUCCESS,
-                "Without ldlib2 the ritual table must not open a GUI");
+        helper.assertTrue(result == InteractionResult.CONSUME,
+                "Unformed ritual table must return CONSUME and refuse to open GUI");
         player.discard();
         helper.succeed();
     }
@@ -260,13 +271,13 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(pedestalAfter != null && pedestalAfter.getHeld().is(net.minecraft.world.item.Items.DIAMOND),
                 "Debug tool must preserve held item in pre-existing pedestals");
 
-        // 已成型但未装 ldlib2 时，右键仪式台服务端应返回 PASS（与客户端保持一致）。
-        final InteractionResult noLdlibFormed = DemoRegistry.DEMO_BLOCK.get().use(
+        // 已成型且已加载强制前置 ldlib2 时，右键仪式台服务端应走 LDLib2 打开逻辑并返回 CONSUME（sidedSuccess(false)）。
+        final InteractionResult formedUse = DemoRegistry.DEMO_BLOCK.get().use(
                 helper.getLevel().getBlockState(center), helper.getLevel(), center, builder,
                 InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(center),
                         net.minecraft.core.Direction.UP, center, false));
-        helper.assertTrue(noLdlibFormed == InteractionResult.PASS,
-                "Formed ritual table without ldlib2 must return PASS");
+        helper.assertTrue(formedUse == InteractionResult.CONSUME,
+                "Formed ritual table with mandatory ldlib2 must consume use and open GUI");
 
         builder.discard();
         helper.succeed();
