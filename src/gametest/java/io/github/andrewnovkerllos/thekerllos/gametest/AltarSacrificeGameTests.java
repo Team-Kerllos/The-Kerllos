@@ -173,11 +173,17 @@ public final class AltarSacrificeGameTests {
     @GameTest(template = "small_arena", timeoutTicks = 80)
     public static void physicalManaBurstBlockedByObstacleAndInterceptedByCloserTank(final GameTestHelper helper) {
         final BlockPos altarRel = new BlockPos(5, 3, 7);
-        final BlockPos midRel = new BlockPos(6, 3, 7);
+        // 起点为献祭台物品位置（y+1.37=4.37）、终点为储罐盖子（y+14.9/16≈3.93），中段射线穿过 y=4 层（midRel）。
+        final BlockPos midRel = new BlockPos(6, 4, 7);
         final BlockPos targetRel = new BlockPos(7, 3, 7);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         final BlockPos midPos = helper.absolutePos(midRel);
         final BlockPos targetPos = helper.absolutePos(targetRel);
+
+        helper.assertTrue(Math.abs(VoidManaBurstEntity.launchOrigin(altarPos).y - (altarPos.getY() + 1.37d)) < 1.0E-6d
+                        && Math.abs(VoidManaBurstEntity.tankTarget(targetPos).y
+                        - (targetPos.getY() + VoidManaBurstEntity.TANK_TARGET_Y_OFFSET)) < 1.0E-6d,
+                "Linear trajectory endpoints must align with altar held item and tank lid");
 
         for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
                 VoidManaBurstEntity.class, new AABB(altarPos).inflate(6.0d))) {

@@ -11,23 +11,37 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * 虚无吸收粒子的参数：携带"汇聚目标点"，与本源吸收粒子同构，供虚无献祭台使用。
+ * 虚无吸收粒子的参数：携带"汇聚目标点"与可选尺寸倍率，供虚无献祭台、储罐与物理魔力脉冲复用。
  */
 public class VoidAbsorptionOptions implements ParticleOptions {
+    public static final float DEFAULT_SCALE = 1.0f;
+    private static final float MIN_SCALE = 0.25f;
+    private static final float MAX_SCALE = 4.0f;
+
     public static final Codec<VoidAbsorptionOptions> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.DOUBLE.fieldOf("tx").forGetter(VoidAbsorptionOptions::targetX),
             Codec.DOUBLE.fieldOf("ty").forGetter(VoidAbsorptionOptions::targetY),
-            Codec.DOUBLE.fieldOf("tz").forGetter(VoidAbsorptionOptions::targetZ)
+            Codec.DOUBLE.fieldOf("tz").forGetter(VoidAbsorptionOptions::targetZ),
+            Codec.FLOAT.optionalFieldOf("scale", DEFAULT_SCALE).forGetter(VoidAbsorptionOptions::scale)
     ).apply(instance, VoidAbsorptionOptions::new));
 
     private final double targetX;
     private final double targetY;
     private final double targetZ;
+    private final float scale;
 
     public VoidAbsorptionOptions(final double targetX, final double targetY, final double targetZ) {
+        this(targetX, targetY, targetZ, DEFAULT_SCALE);
+    }
+
+    public VoidAbsorptionOptions(final double targetX, final double targetY, final double targetZ,
+                                 final float scale) {
         this.targetX = Double.isFinite(targetX) ? targetX : 0.0d;
         this.targetY = Double.isFinite(targetY) ? targetY : 0.0d;
         this.targetZ = Double.isFinite(targetZ) ? targetZ : 0.0d;
+        this.scale = Float.isFinite(scale)
+                ? Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale))
+                : DEFAULT_SCALE;
     }
 
     public double targetX() {
@@ -42,6 +56,10 @@ public class VoidAbsorptionOptions implements ParticleOptions {
         return targetZ;
     }
 
+    public float scale() {
+        return scale;
+    }
+
     @Override
     public ParticleType<?> getType() {
         return TheKerllos.VOID_ABSORPTION.get();
@@ -52,12 +70,17 @@ public class VoidAbsorptionOptions implements ParticleOptions {
         buffer.writeDouble(targetX);
         buffer.writeDouble(targetY);
         buffer.writeDouble(targetZ);
+        buffer.writeFloat(scale);
     }
 
     @Override
     public String writeToString() {
-        return String.format(java.util.Locale.ROOT, "thekerllos:void_absorption %.4f %.4f %.4f",
-                targetX, targetY, targetZ);
+        if (Math.abs(scale - DEFAULT_SCALE) < 1.0E-4f) {
+            return String.format(java.util.Locale.ROOT, "thekerllos:void_absorption %.4f %.4f %.4f",
+                    targetX, targetY, targetZ);
+        }
+        return String.format(java.util.Locale.ROOT, "thekerllos:void_absorption %.4f %.4f %.4f %.3f",
+                targetX, targetY, targetZ, scale);
     }
 
     /** 1.20.1 的网络/命令反序列化器。 */
@@ -73,13 +96,19 @@ public class VoidAbsorptionOptions implements ParticleOptions {
             final double y = reader.readDouble();
             reader.expect(' ');
             final double z = reader.readDouble();
-            return new VoidAbsorptionOptions(x, y, z);
+            float scale = DEFAULT_SCALE;
+            if (reader.canRead() && reader.peek() == ' ') {
+                reader.skip();
+                scale = reader.readFloat();
+            }
+            return new VoidAbsorptionOptions(x, y, z, scale);
         }
 
         @Override
         public VoidAbsorptionOptions fromNetwork(final ParticleType<VoidAbsorptionOptions> type,
                                                  final FriendlyByteBuf buffer) {
-            return new VoidAbsorptionOptions(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+            return new VoidAbsorptionOptions(
+                    buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readFloat());
         }
     }
 }

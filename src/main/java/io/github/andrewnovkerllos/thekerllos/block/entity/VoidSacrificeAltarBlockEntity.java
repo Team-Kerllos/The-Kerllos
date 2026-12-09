@@ -18,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
 
@@ -35,10 +34,10 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     private static final double SPREAD_XZ = 0.55d;
     private static final double SPREAD_Y = 0.35d;
     private static final double MIN_SPAWN_RADIUS = 0.40d;
-    /** 点对点线型轨迹粒子节拍与间距。 */
-    private static final long TRAJECTORY_INTERVAL_TICKS = 3L;
-    private static final double TRAJECTORY_STEP = 0.45d;
-    private static final double TRAJECTORY_GLIDE = 0.42d;
+    /** 锁定储罐时在储罐盖子正上方生成随机飞行粒子的范围。 */
+    private static final double TANK_ABOVE_SPREAD_XZ = 0.42d;
+    private static final double TANK_ABOVE_MIN_Y = 0.24d;
+    private static final double TANK_ABOVE_MAX_Y = 0.85d;
     /** 服务端自动维护锁定储罐的节拍（每 10 刻校验一次）。 */
     private static final long TARGET_REFRESH_INTERVAL_TICKS = 10L;
 
@@ -73,8 +72,12 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     }
 
     /**
-     * 客户端定期在悬浮献祭物周围生成缓慢汇聚的虚无吸收粒子，并在锁定储罐时沿点对点直线路径
-     * 持续渲染线型轨迹粒子（复用献祭台自身 {@code thekerllos:void_absorption} 粒子）。
+     * 客户端定期生成随机飞行汇聚粒子：
+     * <ul>
+     *   <li>未判定到可用储罐时，在献祭台悬浮物品周围生成；</li>
+     *   <li>判定到 9×9 范围内存在锁定储罐时，随机飞行粒子仅在储罐盖子上方生成，
+     *       献祭台周围及献祭台与储罐中间不再生成平时粒子（仅献祭传输脉冲飞行时呈现线性轨迹）。</li>
+     * </ul>
      */
     public static void clientTick(final Level level, final BlockPos pos, final BlockState state,
                                   final VoidSacrificeAltarBlockEntity altar) {
@@ -83,15 +86,20 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
         }
         final long gameTime = level.getGameTime();
         final long ambientPhase = Math.floorMod(pos.hashCode(), PARTICLE_INTERVAL_TICKS);
-        if (Math.floorMod(gameTime + ambientPhase, PARTICLE_INTERVAL_TICKS) == 0L) {
+        if (Math.floorMod(gameTime + ambientPhase, PARTICLE_INTERVAL_TICKS) != 0L) {
+            return;
+        }
+        if (altar.hasCore() && altar.targetTank != null && isWithinSearchRange(pos, altar.targetTank)) {
+            spawnTankAboveAmbientParticles(level, altar.targetTank);
+        } else {
             spawnAmbientParticles(level, pos);
         }
-        if (altar.hasCore() && altar.targetTank != null) {
-            final long trackPhase = Math.floorMod(pos.hashCode(), TRAJECTORY_INTERVAL_TICKS);
-            if (Math.floorMod(gameTime + trackPhase, TRAJECTORY_INTERVAL_TICKS) == 0L) {
-                spawnLinearTrajectory(level, pos, altar.targetTank, gameTime);
-            }
-        }
+    }
+
+    private static boolean isWithinSearchRange(final BlockPos altarPos, final BlockPos tankPos) {
+        return Math.abs(tankPos.getX() - altarPos.getX()) <= AltarSacrificeEvents.TANK_SEARCH_RADIUS
+                && Math.abs(tankPos.getY() - altarPos.getY()) <= AltarSacrificeEvents.TANK_SEARCH_RADIUS
+                && Math.abs(tankPos.getZ() - altarPos.getZ()) <= AltarSacrificeEvents.TANK_SEARCH_RADIUS;
     }
 
     private static void spawnAmbientParticles(final Level level, final BlockPos pos) {
@@ -122,36 +130,19 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
         }
     }
 
-    /** 沿献祭台核心到锁定储罐中心的点对点直线生成流动的线型轨迹粒子（遇阻截断在碰撞面）。 */
-    private static void spawnLinearTrajectory(final Level level, final BlockPos altarPos,
-                                              final BlockPos targetPos, final long gameTime) {
-        if (Math.abs(targetPos.getX() - altarPos.getX()) > AltarSacrificeEvents.TANK_SEARCH_RADIUS
-                || Math.abs(targetPos.getY() - altarPos.getY()) > AltarSacrificeEvents.TANK_SEARCH_RADIUS
-                || Math.abs(targetPos.getZ() - altarPos.getZ()) > AltarSacrificeEvents.TANK_SEARCH_RADIUS) {
-            return;
-        }
-        final Vec3 origin = VoidManaBurstEntity.launchOrigin(altarPos);
-        final Vec3 target = VoidManaBurstEntity.tankTarget(targetPos);
-        final Vec3 end = VoidManaBurstEntity.traceVisualEnd(level, origin, target, altarPos);
-        final double length = origin.distanceTo(end);
-        if (!Double.isFinite(length) || length < 0.16d) {
-            return;
-        }
-        final Vec3 dir = end.subtract(origin).scale(1.0d / length);
-        final double phaseOffset = (Math.floorMod(gameTime, 12L) / 12.0d) * TRAJECTORY_STEP;
+    /** 判定到储罐在触及范围内时，随机飞行汇聚粒子仅在储罐盖子上方生成并汇入盖子顶部。 */
+    private static void spawnTankAboveAmbientParticles(final Level level, final BlockPos tankPos) {
+        final double tx = tankPos.getX() + 0.5d;
+        final double ty = tankPos.getY() + VoidManaBurstEntity.TANK_LID_TOP_Y_OFFSET;
+        final double tz = tankPos.getZ() + 0.5d;
+        final VoidAbsorptionOptions options = new VoidAbsorptionOptions(tx, ty, tz);
+        final RandomSource random = level.random;
 
-        for (double d = phaseOffset; d < length - 0.14d; d += TRAJECTORY_STEP) {
-            final double remaining = length - d;
-            final double travel = Math.min(TRAJECTORY_GLIDE, remaining);
-            if (travel < 0.14d) {
-                break;
-            }
-            final double px = origin.x + dir.x * d;
-            final double py = origin.y + dir.y * d;
-            final double pz = origin.z + dir.z * d;
-            final VoidAbsorptionOptions stepTarget = new VoidAbsorptionOptions(
-                    px + dir.x * travel, py + dir.y * travel, pz + dir.z * travel);
-            level.addParticle(stepTarget, px, py, pz, 0.0d, 0.0d, 0.0d);
+        for (int i = 0; i < PARTICLE_SPAWN_COUNT; i++) {
+            final double dx = (random.nextDouble() * 2.0d - 1.0d) * TANK_ABOVE_SPREAD_XZ;
+            final double dy = TANK_ABOVE_MIN_Y + random.nextDouble() * (TANK_ABOVE_MAX_Y - TANK_ABOVE_MIN_Y);
+            final double dz = (random.nextDouble() * 2.0d - 1.0d) * TANK_ABOVE_SPREAD_XZ;
+            level.addParticle(options, tx + dx, ty + dy, tz + dz, 0.0d, 0.0d, 0.0d);
         }
     }
 

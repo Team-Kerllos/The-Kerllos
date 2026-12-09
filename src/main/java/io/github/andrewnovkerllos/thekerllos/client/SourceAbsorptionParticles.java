@@ -34,7 +34,7 @@ public final class SourceAbsorptionParticles {
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
                     final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
                             options.targetX(), options.targetY(), options.targetZ(),
-                            40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, sprites);
+                            40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, 1.0f, sprites);
                     if (!particle.hasSprite()) {
                         if (!warnedAboutSprite) {
                             warnedAboutSprite = true;
@@ -47,10 +47,10 @@ public final class SourceAbsorptionParticles {
                 });
         event.registerSpriteSet(TheKerllos.VOID_ABSORPTION.get(),
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
-                    // 与本源吸收粒子保持同一汇聚机制，颜色采用虚无主题色，牵引速度放慢且寿命拉长。
+                    // 与本源吸收粒子保持同一汇聚机制，颜色采用虚无主题色，牵引速度放慢且寿命拉长；支持按参数缩放尺寸。
                     final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
                             options.targetX(), options.targetY(), options.targetZ(),
-                            90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, sprites);
+                            90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, options.scale(), sprites);
                     if (!particle.hasSprite()) {
                         if (!warnedAboutVoidSprite) {
                             warnedAboutVoidSprite = true;
@@ -77,7 +77,7 @@ public final class SourceAbsorptionParticles {
                               final int maxLifetime, final float friction,
                               final double pullBase, final double pullScale,
                               final float red, final float green, final float blue,
-                              final SpriteSet sprites) {
+                              final float sizeScale, final SpriteSet sprites) {
             super(level, x, y, z, 0.0d, 0.0d, 0.0d);
             this.targetX = targetX;
             this.targetY = targetY;
@@ -88,8 +88,8 @@ public final class SourceAbsorptionParticles {
             this.friction = friction;
             this.hasPhysics = false;
             this.lifetime = maxLifetime;
-            // 尺寸 0.0875~0.125（在 0.07~0.10 基础上放大 25%）。
-            this.quadSize = 0.0875f + this.random.nextFloat() * 0.0375f;
+            // 基础尺寸 0.0875~0.125，按调用方 scale 倍率缩放（线性轨迹略放大）。
+            this.quadSize = (0.0875f + this.random.nextFloat() * 0.0375f) * sizeScale;
             this.setColor(red, green, blue);
             try {
                 this.pickSprite(sprites);

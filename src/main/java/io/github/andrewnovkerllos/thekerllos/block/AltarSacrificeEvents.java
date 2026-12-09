@@ -93,8 +93,6 @@ public final class AltarSacrificeEvents {
         final VoidManaBurstEntity burst = new VoidManaBurstEntity(
                 level, altarPos, tank.getBlockPos(), VOID_MB_PER_SACRIFICE);
         level.addFreshEntity(burst);
-        level.sendParticles(new VoidAbsorptionOptions(sx, sy, sz),
-                sx, sy, sz, 6, 0.32d, 0.24d, 0.32d, 0.0d);
     }
 
     /**

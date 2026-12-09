@@ -45,10 +45,16 @@ import javax.annotation.Nullable;
 public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpawnData {
     /** 脉冲飞行速度（格/刻），约 6 格/秒，在 9×9 范围内清晰流畅。 */
     public static final double SPEED = 0.30d;
-    /** 发射起点相对献祭台方块的 Y 偏移（与悬浮核心齐平）。 */
+    /** 发射起点相对献祭台方块的 Y 偏移（与台面悬浮物品中心齐平）。 */
     public static final double LAUNCH_Y_OFFSET = 1.37d;
-    /** 目标点相对储罐方块的 Y 偏移（罐体中心）。 */
-    public static final double TANK_TARGET_Y_OFFSET = 0.5d;
+    /** 储罐盖子顶部表面 Y 偏移（模型顶盖宝石顶面 15/16）。 */
+    public static final double TANK_LID_TOP_Y_OFFSET = 15.0d / 16.0d;
+    /** 目标点相对储罐方块的 Y 偏移：紧贴储罐盖子顶面内侧（14.9/16），保证视觉落点在盖子正中且稳定命中碰撞箱。 */
+    public static final double TANK_TARGET_Y_OFFSET = 14.9d / 16.0d;
+    /** 线性轨迹粒子放大倍率。 */
+    public static final float LINE_PARTICLE_SCALE = 1.45f;
+    /** 脉冲前端核心放大倍率。 */
+    private static final float HEAD_PARTICLE_SCALE = 1.65f;
     /** 最长存活刻数，防止目标被破坏后脉冲无限飞行。 */
     private static final int MAX_LIFETIME_TICKS = 80;
     /** 最远飞行距离（格），足以覆盖 9×9×9 对角线并留有余量。 */
@@ -192,10 +198,14 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
                 if (result.tank != null) {
                     result.tank.fill(new FluidStack(ManaFluids.VOID.source.get(), manaAmount),
                             IFluidHandler.FluidAction.EXECUTE);
-                    final Vec3 center = tankTarget(result.tank.getBlockPos());
-                    setPos(center.x, center.y, center.z);
-                    serverLevel.sendParticles(new VoidAbsorptionOptions(center.x, center.y, center.z),
-                            center.x, center.y, center.z, 14, 0.38d, 0.32d, 0.38d, 0.0d);
+                    final BlockPos hitTankPos = result.tank.getBlockPos();
+                    final double lidX = hitTankPos.getX() + 0.5d;
+                    final double lidY = hitTankPos.getY() + TANK_LID_TOP_Y_OFFSET;
+                    final double lidZ = hitTankPos.getZ() + 0.5d;
+                    setPos(lidX, lidY, lidZ);
+                    // 抵达汇聚粒子只在储罐盖子上方生成，向盖子中心汇入。
+                    serverLevel.sendParticles(new VoidAbsorptionOptions(lidX, lidY, lidZ),
+                            lidX, lidY + 0.42d, lidZ, 12, 0.32d, 0.16d, 0.32d, 0.0d);
                 }
                 discard();
             }
@@ -226,8 +236,8 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
     }
 
     /**
-     * 沿本刻位移段生成献祭台同款 {@code thekerllos:void_absorption} 线型轨迹粒子：
-     * 所有轨迹微粒严格落在点对点直线上并沿飞行方向顺滑推进，形成锐利连贯的魔力脉冲线束。
+     * 沿本刻位移段生成献祭台同款 {@code thekerllos:void_absorption} 放大线型轨迹粒子：
+     * 所有轨迹微粒严格落在献祭台物品到储罐盖子的直线上并沿飞行方向顺滑推进，形成清晰饱满的线型魔力流束。
      */
     private void spawnTrailParticles(final Vec3 start, final Vec3 end, final Vec3 velocity) {
         final double segLen = start.distanceTo(end);
@@ -242,33 +252,16 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
             final double py = Mth.lerp(t, start.y, end.y);
             final double pz = Mth.lerp(t, start.z, end.z);
 
-            // 严格贴合轴线的线型流束：目标点位于轴线前方 0.50 格，粒子沿直线滑行约 8 刻后消散。
+            // 严格贴合轴线的放大线型轨迹：目标点位于轴线前方 0.50 格，粒子沿直线滑行约 8 刻后消散。
             final VoidAbsorptionOptions lineTarget = new VoidAbsorptionOptions(
-                    px + dir.x * 0.50d, py + dir.y * 0.50d, pz + dir.z * 0.50d);
+                    px + dir.x * 0.50d, py + dir.y * 0.50d, pz + dir.z * 0.50d, LINE_PARTICLE_SCALE);
             level().addParticle(lineTarget, px, py, pz, 0.0d, 0.0d, 0.0d);
         }
 
-        // 前端高密度脉冲光头：轻微贴轴偏移并沿方向收束，突出物理魔力弹头位置。
+        // 前端脉冲光头：位于直线当前头部，略大于轨迹粒子以突出物理脉冲弹头。
         final VoidAbsorptionOptions headTarget = new VoidAbsorptionOptions(
-                end.x + dir.x * 0.24d, end.y + dir.y * 0.24d, end.z + dir.z * 0.24d);
-        for (int i = 0; i < 2; i++) {
-            final Vec3 offset = randomShellOffset(0.02d, 0.05d);
-            level().addParticle(headTarget,
-                    end.x + offset.x, end.y + offset.y, end.z + offset.z, 0.0d, 0.0d, 0.0d);
-        }
-    }
-
-    private Vec3 randomShellOffset(final double minRadius, final double maxRadius) {
-        double dx = random.nextGaussian();
-        double dy = random.nextGaussian();
-        double dz = random.nextGaussian();
-        final double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        final double radius = minRadius + random.nextDouble() * (maxRadius - minRadius);
-        if (len <= 1.0E-4d) {
-            return new Vec3(radius, 0.0d, 0.0d);
-        }
-        final double scale = radius / len;
-        return new Vec3(dx * scale, dy * scale, dz * scale);
+                end.x + dir.x * 0.28d, end.y + dir.y * 0.28d, end.z + dir.z * 0.28d, HEAD_PARTICLE_SCALE);
+        level().addParticle(headTarget, end.x, end.y, end.z, 0.0d, 0.0d, 0.0d);
     }
 
     private static void spawnDissipateParticles(final ServerLevel level, final Vec3 pos,

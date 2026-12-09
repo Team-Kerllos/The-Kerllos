@@ -74,11 +74,20 @@ public final class SourceAbsorptionParticleGameTests {
                 "fromCommand must parse the void convergence target back from the command string");
 
         final VoidAbsorptionOptions nonFinite = new VoidAbsorptionOptions(
-                Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY);
+                Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Float.NaN);
         helper.assertTrue(Double.isFinite(nonFinite.targetX())
                         && Double.isFinite(nonFinite.targetY())
-                        && Double.isFinite(nonFinite.targetZ()),
-                "Non-finite void particle coordinates must be sanitized");
+                        && Double.isFinite(nonFinite.targetZ())
+                        && Math.abs(nonFinite.scale() - VoidAbsorptionOptions.DEFAULT_SCALE) < 1.0E-6f,
+                "Non-finite void particle coordinates and scale must be sanitized");
+
+        final VoidAbsorptionOptions scaled = new VoidAbsorptionOptions(1.5d, 2.5d, 3.5d, 1.45f);
+        final String scaledText = scaled.writeToString();
+        final VoidAbsorptionOptions parsedScaled = VoidAbsorptionOptions.Deserializer.INSTANCE
+                .fromCommand(TheKerllos.VOID_ABSORPTION.get(),
+                        new StringReader(" " + scaledText.substring("thekerllos:void_absorption ".length())));
+        helper.assertTrue(Math.abs(parsedScaled.scale() - 1.45f) < 1.0E-3f,
+                "Scaled void absorption particle must round-trip its scale through writeToString/fromCommand");
         helper.succeed();
     }
 }
