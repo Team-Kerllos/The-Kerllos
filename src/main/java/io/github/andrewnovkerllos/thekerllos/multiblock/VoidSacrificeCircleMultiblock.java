@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -44,6 +45,10 @@ public final class VoidSacrificeCircleMultiblock {
     public static final int CENTER_X = 1;
     public static final int CENTER_Y = 1;
     public static final int CENTER_Z = 1;
+    /** 成型后顶部悬空旋涡粒子相对多方块结构顶面（dy=0 方块顶部 y+1.0）的抬升高度（格）。 */
+    public static final double PARTICLE_TOP_OFFSET_Y = 6.0d;
+    /** 成型后顶部悬空旋涡粒子的基准半径（格）。 */
+    public static final float PARTICLE_RADIUS = 1.5f;
 
     /** 四角可选虚无仪式基座相对虚无献祭台的偏移量（最低 0 座，最多 4 座）。 */
     public static final int MIN_PEDESTALS = 0;
@@ -172,6 +177,19 @@ public final class VoidSacrificeCircleMultiblock {
 
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
         return check(level, centerPos).formed();
+    }
+
+    /** 返回成型时顶部悬空 Lodestone 旋涡粒子的世界中心点（结构顶部 y+1.0 上方 6 格）。 */
+    public static Vec3 crownCenter(final BlockPos centerPos) {
+        return new Vec3(
+                centerPos.getX() + 0.5d,
+                centerPos.getY() + 1.0d + PARTICLE_TOP_OFFSET_Y,
+                centerPos.getZ() + 0.5d);
+    }
+
+    /** 判定指定献祭台位置是否应当激活成型顶部粒子（结构成型即激活，破坏即停止）。 */
+    public static boolean shouldEmitCrownParticles(@Nullable final Level level, @Nullable final BlockPos centerPos) {
+        return level != null && centerPos != null && isFormed(level, centerPos);
     }
 
     /**

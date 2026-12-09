@@ -44,6 +44,8 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     private ItemStack held = ItemStack.EMPTY;
     /** 当前锁定的储罐；装满或失效后由献祭逻辑重新随机挑选。 */
     private BlockPos targetTank;
+    /** 仅客户端用于检测多方块成型状态边沿跳变（不入 NBT）。 */
+    private boolean clientCircleWasFormed;
 
     public VoidSacrificeAltarBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.VOID_SACRIFICE_ALTAR_BE.get(), pos, state);
@@ -81,7 +83,14 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
      */
     public static void clientTick(final Level level, final BlockPos pos, final BlockState state,
                                   final VoidSacrificeAltarBlockEntity altar) {
-        if (!level.isClientSide || altar.held.isEmpty()) {
+        if (!level.isClientSide) {
+            return;
+        }
+        // 多方块「虚无献祭法阵」成型激活 Lodestone 顶部旋涡粒子（不依赖台面是否放置献祭物，破坏即停）。
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeCircleClientEffects.tick(level, pos, altar);
+        }
+        if (altar.held.isEmpty()) {
             return;
         }
         final long gameTime = level.getGameTime();
@@ -148,6 +157,14 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
 
     public BlockPos getTargetTank() {
         return targetTank;
+    }
+
+    public boolean wasClientCircleFormed() {
+        return clientCircleWasFormed;
+    }
+
+    public void setClientCircleWasFormed(final boolean formed) {
+        this.clientCircleWasFormed = formed;
     }
 
     public void setTargetTank(final BlockPos pos) {

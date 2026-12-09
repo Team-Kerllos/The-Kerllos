@@ -107,6 +107,11 @@ public final class TheKerllos {
             VOID_ABSORPTION = PARTICLES.register("void_absorption",
             () -> new io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionParticleType());
 
+    /** Void sacrifice circle crown: Lodestone spiral particle hovering above the formed multiblock. */
+    public static final RegistryObject<team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType>
+            VOID_CIRCLE_SPIRAL = PARTICLES.register("void_circle_spiral",
+            team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
+
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -697,6 +702,8 @@ public final class TheKerllos {
                 final net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);
+            event.registerSpriteSet(VOID_CIRCLE_SPIRAL.get(),
+                    team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
         }
 
         @SubscribeEvent

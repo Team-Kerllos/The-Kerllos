@@ -822,4 +822,42 @@ public final class AltarSacrificeGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void voidSacrificeCircleLodestoneParticleLifecycle(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(5, 4, 7);
+        final BlockPos altarPos = helper.absolutePos(altarRel);
+        helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+
+        // 1. 粒子类型已注册为 LodestoneWorldParticleType，且参数校验：顶部 6 格处、半径 1.5 格。
+        helper.assertTrue(net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES
+                        .containsKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_circle_spiral")),
+                "void_circle_spiral Lodestone particle type must be registered");
+        helper.assertTrue(TheKerllos.VOID_CIRCLE_SPIRAL.get()
+                        instanceof team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType,
+                "VOID_CIRCLE_SPIRAL must be a LodestoneWorldParticleType");
+        helper.assertTrue(Math.abs(VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y - 6.0d) < 1.0E-6d
+                        && Math.abs(VoidSacrificeCircleMultiblock.PARTICLE_RADIUS - 1.5f) < 1.0E-6f,
+                "Circle particle offset must be 6 blocks above top and radius 1.5 blocks");
+        final Vec3 crown = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
+        helper.assertTrue(Math.abs(crown.x - (altarPos.getX() + 0.5d)) < 1.0E-6d
+                        && Math.abs(crown.y - (altarPos.getY() + 7.0d)) < 1.0E-6d
+                        && Math.abs(crown.z - (altarPos.getZ() + 0.5d)) < 1.0E-6d,
+                "Crown particle center must be 6 blocks above multiblock top (y+7.0)");
+
+        // 2. 未成型时即使台面空置也不激活粒子。
+        helper.assertFalse(VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(helper.getLevel(), altarPos),
+                "Unformed circle must not activate crown Lodestone particles");
+
+        // 3. 成型后立即激活（不依赖台面放物）；破坏任意必选结构方块后立刻停止激活。
+        VoidSacrificeCircleMultiblock.buildInWorld(helper.getLevel(), altarPos);
+        helper.assertTrue(VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(helper.getLevel(), altarPos),
+                "Formed circle must activate crown Lodestone particles even when altar is empty");
+
+        helper.setBlock(altarRel.below(), Blocks.AIR);
+        helper.assertFalse(VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(helper.getLevel(), altarPos),
+                "Breaking a required multiblock piece must immediately deactivate crown particles");
+
+        helper.succeed();
+    }
 }
