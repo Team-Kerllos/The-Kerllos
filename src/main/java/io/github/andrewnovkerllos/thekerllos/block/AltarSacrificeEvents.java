@@ -4,7 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.block;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
-import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity;
 import io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -13,23 +13,22 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 虚无献祭台的第一条件：献祭台半径 {@value #ALTAR_RADIUS} 格内有生物死亡，
- * 且台面放着虚无反应核心时，每次只把 {@value #VOID_MB_PER_SACRIFICE} mB 送进**一个**储罐——
- * 那座罐没满就一直喂它，满了再随机换下一座。
+ * 且台面放着虚无反应核心时，向以献祭台为中心 5×5（含竖向 ±{@value #TANK_SEARCH_RADIUS} 格）内的**一座**储罐
+ * 发射携带 {@value #VOID_MB_PER_SACRIFICE} mB 虚无魔力的物理魔力脉冲（{@link VoidManaBurstEntity}）——
+ * 那座罐没满就一直锁定它，满了再随机换下一座（优先选择路径无阻挡的储罐）。
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class AltarSacrificeEvents {
     /** 死亡判定半径（格）。 */
     public static final int ALTAR_RADIUS = 5;
-    /** 储罐搜索范围：以献祭台为中心的 3×3×3。 */
-    public static final int TANK_SEARCH_RADIUS = 1;
+    /** 储罐搜索半径：以献祭台为中心的 5×5×5（水平 5×5，竖向 ±2）。 */
+    public static final int TANK_SEARCH_RADIUS = 2;
     /** 单次献祭注入的虚无魔力（mB）。 */
     public static final int VOID_MB_PER_SACRIFICE = 50;
 
@@ -79,33 +78,28 @@ public final class AltarSacrificeEvents {
         }
     }
 
-    /** 选一座罐（优先沿用已锁定的），把魔力注入并朝它放出虚无吸收粒子。 */
+    /** 选一座罐（优先沿用已锁定的），发射物理化虚无魔力脉冲飞向目标储罐。 */
     public static void sacrifice(final ServerLevel level, final BlockPos altarPos,
                                  final VoidSacrificeAltarBlockEntity altar) {
         final double sx = altarPos.getX() + 0.5d;
-        final double sy = altarPos.getY() + 1.37d;
+        final double sy = altarPos.getY() + VoidManaBurstEntity.LAUNCH_Y_OFFSET;
         final double sz = altarPos.getZ() + 0.5d;
-        VoidManaTankBlockEntity tank = resolveTarget(level, altarPos, altar);
+        final VoidManaTankBlockEntity tank = resolveTarget(level, altarPos, altar);
         if (tank == null) {
             level.sendParticles(new VoidAbsorptionOptions(sx, sy, sz),
                     sx, sy, sz, 8, 0.5d, 0.3d, 0.5d, 0.0d);
             return;
         }
-        final int filled = tank.fill(new FluidStack(ManaFluids.VOID.source.get(), VOID_MB_PER_SACRIFICE),
-                IFluidHandler.FluidAction.EXECUTE);
-        if (filled <= 0) {
-            return;
-        }
-        final BlockPos tankPos = tank.getBlockPos();
-        final double tx = tankPos.getX() + 0.5d;
-        final double ty = tankPos.getY() + 0.5d;
-        final double tz = tankPos.getZ() + 0.5d;
-        level.sendParticles(new VoidAbsorptionOptions(tx, ty, tz),
-                sx, sy, sz, 12, 0.35d, 0.25d, 0.35d, 0.0d);
+        final VoidManaBurstEntity burst = new VoidManaBurstEntity(
+                level, altarPos, tank.getBlockPos(), VOID_MB_PER_SACRIFICE);
+        level.addFreshEntity(burst);
+        level.sendParticles(new VoidAbsorptionOptions(sx, sy, sz),
+                sx, sy, sz, 6, 0.32d, 0.24d, 0.32d, 0.0d);
     }
 
     /**
-     * 取当前锁定的储罐；它不存在或已满时，在 3×3×3 内随机换一座并写回。
+     * 取当前锁定的储罐；它不存在或已满时，在以献祭台为中心的 5×5×5 范围内随机换一座并写回
+     * （存在无阻挡储罐时优先从中选取，全部被挡时仍选一座以便脉冲撞墙反馈）。
      *
      * @return 可注入的储罐，范围内没有可用储罐时返回 null
      */
@@ -120,19 +114,24 @@ public final class AltarSacrificeEvents {
                 && !isFull(existing)) {
             return existing;
         }
-        final List<VoidManaTankBlockEntity> candidates = new ArrayList<>();
+        final List<VoidManaTankBlockEntity> clearCandidates = new ArrayList<>();
+        final List<VoidManaTankBlockEntity> allCandidates = new ArrayList<>();
         for (final BlockPos pos : BlockPos.betweenClosed(
                 altarPos.offset(-TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS),
                 altarPos.offset(TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS))) {
             if (blockEntityAt(level, pos) instanceof VoidManaTankBlockEntity tank && !isFull(tank)) {
-                candidates.add(tank);
+                allCandidates.add(tank);
+                if (VoidManaBurstEntity.hasClearPath(level, altarPos, tank.getBlockPos())) {
+                    clearCandidates.add(tank);
+                }
             }
         }
-        if (candidates.isEmpty()) {
+        final List<VoidManaTankBlockEntity> pool = clearCandidates.isEmpty() ? allCandidates : clearCandidates;
+        if (pool.isEmpty()) {
             altar.setTargetTank(null);
             return null;
         }
-        final VoidManaTankBlockEntity picked = candidates.get(level.random.nextInt(candidates.size()));
+        final VoidManaTankBlockEntity picked = pool.get(level.random.nextInt(pool.size()));
         altar.setTargetTank(picked.getBlockPos());
         return picked;
     }

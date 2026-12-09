@@ -7,6 +7,7 @@ import io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,6 +45,10 @@ public final class AltarSacrificeGameTests {
     @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void deathNearAltarWithCoreFeedsTheTank(final GameTestHelper helper) {
         final BlockPos altarPos = helper.absolutePos(new BlockPos(6, 3, 6));
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(5.0d))) {
+            stale.discard();
+        }
         helper.setBlock(new BlockPos(6, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
         final VoidSacrificeAltarBlockEntity altar =
                 (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
@@ -60,16 +65,35 @@ public final class AltarSacrificeGameTests {
         helper.getLevel().addFreshEntity(pig);
         pig.kill();
 
-        helper.assertTrue(tank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
-                "Killing a mob next to an altar holding a void core must fill the tank");
-        helper.assertTrue(tank.getFluid().getFluid().isSame(ManaFluids.VOID.source.get()),
-                "The tank must receive void mana");
-        helper.succeed();
+        // 物理化传输：死亡当刻只发射脉冲实体，储罐尚未瞬时到账。
+        helper.assertTrue(tank.getFluid().isEmpty(),
+                "Physicalized mana transfer must not fill the tank instantaneously on death tick");
+        final List<VoidManaBurstEntity> bursts = helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(3.0d));
+        helper.assertTrue(bursts.size() == 1
+                        && bursts.get(0).getManaAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE
+                        && tankPos.equals(bursts.get(0).getTargetTankPos()),
+                "Altar must launch exactly one 50 mB physical mana burst toward the tank");
+        final VoidManaBurstEntity burst = bursts.get(0);
+
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(burst.isRemoved(), "Mana burst must dissipate upon arriving at the tank");
+            helper.assertTrue(tank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                    "Tank must receive 50 mB once the physical mana burst arrives, got "
+                            + tank.getFluid().getAmount());
+            helper.assertTrue(tank.getFluid().getFluid().isSame(ManaFluids.VOID.source.get()),
+                    "The tank must receive void mana");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void deathWithoutCoreDoesNotFeedTheTank(final GameTestHelper helper) {
         final BlockPos altarPos = helper.absolutePos(new BlockPos(11, 3, 6));
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(5.0d))) {
+            stale.discard();
+        }
         helper.setBlock(new BlockPos(11, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
 
         final BlockPos tankPos = altarPos.offset(1, 0, 0);
@@ -82,9 +106,137 @@ public final class AltarSacrificeGameTests {
         helper.getLevel().addFreshEntity(pig);
         pig.kill();
 
-        helper.assertTrue(tank.getFluid().isEmpty(),
-                "Without a void core on the altar nothing may be drawn into the tank");
+        final List<VoidManaBurstEntity> bursts = helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(3.0d));
+        helper.assertTrue(bursts.isEmpty() && tank.getFluid().isEmpty(),
+                "Without a void core on the altar no mana burst may launch and tank stays empty");
         helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 60)
+    public static void altarDetectsTanksInFiveByFiveRangeAndIgnoresBeyond(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(6, 3, 6);
+        final BlockPos altarPos = helper.absolutePos(altarRel);
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(6.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        final VoidSacrificeAltarBlockEntity altar =
+                (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
+        altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+
+        // 距离献祭台 3 格（超出以献祭台为中心的 5×5 范围）：不得被判定。
+        final BlockPos farRel = new BlockPos(9, 3, 6);
+        final BlockPos farPos = helper.absolutePos(farRel);
+        helper.setBlock(farRel, TheKerllos.VOID_MANA_TANK.get());
+        final VoidManaTankBlockEntity farTank =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(farPos);
+
+        AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+        helper.assertTrue(altar.getTargetTank() == null,
+                "Tank at dx=+3 (outside 5x5) must not be locked as target");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(
+                        VoidManaBurstEntity.class, new AABB(altarPos).inflate(6.0d)).isEmpty(),
+                "No mana burst may launch when only an out-of-range tank exists");
+
+        // 5×5 范围内最远水平角（dx=+2, dz=+2）：应当被判定并由物理脉冲注魔。
+        final BlockPos cornerRel = new BlockPos(8, 3, 8);
+        final BlockPos cornerPos = helper.absolutePos(cornerRel);
+        helper.setBlock(cornerRel, TheKerllos.VOID_MANA_TANK.get());
+        final VoidManaTankBlockEntity cornerTank =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(cornerPos);
+
+        AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+        helper.assertTrue(cornerPos.equals(altar.getTargetTank()),
+                "Tank at (+2, 0, +2) corner of 5x5 range must be locked as target");
+        helper.assertTrue(cornerTank.getFluid().isEmpty(),
+                "Corner tank must still be empty before the burst arrives");
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(cornerTank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                    "Physical mana burst must deliver 50 mB to the 5x5 corner tank, got "
+                            + cornerTank.getFluid().getAmount());
+            helper.assertTrue(farTank.getFluid().isEmpty(),
+                    "Out-of-range tank at dx=+3 must remain empty");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 80)
+    public static void physicalManaBurstBlockedByObstacleAndInterceptedByCloserTank(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(5, 3, 7);
+        final BlockPos midRel = new BlockPos(6, 3, 7);
+        final BlockPos targetRel = new BlockPos(7, 3, 7);
+        final BlockPos altarPos = helper.absolutePos(altarRel);
+        final BlockPos midPos = helper.absolutePos(midRel);
+        final BlockPos targetPos = helper.absolutePos(targetRel);
+
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(6.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(midRel, Blocks.STONE);
+        helper.setBlock(targetRel, TheKerllos.VOID_MANA_TANK.get());
+
+        final VoidSacrificeAltarBlockEntity altar =
+                (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
+        final VoidManaTankBlockEntity targetTank =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(targetPos);
+        altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+
+        // 验证 NBT 序列化往返：区块重载不会丢失飞行中脉冲携带的魔力量与源/目标坐标。
+        final VoidManaBurstEntity sample = new VoidManaBurstEntity(
+                helper.getLevel(), altarPos, targetPos, AltarSacrificeEvents.VOID_MB_PER_SACRIFICE);
+        final CompoundTag savedBurst = sample.saveWithoutId(new CompoundTag());
+        final VoidManaBurstEntity restored = new VoidManaBurstEntity(
+                TheKerllos.VOID_MANA_BURST_ENTITY.get(), helper.getLevel());
+        restored.load(savedBurst);
+        helper.assertTrue(restored.getManaAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE
+                        && altarPos.equals(restored.getSourceAltarPos())
+                        && targetPos.equals(restored.getTargetTankPos()),
+                "VoidManaBurstEntity must preserve mana, sourceAltar, and targetTank across NBT round-trip");
+
+        // 1. 中间放置石头：脉冲撞石消散，储罐收不到魔力。
+        AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+        final List<VoidManaBurstEntity> blockedBursts = helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(4.0d));
+        helper.assertTrue(blockedBursts.size() == 1,
+                "Altar must still fire a burst toward the obstructed tank for physical block feedback");
+        final VoidManaBurstEntity blockedBurst = blockedBursts.get(0);
+
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(blockedBurst.isRemoved(),
+                    "Obstructed burst must dissipate on hitting the stone block");
+            helper.assertTrue(targetTank.getFluid().isEmpty(),
+                    "Solid stone block in the path must physically block mana delivery");
+
+            // 2. 移除障碍物后再次献祭：脉冲顺利穿透抵达目标储罐。
+            helper.setBlock(midRel, Blocks.AIR);
+            AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+
+            helper.runAfterDelay(15, () -> {
+                helper.assertTrue(targetTank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                        "After removing the obstacle, the burst must deliver 50 mB to targetTank");
+
+                // 3. 在锁定路径中间放一座更近的储罐：脉冲应物理命中近端储罐并由其截获吸收。
+                helper.setBlock(midRel, TheKerllos.VOID_MANA_TANK.get());
+                final VoidManaTankBlockEntity closerTank =
+                        (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(midPos);
+                helper.assertTrue(targetPos.equals(altar.getTargetTank()),
+                        "Altar remains locked onto the far tank until it fills");
+                AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+
+                helper.runAfterDelay(15, () -> {
+                    helper.assertTrue(closerTank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                            "Closer tank placed in the beam path must physically intercept the 50 mB burst");
+                    helper.assertTrue(targetTank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                            "Far tank behind the closer tank must not receive the intercepted burst");
+                    helper.succeed();
+                });
+            });
+        });
     }
 
     /**

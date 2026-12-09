@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -518,6 +519,17 @@ public final class TheKerllos {
                     .updateInterval(1)
                     .build("ice_bolt"));
 
+    /** Void mana burst: Botania-style physicalized mana transfer pulse from altar to tank. */
+    public static final RegistryObject<EntityType<io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity>>
+            VOID_MANA_BURST_ENTITY = ENTITIES.register("void_mana_burst",
+            () -> EntityType.Builder.<io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity>of(
+                            io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build("void_mana_burst"));
+
     /** Creative tab named "凯尔洛斯"; its icon is the primal badge artwork. */
     public static final RegistryObject<CreativeModeTab> KERLLOS_TAB = CREATIVE_MODE_TABS.register("kerllos",
             () -> CreativeModeTab.builder()
@@ -690,6 +702,7 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(VOID_MANA_BURST_ENTITY.get(), NoopRenderer::new);
             event.registerBlockEntityRenderer(SOURCE_ENRICHMENT_BASIN_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
             event.registerBlockEntityRenderer(VOID_MANA_TANK_BE.get(),
