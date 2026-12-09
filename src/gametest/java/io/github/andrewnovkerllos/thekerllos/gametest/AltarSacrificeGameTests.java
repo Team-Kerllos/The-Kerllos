@@ -9,6 +9,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBloc
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -678,15 +679,147 @@ public final class AltarSacrificeGameTests {
                         && wallRecipe.get().assemble(wallGrid, registryAccess).getCount() == 6,
                 "Void obsidian wall recipe must match vanilla pattern and output 6");
 
-        // 3. No stonecutter recipes and no polished void obsidian recipe.
+        // 3. Polished void obsidian: 2x2 void obsidian -> 4 polished void obsidian (matches vanilla polished basalt).
+        final var polishedGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 1, 3, 4}) {
+            polishedGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        }
+        final var polishedRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, polishedGrid, level);
+        helper.assertTrue(polishedRecipe.isPresent()
+                        && polishedRecipe.get().assemble(polishedGrid, registryAccess)
+                                .is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get())
+                        && polishedRecipe.get().assemble(polishedGrid, registryAccess).getCount() == 4,
+                "Polished void obsidian recipe must match vanilla polished basalt (2x2 -> 4)");
+
+        // 4. Still no stonecutter recipes.
         final boolean hasStonecutting = recipeManager
                 .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING).stream()
                 .anyMatch(r -> r.getId().getNamespace().equals(TheKerllos.MODID));
         helper.assertFalse(hasStonecutting, "No stonecutter recipes should exist for void obsidian");
-        final boolean hasPolishedRecipe = recipeManager.getRecipes().stream()
-                .anyMatch(r -> r.getResultItem(registryAccess).is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()));
-        helper.assertFalse(hasPolishedRecipe, "Polished void obsidian must not have a recipe yet");
 
         helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 80)
+    public static void voidSacrificeCircleFormationOptionalPedestalsAndExpandedRadius(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(5, 4, 7);
+        final BlockPos altarPos = helper.absolutePos(altarRel);
+        final BlockPos tankRel = new BlockPos(5, 4, 5);
+        final BlockPos tankPos = helper.absolutePos(tankRel);
+
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(10.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(tankRel, TheKerllos.VOID_MANA_TANK.get());
+        final VoidSacrificeAltarBlockEntity altar =
+                (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
+        final VoidManaTankBlockEntity tank =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(tankPos);
+        altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+
+        // 1. 未成型时：有效死亡半径为 5 格，距离 7 格的生物死亡不触发献祭。
+        helper.assertFalse(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Bare altar must not be formed as void_sacrifice_circle");
+        helper.assertTrue(Math.abs(AltarSacrificeEvents.effectiveAltarRadius(helper.getLevel(), altarPos) - 5.0d) < 1.0E-6d,
+                "Unformed altar must keep base 5.0 block death radius");
+        final Pig unformedPig = EntityType.PIG.create(helper.getLevel());
+        unformedPig.moveTo(altarPos.getX() + 7.5d, altarPos.getY(), altarPos.getZ() + 0.5d);
+        helper.getLevel().addFreshEntity(unformedPig);
+        unformedPig.kill();
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(
+                        VoidManaBurstEntity.class, new AABB(altarPos).inflate(10.0d)).isEmpty(),
+                "Unformed altar must ignore a mob death at distance 7");
+
+        // 2. 通过多方块调试工具潜行右键献祭台直接搭建完整法阵，且保留台面反应核心。
+        final FakePlayer builder = new FakePlayer(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "circle-builder-test"));
+        builder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get()));
+        builder.setShiftKeyDown(true);
+        final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(altarPos), Direction.UP, altarPos, false);
+        final var debugUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+                new net.minecraft.world.item.context.UseOnContext(builder, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(debugUse.consumesAction(), "Debug tool sneak-right-click on altar must build the circle");
+        helper.assertTrue(altar.hasCore(), "Using debug tool on altar must preserve its held void reaction core");
+        builder.discard();
+
+        final var fullCheck = VoidSacrificeCircleMultiblock.check(helper.getLevel(), altarPos);
+        helper.assertTrue(fullCheck.formed() && fullCheck.pedestalCount() == 4,
+                "Built void_sacrifice_circle must be formed with 4 optional pedestals");
+        helper.assertTrue(Math.abs(AltarSacrificeEvents.effectiveAltarRadius(helper.getLevel(), altarPos) - 7.5d) < 1.0E-6d,
+                "Formed void_sacrifice_circle must expand death radius to 1.5x (7.5 blocks)");
+
+        // 3. 仪式基座为可选项（0~4 座均视为成型）。
+        for (final BlockPos offset : VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS) {
+            helper.setBlock(altarRel.offset(offset), Blocks.AIR);
+        }
+        final var zeroPedestalCheck = VoidSacrificeCircleMultiblock.check(helper.getLevel(), altarPos);
+        helper.assertTrue(zeroPedestalCheck.formed() && zeroPedestalCheck.pedestalCount() == 0,
+                "Circle with 0 pedestals must still be formed");
+        helper.setBlock(altarRel.offset(VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS[0]),
+                TheKerllos.VOID_RITUAL_PEDESTAL.get());
+        helper.setBlock(altarRel.offset(VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS[1]),
+                TheKerllos.VOID_RITUAL_PEDESTAL.get());
+        helper.assertTrue(VoidSacrificeCircleMultiblock.check(helper.getLevel(), altarPos).pedestalCount() == 2,
+                "Circle must accurately report 2 optional pedestals");
+
+        // 4. 结构内空气格全部忽略：填入任意方块不影响成型。
+        final BlockPos[] airSlots = {
+                altarRel.offset(1, 0, 0), altarRel.offset(-1, 0, 0),
+                altarRel.offset(0, 0, 1), altarRel.offset(0, 0, -1)
+        };
+        for (final BlockPos airSlot : airSlots) {
+            helper.setBlock(airSlot, Blocks.COBBLESTONE);
+        }
+        helper.assertTrue(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Air slots in void_sacrifice_circle must be completely ignored");
+        for (final BlockPos airSlot : airSlots) {
+            helper.setBlock(airSlot, Blocks.AIR);
+        }
+
+        // 5. 严格校验磨制虚无黑曜石朝向（axis=y）与埋核虚无沙（has_core=true）。
+        helper.setBlock(altarRel.below(), TheKerllos.POLISHED_VOID_OBSIDIAN.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+        helper.assertFalse(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Rotating polished void obsidian to axis=x must break formation");
+        helper.setBlock(altarRel.below(), TheKerllos.POLISHED_VOID_OBSIDIAN.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Y));
+        helper.assertTrue(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Restoring axis=y must re-form the circle");
+
+        helper.setBlock(altarRel.offset(1, -1, 0), TheKerllos.VOID_SAND.get().defaultBlockState()
+                .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.FALSE));
+        helper.assertFalse(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Un-embedded void sand (has_core=false) must break formation");
+        helper.setBlock(altarRel.offset(1, -1, 0), TheKerllos.VOID_SAND.get().defaultBlockState()
+                .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.TRUE));
+        helper.assertTrue(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Restoring embedded void sand must re-form the circle");
+
+        // 6. 成型后：距离 8 格（> 7.5）不触发；距离 7 格（<= 7.5）成功触发并发射物理魔力脉冲注满 50 mB。
+        final Pig tooFarPig = EntityType.PIG.create(helper.getLevel());
+        tooFarPig.moveTo(altarPos.getX() + 8.5d, altarPos.getY(), altarPos.getZ() + 0.5d);
+        helper.getLevel().addFreshEntity(tooFarPig);
+        tooFarPig.kill();
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(
+                        VoidManaBurstEntity.class, new AABB(altarPos).inflate(10.0d)).isEmpty(),
+                "Formed circle must still ignore deaths at distance 8 (beyond 7.5)");
+
+        final Pig formedPig = EntityType.PIG.create(helper.getLevel());
+        formedPig.moveTo(altarPos.getX() + 7.5d, altarPos.getY(), altarPos.getZ() + 0.5d);
+        helper.getLevel().addFreshEntity(formedPig);
+        formedPig.kill();
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(
+                        VoidManaBurstEntity.class, new AABB(altarPos).inflate(10.0d)).size() == 1,
+                "Formed circle must detect a mob death at distance 7 (within 1.5x = 7.5) and launch a burst");
+
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(tank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                    "Burst triggered by 1.5x formed radius must deliver 50 mB to the tank, got "
+                            + tank.getFluid().getAmount());
+            helper.succeed();
+        });
     }
 }

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
+import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -20,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 多方块调试工具：潜行右键多方块主控方块（当前为虚无仪式台），
+ * 多方块调试工具：潜行右键多方块主控方块（虚无仪式台、虚无献祭台），
  * 在任何游戏模式下均无视背包材料直接原地搭建完整的对应多方块结构。
  */
 public class MultiblockDebugToolItem extends Item {
@@ -36,14 +38,21 @@ public class MultiblockDebugToolItem extends Item {
         }
         final Level level = context.getLevel();
         final BlockPos pos = context.getClickedPos();
-        if (!level.getBlockState(pos).is(DemoRegistry.DEMO_BLOCK.get())) {
-            return InteractionResult.PASS;
+        if (level.getBlockState(pos).is(DemoRegistry.DEMO_BLOCK.get())) {
+            if (!level.isClientSide) {
+                VoidRitualArrayMultiblock.buildInWorld(level, pos);
+                level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 0.9f);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!level.isClientSide) {
-            VoidRitualArrayMultiblock.buildInWorld(level, pos);
-            level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 0.9f);
+        if (level.getBlockState(pos).is(TheKerllos.VOID_SACRIFICE_ALTAR.get())) {
+            if (!level.isClientSide) {
+                VoidSacrificeCircleMultiblock.buildInWorld(level, pos);
+                level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 0.9f);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.PASS;
     }
 
     @Override

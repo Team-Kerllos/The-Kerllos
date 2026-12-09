@@ -5,10 +5,12 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity;
+import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
 import io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,21 +20,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 虚无献祭台的第一条件：献祭台半径 {@value #ALTAR_RADIUS} 格内有生物死亡，
- * 且台面放着虚无反应核心时，向以献祭台为中心 9×9（含竖向 ±{@value #TANK_SEARCH_RADIUS} 格）内的**一座**储罐
+ * 虚无献祭台的第一条件：献祭台有效死亡半径（基础 {@value #ALTAR_RADIUS} 格，成型「虚无献祭法阵」后扩大至 1.5 倍即 7.5 格）
+ * 内有生物死亡、且台面放着虚无反应核心时，向以献祭台为中心 9×9（含竖向 ±{@value #TANK_SEARCH_RADIUS} 格）内的**一座**储罐
  * 发射携带 {@value #VOID_MB_PER_SACRIFICE} mB 虚无魔力的物理魔力脉冲（{@link VoidManaBurstEntity}）——
  * 那座罐没满就一直锁定它，满了再随机换下一座（优先选择路径无阻挡的储罐）。
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class AltarSacrificeEvents {
-    /** 死亡判定半径（格）。 */
+    /** 基础死亡判定半径（格）。 */
     public static final int ALTAR_RADIUS = 5;
+    /** 成型「虚无献祭法阵」后的死亡判定半径倍率。 */
+    public static final double FORMED_RADIUS_MULTIPLIER = 1.5d;
+    /** 成型「虚无献祭法阵」后的死亡判定半径（7.5 格）。 */
+    public static final double FORMED_ALTAR_RADIUS = ALTAR_RADIUS * FORMED_RADIUS_MULTIPLIER;
     /** 储罐搜索半径：以献祭台为中心的 9×9×9（水平 9×9，竖向 ±4）。 */
     public static final int TANK_SEARCH_RADIUS = 4;
     /** 单次献祭注入的虚无魔力（mB）。 */
     public static final int VOID_MB_PER_SACRIFICE = 50;
 
+    private static final double BASE_RADIUS_SQR = (double) ALTAR_RADIUS * ALTAR_RADIUS;
+    private static final double FORMED_RADIUS_SQR = FORMED_ALTAR_RADIUS * FORMED_ALTAR_RADIUS;
+    private static final int MAX_ALTAR_RADIUS_CEIL = (int) Math.ceil(FORMED_ALTAR_RADIUS);
+
     private AltarSacrificeEvents() {
+    }
+
+    /** 返回献祭台当前生效的生物死亡判定半径（成型法阵 7.5 格，未成型 5.0 格）。 */
+    public static double effectiveAltarRadius(final Level level, final BlockPos altarPos) {
+        return VoidSacrificeCircleMultiblock.isFormed(level, altarPos) ? FORMED_ALTAR_RADIUS : ALTAR_RADIUS;
     }
 
     @SubscribeEvent
@@ -40,6 +55,10 @@ public final class AltarSacrificeEvents {
             final net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
                 || !event.getEntity().isShiftKeyDown()) {
+            return;
+        }
+        // 多方块调试工具潜行右键需直通物品 useOn 搭建结构，不强制触发取物。
+        if (event.getItemStack().is(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get())) {
             return;
         }
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof VoidSacrificeAltarBlockEntity altar
@@ -55,12 +74,11 @@ public final class AltarSacrificeEvents {
         }
         final LivingEntity dead = event.getEntity();
         final BlockPos deathPos = dead.blockPosition();
-        // Scan loaded chunks only: getBlockEntity would force-generate any unloaded chunk in
-        // the 5-block cube, stalling the death tick (and potentially crashing on the edge of
-        // the world). Radius 5 spans at most the 3×3 chunks around the death position.
+        // Scan loaded chunks only: getBlockEntity would force-generate any unloaded chunk.
+        // Max radius 7.5 spans at most the 3×3 chunks around the death position.
         final int centerX = deathPos.getX() >> 4;
         final int centerZ = deathPos.getZ() >> 4;
-        final int radiusChunks = (ALTAR_RADIUS >> 4) + 1;
+        final int radiusChunks = (MAX_ALTAR_RADIUS_CEIL >> 4) + 1;
         for (int dx = -radiusChunks; dx <= radiusChunks; dx++) {
             for (int dz = -radiusChunks; dz <= radiusChunks; dz++) {
                 final net.minecraft.world.level.chunk.LevelChunk chunk =
@@ -69,9 +87,15 @@ public final class AltarSacrificeEvents {
                     continue;
                 }
                 for (final BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (be instanceof VoidSacrificeAltarBlockEntity altar && altar.hasCore()
-                            && be.getBlockPos().distSqr(deathPos) <= ALTAR_RADIUS * ALTAR_RADIUS) {
-                        sacrifice(level, be.getBlockPos(), altar);
+                    if (!(be instanceof VoidSacrificeAltarBlockEntity altar) || !altar.hasCore()) {
+                        continue;
+                    }
+                    final BlockPos altarPos = be.getBlockPos();
+                    final double distSqr = altarPos.distSqr(deathPos);
+                    if (distSqr <= BASE_RADIUS_SQR
+                            || (distSqr <= FORMED_RADIUS_SQR
+                            && VoidSacrificeCircleMultiblock.isFormed(level, altarPos))) {
+                        sacrifice(level, altarPos, altar);
                     }
                 }
             }
