@@ -221,10 +221,11 @@ public final class VoidSacrificeCircleClientEffects {
                 .setBehavior(new DirectionalBehaviorComponent(normal))
                 .setRenderType(renderType)
                 .setSpritePicker(SimpleParticleOptions.ParticleSpritePicker.FIRST_INDEX)
+                .setDiscardFunction(SimpleParticleOptions.ParticleDiscardFunctionType.ENDING_CURVE_INVISIBLE)
                 .setScaleData(GenericParticleData.create(scaleStart, scaleMid, scaleEnd)
                         .setEasing(Easing.SINE_IN_OUT, Easing.SINE_IN_OUT)
                         .build())
-                .setTransparencyData(GenericParticleData.create(0.0f, peakAlpha, 0.0f)
+                .setTransparencyData(GenericParticleData.create(0.02f, peakAlpha, 0.0f)
                         .setEasing(Easing.SINE_IN_OUT, Easing.SINE_IN_OUT)
                         .build())
                 .setColorData(ColorParticleData.create(r1, g1, b1, r2, g2, b2)
@@ -247,10 +248,11 @@ public final class VoidSacrificeCircleClientEffects {
                                       final Consumer<LodestoneWorldParticle> guardActor) {
         WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
                 .setRenderType(VOID_ADDITIVE_NO_CULL)
+                .setDiscardFunction(SimpleParticleOptions.ParticleDiscardFunctionType.ENDING_CURVE_INVISIBLE)
                 .setScaleData(GenericParticleData.create(0.42f, 0.65f, 0.40f)
                         .setEasing(Easing.SINE_IN_OUT, Easing.SINE_IN_OUT)
                         .build())
-                .setTransparencyData(GenericParticleData.create(0.0f, 0.48f, 0.0f)
+                .setTransparencyData(GenericParticleData.create(0.02f, 0.48f, 0.0f)
                         .setEasing(Easing.SINE_IN_OUT, Easing.SINE_IN_OUT)
                         .build())
                 .setColorData(ColorParticleData.create(VOID_R, VOID_G, VOID_B, VOID_GLOW_R, VOID_GLOW_G, VOID_GLOW_B)
@@ -288,10 +290,11 @@ public final class VoidSacrificeCircleClientEffects {
                     .setSpritePicker(SimpleParticleOptions.ParticleSpritePicker.FIRST_INDEX);
 
             builder.setRenderType(VOID_ADDITIVE_NO_CULL)
+                    .setDiscardFunction(SimpleParticleOptions.ParticleDiscardFunctionType.ENDING_CURVE_INVISIBLE)
                     .setScaleData(GenericParticleData.create(0.08f, useTwinkle ? 0.14f : 0.22f, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
-                    .setTransparencyData(GenericParticleData.create(0.0f, 0.72f, 0.0f)
+                    .setTransparencyData(GenericParticleData.create(0.02f, 0.72f, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
                     .setColorData(ColorParticleData.create(
