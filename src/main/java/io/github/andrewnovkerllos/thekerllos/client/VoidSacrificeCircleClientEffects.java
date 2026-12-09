@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -15,7 +24,6 @@ import team.lodestar.lodestone.systems.particle.builder.WorldParticleBuilder;
 import team.lodestar.lodestone.systems.particle.data.GenericParticleData;
 import team.lodestar.lodestone.systems.particle.data.color.ColorParticleData;
 import team.lodestar.lodestone.systems.particle.data.spin.SpinParticleData;
-import team.lodestar.lodestone.systems.particle.render_types.LodestoneWorldParticleRenderType;
 import team.lodestar.lodestone.systems.particle.world.LodestoneWorldParticle;
 import team.lodestar.lodestone.systems.particle.world.behaviors.components.DirectionalBehaviorComponent;
 
@@ -57,6 +65,62 @@ public final class VoidSacrificeCircleClientEffects {
     private static final Vec3 UP_NORMAL = new Vec3(0.0d, 1.0d, 0.0d);
     private static final Vec3 TILTED_NORMAL_A = new Vec3(0.24d, 0.94d, 0.24d).normalize();
     private static final Vec3 TILTED_NORMAL_B = new Vec3(-0.24d, 0.94d, -0.24d).normalize();
+
+    /**
+     * 直接走原版 ParticleEngine 管线的双面半透明/加色渲染类型（非 {@code LodestoneWorldParticleRenderType}）：
+     * 避免 Lodestone 在 Oculus 开启且 {@code buffer_particles=true} 时因 {@code MATRIX4F==null} 导致粒子丢失，
+     * 也避免在 {@code AFTER_LEVEL} 阶段触发延迟渲染从而干扰手持物品深度缓冲。
+     */
+    private static final ParticleRenderType VOID_TRANSLUCENT_NO_CULL = new ParticleRenderType() {
+        @Override
+        public void begin(final BufferBuilder buffer, final TextureManager textureManager) {
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public void end(final Tesselator tesselator) {
+            tesselator.end();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+        }
+
+        @Override
+        public String toString() {
+            return "THEKERLLOS_VOID_TRANSLUCENT_NO_CULL";
+        }
+    };
+
+    private static final ParticleRenderType VOID_ADDITIVE_NO_CULL = new ParticleRenderType() {
+        @Override
+        public void begin(final BufferBuilder buffer, final TextureManager textureManager) {
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public void end(final Tesselator tesselator) {
+            tesselator.end();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
+
+        @Override
+        public String toString() {
+            return "THEKERLLOS_VOID_ADDITIVE_NO_CULL";
+        }
+    };
 
     private VoidSacrificeCircleClientEffects() {
     }
@@ -105,29 +169,29 @@ public final class VoidSacrificeCircleClientEffects {
 
     private static void spawnSpiralLayers(final Level level, final Vec3 center, final long gameTime,
                                           final Consumer<LodestoneWorldParticle> guardActor) {
-        // 1. 主虚无基准旋涡（水平 + TRANSPARENT 保证白昼依然呈深邃 #000080 本色）
+        // 1. 主虚无基准旋涡（水平 + 双面半透明保证白昼依然呈深邃 #000080 本色）
         final float mainSpinSpeed = 0.015f;
         final float mainPhaseOffset = (float) ((gameTime * mainSpinSpeed) % (Math.PI * 2.0d));
         spawnSpiralPlane(level, center.x, center.y, center.z,
-                UP_NORMAL, LodestoneWorldParticleRenderType.TRANSPARENT,
+                UP_NORMAL, VOID_TRANSLUCENT_NO_CULL,
                 BASE_RADIUS * 0.96f, BASE_RADIUS * 1.02f, BASE_RADIUS * 0.96f,
-                0.76f, mainSpinSpeed, mainPhaseOffset,
+                0.86f, mainSpinSpeed, mainPhaseOffset,
                 VOID_R, VOID_G, VOID_B, VOID_MID_R, VOID_MID_G, VOID_MID_B, guardActor);
 
         // 2. 双层错位立体加色发光旋涡（上下 ±0.14 格、反向倾角交错，产生明显 3D 体积与视差）
         final float tiltSpinSpeed = 0.013f;
         final float tiltPhaseA = (float) ((gameTime * tiltSpinSpeed) % (Math.PI * 2.0d));
         spawnSpiralPlane(level, center.x, center.y + 0.14d, center.z,
-                TILTED_NORMAL_A, LodestoneWorldParticleRenderType.ADDITIVE,
+                TILTED_NORMAL_A, VOID_ADDITIVE_NO_CULL,
                 BASE_RADIUS * 0.94f, BASE_RADIUS * 1.00f, BASE_RADIUS * 0.94f,
-                0.50f, tiltSpinSpeed, tiltPhaseA,
+                0.62f, tiltSpinSpeed, tiltPhaseA,
                 VOID_R, VOID_G, VOID_B, VOID_GLOW_R, VOID_GLOW_G, VOID_GLOW_B, guardActor);
 
         final float tiltPhaseB = (float) ((-gameTime * tiltSpinSpeed + 1.05d) % (Math.PI * 2.0d));
         spawnSpiralPlane(level, center.x, center.y - 0.14d, center.z,
-                TILTED_NORMAL_B, LodestoneWorldParticleRenderType.ADDITIVE,
+                TILTED_NORMAL_B, VOID_ADDITIVE_NO_CULL,
                 BASE_RADIUS * 0.90f, BASE_RADIUS * 0.98f, BASE_RADIUS * 0.90f,
-                0.45f, -tiltSpinSpeed, tiltPhaseB,
+                0.56f, -tiltSpinSpeed, tiltPhaseB,
                 VOID_R, VOID_G, VOID_B, VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B, guardActor);
 
         // 3. 慢速进动大倾角外环光晕（确保平视/远观角度仍见饱满 3D 立体弧面）
@@ -137,16 +201,16 @@ public final class VoidSacrificeCircleClientEffects {
                 0.78d,
                 Math.sin(precessAngle) * 0.55d).normalize();
         spawnSpiralPlane(level, center.x, center.y, center.z,
-                haloNormal, LodestoneWorldParticleRenderType.ADDITIVE,
+                haloNormal, VOID_ADDITIVE_NO_CULL,
                 BASE_RADIUS * 0.74f, BASE_RADIUS * 0.84f, BASE_RADIUS * 0.74f,
-                0.34f, 0.020f, (float) ((gameTime * 0.020d) % (Math.PI * 2.0d)),
+                0.42f, 0.020f, (float) ((gameTime * 0.020d) % (Math.PI * 2.0d)),
                 VOID_MID_R, VOID_MID_G, VOID_MID_B, VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B, guardActor);
     }
 
     private static void spawnSpiralPlane(final Level level,
                                          final double x, final double y, final double z,
                                          final Vec3 normal,
-                                         final LodestoneWorldParticleRenderType renderType,
+                                         final ParticleRenderType renderType,
                                          final float scaleStart, final float scaleMid, final float scaleEnd,
                                          final float peakAlpha,
                                          final float spinSpeed, final float spinOffset,
@@ -182,7 +246,7 @@ public final class VoidSacrificeCircleClientEffects {
     private static void spawnCoreGlow(final Level level, final Vec3 center,
                                       final Consumer<LodestoneWorldParticle> guardActor) {
         WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
-                .setRenderType(LodestoneWorldParticleRenderType.ADDITIVE)
+                .setRenderType(VOID_ADDITIVE_NO_CULL)
                 .setScaleData(GenericParticleData.create(0.42f, 0.65f, 0.40f)
                         .setEasing(Easing.SINE_IN_OUT, Easing.SINE_IN_OUT)
                         .build())
@@ -223,7 +287,7 @@ public final class VoidSacrificeCircleClientEffects {
                     : WorldParticleBuilder.create(TheKerllos.VOID_CIRCLE_SPIRAL)
                     .setSpritePicker(SimpleParticleOptions.ParticleSpritePicker.FIRST_INDEX);
 
-            builder.setRenderType(LodestoneWorldParticleRenderType.ADDITIVE)
+            builder.setRenderType(VOID_ADDITIVE_NO_CULL)
                     .setScaleData(GenericParticleData.create(0.08f, useTwinkle ? 0.14f : 0.22f, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
