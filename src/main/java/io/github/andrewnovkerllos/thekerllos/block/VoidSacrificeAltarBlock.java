@@ -75,7 +75,8 @@ public class VoidSacrificeAltarBlock extends BaseEntityBlock {
         return level.isClientSide
                 ? createTickerHelper(type, TheKerllos.VOID_SACRIFICE_ALTAR_BE.get(),
                 VoidSacrificeAltarBlockEntity::clientTick)
-                : null;
+                : createTickerHelper(type, TheKerllos.VOID_SACRIFICE_ALTAR_BE.get(),
+                VoidSacrificeAltarBlockEntity::serverTick);
     }
 
     @Override

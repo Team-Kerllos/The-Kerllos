@@ -43,18 +43,18 @@ import javax.annotation.Nullable;
  * </ul>
  */
 public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpawnData {
-    /** 脉冲飞行速度（格/刻），约 5 格/秒，在 5×5 范围内清晰可见。 */
-    public static final double SPEED = 0.25d;
+    /** 脉冲飞行速度（格/刻），约 6 格/秒，在 9×9 范围内清晰流畅。 */
+    public static final double SPEED = 0.30d;
     /** 发射起点相对献祭台方块的 Y 偏移（与悬浮核心齐平）。 */
     public static final double LAUNCH_Y_OFFSET = 1.37d;
     /** 目标点相对储罐方块的 Y 偏移（罐体中心）。 */
     public static final double TANK_TARGET_Y_OFFSET = 0.5d;
     /** 最长存活刻数，防止目标被破坏后脉冲无限飞行。 */
-    private static final int MAX_LIFETIME_TICKS = 60;
-    /** 最远飞行距离（格），足以覆盖 5×5×5 对角线并留有余量。 */
-    private static final double MAX_TRAVEL_DISTANCE = 10.0d;
-    /** 每刻在客户端插值的拖尾步数。 */
-    private static final int TRAIL_SUBSTEPS = 4;
+    private static final int MAX_LIFETIME_TICKS = 80;
+    /** 最远飞行距离（格），足以覆盖 9×9×9 对角线并留有余量。 */
+    private static final double MAX_TRAVEL_DISTANCE = 14.0d;
+    /** 每刻在客户端插值的线型轨迹步数。 */
+    private static final int TRAIL_SUBSTEPS = 6;
 
     private static final String TAG_MANA = "Mana";
     private static final String TAG_SOURCE_ALTAR = "SourceAltar";
@@ -131,6 +131,35 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
                 && result.tank.getBlockPos().equals(tankPos);
     }
 
+    /**
+     * 追踪点对点线型轨迹的实际终点（双端安全、仅读已加载区块）：
+     * 命中储罐或实体方块时截断在准确碰撞点，否则返回 {@code to}。
+     */
+    public static Vec3 traceVisualEnd(final Level level, final Vec3 from, final Vec3 to,
+                                      @Nullable final BlockPos ignoredAltarPos) {
+        return BlockGetter.traverseBlocks(from, to, null, (unused, pos) -> {
+            if (ignoredAltarPos != null && pos.equals(ignoredAltarPos)) {
+                return null;
+            }
+            if (!level.isLoaded(pos)) {
+                return from;
+            }
+            final BlockState state = level.getBlockState(pos);
+            if (state.isAir()) {
+                return null;
+            }
+            final VoxelShape shape = state.getCollisionShape(level, pos);
+            if (shape.isEmpty()) {
+                return null;
+            }
+            final Vec3 hitPos = intersectShape(shape, pos, from, to);
+            if (hitPos != null) {
+                return hitPos;
+            }
+            return null;
+        }, unused -> to);
+    }
+
     @Override
     protected void defineSynchedData() {
         // 速度通过 IEntityAdditionalSpawnData 精确同步，无需额外 SynchedEntityData。
@@ -197,8 +226,8 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
     }
 
     /**
-     * 沿本刻位移段生成献祭台同款 {@code thekerllos:void_absorption} 粒子：
-     * 中心致密流束 + 微微向轴线聚拢的虚无微粒 + 前端核心光团。
+     * 沿本刻位移段生成献祭台同款 {@code thekerllos:void_absorption} 线型轨迹粒子：
+     * 所有轨迹微粒严格落在点对点直线上并沿飞行方向顺滑推进，形成锐利连贯的魔力脉冲线束。
      */
     private void spawnTrailParticles(final Vec3 start, final Vec3 end, final Vec3 velocity) {
         final double segLen = start.distanceTo(end);
@@ -213,23 +242,17 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
             final double py = Mth.lerp(t, start.y, end.y);
             final double pz = Mth.lerp(t, start.z, end.z);
 
-            // 核心流束：目标点位于轴线前方 0.22 格，粒子顺着流束轻缓滑行约 4 刻后自然消散。
-            final VoidAbsorptionOptions coreTarget = new VoidAbsorptionOptions(
-                    px + dir.x * 0.22d, py + dir.y * 0.22d, pz + dir.z * 0.22d);
-            level().addParticle(coreTarget, px, py, pz, 0.0d, 0.0d, 0.0d);
-
-            // 外缘汇聚微粒：在轴线周围 0.18..0.28 格处向轴线收束，保留献祭台粒子辨识度。
-            if ((i & 1) == 0) {
-                final Vec3 offset = randomShellOffset(0.18d, 0.28d);
-                level().addParticle(new VoidAbsorptionOptions(px, py, pz),
-                        px + offset.x, py + offset.y, pz + offset.z, 0.0d, 0.0d, 0.0d);
-            }
+            // 严格贴合轴线的线型流束：目标点位于轴线前方 0.50 格，粒子沿直线滑行约 8 刻后消散。
+            final VoidAbsorptionOptions lineTarget = new VoidAbsorptionOptions(
+                    px + dir.x * 0.50d, py + dir.y * 0.50d, pz + dir.z * 0.50d);
+            level().addParticle(lineTarget, px, py, pz, 0.0d, 0.0d, 0.0d);
         }
 
-        // 前端光团：在当前头部略微加强密度，呈现植物魔法魔力脉冲的彗头轮廓。
-        final VoidAbsorptionOptions headTarget = new VoidAbsorptionOptions(end.x, end.y, end.z);
+        // 前端高密度脉冲光头：轻微贴轴偏移并沿方向收束，突出物理魔力弹头位置。
+        final VoidAbsorptionOptions headTarget = new VoidAbsorptionOptions(
+                end.x + dir.x * 0.24d, end.y + dir.y * 0.24d, end.z + dir.z * 0.24d);
         for (int i = 0; i < 2; i++) {
-            final Vec3 offset = randomShellOffset(0.14d, 0.19d);
+            final Vec3 offset = randomShellOffset(0.02d, 0.05d);
             level().addParticle(headTarget,
                     end.x + offset.x, end.y + offset.y, end.z + offset.z, 0.0d, 0.0d, 0.0d);
         }

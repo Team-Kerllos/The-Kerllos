@@ -113,12 +113,12 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 60)
-    public static void altarDetectsTanksInFiveByFiveRangeAndIgnoresBeyond(final GameTestHelper helper) {
-        final BlockPos altarRel = new BlockPos(6, 3, 6);
+    @GameTest(template = "small_arena", timeoutTicks = 70)
+    public static void altarDetectsTanksInNineByNineRangeAndIgnoresBeyond(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(7, 3, 7);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
-                VoidManaBurstEntity.class, new AABB(altarPos).inflate(6.0d))) {
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(8.0d))) {
             stale.discard();
         }
         helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
@@ -126,8 +126,8 @@ public final class AltarSacrificeGameTests {
                 (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
         altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
 
-        // 距离献祭台 3 格（超出以献祭台为中心的 5×5 范围）：不得被判定。
-        final BlockPos farRel = new BlockPos(9, 3, 6);
+        // 距离献祭台 5 格（超出以献祭台为中心的 9×9 范围）：不得被判定。
+        final BlockPos farRel = new BlockPos(12, 3, 7);
         final BlockPos farPos = helper.absolutePos(farRel);
         helper.setBlock(farRel, TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity farTank =
@@ -135,13 +135,13 @@ public final class AltarSacrificeGameTests {
 
         AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
         helper.assertTrue(altar.getTargetTank() == null,
-                "Tank at dx=+3 (outside 5x5) must not be locked as target");
+                "Tank at dx=+5 (outside 9x9) must not be locked as target");
         helper.assertTrue(helper.getLevel().getEntitiesOfClass(
-                        VoidManaBurstEntity.class, new AABB(altarPos).inflate(6.0d)).isEmpty(),
+                        VoidManaBurstEntity.class, new AABB(altarPos).inflate(8.0d)).isEmpty(),
                 "No mana burst may launch when only an out-of-range tank exists");
 
-        // 5×5 范围内最远水平角（dx=+2, dz=+2）：应当被判定并由物理脉冲注魔。
-        final BlockPos cornerRel = new BlockPos(8, 3, 8);
+        // 9×9 范围内最远水平角（dx=+4, dz=+4）：应当被判定、同步 TargetTank 给客户端绘制线型轨迹，并由脉冲注魔。
+        final BlockPos cornerRel = new BlockPos(11, 3, 11);
         final BlockPos cornerPos = helper.absolutePos(cornerRel);
         helper.setBlock(cornerRel, TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity cornerTank =
@@ -149,16 +149,23 @@ public final class AltarSacrificeGameTests {
 
         AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
         helper.assertTrue(cornerPos.equals(altar.getTargetTank()),
-                "Tank at (+2, 0, +2) corner of 5x5 range must be locked as target");
+                "Tank at (+4, 0, +4) corner of 9x9 range must be locked as target");
+        final CompoundTag syncTag = altar.getUpdateTag();
+        helper.assertTrue(syncTag.contains("TargetTank")
+                        && BlockPos.of(syncTag.getLong("TargetTank")).equals(cornerPos),
+                "Altar update tag must sync TargetTank to client for point-to-point linear trajectory");
         helper.assertTrue(cornerTank.getFluid().isEmpty(),
                 "Corner tank must still be empty before the burst arrives");
 
-        helper.runAfterDelay(20, () -> {
+        helper.runAfterDelay(30, () -> {
             helper.assertTrue(cornerTank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
-                    "Physical mana burst must deliver 50 mB to the 5x5 corner tank, got "
+                    "Physical mana burst must deliver 50 mB to the 9x9 corner tank, got "
                             + cornerTank.getFluid().getAmount());
             helper.assertTrue(farTank.getFluid().isEmpty(),
-                    "Out-of-range tank at dx=+3 must remain empty");
+                    "Out-of-range tank at dx=+5 must remain empty");
+            altar.setHeld(ItemStack.EMPTY);
+            helper.assertFalse(altar.getUpdateTag().contains("TargetTank"),
+                    "Removing core must clear TargetTank in update tag so linear trajectory stops");
             helper.succeed();
         });
     }
@@ -198,7 +205,12 @@ public final class AltarSacrificeGameTests {
                         && targetPos.equals(restored.getTargetTankPos()),
                 "VoidManaBurstEntity must preserve mana, sourceAltar, and targetTank across NBT round-trip");
 
-        // 1. 中间放置石头：脉冲撞石消散，储罐收不到魔力。
+        // 1. 中间放置石头：线型轨迹截断在石头表面，且脉冲撞石消散、储罐收不到魔力。
+        final Vec3 blockedEnd = VoidManaBurstEntity.traceVisualEnd(helper.getLevel(),
+                VoidManaBurstEntity.launchOrigin(altarPos),
+                VoidManaBurstEntity.tankTarget(targetPos), altarPos);
+        helper.assertTrue(blockedEnd.x < targetPos.getX(),
+                "Linear trajectory visual endpoint must stop at the blocking stone before targetTank");
         AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
         final List<VoidManaBurstEntity> blockedBursts = helper.getLevel().getEntitiesOfClass(
                 VoidManaBurstEntity.class, new AABB(altarPos).inflate(4.0d));
@@ -212,8 +224,13 @@ public final class AltarSacrificeGameTests {
             helper.assertTrue(targetTank.getFluid().isEmpty(),
                     "Solid stone block in the path must physically block mana delivery");
 
-            // 2. 移除障碍物后再次献祭：脉冲顺利穿透抵达目标储罐。
+            // 2. 移除障碍物后再次献祭：线型轨迹直达目标储罐，脉冲顺利穿透抵达。
             helper.setBlock(midRel, Blocks.AIR);
+            final Vec3 clearEnd = VoidManaBurstEntity.traceVisualEnd(helper.getLevel(),
+                    VoidManaBurstEntity.launchOrigin(altarPos),
+                    VoidManaBurstEntity.tankTarget(targetPos), altarPos);
+            helper.assertTrue(clearEnd.x >= targetPos.getX(),
+                    "Unobstructed linear trajectory must reach the target tank");
             AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
 
             helper.runAfterDelay(15, () -> {

@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * 虚无献祭台的第一条件：献祭台半径 {@value #ALTAR_RADIUS} 格内有生物死亡，
- * 且台面放着虚无反应核心时，向以献祭台为中心 5×5（含竖向 ±{@value #TANK_SEARCH_RADIUS} 格）内的**一座**储罐
+ * 且台面放着虚无反应核心时，向以献祭台为中心 9×9（含竖向 ±{@value #TANK_SEARCH_RADIUS} 格）内的**一座**储罐
  * 发射携带 {@value #VOID_MB_PER_SACRIFICE} mB 虚无魔力的物理魔力脉冲（{@link VoidManaBurstEntity}）——
  * 那座罐没满就一直锁定它，满了再随机换下一座（优先选择路径无阻挡的储罐）。
  */
@@ -27,8 +27,8 @@ import java.util.List;
 public final class AltarSacrificeEvents {
     /** 死亡判定半径（格）。 */
     public static final int ALTAR_RADIUS = 5;
-    /** 储罐搜索半径：以献祭台为中心的 5×5×5（水平 5×5，竖向 ±2）。 */
-    public static final int TANK_SEARCH_RADIUS = 2;
+    /** 储罐搜索半径：以献祭台为中心的 9×9×9（水平 9×9，竖向 ±4）。 */
+    public static final int TANK_SEARCH_RADIUS = 4;
     /** 单次献祭注入的虚无魔力（mB）。 */
     public static final int VOID_MB_PER_SACRIFICE = 50;
 
@@ -98,13 +98,13 @@ public final class AltarSacrificeEvents {
     }
 
     /**
-     * 取当前锁定的储罐；它不存在或已满时，在以献祭台为中心的 5×5×5 范围内随机换一座并写回
+     * 取当前锁定的储罐；它不存在或已满时，在以献祭台为中心的 9×9×9 范围内随机换一座并写回
      * （存在无阻挡储罐时优先从中选取，全部被挡时仍选一座以便脉冲撞墙反馈）。
      *
      * @return 可注入的储罐，范围内没有可用储罐时返回 null
      */
-    private static VoidManaTankBlockEntity resolveTarget(final ServerLevel level, final BlockPos altarPos,
-                                                         final VoidSacrificeAltarBlockEntity altar) {
+    public static VoidManaTankBlockEntity resolveTarget(final ServerLevel level, final BlockPos altarPos,
+                                                        final VoidSacrificeAltarBlockEntity altar) {
         final BlockPos locked = altar.getTargetTank();
         if (locked != null
                 && Math.abs(locked.getX() - altarPos.getX()) <= TANK_SEARCH_RADIUS
