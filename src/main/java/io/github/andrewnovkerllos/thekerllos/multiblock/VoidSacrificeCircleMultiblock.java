@@ -48,7 +48,7 @@ public final class VoidSacrificeCircleMultiblock {
     /** 成型后顶部悬空旋涡粒子相对多方块结构顶面（dy=0 方块顶部 y+1.0）的抬升高度（格）。 */
     public static final double PARTICLE_TOP_OFFSET_Y = 6.0d;
     /** 成型后顶部悬空旋涡粒子的基准半径（格）。 */
-    public static final float PARTICLE_RADIUS = 1.5f;
+    public static final float PARTICLE_RADIUS = 3.0f;
 
     /** 四角可选虚无仪式基座相对虚无献祭台的偏移量（最低 0 座，最多 4 座）。 */
     public static final int MIN_PEDESTALS = 0;

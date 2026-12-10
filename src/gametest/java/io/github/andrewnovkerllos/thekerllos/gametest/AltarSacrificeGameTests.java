@@ -829,7 +829,7 @@ public final class AltarSacrificeGameTests {
         final BlockPos altarPos = helper.absolutePos(altarRel);
         helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
 
-        // 1. 粒子类型已注册为 LodestoneWorldParticleType，且参数校验：顶部 6 格处、半径 1.5 格。
+        // 1. 粒子类型已注册为 LodestoneWorldParticleType，且参数校验：顶部 6 格处、半径 3.0 格。
         helper.assertTrue(net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES
                         .containsKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_circle_spiral")),
                 "void_circle_spiral Lodestone particle type must be registered");
@@ -837,8 +837,8 @@ public final class AltarSacrificeGameTests {
                         instanceof team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType,
                 "VOID_CIRCLE_SPIRAL must be a LodestoneWorldParticleType");
         helper.assertTrue(Math.abs(VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y - 6.0d) < 1.0E-6d
-                        && Math.abs(VoidSacrificeCircleMultiblock.PARTICLE_RADIUS - 1.5f) < 1.0E-6f,
-                "Circle particle offset must be 6 blocks above top and radius 1.5 blocks");
+                        && Math.abs(VoidSacrificeCircleMultiblock.PARTICLE_RADIUS - 3.0f) < 1.0E-6f,
+                "Circle particle offset must be 6 blocks above top and radius 3.0 blocks");
         final Vec3 crown = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
         helper.assertTrue(Math.abs(crown.x - (altarPos.getX() + 0.5d)) < 1.0E-6d
                         && Math.abs(crown.y - (altarPos.getY() + 7.0d)) < 1.0E-6d

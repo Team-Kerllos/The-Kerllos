@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * 虚无献祭法阵（{@link VoidSacrificeCircleMultiblock}）成型时的 Lodestone 立体旋涡粒子效果。
  *
  * <p>仅在客户端加载与调用：当结构成型时在结构顶部上方 6 格处（{@code y + 1.0 + 6.0}）
- * 持续生成半径 1.5 格的虚无基准色（{@code #000080} → {@code #5E6FC9}）多层交错旋涡与环绕光点，
+ * 持续生成半径 3.0 格的虚无基准色（{@code #000080} → {@code #5E6FC9}）多层交错旋涡与环绕光点，
  * 多方块结构被破坏后立即停止生成并清理在场旋涡粒子。</p>
  */
 public final class VoidSacrificeCircleClientEffects {
@@ -178,17 +178,18 @@ public final class VoidSacrificeCircleClientEffects {
                 0.86f, mainSpinSpeed, mainPhaseOffset,
                 VOID_R, VOID_G, VOID_B, VOID_MID_R, VOID_MID_G, VOID_MID_B, guardActor);
 
-        // 2. 双层错位立体加色发光旋涡（上下 ±0.14 格、反向倾角交错，产生明显 3D 体积与视差）
+        // 2. 双层错位立体加色发光旋涡（按基准半径缩放上下错位与反向倾角交错，产生明显 3D 体积与视差）
         final float tiltSpinSpeed = 0.013f;
+        final double tiltOffsetY = BASE_RADIUS * 0.10d;
         final float tiltPhaseA = (float) ((gameTime * tiltSpinSpeed) % (Math.PI * 2.0d));
-        spawnSpiralPlane(level, center.x, center.y + 0.14d, center.z,
+        spawnSpiralPlane(level, center.x, center.y + tiltOffsetY, center.z,
                 TILTED_NORMAL_A, VOID_ADDITIVE_NO_CULL,
                 BASE_RADIUS * 0.94f, BASE_RADIUS * 1.00f, BASE_RADIUS * 0.94f,
                 0.62f, tiltSpinSpeed, tiltPhaseA,
                 VOID_R, VOID_G, VOID_B, VOID_GLOW_R, VOID_GLOW_G, VOID_GLOW_B, guardActor);
 
         final float tiltPhaseB = (float) ((-gameTime * tiltSpinSpeed + 1.05d) % (Math.PI * 2.0d));
-        spawnSpiralPlane(level, center.x, center.y - 0.14d, center.z,
+        spawnSpiralPlane(level, center.x, center.y - tiltOffsetY, center.z,
                 TILTED_NORMAL_B, VOID_ADDITIVE_NO_CULL,
                 BASE_RADIUS * 0.90f, BASE_RADIUS * 0.98f, BASE_RADIUS * 0.90f,
                 0.56f, -tiltSpinSpeed, tiltPhaseB,
@@ -249,7 +250,7 @@ public final class VoidSacrificeCircleClientEffects {
         WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
                 .setRenderType(VOID_ADDITIVE_NO_CULL)
                 .setDiscardFunction(SimpleParticleOptions.ParticleDiscardFunctionType.ENDING_CURVE_INVISIBLE)
-                .setScaleData(GenericParticleData.create(0.42f, 0.65f, 0.40f)
+                .setScaleData(GenericParticleData.create(BASE_RADIUS * 0.28f, BASE_RADIUS * 0.43f, BASE_RADIUS * 0.27f)
                         .setEasing(Easing.SINE_IN_OUT, Easing.SINE_IN_OUT)
                         .build())
                 .setTransparencyData(GenericParticleData.create(0.02f, 0.48f, 0.0f)
@@ -273,15 +274,15 @@ public final class VoidSacrificeCircleClientEffects {
         final RandomSource random = level.random;
         for (int i = 0; i < 2; i++) {
             final double angle = random.nextDouble() * Math.PI * 2.0d;
-            final double radius = 0.55d + random.nextDouble() * (BASE_RADIUS - 0.55d);
-            final double dy = (random.nextDouble() * 2.0d - 1.0d) * 0.48d;
+            final double radius = BASE_RADIUS * 0.35d + random.nextDouble() * (BASE_RADIUS * 0.65d);
+            final double dy = (random.nextDouble() * 2.0d - 1.0d) * (BASE_RADIUS * 0.32d);
             final double px = center.x + Math.cos(angle) * radius;
             final double py = center.y + dy;
             final double pz = center.z + Math.sin(angle) * radius;
             // 沿切线缓慢旋绕并带轻微竖向沉浮，强化 3D 体积景深。
-            final double vx = -Math.sin(angle) * 0.018d;
-            final double vy = (dy >= 0.0d ? -1.0d : 1.0d) * (0.004d + random.nextDouble() * 0.006d);
-            final double vz = Math.cos(angle) * 0.018d;
+            final double vx = -Math.sin(angle) * 0.026d;
+            final double vy = (dy >= 0.0d ? -1.0d : 1.0d) * (0.005d + random.nextDouble() * 0.008d);
+            final double vz = Math.cos(angle) * 0.026d;
 
             final boolean useTwinkle = i == 0;
             final WorldParticleBuilder builder = useTwinkle
@@ -291,7 +292,7 @@ public final class VoidSacrificeCircleClientEffects {
 
             builder.setRenderType(VOID_ADDITIVE_NO_CULL)
                     .setDiscardFunction(SimpleParticleOptions.ParticleDiscardFunctionType.ENDING_CURVE_INVISIBLE)
-                    .setScaleData(GenericParticleData.create(0.08f, useTwinkle ? 0.14f : 0.22f, 0.0f)
+                    .setScaleData(GenericParticleData.create(0.12f, useTwinkle ? 0.22f : 0.34f, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
                     .setTransparencyData(GenericParticleData.create(0.02f, 0.72f, 0.0f)
