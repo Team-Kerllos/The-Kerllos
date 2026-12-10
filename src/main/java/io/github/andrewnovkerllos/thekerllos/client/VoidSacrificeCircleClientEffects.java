@@ -170,7 +170,7 @@ public final class VoidSacrificeCircleClientEffects {
     private static void spawnSpiralLayers(final Level level, final Vec3 center, final long gameTime,
                                           final Consumer<LodestoneWorldParticle> guardActor) {
         // 1. 主虚无基准旋涡（水平 + 双面半透明保证白昼依然呈深邃 #000080 本色）
-        final float mainSpinSpeed = 0.015f;
+        final float mainSpinSpeed = 0.028f;
         final float mainPhaseOffset = (float) ((gameTime * mainSpinSpeed) % (Math.PI * 2.0d));
         spawnSpiralPlane(level, center.x, center.y, center.z,
                 UP_NORMAL, VOID_TRANSLUCENT_NO_CULL,
@@ -179,7 +179,7 @@ public final class VoidSacrificeCircleClientEffects {
                 VOID_R, VOID_G, VOID_B, VOID_MID_R, VOID_MID_G, VOID_MID_B, guardActor);
 
         // 2. 双层错位立体加色发光旋涡（按基准半径缩放上下错位与反向倾角交错，产生明显 3D 体积与视差）
-        final float tiltSpinSpeed = 0.013f;
+        final float tiltSpinSpeed = 0.024f;
         final double tiltOffsetY = BASE_RADIUS * 0.10d;
         final float tiltPhaseA = (float) ((gameTime * tiltSpinSpeed) % (Math.PI * 2.0d));
         spawnSpiralPlane(level, center.x, center.y + tiltOffsetY, center.z,
@@ -195,8 +195,8 @@ public final class VoidSacrificeCircleClientEffects {
                 0.56f, -tiltSpinSpeed, tiltPhaseB,
                 VOID_R, VOID_G, VOID_B, VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B, guardActor);
 
-        // 3. 慢速进动大倾角外环光晕（确保平视/远观角度仍见饱满 3D 立体弧面）
-        final double precessAngle = gameTime * 0.018d;
+        // 3. 进动大倾角外环光晕（确保平视/远观角度仍见饱满 3D 立体弧面）
+        final double precessAngle = gameTime * 0.032d;
         final Vec3 haloNormal = new Vec3(
                 Math.cos(precessAngle) * 0.55d,
                 0.78d,
@@ -204,7 +204,7 @@ public final class VoidSacrificeCircleClientEffects {
         spawnSpiralPlane(level, center.x, center.y, center.z,
                 haloNormal, VOID_ADDITIVE_NO_CULL,
                 BASE_RADIUS * 0.74f, BASE_RADIUS * 0.84f, BASE_RADIUS * 0.74f,
-                0.42f, 0.020f, (float) ((gameTime * 0.020d) % (Math.PI * 2.0d)),
+                0.42f, 0.036f, (float) ((gameTime * 0.036d) % (Math.PI * 2.0d)),
                 VOID_MID_R, VOID_MID_G, VOID_MID_B, VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B, guardActor);
     }
 
@@ -259,7 +259,7 @@ public final class VoidSacrificeCircleClientEffects {
                 .setColorData(ColorParticleData.create(VOID_R, VOID_G, VOID_B, VOID_GLOW_R, VOID_GLOW_G, VOID_GLOW_B)
                         .setEasing(Easing.SINE_IN_OUT)
                         .build())
-                .setSpinData(SpinParticleData.create(0.01f).build())
+                .setSpinData(SpinParticleData.create(0.018f).build())
                 .setLifetime(65)
                 .setFullBrightLighting()
                 .enableNoClip()
@@ -279,10 +279,10 @@ public final class VoidSacrificeCircleClientEffects {
             final double px = center.x + Math.cos(angle) * radius;
             final double py = center.y + dy;
             final double pz = center.z + Math.sin(angle) * radius;
-            // 沿切线缓慢旋绕并带轻微竖向沉浮，强化 3D 体积景深。
-            final double vx = -Math.sin(angle) * 0.026d;
+            // 沿切线较快旋绕并带轻微竖向沉浮，强化 3D 体积景深。
+            final double vx = -Math.sin(angle) * 0.042d;
             final double vy = (dy >= 0.0d ? -1.0d : 1.0d) * (0.005d + random.nextDouble() * 0.008d);
-            final double vz = Math.cos(angle) * 0.026d;
+            final double vz = Math.cos(angle) * 0.042d;
 
             final boolean useTwinkle = i == 0;
             final WorldParticleBuilder builder = useTwinkle
@@ -303,7 +303,7 @@ public final class VoidSacrificeCircleClientEffects {
                                     VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B)
                             .setEasing(Easing.SINE_IN_OUT)
                             .build())
-                    .setSpinData(SpinParticleData.create(useTwinkle ? 0.03f : 0.025f)
+                    .setSpinData(SpinParticleData.create(useTwinkle ? 0.050f : 0.042f)
                             .randomSpinOffset(random)
                             .build())
                     .setMotion(vx, vy, vz)
