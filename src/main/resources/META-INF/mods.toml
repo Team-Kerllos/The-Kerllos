@@ -49,7 +49,7 @@ versionRange="[11,12)"
 ordering="AFTER"
 side="BOTH"
 
-# Mandatory: LDLib2（虚无仪式台 GUI、多方块 JEI 3D 预览等核心界面与渲染依赖；运行时需同时安装 Kotlin for Forge）。
+# 必需依赖：LDLib2（虚无仪式台 GUI、多方块 JEI 3D 预览等核心界面与渲染依赖；运行时需同时安装 Kotlin for Forge）。
 [[dependencies.${mod_id}]]
 modId="ldlib2"
 mandatory=true
@@ -57,10 +57,10 @@ versionRange="[2.2,2.3)"
 ordering="AFTER"
 side="BOTH"
 
-# Mandatory: Lodestone（Lodestar 渲染与特效前置库）。
+# 必需依赖：Lodestone（Lodestar 渲染与特效前置库）。
 [[dependencies.${mod_id}]]
 modId="lodestone"
 mandatory=true
-versionRange="[1.20.1-1.6.4,)"
+versionRange="[1.20.1-1.6.4,1.20.1-1.7)"
 ordering="AFTER"
 side="BOTH"

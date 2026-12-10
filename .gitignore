@@ -38,3 +38,16 @@ forge*changelog.txt
 # preview dirs
 .preview_*/
 
+# workspace-only notes, reviews, references, and decompiled scratch sources
+/net/
+/参考素材/
+/AGENTS.md
+/COMPATIBILITY_GUIDE.md
+/PYTHON_MATERIALS.md
+/HANDOFF.md
+/REVIEW_*.md
+/docs/ars-nouveau-magic-reference.md
+/build-verify-build.log
+/.dsh-pcl-launcher/
+
+

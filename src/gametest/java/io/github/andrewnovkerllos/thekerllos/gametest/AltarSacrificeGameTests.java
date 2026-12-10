@@ -860,4 +860,177 @@ public final class AltarSacrificeGameTests {
 
         helper.succeed();
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 60)
+    public static void lockedBlockedTankSwitchesToClearTank(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(5, 3, 7);
+        final BlockPos wallRel = new BlockPos(6, 4, 7);
+        final BlockPos blockedTankRel = new BlockPos(7, 3, 7);
+        final BlockPos clearTankRel = new BlockPos(5, 3, 5);
+        final BlockPos altarPos = helper.absolutePos(altarRel);
+        final BlockPos blockedTankPos = helper.absolutePos(blockedTankRel);
+        final BlockPos clearTankPos = helper.absolutePos(clearTankRel);
+
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(8.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(blockedTankRel, TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(clearTankRel, TheKerllos.VOID_MANA_TANK.get());
+        final VoidSacrificeAltarBlockEntity altar =
+                (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
+        final VoidManaTankBlockEntity blockedTank =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(blockedTankPos);
+        final VoidManaTankBlockEntity clearTank =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(clearTankPos);
+        altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+        altar.setTargetTank(blockedTankPos);
+
+        // 在已锁定的储罐路径上建墙：resolveTarget 应立即切换到同范围内另一座无阻挡储罐，不再永久撞墙死锁。
+        helper.setBlock(wallRel, Blocks.STONE);
+        final VoidManaTankBlockEntity resolved = AltarSacrificeEvents.resolveTarget(helper.getLevel(), altarPos, altar);
+        helper.assertTrue(resolved != null && clearTankPos.equals(resolved.getBlockPos()),
+                "Blocked locked tank must immediately switch to an unobstructed tank in 9x9 range");
+        helper.assertTrue(clearTankPos.equals(altar.getTargetTank()),
+                "Altar targetTank must update to the unobstructed tank");
+
+        AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(clearTank.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                    "Switched clear tank must receive 50 mB, got " + clearTank.getFluid().getAmount());
+            helper.assertTrue(blockedTank.getFluid().isEmpty(),
+                    "Obstructed tank must remain empty after switching to clear tank");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 100)
+    public static void concurrentDeathsAndPartialTankOverflowPreserveAllMana(final GameTestHelper helper) {
+        final BlockPos altarRel = new BlockPos(5, 3, 7);
+        final BlockPos tankARel = new BlockPos(7, 3, 7);
+        final BlockPos tankBRel = new BlockPos(5, 3, 5);
+        final BlockPos altarPos = helper.absolutePos(altarRel);
+        final BlockPos tankAPos = helper.absolutePos(tankARel);
+        final BlockPos tankBPos = helper.absolutePos(tankBRel);
+
+        for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
+                VoidManaBurstEntity.class, new AABB(altarPos).inflate(8.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(tankARel, TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(tankBRel, TheKerllos.VOID_MANA_TANK.get());
+        final VoidSacrificeAltarBlockEntity altar =
+                (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
+        final VoidManaTankBlockEntity tankA =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(tankAPos);
+        final VoidManaTankBlockEntity tankB =
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(tankBPos);
+        altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+
+        // 1. 并发同刻两连献祭：Tank A 仅剩 50 mB 空间（950/1000），第二发应计入在途魔力并直接分流给 Tank B。
+        tankA.fill(new net.minecraftforge.fluids.FluidStack(ManaFluids.VOID.source.get(), 950),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        altar.setTargetTank(tankAPos);
+        AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+        AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(tankA.getFluid().getAmount() == VoidManaTankBlockEntity.CAPACITY,
+                    "Tank A must reach exact 1000 mB, got " + tankA.getFluid().getAmount());
+            helper.assertTrue(tankB.getFluid().getAmount() == AltarSacrificeEvents.VOID_MB_PER_SACRIFICE,
+                    "Second concurrent burst must be routed to Tank B (50 mB), got " + tankB.getFluid().getAmount());
+
+            // 2. 单发部分溢出改道：Tank A 仅剩 20 mB（980/1000），单发 50 mB 撞满 Tank A 后将剩余 30 mB 改道送达 Tank B。
+            tankA.drain(20, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            tankB.drain(Integer.MAX_VALUE, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            altar.setTargetTank(tankAPos);
+            AltarSacrificeEvents.sacrifice(helper.getLevel(), altarPos, altar);
+
+            helper.runAfterDelay(35, () -> {
+                helper.assertTrue(tankA.getFluid().getAmount() == VoidManaTankBlockEntity.CAPACITY,
+                        "Tank A must top off to 1000 mB, got " + tankA.getFluid().getAmount());
+                helper.assertTrue(tankB.getFluid().getAmount() == 30,
+                        "Remaining 30 mB overflow must redirect to Tank B without loss, got "
+                                + tankB.getFluid().getAmount());
+
+                // 3. 命中已满储罐且无备选空罐：脉冲应消散且不抛异常。
+                tankB.fill(new net.minecraftforge.fluids.FluidStack(ManaFluids.VOID.source.get(), 1000),
+                        net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                final VoidManaBurstEntity overflowBurst = new VoidManaBurstEntity(
+                        helper.getLevel(), altarPos, tankAPos, AltarSacrificeEvents.VOID_MB_PER_SACRIFICE);
+                helper.getLevel().addFreshEntity(overflowBurst);
+
+                helper.runAfterDelay(20, () -> {
+                    helper.assertTrue(overflowBurst.isRemoved(),
+                            "Burst hitting full tank with no alternate tank must discard cleanly");
+                    helper.assertTrue(tankA.getFluid().getAmount() == VoidManaTankBlockEntity.CAPACITY
+                                    && tankB.getFluid().getAmount() == VoidManaTankBlockEntity.CAPACITY,
+                            "Full tanks must stay at 1000 mB");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 40)
+    public static void voidSacrificeCircleIngredientsAndCompatGuards(final GameTestHelper helper) {
+        // 1. 虚无献祭法阵 JEI 最低成型材料列表不含可选仪式基座（与虚无仪式阵口径一致）。
+        final List<ItemStack> ingredients = VoidSacrificeCircleMultiblock.ingredients();
+        helper.assertTrue(ingredients.size() == 3,
+                "VoidSacrificeCircle ingredients must list 3 required materials, got " + ingredients.size());
+        helper.assertTrue(ingredients.stream().noneMatch(s -> s.is(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get())),
+                "Optional void ritual pedestals must not be listed as required ingredients");
+
+        // 2. VoidAbsorptionOptions 网络反序列化兼容不含 scale 的旧 24 字节数据包。
+        final net.minecraft.network.FriendlyByteBuf legacyBuf =
+                new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            legacyBuf.writeDouble(1.5d);
+            legacyBuf.writeDouble(2.5d);
+            legacyBuf.writeDouble(3.5d);
+            final var parsed = io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions.Deserializer.INSTANCE
+                    .fromNetwork(TheKerllos.VOID_ABSORPTION.get(), legacyBuf);
+            helper.assertTrue(Math.abs(parsed.scale()
+                            - io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions.DEFAULT_SCALE) < 1.0E-5f,
+                    "Legacy 24-byte VoidAbsorptionOptions packet must fall back to DEFAULT_SCALE");
+        } finally {
+            legacyBuf.release();
+        }
+
+        // 3. VoidManaBurstEntity 缺省零速度 NBT 加载兜底：按 TargetTank 重算速度。
+        final BlockPos originPos = helper.absolutePos(BlockPos.ZERO);
+        final BlockPos targetPos = originPos.offset(3, 0, 0);
+        final CompoundTag zeroVelTag = new CompoundTag();
+        zeroVelTag.putInt("Mana", 50);
+        zeroVelTag.putLong("SourceAltar", originPos.asLong());
+        zeroVelTag.putLong("TargetTank", targetPos.asLong());
+        final VoidManaBurstEntity loaded = new VoidManaBurstEntity(
+                TheKerllos.VOID_MANA_BURST_ENTITY.get(), helper.getLevel());
+        loaded.setPos(originPos.getX() + 0.5d, originPos.getY() + 1.37d, originPos.getZ() + 0.5d);
+        loaded.load(zeroVelTag);
+        helper.assertTrue(loaded.getDeltaMovement().lengthSqr() > 0.05d,
+                "VoidManaBurstEntity loaded without Motion must recompute velocity toward TargetTank");
+
+        // 4. en_us.json 补齐 3 个新增键且值非空。
+        try (var stream = TheKerllos.class.getResourceAsStream("/assets/thekerllos/lang/en_us.json")) {
+            helper.assertTrue(stream != null, "en_us.json resource must exist");
+            final var json = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (final String key : new String[]{
+                    "entity.thekerllos.void_mana_burst",
+                    "jei.thekerllos.void_sacrifice_circle",
+                    "message.thekerllos.void_sacrifice_circle.incomplete"
+            }) {
+                helper.assertTrue(json.has(key) && !json.get(key).getAsString().isBlank(),
+                        "en_us.json must define non-blank key: " + key);
+            }
+        } catch (final java.io.IOException e) {
+            helper.fail("Failed to read en_us.json: " + e.getMessage());
+            return;
+        }
+
+        helper.succeed();
+    }
 }

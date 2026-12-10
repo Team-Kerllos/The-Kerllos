@@ -12,12 +12,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 虚无献祭台的第一条件：献祭台有效死亡半径（基础 {@value #ALTAR_RADIUS} 格，成型「虚无献祭法阵」后扩大至 1.5 倍即 7.5 格）
@@ -120,33 +126,38 @@ public final class AltarSacrificeEvents {
     }
 
     /**
-     * 取当前锁定的储罐；它不存在或已满时，在以献祭台为中心的 9×9×9 范围内随机换一座并写回
-     * （存在无阻挡储罐时优先从中选取，全部被挡时仍选一座以便脉冲撞墙反馈）。
+     * 取当前锁定的储罐；它不存在、已满（含已在途飞向该罐的脉冲魔力量）或路径被阻挡时，
+     * 在以献祭台为中心的 9×9×9 范围内按已加载区块的方块实体表检索并优先切换到路径无阻挡的储罐；
+     * 若范围内所有可用储罐均被阻挡，则优先保留原锁定储罐或随机选一座以便脉冲撞墙反馈。
      *
      * @return 可注入的储罐，范围内没有可用储罐时返回 null
      */
     public static VoidManaTankBlockEntity resolveTarget(final ServerLevel level, final BlockPos altarPos,
                                                         final VoidSacrificeAltarBlockEntity altar) {
+        final Map<BlockPos, Integer> inFlight = collectInFlightMana(level, altarPos);
         final BlockPos locked = altar.getTargetTank();
+        VoidManaTankBlockEntity lockedAvailable = null;
         if (locked != null
-                && Math.abs(locked.getX() - altarPos.getX()) <= TANK_SEARCH_RADIUS
-                && Math.abs(locked.getY() - altarPos.getY()) <= TANK_SEARCH_RADIUS
-                && Math.abs(locked.getZ() - altarPos.getZ()) <= TANK_SEARCH_RADIUS
+                && isWithinSearchRange(altarPos, locked)
                 && blockEntityAt(level, locked) instanceof VoidManaTankBlockEntity existing
-                && !isFull(existing)) {
-            return existing;
+                && hasRemainingCapacity(existing, inFlight)) {
+            if (VoidManaBurstEntity.hasClearPath(level, altarPos, locked)) {
+                return existing;
+            }
+            lockedAvailable = existing;
         }
         final List<VoidManaTankBlockEntity> clearCandidates = new ArrayList<>();
         final List<VoidManaTankBlockEntity> allCandidates = new ArrayList<>();
-        for (final BlockPos pos : BlockPos.betweenClosed(
-                altarPos.offset(-TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS, -TANK_SEARCH_RADIUS),
-                altarPos.offset(TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS, TANK_SEARCH_RADIUS))) {
-            if (blockEntityAt(level, pos) instanceof VoidManaTankBlockEntity tank && !isFull(tank)) {
+        for (final VoidManaTankBlockEntity tank : scanTanksInRange(level, altarPos)) {
+            if (hasRemainingCapacity(tank, inFlight)) {
                 allCandidates.add(tank);
                 if (VoidManaBurstEntity.hasClearPath(level, altarPos, tank.getBlockPos())) {
                     clearCandidates.add(tank);
                 }
             }
+        }
+        if (clearCandidates.isEmpty() && lockedAvailable != null) {
+            return lockedAvailable;
         }
         final List<VoidManaTankBlockEntity> pool = clearCandidates.isEmpty() ? allCandidates : clearCandidates;
         if (pool.isEmpty()) {
@@ -158,14 +169,90 @@ public final class AltarSacrificeEvents {
         return picked;
     }
 
+    /**
+     * 物理魔力脉冲撞上已满或仅部分接收的储罐后，从当前位置改道寻找同一献祭台 9×9×9 范围内
+     * 另一座路径无阻挡且仍有剩余容量的储罐（排除刚刚命中的储罐）。
+     */
+    @Nullable
+    public static VoidManaTankBlockEntity resolveRedirectTarget(final ServerLevel level,
+                                                                @Nullable final BlockPos sourceAltarPos,
+                                                                final BlockPos excludedTankPos,
+                                                                final Vec3 redirectOrigin) {
+        final BlockPos searchCenter = sourceAltarPos != null ? sourceAltarPos : excludedTankPos;
+        final Map<BlockPos, Integer> inFlight = collectInFlightMana(level, searchCenter);
+        final List<VoidManaTankBlockEntity> candidates = new ArrayList<>();
+        for (final VoidManaTankBlockEntity tank : scanTanksInRange(level, searchCenter)) {
+            final BlockPos tankPos = tank.getBlockPos();
+            if (tankPos.equals(excludedTankPos) || !hasRemainingCapacity(tank, inFlight)) {
+                continue;
+            }
+            if (VoidManaBurstEntity.hasClearPathFrom(level, redirectOrigin, tankPos, sourceAltarPos, excludedTankPos)) {
+                candidates.add(tank);
+            }
+        }
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        final VoidManaTankBlockEntity picked = candidates.get(level.random.nextInt(candidates.size()));
+        if (sourceAltarPos != null
+                && blockEntityAt(level, sourceAltarPos) instanceof VoidSacrificeAltarBlockEntity altar
+                && excludedTankPos.equals(altar.getTargetTank())) {
+            altar.setTargetTank(picked.getBlockPos());
+        }
+        return picked;
+    }
+
+    /** 仅扫描覆盖 9×9×9 搜索盒的已加载区块方块实体表（最多 2×2 个区块），避免 729 次逐格查表。 */
+    private static List<VoidManaTankBlockEntity> scanTanksInRange(final ServerLevel level, final BlockPos centerPos) {
+        final List<VoidManaTankBlockEntity> tanks = new ArrayList<>();
+        final int minChunkX = (centerPos.getX() - TANK_SEARCH_RADIUS) >> 4;
+        final int maxChunkX = (centerPos.getX() + TANK_SEARCH_RADIUS) >> 4;
+        final int minChunkZ = (centerPos.getZ() - TANK_SEARCH_RADIUS) >> 4;
+        final int maxChunkZ = (centerPos.getZ() + TANK_SEARCH_RADIUS) >> 4;
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                final LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (final BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (be instanceof VoidManaTankBlockEntity tank
+                            && isWithinSearchRange(centerPos, tank.getBlockPos())) {
+                        tanks.add(tank);
+                    }
+                }
+            }
+        }
+        return tanks;
+    }
+
+    /** 统计当前正在飞往各目标储罐的在途脉冲总魔力量，防止同刻多死亡并发射向同一座临满储罐导致溢出蒸发。 */
+    private static Map<BlockPos, Integer> collectInFlightMana(final ServerLevel level, final BlockPos centerPos) {
+        final Map<BlockPos, Integer> inFlight = new HashMap<>();
+        final AABB box = new AABB(centerPos).inflate(TANK_SEARCH_RADIUS + 2.0d);
+        for (final VoidManaBurstEntity burst : level.getEntitiesOfClass(VoidManaBurstEntity.class, box)) {
+            if (!burst.isRemoved() && burst.getManaAmount() > 0 && burst.getTargetTankPos() != null) {
+                inFlight.merge(burst.getTargetTankPos(), burst.getManaAmount(), Integer::sum);
+            }
+        }
+        return inFlight;
+    }
+
+    private static boolean isWithinSearchRange(final BlockPos centerPos, final BlockPos tankPos) {
+        return Math.abs(tankPos.getX() - centerPos.getX()) <= TANK_SEARCH_RADIUS
+                && Math.abs(tankPos.getY() - centerPos.getY()) <= TANK_SEARCH_RADIUS
+                && Math.abs(tankPos.getZ() - centerPos.getZ()) <= TANK_SEARCH_RADIUS;
+    }
+
     /** Loaded-chunk-safe BE lookup: never force-generates a chunk. */
     private static BlockEntity blockEntityAt(final ServerLevel level, final BlockPos pos) {
-        final net.minecraft.world.level.chunk.LevelChunk chunk =
-                level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        final LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         return chunk == null ? null : chunk.getBlockEntities().get(pos);
     }
 
-    private static boolean isFull(final VoidManaTankBlockEntity tank) {
-        return tank.getFluid().getAmount() >= VoidManaTankBlockEntity.CAPACITY;
+    private static boolean hasRemainingCapacity(final VoidManaTankBlockEntity tank,
+                                                final Map<BlockPos, Integer> inFlight) {
+        final int pending = inFlight.getOrDefault(tank.getBlockPos(), 0);
+        return tank.getFluid().getAmount() + pending < VoidManaTankBlockEntity.CAPACITY;
     }
 }

@@ -11,7 +11,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -44,8 +43,10 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     private ItemStack held = ItemStack.EMPTY;
     /** 当前锁定的储罐；装满或失效后由献祭逻辑重新随机挑选。 */
     private BlockPos targetTank;
-    /** 仅客户端用于检测多方块成型状态边沿跳变（不入 NBT）。 */
+    /** 仅客户端用于缓存多方块成型状态与边沿跳变（不入 NBT）。 */
     private boolean clientCircleWasFormed;
+    /** 仅客户端用于 5 刻节流复检多方块成型状态（不入 NBT）。 */
+    private long clientLastCircleCheckTick = Long.MIN_VALUE;
 
     public VoidSacrificeAltarBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.VOID_SACRIFICE_ALTAR_BE.get(), pos, state);
@@ -167,6 +168,14 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
         this.clientCircleWasFormed = formed;
     }
 
+    public long getClientLastCircleCheckTick() {
+        return clientLastCircleCheckTick;
+    }
+
+    public void setClientLastCircleCheckTick(final long tick) {
+        this.clientLastCircleCheckTick = tick;
+    }
+
     public void setTargetTank(final BlockPos pos) {
         final BlockPos normalized = pos == null ? null : pos.immutable();
         if (Objects.equals(this.targetTank, normalized)) {
@@ -182,7 +191,7 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
     }
 
     public void setHeld(final ItemStack stack) {
-        this.held = stack;
+        this.held = stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
         if (!hasCore()) {
             this.targetTank = null;
         }
@@ -192,16 +201,8 @@ public class VoidSacrificeAltarBlockEntity extends BlockEntity {
 
     private void syncToClients() {
         if (level instanceof ServerLevel serverLevel) {
+            // UPDATE_CLIENTS 会经 ChunkHolder 在刻末自动向追踪本区块的玩家广播 getUpdatePacket()，避免重复发包与全维度遍历。
             serverLevel.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-            final ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
-            final double cx = worldPosition.getX() + 0.5d;
-            final double cy = worldPosition.getY() + 0.5d;
-            final double cz = worldPosition.getZ() + 0.5d;
-            for (final ServerPlayer player : serverLevel.players()) {
-                if (player.distanceToSqr(cx, cy, cz) <= 64.0d * 64.0d) {
-                    player.connection.send(packet);
-                }
-            }
         }
     }
 

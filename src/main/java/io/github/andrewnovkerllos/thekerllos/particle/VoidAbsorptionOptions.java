@@ -107,8 +107,11 @@ public class VoidAbsorptionOptions implements ParticleOptions {
         @Override
         public VoidAbsorptionOptions fromNetwork(final ParticleType<VoidAbsorptionOptions> type,
                                                  final FriendlyByteBuf buffer) {
-            return new VoidAbsorptionOptions(
-                    buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readFloat());
+            final double x = buffer.readDouble();
+            final double y = buffer.readDouble();
+            final double z = buffer.readDouble();
+            final float scale = buffer.readableBytes() >= Float.BYTES ? buffer.readFloat() : DEFAULT_SCALE;
+            return new VoidAbsorptionOptions(x, y, z, scale);
         }
     }
 }

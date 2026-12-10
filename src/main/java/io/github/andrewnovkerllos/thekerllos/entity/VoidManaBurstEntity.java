@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.entity;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionOptions;
@@ -65,6 +66,7 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
     private static final String TAG_MANA = "Mana";
     private static final String TAG_SOURCE_ALTAR = "SourceAltar";
     private static final String TAG_TARGET_TANK = "TargetTank";
+    private static final String TAG_IGNORED_TANK = "IgnoredTank";
     private static final String TAG_AGE = "Age";
     private static final String TAG_TRAVELED = "Traveled";
 
@@ -73,6 +75,8 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
     private BlockPos sourceAltarPos;
     @Nullable
     private BlockPos targetTankPos;
+    @Nullable
+    private BlockPos ignoredTankPos;
     private int ageTicks;
     private double traveledDistance;
     /** 客户端上一次渲染拖尾的位置，保证微调同步时粒子流不断裂。 */
@@ -131,7 +135,16 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
      * 只读取已加载区块，不强制加载区块。
      */
     public static boolean hasClearPath(final ServerLevel level, final BlockPos altarPos, final BlockPos tankPos) {
-        final StepResult result = traceSegment(level, launchOrigin(altarPos), tankTarget(tankPos), altarPos);
+        return hasClearPathFrom(level, launchOrigin(altarPos), tankPos, altarPos, null);
+    }
+
+    /**
+     * 校验从任意起点 {@code origin} 到指定储罐之间是否存在无阻挡直线路径（可忽略发射源献祭台与刚命中的满储罐）。
+     */
+    public static boolean hasClearPathFrom(final ServerLevel level, final Vec3 origin, final BlockPos tankPos,
+                                           @Nullable final BlockPos ignoredAltarPos,
+                                           @Nullable final BlockPos ignoredTankPos) {
+        final StepResult result = traceSegment(level, origin, tankTarget(tankPos), ignoredAltarPos, ignoredTankPos);
         return result.kind == StepKind.TANK
                 && result.tank != null
                 && result.tank.getBlockPos().equals(tankPos);
@@ -192,20 +205,43 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
         }
 
         final Vec3 to = from.add(velocity);
-        final StepResult result = traceSegment(serverLevel, from, to, sourceAltarPos);
+        final StepResult result = traceSegment(serverLevel, from, to, sourceAltarPos, ignoredTankPos);
         switch (result.kind) {
             case TANK -> {
                 if (result.tank != null) {
-                    result.tank.fill(new FluidStack(ManaFluids.VOID.source.get(), manaAmount),
+                    final int filled = result.tank.fill(new FluidStack(ManaFluids.VOID.source.get(), manaAmount),
                             IFluidHandler.FluidAction.EXECUTE);
                     final BlockPos hitTankPos = result.tank.getBlockPos();
                     final double lidX = hitTankPos.getX() + 0.5d;
                     final double lidY = hitTankPos.getY() + TANK_LID_TOP_Y_OFFSET;
                     final double lidZ = hitTankPos.getZ() + 0.5d;
+                    if (filled > 0) {
+                        manaAmount -= filled;
+                        // 仅在实际吸收到魔力时在储罐盖子上方播放汇聚粒子。
+                        serverLevel.sendParticles(new VoidAbsorptionOptions(lidX, lidY, lidZ),
+                                lidX, lidY + 0.42d, lidZ, 12, 0.32d, 0.16d, 0.32d, 0.0d);
+                    }
+                    if (manaAmount > 0) {
+                        final Vec3 redirectOrigin = new Vec3(lidX, lidY + 0.05d, lidZ);
+                        final VoidManaTankBlockEntity nextTank = AltarSacrificeEvents.resolveRedirectTarget(
+                                serverLevel, sourceAltarPos, hitTankPos, redirectOrigin);
+                        if (nextTank != null) {
+                            this.ignoredTankPos = hitTankPos.immutable();
+                            this.targetTankPos = nextTank.getBlockPos().immutable();
+                            setPos(redirectOrigin.x, redirectOrigin.y, redirectOrigin.z);
+                            final Vec3 delta = tankTarget(this.targetTankPos).subtract(redirectOrigin);
+                            final Vec3 dir = delta.lengthSqr() > 1.0E-6d ? delta.normalize() : new Vec3(0.0d, 1.0d, 0.0d);
+                            setDeltaMovement(dir.scale(SPEED));
+                            this.hurtMarked = true;
+                            return;
+                        }
+                        final Vec3 hit = result.hitPos != null ? result.hitPos : new Vec3(lidX, lidY, lidZ);
+                        setPos(hit.x, hit.y, hit.z);
+                        spawnDissipateParticles(serverLevel, hit, 8, 0.25d);
+                        discard();
+                        return;
+                    }
                     setPos(lidX, lidY, lidZ);
-                    // 抵达汇聚粒子只在储罐盖子上方生成，向盖子中心汇入。
-                    serverLevel.sendParticles(new VoidAbsorptionOptions(lidX, lidY, lidZ),
-                            lidX, lidY + 0.42d, lidZ, 12, 0.32d, 0.16d, 0.32d, 0.0d);
                 }
                 discard();
             }
@@ -215,7 +251,9 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
                 spawnDissipateParticles(serverLevel, hit, 10, 0.28d);
                 discard();
             }
-            case UNLOADED -> discard();
+            case UNLOADED -> {
+                // 目标区块暂未加载时原地暂停等待恢复，避免跨区块边界瞬时吞魔（仍受 MAX_LIFETIME_TICKS 兜底）。
+            }
             case CLEAR -> {
                 setPos(to.x, to.y, to.z);
                 traveledDistance += velocity.length();
@@ -272,13 +310,15 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
 
     /**
      * 沿 {@code from -> to} 逐格遍历体素碰撞箱：
-     * 跳过发射源献祭台自身；命中虚无魔力储罐返回 {@link StepKind#TANK}；
+     * 跳过发射源献祭台自身及改道前的刚命中储罐；命中虚无魔力储罐返回 {@link StepKind#TANK}；
      * 命中其余实体方块碰撞箱返回 {@link StepKind#BLOCKED}。
      */
     private static StepResult traceSegment(final ServerLevel level, final Vec3 from, final Vec3 to,
-                                           @Nullable final BlockPos ignoredAltarPos) {
+                                           @Nullable final BlockPos ignoredAltarPos,
+                                           @Nullable final BlockPos ignoredTankPos) {
         return BlockGetter.traverseBlocks(from, to, null, (unused, pos) -> {
-            if (ignoredAltarPos != null && pos.equals(ignoredAltarPos)) {
+            if ((ignoredAltarPos != null && pos.equals(ignoredAltarPos))
+                    || (ignoredTankPos != null && pos.equals(ignoredTankPos))) {
                 return null;
             }
             final LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
@@ -375,8 +415,17 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
                 ? BlockPos.of(tag.getLong(TAG_SOURCE_ALTAR)) : null;
         this.targetTankPos = tag.contains(TAG_TARGET_TANK, Tag.TAG_LONG)
                 ? BlockPos.of(tag.getLong(TAG_TARGET_TANK)) : null;
+        this.ignoredTankPos = tag.contains(TAG_IGNORED_TANK, Tag.TAG_LONG)
+                ? BlockPos.of(tag.getLong(TAG_IGNORED_TANK)) : null;
         this.ageTicks = Math.max(0, tag.getInt(TAG_AGE));
         this.traveledDistance = Math.max(0.0d, tag.getDouble(TAG_TRAVELED));
+        // 防御性兜底：常规存档已由 Entity.load 恢复 Motion；若通过 /summon 等缺省速度加载则按目标重算速度。
+        if (getDeltaMovement().lengthSqr() < 1.0E-8d && targetTankPos != null) {
+            final Vec3 delta = tankTarget(targetTankPos).subtract(position());
+            if (delta.lengthSqr() > 1.0E-6d) {
+                setDeltaMovement(delta.normalize().scale(SPEED));
+            }
+        }
     }
 
     @Override
@@ -387,6 +436,9 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
         }
         if (targetTankPos != null) {
             tag.putLong(TAG_TARGET_TANK, targetTankPos.asLong());
+        }
+        if (ignoredTankPos != null) {
+            tag.putLong(TAG_IGNORED_TANK, ignoredTankPos.asLong());
         }
         tag.putInt(TAG_AGE, ageTicks);
         tag.putDouble(TAG_TRAVELED, traveledDistance);

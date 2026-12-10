@@ -172,9 +172,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             }
             // Ice shards, source crystals, and compostables feed the pool; iron/redglow craft when catalyzed.
             if (stack.is(TheKerllos.ICE_SHARD.get())) {
-                convertShard(drop);
+                if (convertDrop(drop, type) == 0 && !drop.isRemoved()) {
+                    convertShard(drop);
+                }
             } else if (stack.is(TheKerllos.SOURCE_CRYSTAL.get())) {
-                convertSourceCrystal(drop);
+                if (convertDrop(drop, type) == 0 && !drop.isRemoved()) {
+                    convertSourceCrystal(drop);
+                }
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
                 tryAlloyIron(drop);
             } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
@@ -186,7 +190,6 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             } else {
                 if (convertDrop(drop, type) == 0
                         && !drop.isRemoved()
-                        && !hasAnyMana(drop.getItem())
                         && isCompostableFeed(drop.getItem())) {
                     convertCompostable(drop);
                 }
@@ -360,7 +363,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (basinType() != ManaAttribute.MANA1 || mbPerItem <= 0) {
             return 0;
         }
-        if (drop.getItem().is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+        final ItemStack current = drop.getItem();
+        if (current.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)
+                || hasAnyMana(current)) {
             return 0;
         }
         final int[] converted = {0};

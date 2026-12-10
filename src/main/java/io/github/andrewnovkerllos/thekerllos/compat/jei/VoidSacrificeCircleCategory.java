@@ -161,7 +161,7 @@ public final class VoidSacrificeCircleCategory
         controlBar.addChild(layerLabel);
         root.addChild(controlBar);
 
-        // 底部材料栏（4 种材料居中摆放）
+        // 底部材料栏（最低成型必选材料居中摆放）
         final List<ItemStack> ingredients = VoidSacrificeCircleMultiblock.ingredients();
         final UIElement materialRow = new UIElement().layout(layout -> layout.width(WIDTH)
                 .height(SLOT_SIZE)

@@ -176,7 +176,13 @@ public final class VoidSacrificeCircleMultiblock {
     }
 
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
-        return check(level, centerPos).formed();
+        for (final Entry entry : requiredEntries()) {
+            final BlockPos target = entry.worldPos(centerPos);
+            if (!level.isLoaded(target) || !entry.matcher().test(level.getBlockState(target))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 返回成型时顶部悬空 Lodestone 旋涡粒子的世界中心点（结构顶部 y+1.0 上方 6 格）。 */
@@ -214,12 +220,11 @@ public final class VoidSacrificeCircleMultiblock {
         }
     }
 
-    /** 汇总 JEI 预览底部显示的 4 种建筑材料（末尾为中心主控方块；仪式基座为可选 0~4 座，按上限 4 座展示）。 */
+    /** 汇总 JEI 预览底部显示的最低成型必选材料（末尾为中心主控方块；四角可选仪式基座最低 0 座，仅在 3D 场景展示）。 */
     public static List<ItemStack> ingredients() {
         return List.of(
                 new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get(), 5),
                 VoidSandBlockItem.createEmbeddedCoreStack(4),
-                new ItemStack(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get(), MAX_PEDESTALS),
                 new ItemStack(TheKerllos.VOID_SACRIFICE_ALTAR_ITEM.get(), 1)
         );
     }

@@ -670,6 +670,24 @@ public final class BasinGameTests {
             ignored.discard();
         }
 
+        // 2b. Mana-infused compostable / source_crystal must not be eaten by direct fixed-feed calls.
+        final ItemStack manaSeedStack = new ItemStack(Items.WHEAT_SEEDS, 1);
+        ManaStorage.set(ManaStorage.itemTag(manaSeedStack), ManaAttribute.MANA2, 40);
+        final ItemEntity manaSeed = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d, manaSeedStack);
+        final ItemStack manaCrystalStack = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get(), 1);
+        ManaStorage.set(ManaStorage.itemTag(manaCrystalStack), ManaAttribute.MANA2, 40);
+        final ItemEntity manaCrystal = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d, manaCrystalStack);
+        helper.getLevel().addFreshEntity(manaSeed);
+        helper.getLevel().addFreshEntity(manaCrystal);
+        helper.assertTrue(basin.convertCompostable(manaSeed) == 0 && !manaSeed.isRemoved(),
+                "convertCompostable must reject mana-infused compostables even on direct call");
+        helper.assertTrue(basin.convertSourceCrystal(manaCrystal) == 0 && !manaCrystal.isRemoved(),
+                "convertSourceCrystal must reject mana-infused crystals even on direct call");
+        manaSeed.discard();
+        manaCrystal.discard();
+
         // 3. source_crystal yields 25 mB each and caps cleanly when near full.
         basin.drain(basin.getFluid().getAmount(), IFluidHandler.FluidAction.EXECUTE);
         final ItemEntity crystals = new ItemEntity(helper.getLevel(),
@@ -731,9 +749,10 @@ public final class BasinGameTests {
                     "Real serverTick must consume both compostable and source_crystal drops");
             helper.assertTrue(!tickLog.isRemoved() && tickLog.getItem().getCount() == 1,
                     "Real serverTick must leave source_log untouched");
-            helper.assertTrue(basin.getFluid().getAmount() == 55,
-                    "1 seed (5 mB) + 2 source_crystal (50 mB) must fill 55 mB, got "
-                            + basin.getFluid().getAmount());
+            final int amount = basin.getFluid().getAmount();
+            helper.assertTrue(amount == 55 || amount == 56,
+                    "1 seed (5 mB) + 2 source_crystal (50 mB) [+ optional 1 mB overworld passive tick] must fill 55..56 mB, got "
+                            + amount);
             tickLog.discard();
             helper.succeed();
         });

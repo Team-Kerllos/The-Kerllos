@@ -10,6 +10,8 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -57,45 +59,28 @@ public final class VoidSacrificeCircleClientEffects {
     private static final float VOID_BRIGHT_G = 140.0f / 255.0f;
     private static final float VOID_BRIGHT_B = 230.0f / 255.0f;
 
+    private static final long CIRCLE_CHECK_INTERVAL_TICKS = 5L;
     private static final long SPIRAL_SPAWN_INTERVAL_TICKS = 20L;
     private static final long MOTE_SPAWN_INTERVAL_TICKS = 5L;
     private static final int SPIRAL_LIFETIME_TICKS = 80;
     private static final float BASE_RADIUS = VoidSacrificeCircleMultiblock.PARTICLE_RADIUS;
+    /** 粒子渲染上限距离（格），与物理脉冲可见距离对齐并防止远距离无谓生成。 */
+    private static final double MAX_EFFECT_DISTANCE_SQR = 64.0d * 64.0d;
+    /** 双面主旋涡微距错开量，使用原版 PARTICLE_SHEET_TRANSLUCENT 背面剔除时上下皆可见且无 z-fighting。 */
+    private static final double MAIN_PLANE_DOUBLE_SIDED_OFFSET = 0.004d;
 
     private static final Vec3 UP_NORMAL = new Vec3(0.0d, 1.0d, 0.0d);
+    private static final Vec3 DOWN_NORMAL = new Vec3(0.0d, -1.0d, 0.0d);
     private static final Vec3 TILTED_NORMAL_A = new Vec3(0.24d, 0.94d, 0.24d).normalize();
     private static final Vec3 TILTED_NORMAL_B = new Vec3(-0.24d, 0.94d, -0.24d).normalize();
 
     /**
-     * 直接走原版 ParticleEngine 管线的双面半透明/加色渲染类型（非 {@code LodestoneWorldParticleRenderType}）：
+     * 直接走原版 ParticleEngine 管线的双面加色渲染类型（非 {@code LodestoneWorldParticleRenderType}）：
      * 避免 Lodestone 在 Oculus 开启且 {@code buffer_particles=true} 时因 {@code MATRIX4F==null} 导致粒子丢失，
      * 也避免在 {@code AFTER_LEVEL} 阶段触发延迟渲染从而干扰手持物品深度缓冲。
+     * 主半透明底盘改用原版 {@link ParticleRenderType#PARTICLE_SHEET_TRANSLUCENT}，确保固定排在所有自定义加色渲染类型之前，
+     * 消除 JVM 间因 identityHashCode 导致的渲染顺序不确定性。
      */
-    private static final ParticleRenderType VOID_TRANSLUCENT_NO_CULL = new ParticleRenderType() {
-        @Override
-        public void begin(final BufferBuilder buffer, final TextureManager textureManager) {
-            RenderSystem.depthMask(false);
-            RenderSystem.disableCull();
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-        }
-
-        @Override
-        public void end(final Tesselator tesselator) {
-            tesselator.end();
-            RenderSystem.depthMask(true);
-            RenderSystem.enableCull();
-            RenderSystem.disableBlend();
-        }
-
-        @Override
-        public String toString() {
-            return "THEKERLLOS_VOID_TRANSLUCENT_NO_CULL";
-        }
-    };
-
     private static final ParticleRenderType VOID_ADDITIVE_NO_CULL = new ParticleRenderType() {
         @Override
         public void begin(final BufferBuilder buffer, final TextureManager textureManager) {
@@ -127,55 +112,82 @@ public final class VoidSacrificeCircleClientEffects {
 
     /**
      * 每刻由 {@link VoidSacrificeAltarBlockEntity#clientTick} 调用（已隔离在客户端）。
-     * 检测到未成型→成型转换的瞬间立即触发首轮旋涡，破坏时停止生成。
+     * 按 5 刻节流复检结构成型状态并缓存在方块实体中，检测到未成型→成型转换时立即触发首轮旋涡，破坏后及时清理。
      */
     public static void tick(final Level level, final BlockPos altarPos, final VoidSacrificeAltarBlockEntity altar) {
         if (!level.isClientSide) {
             return;
         }
-        final boolean formed = VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(level, altarPos);
+        final long gameTime = level.getGameTime();
+        final boolean wasFormed = altar.wasClientCircleFormed();
+        final long lastCheck = altar.getClientLastCircleCheckTick();
+        final boolean formed;
+        if (lastCheck == Long.MIN_VALUE
+                || gameTime < lastCheck
+                || gameTime - lastCheck >= CIRCLE_CHECK_INTERVAL_TICKS) {
+            formed = VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(level, altarPos);
+            altar.setClientCircleWasFormed(formed);
+            altar.setClientLastCircleCheckTick(gameTime);
+        } else {
+            formed = wasFormed;
+        }
         if (!formed) {
-            altar.setClientCircleWasFormed(false);
             return;
         }
-        final boolean justFormed = !altar.wasClientCircleFormed();
-        altar.setClientCircleWasFormed(true);
+        final boolean justFormed = !wasFormed;
 
-        final long gameTime = level.getGameTime();
-        final long phase = Math.floorMod(altarPos.hashCode(), SPIRAL_SPAWN_INTERVAL_TICKS);
+        final Minecraft mc = Minecraft.getInstance();
+        final ParticleStatus particleStatus = mc.options.particles().get();
+        if (particleStatus == ParticleStatus.MINIMAL) {
+            return;
+        }
         final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
-        final Consumer<LodestoneWorldParticle> guardActor = createFormationGuard(level, altarPos);
+        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
+            return;
+        }
 
-        if (justFormed || Math.floorMod(gameTime + phase, SPIRAL_SPAWN_INTERVAL_TICKS) == 0L) {
+        final long phase = Math.floorMod(altarPos.hashCode(), SPIRAL_SPAWN_INTERVAL_TICKS);
+        final boolean spawnSpirals = justFormed || Math.floorMod(gameTime + phase, SPIRAL_SPAWN_INTERVAL_TICKS) == 0L;
+        final long motePhase = Math.floorMod(altarPos.hashCode(), MOTE_SPAWN_INTERVAL_TICKS);
+        final boolean spawnMotes = justFormed || Math.floorMod(gameTime + motePhase, MOTE_SPAWN_INTERVAL_TICKS) == 0L;
+        if (!spawnSpirals && !spawnMotes) {
+            return;
+        }
+
+        final Consumer<LodestoneWorldParticle> guardActor = createFormationGuard(altar);
+        if (spawnSpirals) {
             spawnSpiralLayers(level, center, gameTime, guardActor);
             spawnCoreGlow(level, center, guardActor);
         }
-        final long motePhase = Math.floorMod(altarPos.hashCode(), MOTE_SPAWN_INTERVAL_TICKS);
-        if (justFormed || Math.floorMod(gameTime + motePhase, MOTE_SPAWN_INTERVAL_TICKS) == 0L) {
-            spawnVolumetricMotes(level, center, guardActor);
+        if (spawnMotes) {
+            final int moteCount = particleStatus == ParticleStatus.DECREASED ? 1 : 2;
+            spawnVolumetricMotes(level, center, moteCount, guardActor);
         }
     }
 
-    private static Consumer<LodestoneWorldParticle> createFormationGuard(final Level level, final BlockPos altarPos) {
+    /** O(1) 守卫：直接读取献祭台方块实体缓存的成型标记，避免在场粒子重复做多方块区块查询。 */
+    private static Consumer<LodestoneWorldParticle> createFormationGuard(final VoidSacrificeAltarBlockEntity altar) {
         return particle -> {
-            if (particle.getAge() % 4 == 0) {
-                if (!(level.getBlockEntity(altarPos) instanceof VoidSacrificeAltarBlockEntity)
-                        || !VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(level, altarPos)) {
-                    particle.remove();
-                }
+            if (altar.isRemoved() || !altar.wasClientCircleFormed()) {
+                particle.remove();
             }
         };
     }
 
     private static void spawnSpiralLayers(final Level level, final Vec3 center, final long gameTime,
                                           final Consumer<LodestoneWorldParticle> guardActor) {
-        // 1. 主虚无基准旋涡（水平 + 双面半透明保证白昼依然呈深邃 #000080 本色）
+        // 1. 主虚无基准旋涡（原版 PARTICLE_SHEET_TRANSLUCENT 双面对贴，固定先于加色层绘制且上下皆可见）
         final float mainSpinSpeed = 0.028f;
         final float mainPhaseOffset = (float) ((gameTime * mainSpinSpeed) % (Math.PI * 2.0d));
-        spawnSpiralPlane(level, center.x, center.y, center.z,
-                UP_NORMAL, VOID_TRANSLUCENT_NO_CULL,
+        spawnSpiralPlane(level, center.x, center.y + MAIN_PLANE_DOUBLE_SIDED_OFFSET, center.z,
+                UP_NORMAL, ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT,
                 BASE_RADIUS * 0.96f, BASE_RADIUS * 1.02f, BASE_RADIUS * 0.96f,
                 0.86f, mainSpinSpeed, mainPhaseOffset,
+                VOID_R, VOID_G, VOID_B, VOID_MID_R, VOID_MID_G, VOID_MID_B, guardActor);
+        spawnSpiralPlane(level, center.x, center.y - MAIN_PLANE_DOUBLE_SIDED_OFFSET, center.z,
+                DOWN_NORMAL, ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT,
+                BASE_RADIUS * 0.96f, BASE_RADIUS * 1.02f, BASE_RADIUS * 0.96f,
+                0.86f, -mainSpinSpeed, -mainPhaseOffset,
                 VOID_R, VOID_G, VOID_B, VOID_MID_R, VOID_MID_G, VOID_MID_B, guardActor);
 
         // 2. 双层错位立体加色发光旋涡（按基准半径缩放上下错位与反向倾角交错，产生明显 3D 体积与视差）
@@ -269,10 +281,10 @@ public final class VoidSacrificeCircleClientEffects {
                 .spawn(level, center.x, center.y, center.z);
     }
 
-    private static void spawnVolumetricMotes(final Level level, final Vec3 center,
+    private static void spawnVolumetricMotes(final Level level, final Vec3 center, final int count,
                                              final Consumer<LodestoneWorldParticle> guardActor) {
         final RandomSource random = level.random;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < count; i++) {
             final double angle = random.nextDouble() * Math.PI * 2.0d;
             final double radius = BASE_RADIUS * 0.35d + random.nextDouble() * (BASE_RADIUS * 0.65d);
             final double dy = (random.nextDouble() * 2.0d - 1.0d) * (BASE_RADIUS * 0.32d);
