@@ -43,10 +43,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     private static final String TAG_TANK = "Tank";
     /** 每个冰之碎片化作的本源魔力，mB。 */
     public static final int ICE_SHARD_MB = 10;
+    /** 每个本源结晶化作的本源魔力，mB。 */
+    public static final int SOURCE_CRYSTAL_MB = 25;
     /** 每件堆肥桶可接收物品化作的本源魔力，mB。 */
     public static final int COMPOSTABLE_MB = 5;
-    /** 每个本源原木或去皮本源原木化作的本源魔力，mB。 */
-    public static final int SOURCE_LOG_MB = 100;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
     /** 萤红混合粉 → 充能萤红混合粉 所需的魔力，mB（红石火把催化）。 */
@@ -170,11 +170,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
                 continue;
             }
-            // Ice shards, source logs, and compostables feed the pool; iron/redglow craft when catalyzed.
+            // Ice shards, source crystals, and compostables feed the pool; iron/redglow craft when catalyzed.
             if (stack.is(TheKerllos.ICE_SHARD.get())) {
                 convertShard(drop);
-            } else if (isSourceLogFeed(stack)) {
-                convertSourceLog(drop);
+            } else if (stack.is(TheKerllos.SOURCE_CRYSTAL.get())) {
+                convertSourceCrystal(drop);
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
                 tryAlloyIron(drop);
             } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
@@ -316,12 +316,6 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return false;
     }
 
-    /** 是否为可投入本源富集池换取 {@value #SOURCE_LOG_MB} mB 魔力的本源原木/去皮本源原木。 */
-    public static boolean isSourceLogFeed(final ItemStack stack) {
-        return stack.is(TheKerllos.SOURCE_LOG_ITEM.get())
-                || stack.is(TheKerllos.STRIPPED_SOURCE_LOG_ITEM.get());
-    }
-
     /** 是否为原版堆肥桶接收的可堆肥物品（不在富集黑名单内）。 */
     public static boolean isCompostableFeed(final ItemStack stack) {
         return !stack.isEmpty()
@@ -341,14 +335,14 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     }
 
     /**
-     * 本源原木与去皮本源原木在此化为 {@value #SOURCE_LOG_MB} mB 本源魔力，逐件结算；
-     * 池内剩余空间不足 {@value #SOURCE_LOG_MB} mB 时直接充满并消耗该原木，已满则不消耗。
+     * 本源结晶在此化为 {@value #SOURCE_CRYSTAL_MB} mB 本源魔力，逐件结算；
+     * 池内剩余空间不足 {@value #SOURCE_CRYSTAL_MB} mB 时直接充满并消耗该结晶，已满则不消耗。
      */
-    public int convertSourceLog(final net.minecraft.world.entity.item.ItemEntity drop) {
-        if (!isSourceLogFeed(drop.getItem())) {
+    public int convertSourceCrystal(final net.minecraft.world.entity.item.ItemEntity drop) {
+        if (!drop.getItem().is(TheKerllos.SOURCE_CRYSTAL.get())) {
             return 0;
         }
-        return convertFixedSourceFeed(drop, SOURCE_LOG_MB);
+        return convertFixedSourceFeed(drop, SOURCE_CRYSTAL_MB);
     }
 
     /**
