@@ -32,7 +32,7 @@ import java.util.List;
 
 /**
  * 基于 LDLib2 {@link ModularUIRecipeCategory} 与 {@link Scene} 的 JEI 多方块 3D 预览页：「虚无献祭法阵」。
- * 支持鼠标拖拽旋转、滚轮缩放、悬停查看方块名、按 R/U 查合成、逐层浏览以及底部材料与可选基座说明。
+ * 支持鼠标拖拽旋转、滚轮缩放、悬停查看方块名、按 R/U 查合成、逐层浏览以及底部所需材料展示。
  */
 public final class VoidSacrificeCircleCategory
         extends ModularUIRecipeCategory<VoidSacrificeCircleCategory.PreviewRecipe> {
@@ -40,11 +40,10 @@ public final class VoidSacrificeCircleCategory
             RecipeType.create(TheKerllos.MODID, "void_sacrifice_circle", PreviewRecipe.class);
 
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 180;
-    private static final int SCENE_H = 118;
+    private static final int HEIGHT = 168;
+    private static final int SCENE_H = 122;
     private static final int BAR_H = 18;
     private static final int SLOT_SIZE = 18;
-    private static final int NOTE_H = 12;
     private static final IGuiTexture SCENE_BG = new ColorRectTexture(0xFF141320);
     private static final IGuiTexture BUTTON_BG = new ColorBorderTexture(1, 0xFF5E6FC9);
     private static final IGuiTexture SLOT_BG = new ColorBorderTexture(1, 0xFF3E3B52);
@@ -179,12 +178,6 @@ public final class VoidSacrificeCircleCategory
             materialRow.addChild(slot);
         }
         root.addChild(materialRow);
-
-        // 可选基座与成型效果提示
-        final Label noteLabel = new Label();
-        noteLabel.setText(Component.translatable("jei.thekerllos.void_sacrifice_circle.note"));
-        noteLabel.layout(layout -> layout.width(WIDTH).height(NOTE_H).marginTop(4));
-        root.addChild(noteLabel);
 
         return new ModularUI(UI.of(root));
     }
