@@ -396,6 +396,38 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TINY, timeoutTicks = 20)
+    public static void voidRitualPedestalRecipeIsRegistered(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var dummyMenu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(final net.minecraft.world.entity.player.Player player, final int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(final net.minecraft.world.entity.player.Player player) {
+                return false;
+            }
+        };
+        final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        grid.setItem(0, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));
+        grid.setItem(1, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));
+        grid.setItem(2, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));
+        grid.setItem(4, new ItemStack(net.minecraft.world.item.Items.ANDESITE_WALL));
+        grid.setItem(6, new ItemStack(TheKerllos.VOID_OBSIDIAN_SLAB_ITEM.get()));
+        grid.setItem(7, new ItemStack(TheKerllos.VOID_OBSIDIAN_SLAB_ITEM.get()));
+        grid.setItem(8, new ItemStack(TheKerllos.VOID_OBSIDIAN_SLAB_ITEM.get()));
+
+        final var found = level.getRecipeManager().getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
+        helper.assertTrue(found.isPresent(), "Void ritual pedestal crafting recipe must match");
+        final ItemStack result = found.get().assemble(grid, level.registryAccess());
+        helper.assertTrue(result.is(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get()) && result.getCount() == 1,
+                "Void ritual pedestal recipe must output 1 void_ritual_pedestal");
+        helper.succeed();
+    }
+
     private static void switchHotbar(final FakePlayer player, final int slot) {
         // FakePlayerNetHandler overrides handleSetCarriedItem with an empty body.
         // Use the real vanilla handler for this one input, then restore the no-network handler.

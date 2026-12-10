@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    " W ",
+    "VVV"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:polished_andesite_slab"
+    },
+    "W": {
+      "item": "minecraft:andesite_wall"
+    },
+    "V": {
+      "item": "thekerllos:void_obsidian_slab"
+    }
+  },
+  "result": {
+    "item": "thekerllos:void_ritual_pedestal",
+    "count": 1
+  }
+}
