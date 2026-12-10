@@ -67,8 +67,9 @@ public final class SourceTreeGameTests {
         helper.assertTrue(yState.is(BlockTags.LOGS) && yState.is(BlockTags.LOGS_THAT_BURN),
                 "source_log must belong to vanilla logs and logs_that_burn block tags");
         final ItemStack item = new ItemStack(TheKerllos.SOURCE_LOG_ITEM.get());
-        helper.assertTrue(item.is(ItemTags.LOGS) && item.is(ItemTags.LOGS_THAT_BURN),
-                "source_log item must belong to vanilla logs and logs_that_burn item tags");
+        // 物品标签归入 #minecraft:logs 而非 #minecraft:logs_that_burn，避免原版木炭熔炉配方抢占本源结晶烧炼。
+        helper.assertTrue(item.is(ItemTags.LOGS) && !item.is(ItemTags.LOGS_THAT_BURN),
+                "source_log item must belong to #minecraft:logs and stay out of #minecraft:logs_that_burn");
         helper.assertTrue(Float.compare(yState.getDestroySpeed(helper.getLevel(), abs),
                         Blocks.OAK_LOG.defaultBlockState().getDestroySpeed(helper.getLevel(), abs)) == 0,
                 "source_log destroy speed must match oak log");
@@ -534,6 +535,85 @@ public final class SourceTreeGameTests {
             helper.assertTrue(r.get().getResultItem(regAccess).getCount() == expectedCounts[i],
                     "Recipe " + recipeIds[i] + " must output count " + expectedCounts[i]);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceCrystalSmeltingOutputsMatchWoodRatiosAndExcludesSlab(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var recipes = level.getRecipeManager();
+        final var regAccess = level.registryAccess();
+
+        // 1. 4x 本源结晶：4 种原木/本源木（均锁定为 4，且不被原版木炭配方抢占，同时保留 300 刻燃料时长）。
+        final net.minecraft.world.item.Item[] fourYield = {
+                TheKerllos.SOURCE_LOG_ITEM.get(),
+                TheKerllos.STRIPPED_SOURCE_LOG_ITEM.get(),
+                TheKerllos.SOURCE_WOOD_ITEM.get(),
+                TheKerllos.STRIPPED_SOURCE_WOOD_ITEM.get()
+        };
+        for (final net.minecraft.world.item.Item item : fourYield) {
+            final var input = new net.minecraft.world.SimpleContainer(new ItemStack(item));
+            final var allMatches = recipes.getRecipesFor(RecipeType.SMELTING, input, level);
+            helper.assertTrue(allMatches.size() == 1,
+                    item + " must match exactly 1 smelting recipe (no vanilla charcoal conflict), got " + allMatches.size());
+            final ItemStack out = allMatches.get(0).assemble(input, regAccess);
+            helper.assertTrue(out.is(TheKerllos.SOURCE_CRYSTAL.get()) && out.getCount() == 4,
+                    item + " must smelt into 4 source_crystal, got " + out);
+            helper.assertTrue(ForgeHooks.getBurnTime(new ItemStack(item), RecipeType.SMELTING) == 300,
+                    item + " must still work as 300-tick furnace fuel");
+        }
+
+        // 2. 2x 本源结晶：本源木压力板、本源木栅栏门。
+        final net.minecraft.world.item.Item[] twoYield = {
+                TheKerllos.SOURCE_PRESSURE_PLATE_ITEM.get(),
+                TheKerllos.SOURCE_FENCE_GATE_ITEM.get()
+        };
+        for (final net.minecraft.world.item.Item item : twoYield) {
+            final var input = new net.minecraft.world.SimpleContainer(new ItemStack(item));
+            final var found = recipes.getRecipeFor(RecipeType.SMELTING, input, level);
+            helper.assertTrue(found.isPresent(), item + " must have a smelting recipe");
+            final ItemStack out = found.get().assemble(input, regAccess);
+            helper.assertTrue(out.is(TheKerllos.SOURCE_CRYSTAL.get()) && out.getCount() == 2,
+                    item + " must smelt into 2 source_crystal, got " + out);
+        }
+
+        // 3. 1x 本源结晶：本源木板、按钮、楼梯（向下取整）、栅栏（向下取整）。
+        final net.minecraft.world.item.Item[] oneYield = {
+                TheKerllos.SOURCE_PLANKS_ITEM.get(),
+                TheKerllos.SOURCE_BUTTON_ITEM.get(),
+                TheKerllos.SOURCE_STAIRS_ITEM.get(),
+                TheKerllos.SOURCE_FENCE_ITEM.get()
+        };
+        for (final net.minecraft.world.item.Item item : oneYield) {
+            final var input = new net.minecraft.world.SimpleContainer(new ItemStack(item));
+            final var found = recipes.getRecipeFor(RecipeType.SMELTING, input, level);
+            helper.assertTrue(found.isPresent(), item + " must have a smelting recipe");
+            final ItemStack out = found.get().assemble(input, regAccess);
+            helper.assertTrue(out.is(TheKerllos.SOURCE_CRYSTAL.get()) && out.getCount() == 1,
+                    item + " must smelt into 1 source_crystal, got " + out);
+        }
+
+        // 4. 本源木台阶不参与烧炼。
+        final var slabInput = new net.minecraft.world.SimpleContainer(new ItemStack(TheKerllos.SOURCE_SLAB_ITEM.get()));
+        helper.assertTrue(recipes.getRecipeFor(RecipeType.SMELTING, slabInput, level).isEmpty(),
+                "source_slab must NOT have a smelting recipe");
+
+        // 5. 真实原版熔炉烧炼端到端验证：烧 1 块本源原木，输出槽实际产出 4 个本源结晶。
+        final BlockPos furnaceRel = new BlockPos(5, 3, 5);
+        final BlockPos furnacePos = helper.absolutePos(furnaceRel);
+        helper.setBlock(furnaceRel, Blocks.FURNACE);
+        final var furnace = (net.minecraft.world.level.block.entity.FurnaceBlockEntity) level.getBlockEntity(furnacePos);
+        helper.assertTrue(furnace != null, "Furnace block entity must exist");
+        furnace.setItem(0, new ItemStack(TheKerllos.SOURCE_LOG_ITEM.get(), 1));
+        furnace.setItem(1, new ItemStack(Items.COAL, 1));
+        final BlockState furnaceState = level.getBlockState(furnacePos);
+        for (int t = 0; t < 205; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, furnacePos, furnaceState, furnace);
+        }
+        final ItemStack smelted = furnace.getItem(2);
+        helper.assertTrue(smelted.is(TheKerllos.SOURCE_CRYSTAL.get()) && smelted.getCount() == 4,
+                "Real vanilla furnace smelting 1 source_log must output 4 source_crystal, got " + smelted);
         helper.succeed();
     }
 }

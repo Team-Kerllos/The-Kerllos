@@ -169,6 +169,10 @@ public final class TheKerllos {
             () -> new io.github.andrewnovkerllos.thekerllos.item.MultiblockDebugToolItem(
                     new Item.Properties().stacksTo(1)));
 
+    /** Source crystal: smelted from Source Wood logs and wood derivatives. */
+    public static final RegistryObject<Item> SOURCE_CRYSTAL = ITEMS.register("source_crystal",
+            () -> new Item(new Item.Properties()));
+
     /** Void reaction core: crafting component only, no use assigned yet. */
     public static final RegistryObject<Item> VOID_REACTION_CORE = ITEMS.register("void_reaction_core",
             () -> new Item(new Item.Properties()));
@@ -330,7 +334,7 @@ public final class TheKerllos {
             });
 
     public static final RegistryObject<Item> STRIPPED_SOURCE_LOG_ITEM = ITEMS.register("stripped_source_log",
-            () -> new BlockItem(STRIPPED_SOURCE_LOG.get(), new Item.Properties()));
+            () -> sourceLogFuelItem(STRIPPED_SOURCE_LOG.get()));
 
     public static final RegistryObject<Block> STRIPPED_SOURCE_WOOD = BLOCKS.register("stripped_source_wood",
             () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_OAK_WOOD)) {
@@ -352,21 +356,35 @@ public final class TheKerllos {
             });
 
     public static final RegistryObject<Item> STRIPPED_SOURCE_WOOD_ITEM = ITEMS.register("stripped_source_wood",
-            () -> new BlockItem(STRIPPED_SOURCE_WOOD.get(), new Item.Properties()));
+            () -> sourceLogFuelItem(STRIPPED_SOURCE_WOOD.get()));
 
     public static final RegistryObject<Block> SOURCE_LOG = BLOCKS.register("source_log",
             () -> new io.github.andrewnovkerllos.thekerllos.block.StrippablePillarBlock(
                     BlockBehaviour.Properties.copy(Blocks.OAK_LOG), STRIPPED_SOURCE_LOG));
 
     public static final RegistryObject<Item> SOURCE_LOG_ITEM = ITEMS.register("source_log",
-            () -> new BlockItem(SOURCE_LOG.get(), new Item.Properties()));
+            () -> sourceLogFuelItem(SOURCE_LOG.get()));
 
     public static final RegistryObject<Block> SOURCE_WOOD = BLOCKS.register("source_wood",
             () -> new io.github.andrewnovkerllos.thekerllos.block.StrippablePillarBlock(
                     BlockBehaviour.Properties.copy(Blocks.OAK_WOOD), STRIPPED_SOURCE_WOOD));
 
     public static final RegistryObject<Item> SOURCE_WOOD_ITEM = ITEMS.register("source_wood",
-            () -> new BlockItem(SOURCE_WOOD.get(), new Item.Properties()));
+            () -> sourceLogFuelItem(SOURCE_WOOD.get()));
+
+    /**
+     * 本源原木/本源木物品移出 {@code #minecraft:logs_that_burn} 以免熔炉烧炼被原版木炭配方抢占，
+     * 同时显式保留 300 刻（对齐原版橡木原木）熔炉燃料时长。
+     */
+    private static BlockItem sourceLogFuelItem(final Block block) {
+        return new BlockItem(block, new Item.Properties()) {
+            @Override
+            public int getBurnTime(final ItemStack stack,
+                                   @org.jetbrains.annotations.Nullable final net.minecraft.world.item.crafting.RecipeType<?> recipeType) {
+                return 300;
+            }
+        };
+    }
 
     /** 本源木质建筑套件：木板、楼梯、台阶、栅栏、栅栏门、压力板、按钮（不含门与活板门），可燃性对齐原版橡木。 */
     public static final RegistryObject<Block> SOURCE_PLANKS = BLOCKS.register("source_planks",
@@ -577,6 +595,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_BUTTON_ITEM.get());
                         output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(SOURCE_SAPLING_ITEM.get());
+                        output.accept(SOURCE_CRYSTAL.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })

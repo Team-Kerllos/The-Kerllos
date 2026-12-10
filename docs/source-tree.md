@@ -40,9 +40,14 @@
 
 - **木质建筑套件**：包含本源原木、去皮本源原木、本源木头、去皮本源木头、本源木板、楼梯、台阶、栅栏、栅栏门、压力板与按钮（暂不含门与活板门）。
 - **去皮与配方**：本源原木/本源木头支持斧头右键去皮（保留 `axis` 朝向）；9 项工作台合成表与原版木质配方数量一致。
-- **燃烧、燃料与堆肥**：
+- **燃烧、燃料、本源结晶烧炼与堆肥**：
   - 全套原木/木头（燃点 5 / 蔓延 5）、木板/楼梯/台阶/栅栏/栅栏门（燃点 20 / 蔓延 5）与树叶（燃点 60 / 蔓延 30）均覆写 Forge 可燃性接口，与原版橡木一致；
-  - 全部木质方块物品与树苗已接入对应 `#minecraft:logs_that_burn` / `#minecraft:planks` / `#minecraft:wooden_*` / `#minecraft:fence_gates` / `#minecraft:saplings` 标签，原生支持熔炉燃料与烧制木炭；
+  - 本源木质物品已接入 `#minecraft:logs` / `#minecraft:planks` / `#minecraft:wooden_*` / `#minecraft:fence_gates` / `#minecraft:saplings` 标签，其中 4 种本源原木/本源木物品显式保留 300 刻熔炉燃料时长并移出 `#minecraft:logs_that_burn` 物品标签，避免熔炉烧炼被原版木炭配方抢占；
+  - **本源结晶（`thekerllos:source_crystal`）**：熔炉烧炼本源木系方块产出，基准为 1 个本源原木 → 4 个本源结晶，其余按合成路径占比向下取整（本源木/去皮本源木锁定为 4，本源木台阶不参与烧炼）：
+    - 产出 **4 个**：`source_log`、`stripped_source_log`、`source_wood`、`stripped_source_wood`；
+    - 产出 **2 个**：`source_pressure_plate`、`source_fence_gate`；
+    - 产出 **1 个**：`source_planks`、`source_button`、`source_stairs`、`source_fence`；
+    - **不参与烧炼**：`source_slab`。
   - 本源树叶与本源树苗已注册至堆肥桶（30% 堆肥概率，与原版一致）。
 
 ---

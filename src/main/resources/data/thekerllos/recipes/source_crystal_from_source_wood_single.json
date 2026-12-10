@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.05,
+  "group": "source_crystal",
+  "ingredient": [
+    {
+      "item": "thekerllos:source_planks"
+    },
+    {
+      "item": "thekerllos:source_button"
+    },
+    {
+      "item": "thekerllos:source_stairs"
+    },
+    {
+      "item": "thekerllos:source_fence"
+    }
+  ],
+  "result": {
+    "item": "thekerllos:source_crystal",
+    "count": 1
+  }
+}

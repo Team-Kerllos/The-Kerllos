@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.15,
+  "group": "source_crystal",
+  "ingredient": {
+    "tag": "thekerllos:source_logs"
+  },
+  "result": {
+    "item": "thekerllos:source_crystal",
+    "count": 4
+  }
+}
