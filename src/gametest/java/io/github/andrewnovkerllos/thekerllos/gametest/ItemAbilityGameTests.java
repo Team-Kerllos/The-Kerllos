@@ -428,6 +428,37 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TINY, timeoutTicks = 20)
+    public static void sourceEnrichmentBasinRecipeIsRegistered(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var dummyMenu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(final net.minecraft.world.entity.player.Player player, final int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(final net.minecraft.world.entity.player.Player player) {
+                return false;
+            }
+        };
+        final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        grid.setItem(0, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
+        grid.setItem(2, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
+        grid.setItem(3, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
+        grid.setItem(4, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE_SLAB));
+        grid.setItem(5, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
+        grid.setItem(7, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
+
+        final var found = level.getRecipeManager().getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
+        helper.assertTrue(found.isPresent(), "Source enrichment basin crafting recipe must match");
+        final ItemStack result = found.get().assemble(grid, level.registryAccess());
+        helper.assertTrue(result.is(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()) && result.getCount() == 1,
+                "Source enrichment basin recipe must output 1 smoothstone_source_enrichment_basin");
+        helper.succeed();
+    }
+
     private static void switchHotbar(final FakePlayer player, final int slot) {
         // FakePlayerNetHandler overrides handleSetCarriedItem with an empty body.
         // Use the real vanilla handler for this one input, then restore the no-network handler.
