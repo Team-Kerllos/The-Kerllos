@@ -323,7 +323,17 @@ public final class DemoRegistryGameTests {
         hotList.add(oldOuter16);
         hotItems.put("Items", hotList);
         hotLegacyTag.put("items", hotItems);
-        hotBe.load(hotLegacyTag);
+        final var dropsRule = helper.getLevel().getGameRules().getRule(
+                net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
+        final boolean previousDrops = dropsRule.get();
+        try {
+            dropsRule.set(false, helper.getLevel().getServer());
+            hotBe.load(hotLegacyTag);
+        } finally {
+            dropsRule.set(previousDrops, helper.getLevel().getServer());
+        }
+        helper.assertTrue(!hotBe.saveWithoutMetadata().contains("legacy_drops"),
+                "Delivered legacy stacks must not be saved for a second drop");
 
         helper.assertTrue(hotBe.getItems().getSlots() == 9,
                 "Legacy 17-slot NBT must still clamp handler size to 9");

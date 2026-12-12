@@ -157,25 +157,14 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
     public static Vec3 traceVisualEnd(final Level level, final Vec3 from, final Vec3 to,
                                       @Nullable final BlockPos ignoredAltarPos) {
         return BlockGetter.traverseBlocks(from, to, null, (unused, pos) -> {
-            if (ignoredAltarPos != null && pos.equals(ignoredAltarPos)) {
-                return null;
-            }
             if (!level.isLoaded(pos)) {
                 return from;
             }
-            final BlockState state = level.getBlockState(pos);
-            if (state.isAir()) {
-                return null;
-            }
-            final VoxelShape shape = state.getCollisionShape(level, pos);
-            if (shape.isEmpty()) {
-                return null;
-            }
-            final Vec3 hitPos = intersectShape(shape, pos, from, to);
-            if (hitPos != null) {
-                return hitPos;
-            }
-            return null;
+            final Vec3 hit = pos.equals(ignoredAltarPos) ? null
+                    : hitBlock(level, level.getBlockState(pos), pos, from, to);
+            final BlockPos below = pos.below();
+            final Vec3 overhang = hitOverhang(level, level.getBlockState(below), below, from, to, ignoredAltarPos, null);
+            return isEarlier(from, overhang, hit) ? overhang : hit;
         }, unused -> to);
     }
 
@@ -317,37 +306,52 @@ public class VoidManaBurstEntity extends Entity implements IEntityAdditionalSpaw
                                            @Nullable final BlockPos ignoredAltarPos,
                                            @Nullable final BlockPos ignoredTankPos) {
         return BlockGetter.traverseBlocks(from, to, null, (unused, pos) -> {
-            if ((ignoredAltarPos != null && pos.equals(ignoredAltarPos))
-                    || (ignoredTankPos != null && pos.equals(ignoredTankPos))) {
-                return null;
-            }
             final LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk == null) {
                 return StepResult.UNLOADED;
             }
-            final BlockState state = chunk.getBlockState(pos);
+            final Vec3 hit = pos.equals(ignoredAltarPos) || pos.equals(ignoredTankPos) ? null
+                    : hitBlock(level, chunk.getBlockState(pos), pos, from, to);
+            final BlockPos below = pos.below();
+            final Vec3 overhang = hitOverhang(level, chunk.getBlockState(below), below, from, to,
+                    ignoredAltarPos, ignoredTankPos);
+            if (isEarlier(from, overhang, hit)) {
+                return StepResult.blocked(overhang);
+            }
+            if (hit == null) {
+                return null;
+            }
             final BlockEntity be = chunk.getBlockEntities().get(pos);
-            if (be instanceof VoidManaTankBlockEntity tank) {
-                final VoxelShape shape = state.getCollisionShape(level, pos);
-                final Vec3 hitPos = intersectShape(shape, pos, from, to);
-                if (hitPos != null) {
-                    return StepResult.tank(tank, hitPos);
-                }
-                return null;
-            }
-            if (state.isAir()) {
-                return null;
-            }
-            final VoxelShape shape = state.getCollisionShape(level, pos);
-            if (shape.isEmpty()) {
-                return null;
-            }
-            final Vec3 hitPos = intersectShape(shape, pos, from, to);
-            if (hitPos != null) {
-                return StepResult.blocked(hitPos);
-            }
-            return null;
+            return be instanceof VoidManaTankBlockEntity tank ? StepResult.tank(tank, hit) : StepResult.blocked(hit);
         }, unused -> StepResult.CLEAR);
+    }
+
+    @Nullable
+    private static Vec3 hitBlock(final Level level, final BlockState state, final BlockPos pos,
+                                 final Vec3 from, final Vec3 to) {
+        return state.isAir() ? null : intersectShape(state.getCollisionShape(level, pos), pos, from, to);
+    }
+
+    /** 栅栏与墙的碰撞箱可延伸到正上方的方格。只检查延伸部分，避免重复命中下格。 */
+    @Nullable
+    private static Vec3 hitOverhang(final Level level, final BlockState state, final BlockPos pos,
+                                    final Vec3 from, final Vec3 to, @Nullable final BlockPos ignoredAltarPos,
+                                    @Nullable final BlockPos ignoredTankPos) {
+        if (!state.hasLargeCollisionShape() || pos.equals(ignoredAltarPos) || pos.equals(ignoredTankPos)) {
+            return null;
+        }
+        final VoxelShape shape = state.getCollisionShape(level, pos);
+        if (shape.isEmpty() || shape.max(net.minecraft.core.Direction.Axis.Y) <= 1.0d) {
+            return null;
+        }
+        final VoxelShape extension = net.minecraft.world.phys.shapes.Shapes.join(
+                shape, net.minecraft.world.phys.shapes.Shapes.box(0.0d, 1.0d, 0.0d, 1.0d, 2.0d, 1.0d),
+                net.minecraft.world.phys.shapes.BooleanOp.AND);
+        return intersectShape(extension, pos, from, to);
+    }
+
+    private static boolean isEarlier(final Vec3 origin, @Nullable final Vec3 candidate, @Nullable final Vec3 hit) {
+        return candidate != null && (hit == null || origin.distanceToSqr(candidate) < origin.distanceToSqr(hit));
     }
 
     /** 同时处理「起点已在碰撞箱内」与「线段穿过碰撞箱表面」两种情形。 */

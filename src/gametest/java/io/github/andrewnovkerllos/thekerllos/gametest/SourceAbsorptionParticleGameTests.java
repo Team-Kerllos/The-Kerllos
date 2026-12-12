@@ -88,6 +88,18 @@ public final class SourceAbsorptionParticleGameTests {
                         new StringReader(" " + scaledText.substring("thekerllos:void_absorption ".length())));
         helper.assertTrue(Math.abs(parsedScaled.scale() - 1.45f) < 1.0E-3f,
                 "Scaled void absorption particle must round-trip its scale through writeToString/fromCommand");
+        for (final String position : new String[]{"0 64 0", "~ ~ ~"}) {
+            final var defaultReader = new StringReader(" 0 64 0 " + position);
+            final var explicitReader = new StringReader(" 0 64 0 scale=2 " + position);
+            helper.assertTrue(VoidAbsorptionOptions.Deserializer.INSTANCE.fromCommand(
+                            TheKerllos.VOID_ABSORPTION.get(), defaultReader).scale() == 1.0f
+                            && defaultReader.getRemaining().equals(" " + position),
+                    "An omitted scale must leave every position token unread");
+            helper.assertTrue(VoidAbsorptionOptions.Deserializer.INSTANCE.fromCommand(
+                            TheKerllos.VOID_ABSORPTION.get(), explicitReader).scale() == 2.0f
+                            && explicitReader.getRemaining().equals(" " + position),
+                    "A marked scale must consume only the scale token");
+        }
         helper.succeed();
     }
 }

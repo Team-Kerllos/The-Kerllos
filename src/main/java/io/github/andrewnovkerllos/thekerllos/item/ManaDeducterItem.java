@@ -31,16 +31,14 @@ public class ManaDeducterItem extends Item {
         final ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel && player instanceof ServerPlayer serverPlayer) {
             final int amount = serverPlayer.isShiftKeyDown() ? SNEAK_DEDUCT : NORMAL_DEDUCT;
-            int deducted = 0;
             for (int i = 0; i < amount; i++) {
                 if (!ManaRecovery.deductOne(serverPlayer)) {
+                    if (i == 0) {
+                        serverPlayer.sendSystemMessage(Component.literal("四项魔力值都已到最低，无法继续扣除"));
+                    }
                     break;
                 }
-                deducted++;
             }
-            serverPlayer.sendSystemMessage(Component.literal(deducted > 0
-                    ? "已扣除 " + deducted + " 点魔力（四项各 " + deducted + " 点）"
-                    : "四项魔力值都已到最低，无法继续扣除"));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

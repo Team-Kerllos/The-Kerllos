@@ -22,8 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class SourceLeavesBlock extends LeavesBlock {
     /** 在原版 distance=1..6 之外额外允许通过连通本源树叶传递的最大步数（总支撑距离 6 + 11 = 17）。 */
     public static final int EXTRA_SUPPORT_STEPS = 11;
-    /** 有界 BFS 最多展开的本源树叶节点数（空气等非叶方块不再占用配额）。 */
-    private static final int MAX_EXPANDED_LEAVES = 512;
 
     public SourceLeavesBlock(final Properties properties) {
         super(properties);
@@ -79,15 +77,10 @@ public final class SourceLeavesBlock extends LeavesBlock {
         visited.add(startPacked);
 
         final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int expandedLeaves = 0;
-
-        while (!posQueue.isEmpty() && expandedLeaves < MAX_EXPANDED_LEAVES) {
+        // 深度已限制可访问的坐标范围，搜索完成前不能判定树叶无支撑。
+        while (!posQueue.isEmpty()) {
             final long currentPacked = posQueue.dequeueLong();
             final int depth = (int) depthQueue.dequeueLong();
-            expandedLeaves++;
-            if (depth >= EXTRA_SUPPORT_STEPS) {
-                continue;
-            }
             final int cx = BlockPos.getX(currentPacked);
             final int cy = BlockPos.getY(currentPacked);
             final int cz = BlockPos.getZ(currentPacked);

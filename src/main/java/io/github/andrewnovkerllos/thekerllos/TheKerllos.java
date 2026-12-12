@@ -566,7 +566,7 @@ public final class TheKerllos {
                         output.accept(FROST_STEEL_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
                         output.accept(REDGLOW_MIXED_DUST.get());
-                        output.accept(POWERED_REDGLOW_MIXED_DUST.get());
+                        output.accept(SourceEnrichmentBasinBlockEntity.createChargedDust());
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());

@@ -3,9 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
-import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -75,9 +74,7 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
 
     /** The reactions currently implemented by the basin. */
     public static List<ManaAbsorptionRecipe> recipes() {
-        final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
-        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1,
-                SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA);
+        final ItemStack charged = SourceEnrichmentBasinBlockEntity.createChargedDust();
         return List.of(
                 new ManaAbsorptionRecipe(
                         List.of(new ItemStack(Items.IRON_INGOT)),

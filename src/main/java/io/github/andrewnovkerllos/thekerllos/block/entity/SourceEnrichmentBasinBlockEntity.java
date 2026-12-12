@@ -53,6 +53,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int CHARGE_DUST_COST_MB = 500;
     /** 每个充能萤红混合粉固定携带的本源魔力。 */
     public static final int CHARGED_DUST_MANA = 500;
+
+    public static ItemStack createChargedDust() {
+        final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+        ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, CHARGED_DUST_MANA);
+        return charged;
+    }
     /** 炼药锅 + 水桶 → 本源镶晶炼药锅 + 空桶 所需的魔力，mB（满池）。 */
     public static final int CAULDRON_COST_MB = 500;
     /** 主世界本源富集池的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
@@ -180,7 +186,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     convertSourceCrystal(drop);
                 }
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
-                tryAlloyIron(drop);
+                if (!held.is(TheKerllos.ICE_SHARD.get())) {
+                    convertDrop(drop, type);
+                } else {
+                    tryAlloyIron(drop);
+                }
             } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
                 if (tryChargeRedglow(drop) == 0) {
                     // Powder without the redstone-torch catalyst still goes through the normal
@@ -211,7 +221,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         net.minecraft.world.entity.item.ItemEntity cauldronDrop = null;
         net.minecraft.world.entity.item.ItemEntity bucketDrop = null;
         for (final net.minecraft.world.entity.item.ItemEntity drop : drops) {
-            if (drop.isRemoved()) {
+            if (drop.isRemoved() || drop.getItem().is(
+                    io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
                 continue;
             }
             if (cauldronDrop == null
@@ -459,9 +470,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             // x+0.95：产物的 AABB 左缘 0.825 完全在池扫描 AABB（x/z 0.25..0.75）之外——
             // 带魔力的产物若与池口扫描区有任何重叠，会被下一轮 convertDrop 立即吸收销毁。
             for (int i = 0; i < produced[0]; i++) {
-                final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
-                ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, CHARGED_DUST_MANA);
-                spawnAbove(charged, 0.45d);
+                spawnAbove(createChargedDust(), 0.45d);
             }
         }
         return produced[0];

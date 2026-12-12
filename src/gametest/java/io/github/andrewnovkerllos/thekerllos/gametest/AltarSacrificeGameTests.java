@@ -862,6 +862,50 @@ public final class AltarSacrificeGameTests {
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 60)
+    public static void sharedTankCountsBurstsFromBothAltars(final GameTestHelper helper) {
+        final BlockPos left = new BlockPos(4, 3, 7);
+        final BlockPos right = new BlockPos(12, 3, 7);
+        final BlockPos shared = new BlockPos(8, 3, 7);
+        final BlockPos spare = right.south(3);
+        final var level = helper.getLevel();
+        helper.setBlock(left, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(right, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(shared, TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(spare, TheKerllos.VOID_MANA_TANK.get());
+        final var second = (VoidSacrificeAltarBlockEntity) level.getBlockEntity(helper.absolutePos(right));
+        final var full = (VoidManaTankBlockEntity) level.getBlockEntity(helper.absolutePos(shared));
+        full.fill(new net.minecraftforge.fluids.FluidStack(ManaFluids.VOID.source.get(), 950),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        second.setTargetTank(full.getBlockPos());
+        final var burst = new VoidManaBurstEntity(level, helper.absolutePos(left), full.getBlockPos(), 50);
+        helper.assertTrue(level.addFreshEntity(burst), "The first altar's burst must be present");
+        try {
+            final var choice = AltarSacrificeEvents.resolveTarget(level, second.getBlockPos(), second);
+            helper.assertTrue(choice != null && choice.getBlockPos().equals(helper.absolutePos(spare)),
+                    "The second altar must count the reservation from the opposite end");
+        } finally {
+            burst.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void pulsePathChecksTheFenceAboveItsBlock(final GameTestHelper helper) {
+        final BlockPos altar = new BlockPos(4, 3, 6);
+        final BlockPos tank = altar.east(4);
+        helper.setBlock(altar, TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(tank, TheKerllos.VOID_MANA_TANK.get());
+        final BlockPos start = helper.absolutePos(altar);
+        final BlockPos end = helper.absolutePos(tank);
+        helper.assertTrue(VoidManaBurstEntity.hasClearPath(helper.getLevel(), start, end),
+                "The empty lane must reach the tank");
+        helper.setBlock(altar.east(2), Blocks.OAK_FENCE);
+        helper.assertFalse(VoidManaBurstEntity.hasClearPath(helper.getLevel(), start, end),
+                "The extended collision shape of the fence must block the lane above it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 60)
     public static void lockedBlockedTankSwitchesToClearTank(final GameTestHelper helper) {
         final BlockPos altarRel = new BlockPos(5, 3, 7);
         final BlockPos wallRel = new BlockPos(6, 4, 7);

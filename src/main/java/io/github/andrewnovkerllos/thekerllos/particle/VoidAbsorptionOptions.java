@@ -17,6 +17,7 @@ public class VoidAbsorptionOptions implements ParticleOptions {
     public static final float DEFAULT_SCALE = 1.0f;
     private static final float MIN_SCALE = 0.25f;
     private static final float MAX_SCALE = 4.0f;
+    private static final String SCALE_PREFIX = " scale=";
 
     public static final Codec<VoidAbsorptionOptions> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.DOUBLE.fieldOf("tx").forGetter(VoidAbsorptionOptions::targetX),
@@ -79,7 +80,7 @@ public class VoidAbsorptionOptions implements ParticleOptions {
             return String.format(java.util.Locale.ROOT, "thekerllos:void_absorption %.4f %.4f %.4f",
                     targetX, targetY, targetZ);
         }
-        return String.format(java.util.Locale.ROOT, "thekerllos:void_absorption %.4f %.4f %.4f %.3f",
+        return String.format(java.util.Locale.ROOT, "thekerllos:void_absorption %.4f %.4f %.4f" + SCALE_PREFIX + "%.3f",
                 targetX, targetY, targetZ, scale);
     }
 
@@ -97,7 +98,12 @@ public class VoidAbsorptionOptions implements ParticleOptions {
             reader.expect(' ');
             final double z = reader.readDouble();
             float scale = DEFAULT_SCALE;
-            if (reader.canRead() && reader.peek() == ' ') {
+            final String rest = reader.getRemaining();
+            if (rest.startsWith(SCALE_PREFIX)) {
+                reader.setCursor(reader.getCursor() + SCALE_PREFIX.length());
+                scale = reader.readFloat();
+            } else if (rest.matches(" -?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)")) {
+                // 兼容旧的单独粒子参数串。完整指令中的坐标留给原版解析。
                 reader.skip();
                 scale = reader.readFloat();
             }

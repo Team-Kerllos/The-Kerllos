@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -115,6 +116,28 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void creativeScoopReplacesTheHeldBucket(final GameTestHelper helper) {
+        final BlockPos relative = new BlockPos(5, 3, 5);
+        final BlockPos pos = helper.absolutePos(relative);
+        final var block = TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get();
+        helper.setBlock(relative, block);
+        final var cauldron = (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(pos);
+        cauldron.setFluid(new FluidStack(ManaFluids.REDGLOW_SUSPENSION.source.get(), 1000));
+        final var player = new net.minecraftforge.common.util.FakePlayer(helper.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "cauldron-test"));
+        player.getAbilities().instabuild = true;
+        final var hand = net.minecraft.world.InteractionHand.OFF_HAND;
+        player.setItemInHand(hand, new ItemStack(Items.BUCKET, 2));
+        block.use(helper.getLevel().getBlockState(pos), helper.getLevel(), pos, player, hand,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                        net.minecraft.core.Direction.UP, pos, false));
+        helper.assertTrue(player.getItemInHand(hand).is(TheKerllos.REDGLOW_SUSPENSION_BUCKET.get())
+                        && player.getInventory().countItem(Items.BUCKET) == 1 && cauldron.getFluid().isEmpty(),
+                "Creative scoop must replace one empty bucket and keep the other");
+        helper.succeed();
+    }
+
     @GameTest(template = "small_arena", timeoutTicks = 60)
     public static void cauldronReactionRequiresItemsInside(final GameTestHelper helper) {
         final BlockPos cauldronPos = helper.absolutePos(new BlockPos(7, 3, 7));
@@ -123,20 +146,22 @@ public final class FluidGameTests {
                 (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
         cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
 
-        // Reagents dropped outside the cauldron mouth must not start the reaction.
-        final ItemEntity slime = new ItemEntity(helper.getLevel(),
-                cauldronPos.getX() + 3.5d, cauldronPos.getY() + 0.5d, cauldronPos.getZ() + 0.5d,
-                new ItemStack(Items.SLIME_BALL));
-        final ItemEntity dust = new ItemEntity(helper.getLevel(),
-                cauldronPos.getX() + 3.6d, cauldronPos.getY() + 0.5d, cauldronPos.getZ() + 0.6d,
-                new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()));
-        helper.getLevel().addFreshEntity(slime);
-        helper.getLevel().addFreshEntity(dust);
+        // Both valid reagents are inside the broad query box, but the dust is outside the rim.
+        final ItemEntity slime = spawnReagent(helper, cauldronPos, 0.5d, new ItemStack(Items.SLIME_BALL));
+        final ItemEntity dust = spawnReagent(helper, cauldronPos, 1.20d,
+                SourceEnrichmentBasinBlockEntity.createChargedDust());
 
-        helper.runAfterDelay(40, () -> {
-            helper.assertTrue(cauldron.getFluid().getFluid().isSame(Fluids.WATER),
-                    "Items outside the cauldron must not convert the water");
-            helper.succeed();
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(cauldron.getFluid().getFluid().isSame(Fluids.WATER)
+                            && slime.isAlive() && dust.isAlive(),
+                    "A valid reagent outside the mouth must remain unconsumed");
+            dust.setPos(cauldronPos.getX() + 0.55d, cauldronPos.getY() + 0.6d, cauldronPos.getZ() + 0.5d);
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(cauldron.getFluid().getFluid().isSame(ManaFluids.REDGLOW_SUSPENSION.source.get())
+                                && slime.isRemoved() && dust.isRemoved(),
+                        "Moving the same dust inside the mouth must start the reaction");
+                helper.succeed();
+            });
         });
     }
 
@@ -187,7 +212,7 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 70)
     public static void crystalCauldronRejectsUnderchargedDustAndReregistersOnLoad(
             final GameTestHelper helper) {
         final BlockPos cauldronPos = helper.absolutePos(new BlockPos(11, 3, 9));
@@ -224,9 +249,26 @@ public final class FluidGameTests {
                     "Undercharged dust (1 mana) must not convert cauldron water");
             helper.assertTrue(!slime.isRemoved() && !dust.isRemoved(),
                     "Reagents must not be consumed when dust lacks full mana");
-            slime.discard();
             dust.discard();
-            helper.succeed();
+            final ItemEntity charged = spawnReagent(helper, cauldronPos, 0.55d,
+                    SourceEnrichmentBasinBlockEntity.createChargedDust());
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(cauldron.getFluid().getFluid().isSame(ManaFluids.REDGLOW_SUSPENSION.source.get())
+                                && cauldron.getFluid().getAmount() == 1000 && slime.isRemoved() && charged.isRemoved(),
+                        "A reloaded cauldron must convert water and consume the charged reagents");
+                helper.succeed();
+            });
         });
+    }
+
+    private static ItemEntity spawnReagent(final GameTestHelper helper, final BlockPos pos,
+                                          final double xOffset, final ItemStack stack) {
+        final ItemEntity item = new ItemEntity(helper.getLevel(),
+                pos.getX() + xOffset, pos.getY() + 0.6d, pos.getZ() + 0.5d, stack);
+        item.setNoGravity(true);
+        item.setDeltaMovement(0.0d, 0.0d, 0.0d);
+        item.setPickUpDelay(32767);
+        helper.getLevel().addFreshEntity(item);
+        return item;
     }
 }

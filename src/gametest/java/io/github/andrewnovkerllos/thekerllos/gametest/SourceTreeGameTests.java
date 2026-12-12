@@ -370,21 +370,42 @@ public final class SourceTreeGameTests {
     }
 
     @GameTest(template = "tree_arena", timeoutTicks = 60)
+    public static void denseSourceLeavesKeepSeventeenBlockSupport(final GameTestHelper helper) {
+        final BlockPos center = new BlockPos(8, 10, 16);
+        final BlockState leaf = TheKerllos.SOURCE_LEAVES.get().defaultBlockState();
+        for (int x = -7; x <= 7; x++) {
+            for (int y = -7; y <= 7; y++) {
+                for (int z = -7; z <= 7; z++) {
+                    if (Math.abs(x) + Math.abs(y) + Math.abs(z) <= 7) {
+                        helper.setBlock(center.offset(x, y, z), leaf);
+                    }
+                }
+            }
+        }
+        for (int x = 8; x <= 16; x++) {
+            helper.setBlock(center.east(x), leaf.setValue(LeavesBlock.DISTANCE, Math.min(7, 17 - x)));
+        }
+        helper.setBlock(center.east(17), TheKerllos.SOURCE_LOG.get());
+        helper.assertTrue(SourceLeavesBlock.hasExtendedLogSupport(helper.getLevel(), helper.absolutePos(center)),
+                "A supported leaf must survive even behind more than 512 nearer leaves");
+        helper.succeed();
+    }
+
+    @GameTest(template = "tree_arena", timeoutTicks = 60)
     public static void megaSourceTreeBlockedBranchAndRootStopWithoutFloating(final GameTestHelper helper) {
         final SaplingBlock saplingBlock = (SaplingBlock) TheKerllos.SOURCE_SAPLING.get();
         final BlockPos originRel = new BlockPos(15, 2, 15);
         final BlockPos originAbs = helper.absolutePos(originRel);
         final BlockState readySapling = saplingBlock.defaultBlockState().setValue(SaplingBlock.STAGE, 1);
 
-        // 在距树干外侧 3 格处竖起四面完整石墙（高于净空 lower_size=1、upper_size=2 之外，让树可生长但分枝必然撞墙），
-        // 同时在 2×2 周围 8 个侧根底格（y=0）各放石块阻挡侧根起步，验证不会穿墙生成悬空断枝、空中叶团或浮空侧根。
+        // 墙与被阻挡的侧根底格均在原版净空检查之外，保留主干生长条件。
         for (int dx = 0; dx <= 1; dx++) {
             for (int dz = 0; dz <= 1; dz++) {
                 helper.setBlock(originRel.offset(dx, -1, dz), Blocks.GRASS_BLOCK);
                 helper.setBlock(originRel.offset(dx, 0, dz), readySapling);
             }
         }
-        final int[][] sideOffsets = {{-1, 0}, {-1, 1}, {2, 0}, {2, 1}, {0, -1}, {1, -1}, {0, 2}, {1, 2}};
+        final int[][] sideOffsets = {{2, 0}, {2, 1}, {0, 2}, {1, 2}};
         for (final int[] off : sideOffsets) {
             helper.setBlock(originRel.offset(off[0], 0, off[1]), Blocks.STONE);
         }
@@ -400,7 +421,9 @@ public final class SourceTreeGameTests {
 
         saplingBlock.advanceTree(helper.getLevel(), originAbs, readySapling, RandomSource.create(20261209L));
 
-        // 1. 被底格石块阻挡的 8 个侧根位，上方 y=1..2 不得出现浮空侧根原木。
+        helper.assertTrue(helper.getLevel().getBlockState(originAbs.above(6)).is(TheKerllos.SOURCE_LOG.get()),
+                "The fixture must grow an actual mega trunk through the clear center");
+        // 被底格石块阻挡的侧根位，上方 y=1..2 不得出现浮空侧根原木。
         for (final int[] off : sideOffsets) {
             helper.assertFalse(helper.getLevel().getBlockState(originAbs.offset(off[0], 1, off[1]))
                             .is(TheKerllos.SOURCE_LOG.get()),

@@ -8,9 +8,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
@@ -137,15 +137,19 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         if (targetLevel.isClientSide || pendingLegacyDrops.isEmpty()) {
             return;
         }
-        final List<ItemStack> toDrop = new ArrayList<>(pendingLegacyDrops);
-        pendingLegacyDrops.clear();
-        for (final ItemStack stack : toDrop) {
-            if (!stack.isEmpty()) {
-                Block.popResource(targetLevel, pos, stack);
+        // 返还旧库存不受 doTileDrops 影响。生成成功后才移除待返还记录。
+        final var pending = pendingLegacyDrops.iterator();
+        while (pending.hasNext()) {
+            final ItemStack stack = pending.next();
+            final ItemEntity drop = new ItemEntity(targetLevel, pos.getX() + 0.5d,
+                    pos.getY() + 0.8d, pos.getZ() + 0.5d, stack.copy());
+            drop.setDefaultPickUpDelay();
+            if (targetLevel.addFreshEntity(drop)) {
+                pending.remove();
+                setChanged();
                 LOGGER.warn("Void ritual table at {} migrated legacy outer/overflow item -> {}", pos, stack);
             }
         }
-        setChanged();
     }
 
     /**

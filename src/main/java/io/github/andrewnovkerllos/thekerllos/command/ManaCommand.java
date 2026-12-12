@@ -653,18 +653,22 @@ public final class ManaCommand {
         final long capacity = toItem ? Integer.MAX_VALUE : ManaStorage.capacityOf(player, attribute);
         final long ceiling = Math.min(capacity, valueCeiling(peekTo, attribute, !toItem));
         final long space = Math.max(0L, ceiling - toCurrent);
-        final int moved = (int) Math.min(requested, Math.min(available, space));
-        if (moved <= 0 || toCurrent + moved < targetMin) {
-            source.sendFailure(Component.literal("无法转移：" + (available <= 0
-                    ? "来源没有足够的 " + attribute.displayName() : "目标剩余空间不足或未达下限")));
+        // 物品的 NBT 表示每件的余额，玩家池则记录总量。
+        final int itemCount = stack.getCount();
+        final int sourceUnits = toItem ? 1 : itemCount;
+        final int targetUnits = toItem ? itemCount : 1;
+        final long transferable = Math.min(requested, Math.min(available * sourceUnits, space * targetUnits));
+        final int moved = (int) (transferable / itemCount) * itemCount;
+        if (moved <= 0 || toCurrent + moved / targetUnits < targetMin) {
+            source.sendFailure(Component.literal("无法转移：来源或目标不足以按件结算，请检查余额、容量或拆分物品堆"));
             return 0;
         }
         final CompoundTag playerTag = ManaStorage.playerTag(player);
         final CompoundTag itemTag = ManaStorage.itemTag(stack);
         final CompoundTag from = toItem ? playerTag : itemTag;
         final CompoundTag to = toItem ? itemTag : playerTag;
-        ManaStorage.set(from, attribute, (int) (fromCurrent - moved));
-        ManaStorage.set(to, attribute, (int) (toCurrent + moved));
+        ManaStorage.set(from, attribute, (int) (fromCurrent - moved / sourceUnits));
+        ManaStorage.set(to, attribute, (int) (toCurrent + moved / targetUnits));
         ManaReforge.clearTalentIfPoolEmpty(player);
         source.sendSuccess(() -> Component.literal("已转移 " + moved + " 点 " + attribute.displayName()
                 + (toItem ? " 到物品[" + slot + "]" : " 到 " + player.getGameProfile().getName())

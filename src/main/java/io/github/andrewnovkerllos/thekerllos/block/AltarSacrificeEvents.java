@@ -229,7 +229,9 @@ public final class AltarSacrificeEvents {
     /** 统计当前正在飞往各目标储罐的在途脉冲总魔力量，防止同刻多死亡并发射向同一座临满储罐导致溢出蒸发。 */
     private static Map<BlockPos, Integer> collectInFlightMana(final ServerLevel level, final BlockPos centerPos) {
         final Map<BlockPos, Integer> inFlight = new HashMap<>();
-        final AABB box = new AABB(centerPos).inflate(TANK_SEARCH_RADIUS + 2.0d);
+        // 同一个储罐可同时落在两座相距 2 倍搜索半径的台的范围内。
+        // 余量涵盖发射高度和脉冲在目标附近的改道起点。
+        final AABB box = new AABB(centerPos).inflate(2.0d * TANK_SEARCH_RADIUS + 2.0d);
         for (final VoidManaBurstEntity burst : level.getEntitiesOfClass(VoidManaBurstEntity.class, box)) {
             if (!burst.isRemoved() && burst.getManaAmount() > 0 && burst.getTargetTankPos() != null) {
                 inFlight.merge(burst.getTargetTankPos(), burst.getManaAmount(), Integer::sum);

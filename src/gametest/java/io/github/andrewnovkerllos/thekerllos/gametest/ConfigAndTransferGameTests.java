@@ -92,6 +92,20 @@ public final class ConfigAndTransferGameTests {
                 "Zero-mana item transfer must fail");
         helper.assertTrue(clean.getTag() == null,
                 "A rejected transfer must leave a clean item without NBT");
+
+        final ItemStack pair = new ItemStack(net.minecraft.world.item.Items.PAPER, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pair);
+        ManaStorage.set(playerTag, ManaAttribute.MANA1, 20);
+        helper.assertTrue(dispatcher.execute("mana transfer to_item mana1 11 mainhand", source) == 1
+                        && ManaStorage.get(playerTag, ManaAttribute.MANA1) == 10
+                        && ManaStorage.get(ManaStorage.peekItemTag(pair), ManaAttribute.MANA1) == 5,
+                "Player must spend exactly the combined mana written to the two items");
+        helper.assertTrue(dispatcher.execute("mana transfer to_player mana1 5 mainhand", source) == 1
+                        && ManaStorage.get(playerTag, ManaAttribute.MANA1) == 14
+                        && ManaStorage.get(ManaStorage.peekItemTag(pair), ManaAttribute.MANA1) == 3,
+                "Player gain plus mana remaining across both items must still total 20");
+        helper.assertTrue(dispatcher.execute("mana transfer to_player mana1 1 mainhand", source) == 0,
+                "A request below the stack count must be rejected");
         helper.assertTrue(dispatcher.execute("mana item set mana1 -5 mainhand", source) == 0,
                 "Invalid negative item set must be rejected");
         helper.assertTrue(clean.getTag() == null,

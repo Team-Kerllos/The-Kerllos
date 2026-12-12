@@ -359,8 +359,8 @@ public final class BasinGameTests {
             helper.assertTrue(products.stream().anyMatch(
                             entity -> entity.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())),
                     "The charged powder must survive the following pool scans");
-            helper.assertTrue(basin.getFluid().isEmpty(),
-                    "The product's 500 mana must not be re-absorbed into the pool");
+            helper.assertTrue(basin.getFluid().getAmount() <= SourceEnrichmentBasinBlockEntity.PASSIVE_MB,
+                    "Only the scheduled passive gain may enter the pool after charging");
             helper.succeed();
         });
     }

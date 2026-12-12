@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
-import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.client.ClientFourthState;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
@@ -10,11 +9,12 @@ import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fml.common.Mod;
+
+import java.util.function.Consumer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,10 +25,10 @@ import java.util.List;
  * <p>同时监听 {@link TagsUpdatedEvent}，避免 JEI 早于标签同步包启动导致首次登录与切服漏隐藏；
  * 隐藏只针对列表，配方页乱码仍由 {@code FourthStateTooltip} 兜底。</p>
  */
-@Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class FourthStateJeiHider {
     private static final List<ItemStack> HIDDEN_ITEMS = new ArrayList<>();
     private static final List<FluidStack> HIDDEN_FLUIDS = new ArrayList<>();
+    private static final Consumer<TagsUpdatedEvent> TAGS_LISTENER = FourthStateJeiHider::onTagsUpdated;
     private static IJeiRuntime runtime;
     private static Runnable listener;
 
@@ -42,6 +42,7 @@ public final class FourthStateJeiHider {
         if (listener == null) {
             listener = FourthStateJeiHider::apply;
             ClientFourthState.addListener(listener);
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TagsUpdatedEvent.class, TAGS_LISTENER);
         }
         apply();
     }
@@ -49,6 +50,7 @@ public final class FourthStateJeiHider {
     public static void detach() {
         if (listener != null) {
             ClientFourthState.removeListener(listener);
+            MinecraftForge.EVENT_BUS.unregister(TAGS_LISTENER);
             listener = null;
         }
         HIDDEN_ITEMS.clear();
@@ -56,8 +58,7 @@ public final class FourthStateJeiHider {
         runtime = null;
     }
 
-    @SubscribeEvent
-    public static void onTagsUpdated(final TagsUpdatedEvent event) {
+    private static void onTagsUpdated(final TagsUpdatedEvent event) {
         if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED
                 || runtime == null) {
             return;

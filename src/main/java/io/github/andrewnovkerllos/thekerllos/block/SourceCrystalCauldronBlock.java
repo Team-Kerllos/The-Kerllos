@@ -84,7 +84,7 @@ public class SourceCrystalCauldronBlock extends BaseEntityBlock {
         }
         final ItemStack stack = player.getItemInHand(hand);
         // 空桶舀取：Forge 的 FluidUtil 在创造模式下不会替换手持容器（桶永远是空桶），
-        // 这里按原版桶行为手动处理，创造与生存模式都能得到对应流体桶。
+        // 手动替换一次操作所用的空桶，创造模式也直接在手中得到满桶。
         if (stack.is(Items.BUCKET)) {
             final FluidStack contents = cauldron.getFluid();
             // 桶只能整桶舀取：液量不满 1000 mB 或该流体没有对应桶时不消耗、不挥手，
@@ -104,7 +104,16 @@ public class SourceCrystalCauldronBlock extends BaseEntityBlock {
                     != SourceCrystalCauldronBlockEntity.CAPACITY) {
                 return InteractionResult.PASS;
             }
-            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
+            if (player.getAbilities().instabuild) {
+                final ItemStack remainder = stack.copy();
+                remainder.shrink(1);
+                player.setItemInHand(hand, filled);
+                if (!remainder.isEmpty() && !player.getInventory().add(remainder)) {
+                    player.drop(remainder, false);
+                }
+            } else {
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
+            }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         // 其他流体容器（有内容物的桶）与管道：走 Forge 通用交互。
