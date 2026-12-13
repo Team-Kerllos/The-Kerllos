@@ -13,6 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -94,5 +96,16 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
         return new DemoCraftingBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(final Level level, final BlockState state,
+                                                                  final BlockEntityType<T> type) {
+        if (level.isClientSide && type == DemoRegistry.DEMO_BLOCK_ENTITY.get()) {
+            return (BlockEntityTicker<T>) (BlockEntityTicker<DemoCraftingBlockEntity>) DemoCraftingBlockEntity::clientTick;
+        }
+        return null;
     }
 }

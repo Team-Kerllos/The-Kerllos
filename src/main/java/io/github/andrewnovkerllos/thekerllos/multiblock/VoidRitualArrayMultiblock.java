@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -48,6 +49,10 @@ public final class VoidRitualArrayMultiblock {
     public static final int CENTER_X = 4;
     public static final int CENTER_Y = 2;
     public static final int CENTER_Z = 4;
+    /** 成型后顶部悬空法阵粒子相对中心主方块顶面（y+1.0）的抬升高度（格），与虚无献祭法阵保持一致。 */
+    public static final double PARTICLE_TOP_OFFSET_Y = VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y;
+    /** 成型后顶部悬空法阵粒子的基准半径（格）。 */
+    public static final float PARTICLE_RADIUS = 3.5f;
 
     /**
      * 外圈 8 座虚无仪式基座相对主方块的偏移量，顺序与仪式台 7×7 菱形 GUI 外圈 8 个只读槽一一对应：
@@ -266,6 +271,19 @@ public final class VoidRitualArrayMultiblock {
 
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
         return check(level, centerPos).formed();
+    }
+
+    /** 计算虚无仪式阵成型后顶部悬空法阵粒子的世界坐标中心（主方块顶面上方 6 格，即 {@code y + 7.0}）。 */
+    public static Vec3 crownCenter(final BlockPos centerPos) {
+        return new Vec3(
+                centerPos.getX() + 0.5d,
+                centerPos.getY() + 1.0d + PARTICLE_TOP_OFFSET_Y,
+                centerPos.getZ() + 0.5d);
+    }
+
+    /** 判定该位置的虚无仪式台是否应当运行成型顶部法阵粒子（多方块成型即激活，破坏即停止）。 */
+    public static boolean shouldEmitCrownParticles(final Level level, final BlockPos centerPos) {
+        return level != null && centerPos != null && isFormed(level, centerPos);
     }
 
     /** 汇总 JEI 预览底部显示的 9 种建筑材料（按最低成型数量降序，储罐为最少所需 {@value #MIN_VOID_TANKS} 座，末尾为中心主方块）。 */

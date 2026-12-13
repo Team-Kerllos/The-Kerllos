@@ -56,8 +56,40 @@ public class DemoCraftingBlockEntity extends BlockEntity {
      */
     private final List<ItemStack> pendingLegacyDrops = new ArrayList<>();
 
+    /** 客户端专用：记录上一刻虚无仪式阵是否已成型，用于初次成型时立即触发顶部法阵粒子，不写入 NBT。 */
+    private transient boolean clientArrayWasFormed;
+    /** 客户端专用：上次校验虚无仪式阵成型状态的客户端游戏刻，用于节流校验与 O(1) 粒子守卫，不写入 NBT。 */
+    private transient long clientLastArrayCheckTick = Long.MIN_VALUE;
+
     public DemoCraftingBlockEntity(final BlockPos pos, final BlockState state) {
         super(DemoRegistry.DEMO_BLOCK_ENTITY.get(), pos, state);
+    }
+
+    public boolean wasClientArrayFormed() {
+        return clientArrayWasFormed;
+    }
+
+    public void setClientArrayWasFormed(final boolean formed) {
+        this.clientArrayWasFormed = formed;
+    }
+
+    public long getClientLastArrayCheckTick() {
+        return clientLastArrayCheckTick;
+    }
+
+    public void setClientLastArrayCheckTick(final long tick) {
+        this.clientLastArrayCheckTick = tick;
+    }
+
+    /** 客户端每刻驱动成型「虚无仪式阵」顶部悬空法阵粒子（破坏即停，服务端不执行）。 */
+    public static void clientTick(final Level level, final BlockPos pos, final BlockState state,
+                                  final DemoCraftingBlockEntity table) {
+        if (!level.isClientSide) {
+            return;
+        }
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            io.github.andrewnovkerllos.thekerllos.client.VoidRitualArrayClientEffects.tick(level, pos, table);
+        }
     }
 
     /** The 9 center-grid inventory slots backing the GUI (shared by the server menu and the client UI). */

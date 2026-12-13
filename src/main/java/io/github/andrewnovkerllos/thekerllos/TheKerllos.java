@@ -115,6 +115,11 @@ public final class TheKerllos {
             VOID_CIRCLE_SPIRAL = PARTICLES.register("void_circle_spiral",
             team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
 
+    /** Void ritual array crown: Lodestone sigil particle hovering above the formed 9x7x9 multiblock. */
+    public static final RegistryObject<team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType>
+            VOID_RITUAL_ARRAY_SIGIL = PARTICLES.register("void_ritual_array_sigil",
+            team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
+
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -737,6 +742,8 @@ public final class TheKerllos {
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);
             event.registerSpriteSet(VOID_CIRCLE_SPIRAL.get(),
+                    team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
+            event.registerSpriteSet(VOID_RITUAL_ARRAY_SIGIL.get(),
                     team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
         }
 

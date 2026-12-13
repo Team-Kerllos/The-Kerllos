@@ -390,4 +390,48 @@ public final class DemoRegistryGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void voidRitualArrayLodestoneParticleLifecycle(final GameTestHelper helper) {
+        final ResourceLocation sigilId = new ResourceLocation(TheKerllos.MODID, "void_ritual_array_sigil");
+        helper.assertTrue(ForgeRegistries.PARTICLE_TYPES.containsKey(sigilId),
+                "void_ritual_array_sigil particle type must be registered");
+        helper.assertTrue(ForgeRegistries.PARTICLE_TYPES.getValue(sigilId)
+                        instanceof team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType,
+                "void_ritual_array_sigil must be a LodestoneWorldParticleType");
+
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_TOP_OFFSET_Y
+                        == io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y,
+                "Void ritual array particle top offset must match sacrifice circle (6.0 blocks above center top)");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_RADIUS == 3.5f,
+                "Void ritual array particle radius must be 3.5 blocks");
+
+        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos center = helper.absolutePos(centerRel);
+        final Vec3 expectedCrown = new Vec3(center.getX() + 0.5d, center.getY() + 7.0d, center.getZ() + 0.5d);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.crownCenter(center)
+                        .equals(expectedCrown),
+                "crownCenter must sit at (x+0.5, y+7.0, z+0.5)");
+
+        helper.setBlock(centerRel, DemoRegistry.DEMO_BLOCK.get());
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .shouldEmitCrownParticles(helper.getLevel(), center),
+                "Unformed ritual array must not emit crown particles");
+
+        // Build complete 118-block array -> must activate crown particles.
+        for (final var entry : io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.entries()) {
+            helper.getLevel().setBlock(entry.worldPos(center), entry.previewState().get(), 2);
+        }
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .shouldEmitCrownParticles(helper.getLevel(), center),
+                "Formed ritual array must activate crown particles");
+
+        // Break a required core sand block -> must stop emitting immediately.
+        final BlockPos sandPos = center.offset(0, -1, -1);
+        helper.getLevel().setBlock(sandPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .shouldEmitCrownParticles(helper.getLevel(), center),
+                "Breaking a required block must immediately deactivate crown particles");
+        helper.succeed();
+    }
 }
