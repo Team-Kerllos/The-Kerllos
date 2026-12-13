@@ -19,6 +19,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -33,6 +34,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -95,6 +97,11 @@ public final class VoidSacrificeCircleClientEffects {
     private static final float VOID_BRIGHT_R = 122.0f / 255.0f;
     private static final float VOID_BRIGHT_G = 140.0f / 255.0f;
     private static final float VOID_BRIGHT_B = 230.0f / 255.0f;
+
+    /** 环绕星辉亮点 #9AAAF8（dot(rgb,rgb) > 1.0，避开 Complementary 营火烟雾 alpha*=0.5 误判）。 */
+    private static final float VOID_SPARK_R = 154.0f / 255.0f;
+    private static final float VOID_SPARK_G = 170.0f / 255.0f;
+    private static final float VOID_SPARK_B = 248.0f / 255.0f;
 
     private static final long CIRCLE_CHECK_INTERVAL_TICKS = 5L;
     private static final long MOTE_SPAWN_INTERVAL_TICKS = 5L;
@@ -241,12 +248,14 @@ public final class VoidSacrificeCircleClientEffects {
         final float baseTime = (float) (now % TIME_WRAP_TICKS) + partialTick;
         final PoseStack poseStack = event.getPoseStack();
         final Matrix4f poseMatrix = poseStack.last().pose();
+        final Matrix3f normalMatrix = poseStack.last().normal();
         final Tesselator tesselator = Tesselator.getInstance();
         final BufferBuilder buffer = tesselator.getBuilder();
 
-        // AFTER_TRANSLUCENT_BLOCKS 位于 RenderType.translucent() 及 Oculus beginTranslucents() 之后，
-        // 使用 PARTICLE 顶点格式显式传入 FULL_BRIGHT 光照贴图坐标，保证光影下亮度恒定且不污染深度缓冲。
-        mc.gameRenderer.lightTexture().turnOnLightLayer();
+        // AFTER_TRANSLUCENT_BLOCKS 位于 RenderType.translucent() 及 Oculus beginTranslucents() 之后。
+        // 使用 rendertype_eyes（Oculus 映射到 ShaderKey.ENTITIES_EYES / gbuffers_spidereyes，FULLBRIGHT 且
+        // alphaTest > 0.0001）：既不触发 Complementary gbuffers_textured 的营火烟雾“color.a *= 0.5”半透折减，
+        // 也不写入 colortex6/colortex3，保证开关光影前后透明度与边缘渐变完全一致。
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -257,33 +266,32 @@ public final class VoidSacrificeCircleClientEffects {
                 GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        RenderSystem.setShader(GameRenderer::getParticleShader);
+        RenderSystem.setShader(GameRenderer::getRendertypeEyesShader);
 
         try {
             // 第一批：多层虚无旋涡盘面（固定顺序由底到顶绘制，无深度写入与共面竞争）
             RenderSystem.setShaderTexture(0, VOID_SPIRAL_TEXTURE);
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (final BlockPos altarPos : visibleCircles) {
                 final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
                 final float time = baseTime + (Math.floorMod(altarPos.hashCode(), 360) * 0.25f);
-                emitVortexSpiralPlanes(buffer, poseMatrix, center, cameraPos, time);
+                emitVortexSpiralPlanes(buffer, poseMatrix, normalMatrix, center, cameraPos, time);
             }
             tesselator.end();
 
             // 第二批：中心呼吸虚无核心光晕（朝向相机公告板，带真 Alpha 通道）
             RenderSystem.setShaderTexture(0, VOID_CORE_TEXTURE);
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             final Quaternionf cameraRotation = camera.rotation();
             for (final BlockPos altarPos : visibleCircles) {
                 final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
                 final float time = baseTime + (Math.floorMod(altarPos.hashCode(), 360) * 0.25f);
-                emitCoreGlowBillboard(buffer, poseMatrix, center, cameraPos, cameraRotation, time);
+                emitCoreGlowBillboard(buffer, poseMatrix, normalMatrix, center, cameraPos, cameraRotation, time);
             }
             tesselator.end();
         } finally {
             RenderSystem.depthMask(true);
             RenderSystem.enableCull();
-            mc.gameRenderer.lightTexture().turnOffLightLayer();
         }
     }
 
@@ -298,6 +306,7 @@ public final class VoidSacrificeCircleClientEffects {
     }
 
     private static void emitVortexSpiralPlanes(final BufferBuilder buffer, final Matrix4f poseMatrix,
+                                               final Matrix3f normalMatrix,
                                                final Vec3 center, final Vec3 cameraPos, final float time) {
         final float breathA = 1.0f + 0.03f * Mth.sin(time * 0.06f);
         final float breathB = 1.0f + 0.03f * Mth.sin(time * 0.06f + 1.57f);
@@ -305,7 +314,7 @@ public final class VoidSacrificeCircleClientEffects {
         final float colorWaveB = 0.5f + 0.5f * Mth.sin(time * 0.052f + 2.1f);
 
         // 1. 主水平深虚无旋涡底盘（双面可见，深海蓝 #000080 ↔ #2B39B8）
-        emitOrientedQuad(buffer, poseMatrix,
+        emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - cameraPos.y, center.z - cameraPos.z,
                 UP_NORMAL, BASE_RADIUS * 1.00f * breathA, time * 0.030f,
                 Mth.lerp(colorWaveA, VOID_R, VOID_MID_R),
@@ -314,7 +323,7 @@ public final class VoidSacrificeCircleClientEffects {
                 0.86f);
 
         // 2. 反向内层水平旋涡（轻微抬升 0.06 格形成双层交织旋流与视差）
-        emitOrientedQuad(buffer, poseMatrix,
+        emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y + 0.06d - cameraPos.y, center.z - cameraPos.z,
                 UP_NORMAL, BASE_RADIUS * 0.84f * breathB, -time * 0.036f + 0.9f,
                 Mth.lerp(colorWaveB, VOID_MID_R, VOID_GLOW_R),
@@ -324,7 +333,7 @@ public final class VoidSacrificeCircleClientEffects {
 
         // 3. 上倾角发光旋涡层 A
         final double tiltOffsetY = BASE_RADIUS * 0.10d;
-        emitOrientedQuad(buffer, poseMatrix,
+        emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y + tiltOffsetY - cameraPos.y, center.z - cameraPos.z,
                 TILTED_NORMAL_A, BASE_RADIUS * 0.96f * breathA, time * 0.026f,
                 Mth.lerp(colorWaveA, VOID_MID_R, VOID_GLOW_R),
@@ -333,7 +342,7 @@ public final class VoidSacrificeCircleClientEffects {
                 0.62f);
 
         // 4. 下倾角反向发光旋涡层 B
-        emitOrientedQuad(buffer, poseMatrix,
+        emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - tiltOffsetY - cameraPos.y, center.z - cameraPos.z,
                 TILTED_NORMAL_B, BASE_RADIUS * 0.92f * breathB, -time * 0.024f + 1.05f,
                 Mth.lerp(colorWaveB, VOID_GLOW_R, VOID_BRIGHT_R),
@@ -347,7 +356,7 @@ public final class VoidSacrificeCircleClientEffects {
                 Math.cos(precessAngle) * 0.55d,
                 0.78d,
                 Math.sin(precessAngle) * 0.55d).normalize();
-        emitOrientedQuad(buffer, poseMatrix,
+        emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - cameraPos.y, center.z - cameraPos.z,
                 haloNormal, BASE_RADIUS * 0.80f * breathA, time * 0.038f,
                 Mth.lerp(colorWaveA, VOID_GLOW_R, VOID_BRIGHT_R),
@@ -357,6 +366,7 @@ public final class VoidSacrificeCircleClientEffects {
     }
 
     private static void emitOrientedQuad(final BufferBuilder buffer, final Matrix4f poseMatrix,
+                                         final Matrix3f normalMatrix,
                                          final double rx, final double ry, final double rz,
                                          final Vec3 normal, final float halfSize, final float spinRad,
                                          final float r, final float g, final float b, final float a) {
@@ -376,18 +386,26 @@ public final class VoidSacrificeCircleClientEffects {
         final float cx = (float) rx;
         final float cy = (float) ry;
         final float cz = (float) rz;
+        final float nx = (float) normal.x;
+        final float ny = (float) normal.y;
+        final float nz = (float) normal.z;
 
-        buffer.vertex(poseMatrix, cx - rightX - upX, cy - rightY - upY, cz - rightZ - upZ)
-                .uv(0.0f, 1.0f).color(r, g, b, a).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(poseMatrix, cx - rightX + upX, cy - rightY + upY, cz - rightZ + upZ)
-                .uv(0.0f, 0.0f).color(r, g, b, a).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(poseMatrix, cx + rightX + upX, cy + rightY + upY, cz + rightZ + upZ)
-                .uv(1.0f, 0.0f).color(r, g, b, a).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(poseMatrix, cx + rightX - upX, cy + rightY - upY, cz + rightZ - upZ)
-                .uv(1.0f, 1.0f).color(r, g, b, a).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx - rightX - upX, cy - rightY - upY, cz - rightZ - upZ,
+                r, g, b, a, 0.0f, 1.0f, nx, ny, nz);
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx - rightX + upX, cy - rightY + upY, cz - rightZ + upZ,
+                r, g, b, a, 0.0f, 0.0f, nx, ny, nz);
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx + rightX + upX, cy + rightY + upY, cz + rightZ + upZ,
+                r, g, b, a, 1.0f, 0.0f, nx, ny, nz);
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx + rightX - upX, cy + rightY - upY, cz + rightZ - upZ,
+                r, g, b, a, 1.0f, 1.0f, nx, ny, nz);
     }
 
     private static void emitCoreGlowBillboard(final BufferBuilder buffer, final Matrix4f poseMatrix,
+                                              final Matrix3f normalMatrix,
                                               final Vec3 center, final Vec3 cameraPos,
                                               final Quaternionf cameraRotation, final float time) {
         final float halfSize = BASE_RADIUS * (0.34f + 0.05f * Mth.sin(time * 0.07f));
@@ -396,6 +414,7 @@ public final class VoidSacrificeCircleClientEffects {
 
         final Vector3f camRight = new Vector3f(1.0f, 0.0f, 0.0f).rotate(cameraRotation);
         final Vector3f camUp = new Vector3f(0.0f, 1.0f, 0.0f).rotate(cameraRotation);
+        final Vector3f camForward = new Vector3f(0.0f, 0.0f, 1.0f).rotate(cameraRotation);
         final float cos = Mth.cos(spinRad);
         final float sin = Mth.sin(spinRad);
 
@@ -410,14 +429,33 @@ public final class VoidSacrificeCircleClientEffects {
         final float cy = (float) (center.y - cameraPos.y);
         final float cz = (float) (center.z - cameraPos.z);
 
-        buffer.vertex(poseMatrix, cx - rightX - upX, cy - rightY - upY, cz - rightZ - upZ)
-                .uv(0.0f, 1.0f).color(0.90f, 0.94f, 1.0f, alpha).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(poseMatrix, cx - rightX + upX, cy - rightY + upY, cz - rightZ + upZ)
-                .uv(0.0f, 0.0f).color(0.90f, 0.94f, 1.0f, alpha).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(poseMatrix, cx + rightX + upX, cy + rightY + upY, cz + rightZ + upZ)
-                .uv(1.0f, 0.0f).color(0.90f, 0.94f, 1.0f, alpha).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(poseMatrix, cx + rightX - upX, cy + rightY - upY, cz + rightZ - upZ)
-                .uv(1.0f, 1.0f).color(0.90f, 0.94f, 1.0f, alpha).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx - rightX - upX, cy - rightY - upY, cz - rightZ - upZ,
+                0.90f, 0.94f, 1.0f, alpha, 0.0f, 1.0f, camForward.x, camForward.y, camForward.z);
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx - rightX + upX, cy - rightY + upY, cz - rightZ + upZ,
+                0.90f, 0.94f, 1.0f, alpha, 0.0f, 0.0f, camForward.x, camForward.y, camForward.z);
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx + rightX + upX, cy + rightY + upY, cz + rightZ + upZ,
+                0.90f, 0.94f, 1.0f, alpha, 1.0f, 0.0f, camForward.x, camForward.y, camForward.z);
+        emitEntityVertex(buffer, poseMatrix, normalMatrix,
+                cx + rightX - upX, cy + rightY - upY, cz + rightZ - upZ,
+                0.90f, 0.94f, 1.0f, alpha, 1.0f, 1.0f, camForward.x, camForward.y, camForward.z);
+    }
+
+    private static void emitEntityVertex(final BufferBuilder buffer, final Matrix4f poseMatrix,
+                                         final Matrix3f normalMatrix,
+                                         final float x, final float y, final float z,
+                                         final float r, final float g, final float b, final float a,
+                                         final float u, final float v,
+                                         final float nx, final float ny, final float nz) {
+        buffer.vertex(poseMatrix, x, y, z)
+                .color(r, g, b, a)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(normalMatrix, nx, ny, nz)
+                .endVertex();
     }
 
     private static void spawnVolumetricMotes(final Level level, final Vec3 center, final int count,
@@ -447,10 +485,8 @@ public final class VoidSacrificeCircleClientEffects {
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
                     .setColorData(ColorParticleData.create(
-                                    smallSpark ? VOID_GLOW_R : VOID_MID_R,
-                                    smallSpark ? VOID_GLOW_G : VOID_MID_G,
-                                    smallSpark ? VOID_GLOW_B : VOID_MID_B,
-                                    VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B)
+                                    VOID_BRIGHT_R, VOID_BRIGHT_G, VOID_BRIGHT_B,
+                                    VOID_SPARK_R, VOID_SPARK_G, VOID_SPARK_B)
                             .setEasing(Easing.SINE_IN_OUT)
                             .build())
                     .setSpinData(SpinParticleData.create(smallSpark ? 0.055f : 0.042f)
