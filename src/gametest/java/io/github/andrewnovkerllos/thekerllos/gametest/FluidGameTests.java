@@ -8,14 +8,20 @@ import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -102,10 +108,60 @@ public final class FluidGameTests {
                 helper.assertBlockPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK.get(), pos);
                 helper.assertBlockPresent(triggers.get(i), pos.below());
             }
-            helper.getLevel().destroyBlock(helper.absolutePos(first), true);
-            helper.assertItemEntityPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get(), first, 1.5);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void redglowCrystalUsesAmethystMiningAndDropsDust(final GameTestHelper helper) {
+        final Block crystal = TheKerllos.REDGLOW_CRYSTAL_BLOCK.get();
+        final BlockState state = crystal.defaultBlockState();
+        final BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        final var level = helper.getLevel();
+        final ItemStack pickaxe = new ItemStack(Items.WOODEN_PICKAXE);
+        final ItemStack silk = new ItemStack(Items.IRON_PICKAXE);
+        silk.enchant(Enchantments.SILK_TOUCH, 1);
+        final ItemStack fortune = new ItemStack(Items.IRON_PICKAXE);
+        fortune.enchant(Enchantments.BLOCK_FORTUNE, 3);
+        final BlockState amethyst = Blocks.AMETHYST_BLOCK.defaultBlockState();
+        helper.assertTrue(state.is(BlockTags.MINEABLE_WITH_PICKAXE)
+                        && state.getDestroySpeed(level, pos) == amethyst.getDestroySpeed(level, pos)
+                        && pickaxe.getDestroySpeed(state) == pickaxe.getDestroySpeed(amethyst)
+                        && pickaxe.isCorrectToolForDrops(state),
+                "荧红结晶块应与紫水晶块一样可用木镐开采，且挖掘速度一致");
+        final var table = level.getServer().getLootData().getLootTable(crystal.getLootTable());
+        final LootParams normalLoot = crystalLootParams(helper, pos, state, pickaxe);
+        final LootParams fortuneLoot = crystalLootParams(helper, pos, state, fortune);
+        final List<ItemStack> silkDrops = table.getRandomItems(crystalLootParams(helper, pos, state, silk), 1L);
+        helper.assertTrue(silkDrops.size() == 1 && silkDrops.get(0).is(crystal.asItem())
+                        && silkDrops.get(0).getCount() == 1, "精准采集应只掉落一块结晶块");
+        for (final ItemStack wrongTool : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_SHOVEL))) {
+            helper.assertTrue(table.getRandomItems(crystalLootParams(helper, pos, state, wrongTool), 1L).isEmpty(),
+                    "未用镐时不应掉落");
+        }
+        boolean fortuneIncreasedDrop = false;
+        for (long seed = 1; seed <= 32; seed++) {
+            final List<ItemStack> plain = table.getRandomItems(normalLoot, seed);
+            final List<ItemStack> bonus = table.getRandomItems(fortuneLoot, seed);
+            helper.assertTrue(plain.size() == 1 && plain.get(0).is(TheKerllos.REDGLOW_MIXED_DUST.get())
+                            && plain.get(0).getCount() >= 2 && plain.get(0).getCount() <= 3,
+                    "普通镐应掉落 2 到 3 个萤红混合粉");
+            helper.assertTrue(bonus.size() == 1 && bonus.get(0).is(TheKerllos.REDGLOW_MIXED_DUST.get())
+                            && bonus.get(0).getCount() >= plain.get(0).getCount() && bonus.get(0).getCount() <= 12,
+                    "时运 III 应保持基础掉落量，最高 12 个");
+            fortuneIncreasedDrop |= bonus.get(0).getCount() > 3;
+        }
+        helper.assertTrue(fortuneIncreasedDrop, "时运 III 应有机会使掉落量超过 3 个");
+        helper.succeed();
+    }
+
+    private static LootParams crystalLootParams(final GameTestHelper helper, final BlockPos pos,
+                                                final BlockState state, final ItemStack tool) {
+        return new LootParams.Builder(helper.getLevel())
+                .withParameter(LootContextParams.BLOCK_STATE, state)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                .withParameter(LootContextParams.TOOL, tool)
+                .create(LootContextParamSets.BLOCK);
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)
