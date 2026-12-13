@@ -443,7 +443,7 @@ public final class VoidRitualArrayClientEffects {
                     .setSpritePicker(SimpleParticleOptions.ParticleSpritePicker.FIRST_INDEX)
                     .setRenderType(ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT)
                     .setDiscardFunction(SimpleParticleOptions.ParticleDiscardFunctionType.ENDING_CURVE_INVISIBLE)
-                    .setScaleData(GenericParticleData.create(0.12f, smallSpark ? 0.22f : 0.34f, 0.0f)
+                    .setScaleData(GenericParticleData.create(0.15f, smallSpark ? 0.28f : 0.42f, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
                     .setTransparencyData(GenericParticleData.create(0.02f, 0.80f, 0.0f)

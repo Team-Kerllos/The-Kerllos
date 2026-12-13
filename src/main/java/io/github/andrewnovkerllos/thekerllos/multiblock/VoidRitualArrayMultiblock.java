@@ -52,7 +52,7 @@ public final class VoidRitualArrayMultiblock {
     /** 成型后顶部悬空法阵粒子相对中心主方块顶面（y+1.0）的抬升高度（格），与虚无献祭法阵保持一致。 */
     public static final double PARTICLE_TOP_OFFSET_Y = VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y;
     /** 成型后顶部悬空法阵粒子的基准半径（格）。 */
-    public static final float PARTICLE_RADIUS = 3.5f;
+    public static final float PARTICLE_RADIUS = 4.5f;
 
     /**
      * 外圈 8 座虚无仪式基座相对主方块的偏移量，顺序与仪式台 7×7 菱形 GUI 外圈 8 个只读槽一一对应：

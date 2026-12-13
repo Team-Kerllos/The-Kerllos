@@ -403,8 +403,8 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_TOP_OFFSET_Y
                         == io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y,
                 "Void ritual array particle top offset must match sacrifice circle (6.0 blocks above center top)");
-        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_RADIUS == 3.5f,
-                "Void ritual array particle radius must be 3.5 blocks");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_RADIUS == 4.5f,
+                "Void ritual array particle radius must be 4.5 blocks");
 
         final BlockPos centerRel = new BlockPos(7, 4, 7);
         final BlockPos center = helper.absolutePos(centerRel);
