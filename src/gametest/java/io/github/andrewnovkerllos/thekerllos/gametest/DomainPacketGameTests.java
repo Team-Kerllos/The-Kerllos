@@ -80,4 +80,15 @@ public final class DomainPacketGameTests {
         helper.assertTrue(expected.height() == actual.height(), "Height must round-trip");
         helper.assertTrue(expected.expandTicks() == actual.expandTicks(), "Expansion ticks must round-trip");
     }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void domainWallParticleIsRegistered(final GameTestHelper helper) {
+        final ResourceLocation id = new ResourceLocation(TheKerllos.MODID, "domain_wall");
+        helper.assertTrue(net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES.containsKey(id),
+                "thekerllos:domain_wall particle type must be registered");
+        helper.assertTrue(net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES.getValue(id)
+                        instanceof net.minecraft.core.particles.SimpleParticleType,
+                "thekerllos:domain_wall must be a SimpleParticleType");
+        helper.succeed();
+    }
 }

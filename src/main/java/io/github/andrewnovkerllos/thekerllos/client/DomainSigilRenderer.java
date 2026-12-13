@@ -38,6 +38,8 @@ public final class DomainSigilRenderer {
     /** 64×64 贴图里外环的实际像素半径（以 31.5 为圆心量得 29.1）。 */
     private static final float RING_PIXELS = 29.1F;
     private static final float TEXTURE_HALF = 32.0F;
+    /** 地面符文法阵旋转角速度（度/刻，约 18°/秒），与领域侧壁旋升微粒方向呼应。 */
+    private static final float ROTATION_DEGREES_PER_TICK = 0.9F;
     private static final double VIEW_DISTANCE_SQUARED = 128.0D * 128.0D;
     private static final int MAX_DOMAINS = 32;
     private static final Map<UUID, DomainSyncPacket> DOMAINS = new LinkedHashMap<>();
@@ -146,10 +148,12 @@ public final class DomainSigilRenderer {
                     continue;
                 }
                 final float half = radius * TEXTURE_HALF / RING_PIXELS;
+                final float rotationDegrees = (float) ((age * ROTATION_DEGREES_PER_TICK) % 360.0D);
                 pose.pushPose();
                 try {
                     pose.translate(domain.center().x - camera.x, domain.center().y + 0.04D - camera.y,
                             domain.center().z - camera.z);
+                    pose.mulPose(Axis.YP.rotationDegrees(-rotationDegrees));
                     pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
                     pose.scale(half * 2.0F, half * 2.0F, 1.0F);
                     final Matrix4f matrix = pose.last().pose();

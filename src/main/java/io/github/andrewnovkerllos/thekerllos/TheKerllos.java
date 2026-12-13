@@ -110,6 +110,10 @@ public final class TheKerllos {
     public static final RegistryObject<SimpleParticleType> REDGLOW_CRYSTALLIZATION =
             PARTICLES.register("redglow_crystallization", () -> new SimpleParticleType(false));
 
+    /** Domain wall: upward-floating plant-green recolored basin motes forming the ancient plants domain wall. */
+    public static final RegistryObject<SimpleParticleType> DOMAIN_WALL =
+            PARTICLES.register("domain_wall", () -> new SimpleParticleType(false));
+
     /** Void sacrifice circle crown: Lodestone spiral particle hovering above the formed multiblock. */
     public static final RegistryObject<team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType>
             VOID_CIRCLE_SPIRAL = PARTICLES.register("void_circle_spiral",
@@ -740,6 +744,7 @@ public final class TheKerllos {
         public static void onRegisterParticleProviders(
                 final net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
+            io.github.andrewnovkerllos.thekerllos.client.DomainParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);
             event.registerSpriteSet(VOID_CIRCLE_SPIRAL.get(),
                     team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);

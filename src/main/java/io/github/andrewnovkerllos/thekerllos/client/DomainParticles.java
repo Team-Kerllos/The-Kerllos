@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.client;
 
+import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import io.github.andrewnovkerllos.thekerllos.network.DomainSyncPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import org.joml.Vector3f;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -31,19 +36,46 @@ public final class DomainParticles {
     private static final int MAX_DOMAINS = 32;
     private static final double DOMAIN_VIEW_DISTANCE_SQUARED = 96.0d * 96.0d;
     private static final double PARTICLE_VIEW_DISTANCE_SQUARED = 64.0d * 64.0d;
-    private static final double ROTATION_PER_TICK = 0.02d;
-    /** Several greens so the ring reads as foliage rather than a flat neon line. */
-    private static final ParticleOptions[] GREENS = {
-            new DustParticleOptions(new Vector3f(0.08f, 0.45f, 0.12f), 1.25f),
-            new DustParticleOptions(new Vector3f(0.16f, 0.70f, 0.22f), 1.25f),
-            new DustParticleOptions(new Vector3f(0.26f, 0.92f, 0.34f), 1.20f),
-            new DustParticleOptions(new Vector3f(0.42f, 1.00f, 0.48f), 1.10f),
+    private static final double ROTATION_PER_TICK = 0.016d;
+    /** 侧壁微粒沿圆柱切线的缓慢旋绕速度（格/刻），与地面符文旋转方向协调。 */
+    private static final double TANGENTIAL_DRIFT_SPEED = 0.016d;
+    /** 侧壁换色富集池粒子向上悬浮速度区间（格/刻）。 */
+    private static final double FLOAT_UP_MIN_SPEED = 0.065d;
+    private static final double FLOAT_UP_EXTRA_SPEED = 0.085d;
+    /**
+     * 叠乘在植物绿富集池贴图上的多层次绿调染色，保证侧壁呈自然植翠层次且每组 dot(rgb,rgb) > 1.0
+     * （避免 Oculus/Complementary 将半透明粒子误判为营火烟雾折减透明度）。
+     */
+    private static final float[][] FOLIAGE_TINTS = {
+            {0.70f, 1.00f, 0.72f},
+            {0.82f, 1.00f, 0.78f},
+            {0.92f, 1.00f, 0.85f},
+            {1.00f, 1.00f, 0.94f},
     };
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static boolean warnedAboutSprite;
     private static final Map<UUID, DomainSyncPacket> DOMAINS = new LinkedHashMap<>();
     private static final List<DomainSyncPacket> VISIBLE = new ArrayList<>(MAX_DOMAINS);
     private static ClientLevel currentLevel;
 
     private DomainParticles() {
+    }
+
+    /** 由 {@code TheKerllos.ClientModEvents} 统一调用，注册古植之心侧壁换色富集池粒子。 */
+    public static void registerProviders(final RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(TheKerllos.DOMAIN_WALL.get(),
+                sprites -> (type, level, x, y, z, vx, vy, vz) -> {
+                    final DomainWallParticle particle = new DomainWallParticle(level, x, y, z, vx, vy, vz, sprites);
+                    if (!particle.hasSprite()) {
+                        if (!warnedAboutSprite) {
+                            warnedAboutSprite = true;
+                            LOGGER.warn("domain_wall particle has no sprite; "
+                                    + "check assets/thekerllos/particles/domain_wall.json");
+                        }
+                        return null;
+                    }
+                    return particle;
+                });
     }
 
     @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -119,8 +151,9 @@ public final class DomainParticles {
             return;
         }
         final ParticleStatus setting = minecraft.options.particles().get();
-        final int budget = setting == ParticleStatus.ALL ? 256 : setting == ParticleStatus.DECREASED ? 96 : 24;
-        final int perDomain = Math.min(setting == ParticleStatus.MINIMAL ? 8 : 72,
+        // 提高侧壁密度以形成丰盈的上升植翠微粒幕墙，同时仍控制在原版单层粒子上限以内。
+        final int budget = setting == ParticleStatus.ALL ? 360 : setting == ParticleStatus.DECREASED ? 140 : 32;
+        final int perDomain = Math.min(setting == ParticleStatus.MINIMAL ? 14 : 144,
                 Math.max(1, budget / VISIBLE.size()));
         int remaining = budget;
         // Rotate priority when many domains compete for the minimal particle budget.
@@ -138,19 +171,21 @@ public final class DomainParticles {
                                final long now, final int count) {
         final long age = Math.max(0L, now - domain.startTime());
         final double radius = domain.radius() * Math.min(1.0d, age / (double) domain.expandTicks());
-        final double rotation = Math.max(0L, age - domain.expandTicks()) * ROTATION_PER_TICK;
+        final double rotation = age * ROTATION_PER_TICK;
+        final double angleStep = Math.PI * 2.0d / count;
         for (int i = 0; i < count; i++) {
-            final double angle = rotation + i * Math.PI * 2.0d / count;
-            final double x = domain.center().x + Math.cos(angle) * radius;
+            final double angle = rotation + i * angleStep + (level.random.nextDouble() - 0.5d) * angleStep * 0.75d;
+            final double rJitter = radius + (level.random.nextDouble() - 0.5d) * 0.35d;
+            final double x = domain.center().x + Math.cos(angle) * rJitter;
             final double y = domain.center().y + level.random.nextDouble() * domain.height();
-            final double z = domain.center().z + Math.sin(angle) * radius;
+            final double z = domain.center().z + Math.sin(angle) * rJitter;
             if (camera.distanceToSqr(x, y, z) > PARTICLE_VIEW_DISTANCE_SQUARED) {
                 continue;
             }
-            // Explicit range and setting budgets above replace the vanilla 32-block particle limiter.
-            // Greens only: no white sparks on the boundary.
-            final ParticleOptions green = GREENS[(int) Math.floorMod(now + i * 7L, (long) GREENS.length)];
-            level.addParticle(green, true, x, y, z, 0.0d, 0.0d, 0.0d);
+            final double vx = -Math.sin(angle) * TANGENTIAL_DRIFT_SPEED;
+            final double vy = FLOAT_UP_MIN_SPEED + level.random.nextDouble() * FLOAT_UP_EXTRA_SPEED;
+            final double vz = Math.cos(angle) * TANGENTIAL_DRIFT_SPEED;
+            level.addParticle(TheKerllos.DOMAIN_WALL.get(), true, x, y, z, vx, vy, vz);
         }
     }
 
@@ -177,5 +212,74 @@ public final class DomainParticles {
         DOMAINS.clear();
         VISIBLE.clear();
         currentLevel = null;
+    }
+
+    /**
+     * 古植之心侧壁向上悬浮微粒：沿用富集池粒子造型并换色为植翠绿，平稳上升并带柔和水平摇曳与淡入淡出。
+     */
+    private static final class DomainWallParticle extends TextureSheetParticle {
+        private final float baseQuadSize;
+        private final float swayPhase;
+        private final float swaySpeed;
+        private boolean spriteReady;
+
+        private DomainWallParticle(final ClientLevel level, final double x, final double y, final double z,
+                                   final double vx, final double vy, final double vz, final SpriteSet sprites) {
+            // 使用 4 参构造避免原版 Particle 构造器把传入速度随机打散向下。
+            super(level, x, y, z);
+            this.xd = vx;
+            this.yd = vy;
+            this.zd = vz;
+            this.gravity = 0.0f;
+            this.friction = 0.992f;
+            this.hasPhysics = false;
+            this.lifetime = 30 + this.random.nextInt(19);
+            this.baseQuadSize = 0.18f + this.random.nextFloat() * 0.12f;
+            this.quadSize = this.baseQuadSize * 0.6f;
+            this.swayPhase = this.random.nextFloat() * Mth.TWO_PI;
+            this.swaySpeed = 0.16f + this.random.nextFloat() * 0.10f;
+            final float[] tint = FOLIAGE_TINTS[this.random.nextInt(FOLIAGE_TINTS.length)];
+            this.setColor(tint[0], tint[1], tint[2]);
+            this.setAlpha(0.15f);
+            try {
+                this.pickSprite(sprites);
+                this.spriteReady = this.sprite != null;
+            } catch (final RuntimeException e) {
+                this.spriteReady = false;
+            }
+        }
+
+        boolean hasSprite() {
+            return this.spriteReady;
+        }
+
+        @Override
+        public void tick() {
+            if (!this.spriteReady) {
+                remove();
+                return;
+            }
+            super.tick();
+            // 柔和的悬浮摆动，让垂直上升的微粒呈现自然灵动感。
+            final float phase = this.swayPhase + this.age * this.swaySpeed;
+            this.xd += Mth.cos(phase) * 0.0018d;
+            this.zd += Mth.sin(phase) * 0.0018d;
+
+            final float lifeRatio = (float) this.age / (float) Math.max(1, this.lifetime);
+            final float fadeIn = Mth.clamp(this.age / 6.0f, 0.0f, 1.0f);
+            final float fadeOut = Mth.clamp((this.lifetime - this.age) / 10.0f, 0.0f, 1.0f);
+            this.setAlpha(0.92f * fadeIn * fadeOut);
+            this.quadSize = this.baseQuadSize * (0.75f + 0.35f * Mth.sin(lifeRatio * Mth.PI));
+        }
+
+        @Override
+        protected int getLightColor(final float partialTick) {
+            return LightTexture.FULL_BRIGHT;
+        }
+
+        @Override
+        public ParticleRenderType getRenderType() {
+            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        }
     }
 }
