@@ -459,6 +459,93 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
+    public static void isomericHoneycombDropsGuaranteeFirstNaturalNestAndResistExploits(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final BlockPos rel = new BlockPos(7, 3, 7);
+        final BlockPos pos = helper.absolutePos(rel);
+        final net.minecraft.world.phys.AABB dropBox = new net.minecraft.world.phys.AABB(pos).inflate(2.5d);
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+
+        final FakePlayer player = new FakePlayer(level,
+                new GameProfile(UUID.randomUUID(), "isomeric-honeycomb-test"));
+
+        // 1. 人造蜂箱（BEEHIVE）不掉落且不消耗首次保底。
+        helper.setBlock(rel, Blocks.BEEHIVE);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player));
+        helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox,
+                        e -> e.getItem().is(TheKerllos.ISOMERIC_HONEYCOMB.get())).isEmpty()
+                        && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                "Crafted beehive must not drop isomeric_honeycomb or consume first-break guarantee");
+
+        // 2. 玩家放置的蜂巢（EntityPlaceEvent 标记）不掉落且不消耗首次保底。
+        helper.setBlock(rel, Blocks.BEE_NEST);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(
+                        net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos),
+                        Blocks.AIR.defaultBlockState(), player));
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.isPlayerPlaced(level, pos),
+                "EntityPlaceEvent on BEE_NEST must mark the block entity as player-placed");
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player));
+        helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox,
+                        e -> e.getItem().is(TheKerllos.ISOMERIC_HONEYCOMB.get())).isEmpty()
+                        && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                "Player-placed bee nest must not drop isomeric_honeycomb or consume first-break guarantee");
+
+        // 3. 自然蜂巢 + 精准采集：不掉落且不消耗首次保底。
+        helper.setBlock(rel, Blocks.AIR);
+        helper.setBlock(rel, Blocks.BEE_NEST);
+        final ItemStack silkAxe = new ItemStack(net.minecraft.world.item.Items.IRON_AXE);
+        silkAxe.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, silkAxe);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player));
+        helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox,
+                        e -> e.getItem().is(TheKerllos.ISOMERIC_HONEYCOMB.get())).isEmpty()
+                        && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                "Silk Touch breaking a natural bee nest must not drop isomeric_honeycomb or consume guarantee");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // 4. 首次破坏自然生成蜂巢（生存、无精准采集）：必定掉落 1 个异构蜜脾并记录保底已领取。
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player));
+        final var firstDrops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox,
+                e -> e.getItem().is(TheKerllos.ISOMERIC_HONEYCOMB.get()));
+        helper.assertTrue(firstDrops.size() == 1 && firstDrops.get(0).getItem().getCount() == 1,
+                "First natural bee nest break must deterministically drop 1 isomeric_honeycomb");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                "First natural bee nest break must persist the claimed flag on the player");
+        firstDrops.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 5. 死亡/重生克隆必须保留已领取标记，防止借死亡重置保底。
+        final FakePlayer cloned = new FakePlayer(level,
+                new GameProfile(player.getUUID(), "isomeric-honeycomb-cloned"));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.entity.player.PlayerEvent.Clone(cloned, player, true));
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(cloned),
+                "PlayerEvent.Clone must copy the first-break claimed flag across death/respawn");
+
+        // 6. 领取保底后继续破坏自然蜂巢按 25% 概率掉落（60 次抽样应既非 0 也非 60）。
+        int subsequentDrops = 0;
+        for (int i = 0; i < 60; i++) {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                    new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), cloned));
+            final var rolled = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox,
+                    e -> e.getItem().is(TheKerllos.ISOMERIC_HONEYCOMB.get()));
+            subsequentDrops += rolled.size();
+            rolled.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        helper.assertTrue(subsequentDrops > 0 && subsequentDrops < 60,
+                "Subsequent natural bee nest breaks must roll 25% probability, got " + subsequentDrops + "/60");
+
+        player.discard();
+        cloned.discard();
+        helper.succeed();
+    }
+
     private static void switchHotbar(final FakePlayer player, final int slot) {
         // FakePlayerNetHandler overrides handleSetCarriedItem with an empty body.
         // Use the real vanilla handler for this one input, then restore the no-network handler.

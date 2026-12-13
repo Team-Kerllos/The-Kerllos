@@ -173,6 +173,10 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_CRYSTAL = ITEMS.register("source_crystal",
             () -> new Item(new Item.Properties()));
 
+    /** Isomeric honeycomb: drops from naturally generated bee nests (first break guaranteed, 25% thereafter). */
+    public static final RegistryObject<Item> ISOMERIC_HONEYCOMB = ITEMS.register("isomeric_honeycomb",
+            () -> new Item(new Item.Properties()));
+
     /** Void reaction core: crafting component only, no use assigned yet. */
     public static final RegistryObject<Item> VOID_REACTION_CORE = ITEMS.register("void_reaction_core",
             () -> new Item(new Item.Properties()));
@@ -596,6 +600,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(SOURCE_SAPLING_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
+                        output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                     })
