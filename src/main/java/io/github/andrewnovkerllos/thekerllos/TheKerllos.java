@@ -124,6 +124,14 @@ public final class TheKerllos {
             VOID_RITUAL_ARRAY_SIGIL = PARTICLES.register("void_ritual_array_sigil",
             team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
 
+    /** Global loot modifier serializers (e.g. natural bee nest isomeric honeycomb drop). */
+    public static final DeferredRegister<com.mojang.serialization.Codec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
+            LOOT_MODIFIER_SERIALIZERS = DeferredRegister.create(
+            ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
+    public static final RegistryObject<com.mojang.serialization.Codec<IsomericHoneycombDrops.Modifier>>
+            ISOMERIC_HONEYCOMB_LOOT_MODIFIER = LOOT_MODIFIER_SERIALIZERS.register("isomeric_honeycomb",
+            () -> IsomericHoneycombDrops.Modifier.CODEC);
+
     /** The dedicated "Kerllos" creative tab for all mod content. */
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
@@ -641,6 +649,7 @@ public final class TheKerllos {
         BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
+        LOOT_MODIFIER_SERIALIZERS.register(modEventBus);
         TRUNK_PLACER_TYPES.register(modEventBus);
         FOLIAGE_PLACER_TYPES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);

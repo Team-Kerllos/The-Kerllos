@@ -26,6 +26,7 @@ public final class SourceAbsorptionParticles {
     /** 只在第一次失败时打一条告警，避免刷屏；用于确认粒子贴图是否被正确加载。 */
     private static boolean warnedAboutSprite;
     private static boolean warnedAboutVoidSprite;
+    private static boolean warnedAboutRedglowSprite;
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     /** 由 {@code TheKerllos.ClientModEvents} 统一调用，保持单一注册路径。 */
@@ -34,7 +35,7 @@ public final class SourceAbsorptionParticles {
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
                     final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
                             options.targetX(), options.targetY(), options.targetZ(),
-                            40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, 1.0f, sprites);
+                            40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, 1.0f, false, sprites);
                     if (!particle.hasSprite()) {
                         if (!warnedAboutSprite) {
                             warnedAboutSprite = true;
@@ -50,7 +51,7 @@ public final class SourceAbsorptionParticles {
                     // 与本源吸收粒子保持同一汇聚机制，颜色采用虚无主题色，牵引速度放慢且寿命拉长；支持按参数缩放尺寸。
                     final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
                             options.targetX(), options.targetY(), options.targetZ(),
-                            90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, options.scale(), sprites);
+                            90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, options.scale(), false, sprites);
                     if (!particle.hasSprite()) {
                         if (!warnedAboutVoidSprite) {
                             warnedAboutVoidSprite = true;
@@ -65,11 +66,20 @@ public final class SourceAbsorptionParticles {
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
                     final double angle = level.random.nextDouble() * Math.PI * 2.0d;
                     final double radius = 0.30d + level.random.nextDouble() * 0.55d;
+                    // 荧红结晶粒子寿命较短（35 刻），清零初速度避免原版 7 参构造器随机外弹导致绝大多数粒子来不及汇聚。
                     final AbsorbParticle particle = new AbsorbParticle(level,
                             x + Math.cos(angle) * radius, y + 0.12d + level.random.nextDouble() * 0.6d,
                             z + Math.sin(angle) * radius, x, y, z,
-                            35, 0.96f, 0.006d, 0.018d, 1.0f, 1.0f, 1.0f, 1.35f, sprites);
-                    return particle.hasSprite() ? particle : null;
+                            35, 0.96f, 0.006d, 0.018d, 1.0f, 1.0f, 1.0f, 1.35f, true, sprites);
+                    if (!particle.hasSprite()) {
+                        if (!warnedAboutRedglowSprite) {
+                            warnedAboutRedglowSprite = true;
+                            LOGGER.warn("redglow_crystallization particle has no sprite; "
+                                    + "check assets/thekerllos/particles/redglow_crystallization.json");
+                        }
+                        return null;
+                    }
+                    return particle;
                 });
     }
 
@@ -87,8 +97,13 @@ public final class SourceAbsorptionParticles {
                               final int maxLifetime, final float friction,
                               final double pullBase, final double pullScale,
                               final float red, final float green, final float blue,
-                              final float sizeScale, final SpriteSet sprites) {
+                              final float sizeScale, final boolean zeroInitialVelocity, final SpriteSet sprites) {
             super(level, x, y, z, 0.0d, 0.0d, 0.0d);
+            if (zeroInitialVelocity) {
+                this.xd = 0.0d;
+                this.yd = 0.0d;
+                this.zd = 0.0d;
+            }
             this.targetX = targetX;
             this.targetY = targetY;
             this.targetZ = targetZ;

@@ -22,7 +22,14 @@ import java.util.function.Supplier;
 public final class RedglowSuspensionBlock extends LiquidBlock {
     private static final BooleanProperty CRYSTALLIZING = BooleanProperty.create("crystallizing");
     private static final int CHAIN_DELAY_TICKS = 8;
+    /** 同刻连锁音效与粒子抽样上限，防止大片源头池波阵面并发造成爆音与网络发包风暴。 */
+    private static final int MAX_SOUNDS_PER_TICK = 4;
+    private static final int MAX_FULL_PARTICLE_BURSTS_PER_TICK = 8;
+    private static final int MAX_LIGHT_PARTICLE_BURSTS_PER_TICK = 24;
     private static final Direction[] SIDES = Direction.values();
+
+    private long lastEffectTick = Long.MIN_VALUE;
+    private int effectsThisTick;
 
     public RedglowSuspensionBlock(final Supplier<? extends FlowingFluid> fluid, final Properties properties) {
         super(fluid, properties);
@@ -67,10 +74,23 @@ public final class RedglowSuspensionBlock extends LiquidBlock {
         if (!level.setBlock(pos, crystal, Block.UPDATE_ALL)) {
             return;
         }
-        level.sendParticles(TheKerllos.REDGLOW_CRYSTALLIZATION.get(), pos.getX() + 0.5d,
-                pos.getY() + 1.08d, pos.getZ() + 0.5d, 12, 0.0d, 0.0d, 0.0d, 0.0d);
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS,
-                0.65f, 0.9f + random.nextFloat() * 0.2f);
+        final long gameTime = level.getGameTime();
+        if (gameTime != lastEffectTick) {
+            lastEffectTick = gameTime;
+            effectsThisTick = 0;
+        }
+        final int effectIndex = effectsThisTick++;
+        if (effectIndex < MAX_FULL_PARTICLE_BURSTS_PER_TICK) {
+            level.sendParticles(TheKerllos.REDGLOW_CRYSTALLIZATION.get(), pos.getX() + 0.5d,
+                    pos.getY() + 1.08d, pos.getZ() + 0.5d, 12, 0.0d, 0.0d, 0.0d, 0.0d);
+        } else if (effectIndex < MAX_LIGHT_PARTICLE_BURSTS_PER_TICK) {
+            level.sendParticles(TheKerllos.REDGLOW_CRYSTALLIZATION.get(), pos.getX() + 0.5d,
+                    pos.getY() + 1.08d, pos.getZ() + 0.5d, 4, 0.0d, 0.0d, 0.0d, 0.0d);
+        }
+        if (effectIndex < MAX_SOUNDS_PER_TICK) {
+            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS,
+                    0.65f, 0.9f + random.nextFloat() * 0.2f);
+        }
 
         for (final Direction side : SIDES) {
             final BlockPos next = pos.relative(side);
@@ -78,10 +98,10 @@ public final class RedglowSuspensionBlock extends LiquidBlock {
                 continue;
             }
             final BlockState fluid = level.getBlockState(next);
-            // 待结晶状态和计划刻随区块保存，重复到达的连锁不会重置计时。
+            // 待结晶状态在客户端无外观差异，去掉 UPDATE_CLIENTS 避免无意义的额外网络包与流体网格重烘焙。
             if (fluid.is(this) && fluid.getFluidState().isSource() && !fluid.getValue(CRYSTALLIZING)
                     && level.setBlock(next, fluid.setValue(CRYSTALLIZING, true),
-                            Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+                            Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE)) {
                 level.scheduleTick(next, this, CHAIN_DELAY_TICKS);
             }
         }

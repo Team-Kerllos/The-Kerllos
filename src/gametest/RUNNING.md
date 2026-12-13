@@ -47,7 +47,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 | 测试类 | 覆盖 |
 | --- | --- |
-| `ItemAbilityGameTests`（17） | 冰弹碰撞与冻结、切槽取消、蓄满连射、古植之心领域与毒免疫穿刺、蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限、自然蜂巢掉异构蜜脾、虚无反应核心/献祭台/储罐配方注册。 |
+| `ItemAbilityGameTests`（17） | 冰弹碰撞与冻结、切槽取消、蓄满连射、古植之心领域与毒免疫穿刺、蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限、自然蜂巢掉异构蜜脾（真实 `destroyBlock`/`BlockItem.place` 全链路、`onBlockStartBreak` 拦截、`BreakEvent` 取消、`doTileDrops=false` 保护、真实玩家首保与 `FakePlayer` 25% 自动化概率）、虚无反应核心/献祭台/储罐配方注册。 |
 | `DomainPacketGameTests`（3） | 古植之心领域包与诅咒烟雾包往返编解码、取消/移除语义及领域侧壁粒子注册。 |
 | `LanguageResourceGameTests`（1） | 遍历全部注册物品核对 `zh_cn`/`en_us` 非空翻译与冰之刃键名约束。 |
 | `ManaGameTests`（9） | 悬浮窗四色与文案、重铸滚动互异且和为200、天赋id映射、天赋持久化、充能粉光泽无附魔、重铸覆写不叠加、玩家池总和上限、物品池默认无上限、配置边界合理性。 |
@@ -55,7 +55,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `SourceTreeGameTests`（8） | 本源原木三轴/标签/掉落与移除 `logs_that_burn` 避木炭、本源树叶衰减/可燃/堆肥/剪刀与丝触、1×1 与 2×2 本源树自包含树形生成与砍树自然枯萎、2×2 分枝与侧根遇阻截断防穿墙悬空、密集叶片 17 步支撑、本源木质全套去皮/可燃/燃料/标签/双层台阶掉落与 9 项工作台配方、原木/木头烧炼产出本源结晶（4/2）与燃料验证。 |
 | `TalentGameTests`（3） | 上限池清零清天赋、零天赋no-op、重铸改写上限并补满当前值。 |
 | `ManaRecoveryGameTests`（4） | 每属性恢复+1至上限、降上限裁剪当前值、扣除器各-1、恢复间隔默认20tick。 |
-| `FluidGameTests`（13） | 四种魔力流体注册完整、魔力流体方块可放置、荧红悬浊液注册与桶、四种相邻方块触发结晶、挖掘速度及普通镐/时运/精准采集掉落、连锁按时序逐格传播及流动液体和斜角隔断、手动放置的结晶不触发连锁、镶晶炼药锅流体与碰撞、投水转化的位置与液量约束、创造模式副手舀桶、重载后再登记。 |
+| `FluidGameTests`（13） | 四种魔力流体注册完整、魔力流体方块可放置、荧红悬浊液注册与桶、四种相邻方块触发结晶、荧红结晶块世界光照为 0/挖掘速度及普通镐/第三方可镐挖工具/时运/精准采集掉落、连锁按时序逐格传播及流动液体和斜角隔断、手动放置的结晶不触发连锁、镶晶炼药锅流体与碰撞、投水转化的位置与液量约束、创造模式副手舀桶、重载后再登记。 |
 | `ConfigAndTransferGameTests`（2） | 配置min>max审计、transfer双向搬运与下限钳制（走真实命令调度器）。 |
 | `PlayerCloneGameTests`（2） | 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留：事件单元路径 + 真实 PlayerList.respawn 生产路径。 |
 | `EquipmentGameTests`（2） | 无 Curios 时右键透镜不消耗、不抛异常；直接穿戴尝试返回 NO_CURIOS。 |
@@ -65,7 +65,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `IceBoltDamageGameTests`（2） | 同 tick 落下的两发冰弹各造成 1 点伤害（穿过受击冷却）与伤害来源验证。 |
 | `TankPersistenceGameTests`（6） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力、损坏NBT存量报告为0、爆炸战利品表带 copy_nbt 保留魔力。 |
 | `SourceAbsorptionParticleGameTests`（2） | 本源与虚无吸收粒子参数 writeToString/fromCommand 往返及非有限坐标消毒。 |
-| `DemoRegistryGameTests`（6） | 仪式台注册与交互、破坏掉落内容、NBT Size 钳制与 reviveCaps、虚无仪式阵 118 块严格校验/可选储罐/JEI 最低储罐数/调试工具保留已有储罐魔力与基座物品、旧 17→9 槽精确映射热加载与真实磁盘加载无损迁移。 |
+| `DemoRegistryGameTests`（6） | 仪式台注册与交互、破坏掉落内容、NBT Size 钳制与 reviveCaps、虚无仪式阵 118 块严格校验/可选储罐/短路 `isFormed` 校验/JEI 最低储罐数/调试工具保留已有储罐魔力与基座物品、旧 17→9 槽精确映射热加载与真实磁盘加载无损迁移、虚无仪式阵顶部 Lodestone 法阵粒子注册与生命周期。 |
 
 ## 环境与测试方法
 

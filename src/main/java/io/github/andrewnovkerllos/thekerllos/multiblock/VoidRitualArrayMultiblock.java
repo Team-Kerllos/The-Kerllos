@@ -269,8 +269,24 @@ public final class VoidRitualArrayMultiblock {
         }
     }
 
+    /** 轻量化短路成型校验：先检 102 块必选方块，16 个柱顶储罐位命中首座储罐即刻返回 true，避免无谓全扫与对象分配。 */
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
-        return check(level, centerPos).formed();
+        for (final Entry entry : requiredEntries()) {
+            final BlockPos target = entry.worldPos(centerPos);
+            if (!level.isLoaded(target) || !entry.matcher().test(level.getBlockState(target))) {
+                return false;
+            }
+        }
+        int tankCount = 0;
+        for (final BlockPos offset : TANK_OFFSETS) {
+            final BlockPos target = centerPos.offset(offset);
+            if (level.isLoaded(target) && level.getBlockState(target).is(TheKerllos.VOID_MANA_TANK.get())) {
+                if (++tankCount >= MIN_VOID_TANKS) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** 计算虚无仪式阵成型后顶部悬空法阵粒子的世界坐标中心（主方块顶面上方 6 格，即 {@code y + 7.0}）。 */

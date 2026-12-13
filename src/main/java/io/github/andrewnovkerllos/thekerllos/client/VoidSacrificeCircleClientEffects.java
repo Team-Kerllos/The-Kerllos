@@ -112,8 +112,7 @@ public final class VoidSacrificeCircleClientEffects {
     private static final int MAX_ACTIVE_CIRCLES = 64;
     /** 超过该刻数未收到 clientTick 刷新即视为区块卸载或方块失效。 */
     private static final long STALE_CIRCLE_TIMEOUT_TICKS = 2L;
-    /** 连续时间取模周期（1 小时），避免长时运行存档的 float 精度退化。 */
-    private static final long TIME_WRAP_TICKS = 72000L;
+    private static final double TWO_PI = Math.PI * 2.0d;
 
     private static final Vec3 UP_NORMAL = new Vec3(0.0d, 1.0d, 0.0d);
     private static final Vec3 TILTED_NORMAL_A = new Vec3(0.24d, 0.94d, 0.24d).normalize();
@@ -161,18 +160,20 @@ public final class VoidSacrificeCircleClientEffects {
         }
 
         final BlockPos immutablePos = altarPos.immutable();
+        final Minecraft mc = Minecraft.getInstance();
+        final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(immutablePos);
+        // 先做 64 格距离裁剪再登记活跃表，防止远处不可见法阵挤占 64 项上限淘汰近处主特效。
+        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
+            ACTIVE_CIRCLES.remove(immutablePos);
+            return;
+        }
         if (ACTIVE_CIRCLES.size() >= MAX_ACTIVE_CIRCLES && !ACTIVE_CIRCLES.containsKey(immutablePos)) {
             ACTIVE_CIRCLES.remove(ACTIVE_CIRCLES.keySet().iterator().next());
         }
         ACTIVE_CIRCLES.put(immutablePos, gameTime);
 
-        final Minecraft mc = Minecraft.getInstance();
         final ParticleStatus particleStatus = mc.options.particles().get();
         if (particleStatus == ParticleStatus.MINIMAL) {
-            return;
-        }
-        final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(immutablePos);
-        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
             return;
         }
 
@@ -245,7 +246,7 @@ public final class VoidSacrificeCircleClientEffects {
         }
 
         final float partialTick = event.getPartialTick();
-        final float baseTime = (float) (now % TIME_WRAP_TICKS) + partialTick;
+        final double baseTime = (double) now + (double) partialTick;
         final PoseStack poseStack = event.getPoseStack();
         final Matrix4f poseMatrix = poseStack.last().pose();
         final Matrix3f normalMatrix = poseStack.last().normal();
@@ -274,7 +275,7 @@ public final class VoidSacrificeCircleClientEffects {
             buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (final BlockPos altarPos : visibleCircles) {
                 final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
-                final float time = baseTime + (Math.floorMod(altarPos.hashCode(), 360) * 0.25f);
+                final double time = baseTime + (Math.floorMod(altarPos.hashCode(), 360) * 0.25d);
                 emitVortexSpiralPlanes(buffer, poseMatrix, normalMatrix, center, cameraPos, time);
             }
             tesselator.end();
@@ -285,7 +286,7 @@ public final class VoidSacrificeCircleClientEffects {
             final Quaternionf cameraRotation = camera.rotation();
             for (final BlockPos altarPos : visibleCircles) {
                 final Vec3 center = VoidSacrificeCircleMultiblock.crownCenter(altarPos);
-                final float time = baseTime + (Math.floorMod(altarPos.hashCode(), 360) * 0.25f);
+                final double time = baseTime + (Math.floorMod(altarPos.hashCode(), 360) * 0.25d);
                 emitCoreGlowBillboard(buffer, poseMatrix, normalMatrix, center, cameraPos, cameraRotation, time);
             }
             tesselator.end();
@@ -299,24 +300,33 @@ public final class VoidSacrificeCircleClientEffects {
         if (cameraPos.distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
             return false;
         }
-        final double bound = BASE_RADIUS + 0.6d;
+        // 包络旋转 45° 后的方形四角（√2 ≈ 1.414）与呼吸放大余量，避免边缘斜视提前闪隐。
+        final double bound = BASE_RADIUS * 1.48d + 0.5d;
         return frustum.isVisible(new AABB(
                 center.x - bound, center.y - bound, center.z - bound,
                 center.x + bound, center.y + bound, center.z + bound));
     }
 
+    private static float wrapAngle(final double time, final double speed, final double offset) {
+        return (float) Math.IEEEremainder(time * speed + offset, TWO_PI);
+    }
+
+    private static float sinWave(final double time, final double speed, final double offset) {
+        return Mth.sin(wrapAngle(time, speed, offset));
+    }
+
     private static void emitVortexSpiralPlanes(final BufferBuilder buffer, final Matrix4f poseMatrix,
                                                final Matrix3f normalMatrix,
-                                               final Vec3 center, final Vec3 cameraPos, final float time) {
-        final float breathA = 1.0f + 0.03f * Mth.sin(time * 0.06f);
-        final float breathB = 1.0f + 0.03f * Mth.sin(time * 0.06f + 1.57f);
-        final float colorWaveA = 0.5f + 0.5f * Mth.sin(time * 0.045f);
-        final float colorWaveB = 0.5f + 0.5f * Mth.sin(time * 0.052f + 2.1f);
+                                               final Vec3 center, final Vec3 cameraPos, final double time) {
+        final float breathA = 1.0f + 0.03f * sinWave(time, 0.06d, 0.0d);
+        final float breathB = 1.0f + 0.03f * sinWave(time, 0.06d, 1.57d);
+        final float colorWaveA = 0.5f + 0.5f * sinWave(time, 0.045d, 0.0d);
+        final float colorWaveB = 0.5f + 0.5f * sinWave(time, 0.052d, 2.1d);
 
         // 1. 主水平深虚无旋涡底盘（双面可见，深海蓝 #000080 ↔ #2B39B8）
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - cameraPos.y, center.z - cameraPos.z,
-                UP_NORMAL, BASE_RADIUS * 1.00f * breathA, time * 0.030f,
+                UP_NORMAL, BASE_RADIUS * 1.00f * breathA, wrapAngle(time, 0.030d, 0.0d),
                 Mth.lerp(colorWaveA, VOID_R, VOID_MID_R),
                 Mth.lerp(colorWaveA, VOID_G, VOID_MID_G),
                 Mth.lerp(colorWaveA, VOID_B, VOID_MID_B),
@@ -325,7 +335,7 @@ public final class VoidSacrificeCircleClientEffects {
         // 2. 反向内层水平旋涡（轻微抬升 0.06 格形成双层交织旋流与视差）
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y + 0.06d - cameraPos.y, center.z - cameraPos.z,
-                UP_NORMAL, BASE_RADIUS * 0.84f * breathB, -time * 0.036f + 0.9f,
+                UP_NORMAL, BASE_RADIUS * 0.84f * breathB, wrapAngle(time, -0.036d, 0.9d),
                 Mth.lerp(colorWaveB, VOID_MID_R, VOID_GLOW_R),
                 Mth.lerp(colorWaveB, VOID_MID_G, VOID_GLOW_G),
                 Mth.lerp(colorWaveB, VOID_MID_B, VOID_GLOW_B),
@@ -335,7 +345,7 @@ public final class VoidSacrificeCircleClientEffects {
         final double tiltOffsetY = BASE_RADIUS * 0.10d;
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y + tiltOffsetY - cameraPos.y, center.z - cameraPos.z,
-                TILTED_NORMAL_A, BASE_RADIUS * 0.96f * breathA, time * 0.026f,
+                TILTED_NORMAL_A, BASE_RADIUS * 0.96f * breathA, wrapAngle(time, 0.026d, 0.0d),
                 Mth.lerp(colorWaveA, VOID_MID_R, VOID_GLOW_R),
                 Mth.lerp(colorWaveA, VOID_MID_G, VOID_GLOW_G),
                 Mth.lerp(colorWaveA, VOID_MID_B, VOID_GLOW_B),
@@ -344,21 +354,21 @@ public final class VoidSacrificeCircleClientEffects {
         // 4. 下倾角反向发光旋涡层 B
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - tiltOffsetY - cameraPos.y, center.z - cameraPos.z,
-                TILTED_NORMAL_B, BASE_RADIUS * 0.92f * breathB, -time * 0.024f + 1.05f,
+                TILTED_NORMAL_B, BASE_RADIUS * 0.92f * breathB, wrapAngle(time, -0.024d, 1.05d),
                 Mth.lerp(colorWaveB, VOID_GLOW_R, VOID_BRIGHT_R),
                 Mth.lerp(colorWaveB, VOID_GLOW_G, VOID_BRIGHT_G),
                 Mth.lerp(colorWaveB, VOID_GLOW_B, VOID_BRIGHT_B),
                 0.56f);
 
         // 5. 进动大倾角外环光晕（确保平视与远观依然呈现饱满立体弧面）
-        final double precessAngle = time * 0.032d;
+        final double precessAngle = Math.IEEEremainder(time * 0.032d, TWO_PI);
         final Vec3 haloNormal = new Vec3(
                 Math.cos(precessAngle) * 0.55d,
                 0.78d,
                 Math.sin(precessAngle) * 0.55d).normalize();
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - cameraPos.y, center.z - cameraPos.z,
-                haloNormal, BASE_RADIUS * 0.80f * breathA, time * 0.038f,
+                haloNormal, BASE_RADIUS * 0.80f * breathA, wrapAngle(time, 0.038d, 0.0d),
                 Mth.lerp(colorWaveA, VOID_GLOW_R, VOID_BRIGHT_R),
                 Mth.lerp(colorWaveA, VOID_GLOW_G, VOID_BRIGHT_G),
                 Mth.lerp(colorWaveA, VOID_GLOW_B, VOID_BRIGHT_B),
@@ -407,10 +417,10 @@ public final class VoidSacrificeCircleClientEffects {
     private static void emitCoreGlowBillboard(final BufferBuilder buffer, final Matrix4f poseMatrix,
                                               final Matrix3f normalMatrix,
                                               final Vec3 center, final Vec3 cameraPos,
-                                              final Quaternionf cameraRotation, final float time) {
-        final float halfSize = BASE_RADIUS * (0.34f + 0.05f * Mth.sin(time * 0.07f));
-        final float alpha = 0.68f + 0.12f * Mth.sin(time * 0.055f);
-        final float spinRad = time * 0.022f;
+                                              final Quaternionf cameraRotation, final double time) {
+        final float halfSize = BASE_RADIUS * (0.34f + 0.05f * sinWave(time, 0.07d, 0.0d));
+        final float alpha = 0.68f + 0.12f * sinWave(time, 0.055d, 0.0d);
+        final float spinRad = wrapAngle(time, 0.022d, 0.0d);
 
         final Vector3f camRight = new Vector3f(1.0f, 0.0f, 0.0f).rotate(cameraRotation);
         final Vector3f camUp = new Vector3f(0.0f, 1.0f, 0.0f).rotate(cameraRotation);
@@ -506,7 +516,7 @@ public final class VoidSacrificeCircleClientEffects {
 
     @SubscribeEvent
     public static void onLevelUnload(final LevelEvent.Unload event) {
-        if (event.getLevel() == Minecraft.getInstance().level) {
+        if (event.getLevel() == activeLevel) {
             ACTIVE_CIRCLES.clear();
             activeLevel = null;
         }

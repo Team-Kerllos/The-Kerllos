@@ -426,6 +426,22 @@ public final class DemoRegistryGameTests {
                         .shouldEmitCrownParticles(helper.getLevel(), center),
                 "Formed ritual array must activate crown particles");
 
+        // Remove all 16 tanks -> isFormed must return false; restore only the last tank -> short-circuit returns true.
+        final var tankOffsets = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.TANK_OFFSETS;
+        for (final BlockPos offset : tankOffsets) {
+            helper.getLevel().setBlock(center.offset(offset), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Ritual array with 0 tanks must not be formed");
+        helper.getLevel().setBlock(center.offset(tankOffsets[tankOffsets.length - 1]),
+                TheKerllos.VOID_MANA_TANK.get().defaultBlockState(), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center)
+                        && io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .check(helper.getLevel(), center).formed(),
+                "Short-circuit isFormed must match check() when only 1 tank sits at the last pillar slot");
+
         // Break a required core sand block -> must stop emitting immediately.
         final BlockPos sandPos = center.offset(0, -1, -1);
         helper.getLevel().setBlock(sandPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);

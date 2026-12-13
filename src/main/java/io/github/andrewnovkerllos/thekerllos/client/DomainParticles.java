@@ -151,10 +151,10 @@ public final class DomainParticles {
             return;
         }
         final ParticleStatus setting = minecraft.options.particles().get();
-        // 提高侧壁密度以形成丰盈的上升植翠微粒幕墙，同时仍控制在原版单层粒子上限以内。
-        final int budget = setting == ParticleStatus.ALL ? 360 : setting == ParticleStatus.DECREASED ? 140 : 32;
-        final int perDomain = Math.min(setting == ParticleStatus.MINIMAL ? 14 : 144,
-                Math.max(1, budget / VISIBLE.size()));
+        // 控量防挤占原版 16384 全局半透明粒子上限与光影掉帧，同时配合稍大微粒维持植翠幕墙观感。
+        final int budget = setting == ParticleStatus.ALL ? 180 : setting == ParticleStatus.DECREASED ? 80 : 16;
+        final int maxPerDomain = setting == ParticleStatus.ALL ? 56 : setting == ParticleStatus.DECREASED ? 32 : 4;
+        final int perDomain = Math.min(maxPerDomain, Math.max(1, budget / VISIBLE.size()));
         int remaining = budget;
         // Rotate priority when many domains compete for the minimal particle budget.
         final int first = (int) Math.floorMod(now, (long) VISIBLE.size());
@@ -234,7 +234,7 @@ public final class DomainParticles {
             this.friction = 0.992f;
             this.hasPhysics = false;
             this.lifetime = 30 + this.random.nextInt(19);
-            this.baseQuadSize = 0.18f + this.random.nextFloat() * 0.12f;
+            this.baseQuadSize = 0.21f + this.random.nextFloat() * 0.13f;
             this.quadSize = this.baseQuadSize * 0.6f;
             this.swayPhase = this.random.nextFloat() * Mth.TWO_PI;
             this.swaySpeed = 0.16f + this.random.nextFloat() * 0.10f;

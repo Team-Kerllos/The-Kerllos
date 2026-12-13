@@ -108,8 +108,7 @@ public final class VoidRitualArrayClientEffects {
     private static final int MAX_ACTIVE_ARRAYS = 64;
     /** 超过该刻数未收到 clientTick 刷新即视为区块卸载或方块失效。 */
     private static final long STALE_ARRAY_TIMEOUT_TICKS = 2L;
-    /** 连续时间取模周期（1 小时），避免长时运行存档的 float 精度退化。 */
-    private static final long TIME_WRAP_TICKS = 72000L;
+    private static final double TWO_PI = Math.PI * 2.0d;
 
     private static final Vec3 UP_NORMAL = new Vec3(0.0d, 1.0d, 0.0d);
 
@@ -155,18 +154,20 @@ public final class VoidRitualArrayClientEffects {
         }
 
         final BlockPos immutablePos = tablePos.immutable();
+        final Minecraft mc = Minecraft.getInstance();
+        final Vec3 center = VoidRitualArrayMultiblock.crownCenter(immutablePos);
+        // 先做 64 格距离裁剪再登记活跃表，防止远处不可见仪式阵挤占 64 项上限淘汰近处主特效。
+        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
+            ACTIVE_ARRAYS.remove(immutablePos);
+            return;
+        }
         if (ACTIVE_ARRAYS.size() >= MAX_ACTIVE_ARRAYS && !ACTIVE_ARRAYS.containsKey(immutablePos)) {
             ACTIVE_ARRAYS.remove(ACTIVE_ARRAYS.keySet().iterator().next());
         }
         ACTIVE_ARRAYS.put(immutablePos, gameTime);
 
-        final Minecraft mc = Minecraft.getInstance();
         final ParticleStatus particleStatus = mc.options.particles().get();
         if (particleStatus == ParticleStatus.MINIMAL) {
-            return;
-        }
-        final Vec3 center = VoidRitualArrayMultiblock.crownCenter(immutablePos);
-        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
             return;
         }
 
@@ -238,7 +239,7 @@ public final class VoidRitualArrayClientEffects {
         }
 
         final float partialTick = event.getPartialTick();
-        final float baseTime = (float) (now % TIME_WRAP_TICKS) + partialTick;
+        final double baseTime = (double) now + (double) partialTick;
         final PoseStack poseStack = event.getPoseStack();
         final Matrix4f poseMatrix = poseStack.last().pose();
         final Matrix3f normalMatrix = poseStack.last().normal();
@@ -263,7 +264,7 @@ public final class VoidRitualArrayClientEffects {
             buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (final BlockPos tablePos : visibleArrays) {
                 final Vec3 center = VoidRitualArrayMultiblock.crownCenter(tablePos);
-                final float time = baseTime + (Math.floorMod(tablePos.hashCode(), 360) * 0.25f);
+                final double time = baseTime + (Math.floorMod(tablePos.hashCode(), 360) * 0.25d);
                 emitSigilPlanes(buffer, poseMatrix, normalMatrix, center, cameraPos, time);
             }
             tesselator.end();
@@ -274,7 +275,7 @@ public final class VoidRitualArrayClientEffects {
             final Quaternionf cameraRotation = camera.rotation();
             for (final BlockPos tablePos : visibleArrays) {
                 final Vec3 center = VoidRitualArrayMultiblock.crownCenter(tablePos);
-                final float time = baseTime + (Math.floorMod(tablePos.hashCode(), 360) * 0.25f);
+                final double time = baseTime + (Math.floorMod(tablePos.hashCode(), 360) * 0.25d);
                 emitCoreGlowBillboard(buffer, poseMatrix, normalMatrix, center, cameraPos, cameraRotation, time);
             }
             tesselator.end();
@@ -288,31 +289,40 @@ public final class VoidRitualArrayClientEffects {
         if (cameraPos.distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
             return false;
         }
-        final double bound = BASE_RADIUS + 0.6d;
+        // 包络旋转 45° 后的方形四角（√2 ≈ 1.414）与呼吸放大余量，避免边缘斜视提前闪隐。
+        final double bound = BASE_RADIUS * 1.48d + 0.5d;
         return frustum.isVisible(new AABB(
                 center.x - bound, center.y - bound, center.z - bound,
                 center.x + bound, center.y + bound, center.z + bound));
     }
 
+    private static float wrapAngle(final double time, final double speed, final double offset) {
+        return (float) Math.IEEEremainder(time * speed + offset, TWO_PI);
+    }
+
+    private static float sinWave(final double time, final double speed, final double offset) {
+        return Mth.sin(wrapAngle(time, speed, offset));
+    }
+
     private static void emitSigilPlanes(final BufferBuilder buffer, final Matrix4f poseMatrix,
                                         final Matrix3f normalMatrix,
-                                        final Vec3 center, final Vec3 cameraPos, final float time) {
-        final float breathA = 1.0f + 0.025f * Mth.sin(time * 0.055f);
-        final float breathB = 1.0f + 0.03f * Mth.sin(time * 0.055f + 1.57f);
-        final float colorWaveA = 0.5f + 0.5f * Mth.sin(time * 0.042f);
-        final float colorWaveB = 0.5f + 0.5f * Mth.sin(time * 0.050f + 2.0f);
+                                        final Vec3 center, final Vec3 cameraPos, final double time) {
+        final float breathA = 1.0f + 0.025f * sinWave(time, 0.055d, 0.0d);
+        final float breathB = 1.0f + 0.03f * sinWave(time, 0.055d, 1.57d);
+        final float colorWaveA = 0.5f + 0.5f * sinWave(time, 0.042d, 0.0d);
+        final float colorWaveB = 0.5f + 0.5f * sinWave(time, 0.050d, 2.0d);
 
         // 1. 下层反向慢旋内环映影（下沉 0.14 格，反向旋转增强法阵层次感）
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - 0.14d - cameraPos.y, center.z - cameraPos.z,
-                UP_NORMAL, BASE_RADIUS * 0.78f * breathB, -time * 0.016f + 0.78f,
+                UP_NORMAL, BASE_RADIUS * 0.78f * breathB, wrapAngle(time, -0.016d, 0.78d),
                 Mth.lerp(colorWaveB, VOID_MID_R, VOID_GLOW_R),
                 Mth.lerp(colorWaveB, VOID_MID_G, VOID_GLOW_G),
                 Mth.lerp(colorWaveB, VOID_MID_B, VOID_GLOW_B),
                 0.54f);
 
         // 2. 主水平虚无法阵（稳定顺时针旋转，深虚无基准色 #000080 ↔ #2B39B8）
-        final float mainSpin = time * 0.022f;
+        final float mainSpin = wrapAngle(time, 0.022d, 0.0d);
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
                 center.x - cameraPos.x, center.y - cameraPos.y, center.z - cameraPos.z,
                 UP_NORMAL, BASE_RADIUS * 1.00f * breathA, mainSpin,
@@ -373,10 +383,10 @@ public final class VoidRitualArrayClientEffects {
     private static void emitCoreGlowBillboard(final BufferBuilder buffer, final Matrix4f poseMatrix,
                                               final Matrix3f normalMatrix,
                                               final Vec3 center, final Vec3 cameraPos,
-                                              final Quaternionf cameraRotation, final float time) {
-        final float halfSize = BASE_RADIUS * (0.26f + 0.04f * Mth.sin(time * 0.065f));
-        final float alpha = 0.62f + 0.12f * Mth.sin(time * 0.052f);
-        final float spinRad = time * 0.020f;
+                                              final Quaternionf cameraRotation, final double time) {
+        final float halfSize = BASE_RADIUS * (0.26f + 0.04f * sinWave(time, 0.065d, 0.0d));
+        final float alpha = 0.62f + 0.12f * sinWave(time, 0.052d, 0.0d);
+        final float spinRad = wrapAngle(time, 0.020d, 0.0d);
 
         final Vector3f camRight = new Vector3f(1.0f, 0.0f, 0.0f).rotate(cameraRotation);
         final Vector3f camUp = new Vector3f(0.0f, 1.0f, 0.0f).rotate(cameraRotation);
@@ -471,7 +481,7 @@ public final class VoidRitualArrayClientEffects {
 
     @SubscribeEvent
     public static void onLevelUnload(final LevelEvent.Unload event) {
-        if (event.getLevel() == Minecraft.getInstance().level) {
+        if (event.getLevel() == activeLevel) {
             ACTIVE_ARRAYS.clear();
             activeLevel = null;
         }

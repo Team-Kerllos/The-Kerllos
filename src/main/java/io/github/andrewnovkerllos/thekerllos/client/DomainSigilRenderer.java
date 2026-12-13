@@ -179,7 +179,7 @@ public final class DomainSigilRenderer {
 
     @SubscribeEvent
     public static void onLevelUnload(final LevelEvent.Unload event) {
-        if (event.getLevel() == Minecraft.getInstance().level) {
+        if (event.getLevel() == currentLevel) {
             DOMAINS.clear();
             currentLevel = null;
         }
