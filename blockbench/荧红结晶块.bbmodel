@@ -1,0 +1,285 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "荧红结晶块",
+  "parent": "minecraft:block/block",
+  "java_block_version": "4764375",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "crystal_base",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 0,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "down"
+        }
+      },
+      "type": "cube",
+      "uuid": "4f7c640e-214a-47ab-a157-5d4059a66162"
+    },
+    {
+      "name": "emissive_gold",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 15,
+      "shade": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "down"
+        }
+      },
+      "type": "cube",
+      "uuid": "a9573617-2005-4385-82cd-bb584abe834b"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "4f7c640e-214a-47ab-a157-5d4059a66162",
+    "a9573617-2005-4385-82cd-bb584abe834b"
+  ],
+  "textures": [
+    {
+      "name": "base.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "ab3fefa7-7a85-4cd5-aa98-adccfc09a4f5",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABmklEQVR4nG1TPU/DQAz1HUf4aIs6tUhk6MhcVn4DS38FP4yRhX+AxMIAAxNjh3RIp4qoKYQjh54vLzoqPFSN7Wc/2+/M7XAcLpyTqTuQ0v8IbOW9wLeYjWV6PjTwPb+VoWhaef38EuY/1jtx/Mgzq+A04X65kWlRBcTuNluNX2aZxmAja8WiG+yl/lYwLClo6CPg6vRQmZKtxQ8+WLVqW6WGgivvA4sDfHN2IrPJoM8FU0u61/lIHexEZox3hcxTUSnT96ZRnyNdLAvzimT9EmGgjK5SKNMAtmDJJg6duWkU0tnrOLOyqEWKriuKwgcwbH58JC7d9MPHrqeNzgDzvOkoKAIwilp8cKOsStoEI4d5BPPsjrNi0wzgP2lj3v37IwcN5k0rER1vb/LMBgQATpe1L7a0gUuEozdnhzjrX7BeYx0VybEdZupn7q6xXG91qaWPW4/zOwVD0p2ojNQSlAEpSVEFnJVJVCbmTxUJVrPJIACjSkwvsVxvDZO4PLzK/14pWDpIMpWuiOjzph6YHFUqKmFoZyESwPQXXyEaBN4kEZEAAAAASUVORK5CYII="
+    },
+    {
+      "name": "gold_emissive.png",
+      "folder": "",
+      "namespace": "",
+      "id": "1",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "emissive",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "c5b1389d-a1da-4ff0-8967-ba9d21ac9766",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAfUlEQVR4nGN8vc6PAR8QMQn4D6LfnNnAiE2eBa9uPBphgAmf5LsPX8C2k22AkAAPI0UGYAH/cRogAg0sAoARqwEixGlmwBkLbwiENDXDgLYG/KfUAEZKDWAAxQaxMSIiJgJWx0goM5HkAhAgJv2DXQB1KYYB2NI/Nm/B0g4AKcUj82HI2t8AAAAASUVORK5CYII="
+    }
+  ]
+}
