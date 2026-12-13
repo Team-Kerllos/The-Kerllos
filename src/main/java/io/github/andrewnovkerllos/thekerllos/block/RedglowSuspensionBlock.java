@@ -5,22 +5,34 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FlowingFluid;
 
-import java.util.ArrayDeque;
 import java.util.function.Supplier;
 
 public final class RedglowSuspensionBlock extends LiquidBlock {
+    private static final BooleanProperty CRYSTALLIZING = BooleanProperty.create("crystallizing");
+    private static final int CHAIN_DELAY_TICKS = 8;
     private static final Direction[] SIDES = Direction.values();
 
     public RedglowSuspensionBlock(final Supplier<? extends FlowingFluid> fluid, final Properties properties) {
         super(fluid, properties);
+        registerDefaultState(defaultBlockState().setValue(CRYSTALLIZING, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(CRYSTALLIZING);
     }
 
     @Override
@@ -47,27 +59,30 @@ public final class RedglowSuspensionBlock extends LiquidBlock {
 
     @Override
     public void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
-        if (!state.getFluidState().isSource() || !touchesTrigger(level, pos)) {
+        if (!state.getFluidState().isSource()
+                || (!state.getValue(CRYSTALLIZING) && !touchesTrigger(level, pos))) {
             return;
         }
         final BlockState crystal = TheKerllos.REDGLOW_CRYSTAL_BLOCK.get().defaultBlockState();
-        final ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
-        if (level.setBlock(pos, crystal, Block.UPDATE_ALL)) {
-            frontier.addLast(pos);
+        if (!level.setBlock(pos, crystal, Block.UPDATE_ALL)) {
+            return;
         }
-        while (!frontier.isEmpty()) {
-            final BlockPos current = frontier.removeFirst();
-            for (final Direction side : SIDES) {
-                final BlockPos next = current.relative(side);
-                if (!level.hasChunkAt(next)) {
-                    continue;
-                }
-                final BlockState fluid = level.getBlockState(next);
-                // 入队前替换，每个源头只处理一次，流动液体不能传递结晶。
-                if (fluid.is(this) && fluid.getFluidState().isSource()
-                        && level.setBlock(next, crystal, Block.UPDATE_ALL)) {
-                    frontier.addLast(next);
-                }
+        level.sendParticles(TheKerllos.REDGLOW_CRYSTALLIZATION.get(), pos.getX() + 0.5d,
+                pos.getY() + 1.08d, pos.getZ() + 0.5d, 12, 0.0d, 0.0d, 0.0d, 0.0d);
+        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS,
+                0.65f, 0.9f + random.nextFloat() * 0.2f);
+
+        for (final Direction side : SIDES) {
+            final BlockPos next = pos.relative(side);
+            if (!level.hasChunkAt(next)) {
+                continue;
+            }
+            final BlockState fluid = level.getBlockState(next);
+            // 待结晶状态和计划刻随区块保存，重复到达的连锁不会重置计时。
+            if (fluid.is(this) && fluid.getFluidState().isSource() && !fluid.getValue(CRYSTALLIZING)
+                    && level.setBlock(next, fluid.setValue(CRYSTALLIZING, true),
+                            Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+                level.scheduleTick(next, this, CHAIN_DELAY_TICKS);
             }
         }
     }

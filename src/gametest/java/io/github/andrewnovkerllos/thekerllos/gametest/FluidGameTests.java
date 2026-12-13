@@ -108,9 +108,10 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void redglowCrystallizationChainsOnlyThroughFaceConnectedSources(final GameTestHelper helper) {
         final Block suspension = ManaFluids.REDGLOW_SUSPENSION.block.get();
+        final Block crystal = TheKerllos.REDGLOW_CRYSTAL_BLOCK.get();
         final BlockState flowing = suspension.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
         final BlockPos root = new BlockPos(3, 3, 4);
         final BlockPos side = root.east();
@@ -124,12 +125,25 @@ public final class FluidGameTests {
         }
         helper.setBlock(flowGap, flowing);
         helper.setBlock(flowGap.below(), Blocks.ICE);
+        helper.setBlock(isolated.east(), crystal);
         helper.setBlock(root.west(), Blocks.BLUE_ICE);
         helper.runAfterDelay(3, () -> {
+            helper.assertBlockPresent(crystal, root);
+            helper.assertBlockPresent(suspension, side);
+        });
+        helper.runAfterDelay(11, () -> {
+            helper.assertBlockPresent(crystal, side);
+            helper.assertBlockPresent(suspension, upper);
+        });
+        helper.runAfterDelay(19, () -> {
+            helper.assertBlockPresent(crystal, upper);
+            helper.assertBlockPresent(suspension, corner);
+        });
+        helper.runAfterDelay(27, () -> {
             for (final BlockPos pos : List.of(root, side, upper, corner)) {
-                helper.assertBlockPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK.get(), pos);
+                helper.assertBlockPresent(crystal, pos);
             }
-            helper.assertBlockNotPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK.get(), flowGap);
+            helper.assertBlockNotPresent(crystal, flowGap);
             for (final BlockPos pos : List.of(isolated, diagonal)) {
                 helper.assertBlockPresent(suspension, pos);
                 helper.assertTrue(helper.getBlockState(pos).getFluidState().isSource(), "隔开的源头应保持原状");

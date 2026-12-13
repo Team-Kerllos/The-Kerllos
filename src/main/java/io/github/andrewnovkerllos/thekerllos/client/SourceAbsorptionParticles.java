@@ -61,6 +61,16 @@ public final class SourceAbsorptionParticles {
                     }
                     return particle;
                 });
+        event.registerSpriteSet(TheKerllos.REDGLOW_CRYSTALLIZATION.get(),
+                sprites -> (options, level, x, y, z, vx, vy, vz) -> {
+                    final double angle = level.random.nextDouble() * Math.PI * 2.0d;
+                    final double radius = 0.30d + level.random.nextDouble() * 0.55d;
+                    final AbsorbParticle particle = new AbsorbParticle(level,
+                            x + Math.cos(angle) * radius, y + 0.12d + level.random.nextDouble() * 0.6d,
+                            z + Math.sin(angle) * radius, x, y, z,
+                            35, 0.96f, 0.006d, 0.018d, 1.0f, 1.0f, 1.0f, 1.35f, sprites);
+                    return particle.hasSprite() ? particle : null;
+                });
     }
 
     /** 单个向目标点汇聚的粒子。 */

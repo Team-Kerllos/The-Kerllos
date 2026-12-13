@@ -107,6 +107,9 @@ public final class TheKerllos {
             VOID_ABSORPTION = PARTICLES.register("void_absorption",
             () -> new io.github.andrewnovkerllos.thekerllos.particle.VoidAbsorptionParticleType());
 
+    public static final RegistryObject<SimpleParticleType> REDGLOW_CRYSTALLIZATION =
+            PARTICLES.register("redglow_crystallization", () -> new SimpleParticleType(false));
+
     /** Void sacrifice circle crown: Lodestone spiral particle hovering above the formed multiblock. */
     public static final RegistryObject<team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType>
             VOID_CIRCLE_SPIRAL = PARTICLES.register("void_circle_spiral",
