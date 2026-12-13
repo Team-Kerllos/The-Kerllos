@@ -1,6 +1,6 @@
 # 2026-12-12 全仓审查修补记录
 
-- 审查模型　OpenAI Codex（GPT-6，原审查报告未记录具体型号）
+- 审查模型　OpenAI Codex（GPT-6.3-Astra）
 - 修补模型　OpenAI Codex（gpt-6.2-sol）
 - 审查基线　`20e0489ef4c9ddb4395006c678ecb97d8f6e97c7`
 
