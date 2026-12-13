@@ -11,6 +11,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -74,6 +78,64 @@ public final class FluidGameTests {
                         instanceof net.minecraft.world.item.BucketItem,
                 "redglow_suspension_bucket must be a vanilla bucket item");
         helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 20)
+    public static void redglowCrystallizesOnContactWithAllFourTriggers(final GameTestHelper helper) {
+        final Block suspension = ManaFluids.REDGLOW_SUSPENSION.block.get();
+        final List<Block> triggers = List.of(Blocks.ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.MAGMA_BLOCK);
+        final BlockPos first = new BlockPos(2, 3, 4);
+        for (int i = 0; i < triggers.size(); i++) {
+            final BlockPos pos = first.offset(i * 2, 0, 0);
+            // 同时覆盖向触发方块旁倒液体，以及后来把触发方块放到已有源头边上。
+            if (i % 2 == 0) {
+                helper.setBlock(pos.below(), triggers.get(i));
+                helper.setBlock(pos, suspension);
+            } else {
+                helper.setBlock(pos, suspension);
+                helper.setBlock(pos.below(), triggers.get(i));
+            }
+        }
+        helper.runAfterDelay(3, () -> {
+            for (int i = 0; i < triggers.size(); i++) {
+                final BlockPos pos = first.offset(i * 2, 0, 0);
+                helper.assertBlockPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK.get(), pos);
+                helper.assertBlockPresent(triggers.get(i), pos.below());
+            }
+            helper.getLevel().destroyBlock(helper.absolutePos(first), true);
+            helper.assertItemEntityPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get(), first, 1.5);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 20)
+    public static void redglowCrystallizationChainsOnlyThroughFaceConnectedSources(final GameTestHelper helper) {
+        final Block suspension = ManaFluids.REDGLOW_SUSPENSION.block.get();
+        final BlockState flowing = suspension.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
+        final BlockPos root = new BlockPos(3, 3, 4);
+        final BlockPos side = root.east();
+        final BlockPos upper = side.above();
+        final BlockPos corner = upper.south();
+        final BlockPos flowGap = side.east();
+        final BlockPos isolated = flowGap.east();
+        final BlockPos diagonal = root.above().north();
+        for (final BlockPos pos : List.of(root, side, upper, corner, isolated, diagonal)) {
+            helper.setBlock(pos, suspension);
+        }
+        helper.setBlock(flowGap, flowing);
+        helper.setBlock(flowGap.below(), Blocks.ICE);
+        helper.setBlock(root.west(), Blocks.BLUE_ICE);
+        helper.runAfterDelay(3, () -> {
+            for (final BlockPos pos : List.of(root, side, upper, corner)) {
+                helper.assertBlockPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK.get(), pos);
+            }
+            helper.assertBlockNotPresent(TheKerllos.REDGLOW_CRYSTAL_BLOCK.get(), flowGap);
+            for (final BlockPos pos : List.of(isolated, diagonal)) {
+                helper.assertBlockPresent(suspension, pos);
+                helper.assertTrue(helper.getBlockState(pos).getFluidState().isSource(), "隔开的源头应保持原状");
+            }
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)

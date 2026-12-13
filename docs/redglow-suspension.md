@@ -8,7 +8,7 @@
 | --- | --- |
 | 流体 id | `thekerllos:redglow_suspension` |
 | 中文名 | 荧红悬浊液 |
-| 流体方块 | `thekerllos:redglow_suspension`（无物品形态，只能自然生成或指令放置） |
+| 流体方块 | `thekerllos:redglow_suspension`（无方块物品，可用桶倒出源头） |
 | 炼药锅 | `thekerllos:redglow_suspension_cauldron` 本源镶晶炼药锅（可存放任意流体，桶/管道可装可倒） |
 | 桶 | `thekerllos:redglow_suspension_bucket`（右键舀取 / 倒出） |
 | 贴图 | `textures/block/redglow_suspension_still|flow`（32 帧动画，渲染不额外染色） |
@@ -35,4 +35,10 @@
 
 ## 桶
 
-`thekerllos:redglow_suspension_bucket` 是标准原版桶行为：右键水源方块舀取，右键可放置的方块倒出；倒空后变回空桶。
+`thekerllos:redglow_suspension_bucket` 使用标准桶交互：空桶右键荧红悬浊液源头可舀取，满桶右键可放置的位置可倒出，倒空后变回空桶。
+
+## 荧红结晶
+
+世界里的荧红悬浊液源头接触冰、浮冰、蓝冰或岩浆块，会在原位变成**荧红结晶块**（`thekerllos:redglow_crystal_block`），可用镐采集。触发方块在转化时保留。
+
+连锁沿六个方向共用方块面的源头传播，可以转弯和上下延伸。流动液体、斜角相邻和容器内的液体不会连锁结晶。连锁只处理已加载区块。

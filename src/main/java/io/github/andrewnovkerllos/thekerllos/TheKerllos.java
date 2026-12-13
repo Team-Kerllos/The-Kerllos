@@ -204,6 +204,12 @@ public final class TheKerllos {
             ITEMS.register("redglow_suspension_cauldron",
                     () -> new BlockItem(REDGLOW_SUSPENSION_CAULDRON.get(), new Item.Properties()));
 
+    public static final RegistryObject<Block> REDGLOW_CRYSTAL_BLOCK = BLOCKS.register("redglow_crystal_block",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK).requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Item> REDGLOW_CRYSTAL_BLOCK_ITEM = ITEMS.register("redglow_crystal_block",
+            () -> new BlockItem(REDGLOW_CRYSTAL_BLOCK.get(), new Item.Properties()));
+
     public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity>>
             REDGLOW_SUSPENSION_CAULDRON_BE = BLOCK_ENTITY_TYPES.register("redglow_suspension_cauldron",
             () -> BlockEntityType.Builder.of(
@@ -603,6 +609,7 @@ public final class TheKerllos {
                         output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
+                        output.accept(REDGLOW_CRYSTAL_BLOCK_ITEM.get());
                     })
                     .build());
 

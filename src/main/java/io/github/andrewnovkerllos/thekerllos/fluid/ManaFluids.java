@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.fluid;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -48,8 +49,7 @@ public final class ManaFluids {
     /** 荧红悬浊液（材料流体）：贴图 textures/block/redglow_suspension_still|flow，不参与魔力属性。 */
     public static final int REDGLOW_SUSPENSION_COLOR = 0xFFF2D078;
     public static final ManaFluidSet REDGLOW_SUSPENSION =
-            createRaw("redglow_suspension", REDGLOW_SUSPENSION_COLOR,
-                    () -> TheKerllos.REDGLOW_SUSPENSION_BUCKET.get());
+            createRedglowSuspension();
 
     private ManaFluids() {
     }
@@ -77,23 +77,16 @@ public final class ManaFluids {
         return set;
     }
 
-    /**
-     * 独立流体：贴图直接取 textures/block/&lt;id&gt;_still|flow，不套 mana&lt;n&gt; 命名。
-     *
-     * @param id     注册 id（如 redglow_suspension）
-     * @param color  主题色，供 JEI 等其他 UI 取用（渲染贴图本身已带色）
-     * @param bucket 该流体对应的桶物品；null 表示没有桶
-     */
-    private static ManaFluidSet createRaw(final String id, final int color,
-                                          final java.util.function.Supplier<Item> bucket) {
+    private static ManaFluidSet createRedglowSuspension() {
+        final String id = "redglow_suspension";
         final ResourceLocation still = new ResourceLocation(TheKerllos.MODID, "block/" + id + "_still");
         final ResourceLocation flowing = new ResourceLocation(TheKerllos.MODID, "block/" + id + "_flow");
-        final ManaFluidSet set = new ManaFluidSet(id, color,
+        final ManaFluidSet set = new ManaFluidSet(id, REDGLOW_SUSPENSION_COLOR,
                 FLUID_TYPES.register(id, () -> new ManaFluidType(NO_TINT, still, flowing)));
-        set.bucket = bucket;
+        set.bucket = () -> TheKerllos.REDGLOW_SUSPENSION_BUCKET.get();
         set.source = FLUIDS.register(id, () -> new ForgeFlowingFluid.Source(set.properties()));
         set.flowing = FLUIDS.register("flowing_" + id, () -> new ForgeFlowingFluid.Flowing(set.properties()));
-        set.block = BLOCKS.register(id, () -> new LiquidBlock(
+        set.block = BLOCKS.register(id, () -> new RedglowSuspensionBlock(
                 () -> (FlowingFluid) set.source.get(),
                 BlockBehaviour.Properties.copy(Blocks.WATER).noLootTable()));
         return set;
