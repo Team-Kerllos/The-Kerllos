@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
@@ -12,6 +13,7 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -31,6 +33,33 @@ public final class PlayerCloneGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private PlayerCloneGameTests() {
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void primalBadgeOnlyOnFirstLogin(final GameTestHelper helper) {
+        final var profile = new GameProfile(UUID.randomUUID(), "badge-first");
+        final var first = new FakePlayer(helper.getLevel(), profile);
+        PrimalBadgeItem.grantOnFirstLogin(first);
+        helper.assertTrue(first.getInventory().countItem(TheKerllos.PRIMAL_BADGE.get()) == 1,
+                "首次进入应获得一枚徽章");
+        first.getInventory().clearContent();
+        final var returning = new FakePlayer(helper.getLevel(), profile);
+        returning.load(first.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+        PrimalBadgeItem.grantOnFirstLogin(returning);
+        helper.assertTrue(returning.getInventory().isEmpty(), "失去徽章后存档重登不应补发");
+        first.discard();
+        returning.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void existingPlayerGetsNoPrimalBadge(final GameTestHelper helper) {
+        final var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "badge-old"));
+        player.getStats().setValue(player, Stats.CUSTOM.get(Stats.PLAY_TIME), 100);
+        PrimalBadgeItem.grantOnFirstLogin(player);
+        helper.assertTrue(player.getInventory().isEmpty(), "已有游玩记录的旧档玩家不应补领");
+        player.discard();
+        helper.succeed();
     }
 
     /** Unit path: the event handler itself, with the exact Forge constructor order. */
@@ -99,8 +128,13 @@ public final class PlayerCloneGameTests {
         ManaReforge.setTalent(original, ManaTalent.SOURCE);
         ManaRecovery.setRate(original, 5);
 
+        PrimalBadgeItem.grantOnFirstLogin(original);
+        original.getInventory().clearContent();
         final ServerPlayer reborn = playerList.respawn(original, false);
         helper.assertTrue(reborn != null, "respawn must produce a replacement player");
+        PrimalBadgeItem.grantOnFirstLogin(reborn);
+        helper.assertTrue(reborn.getInventory().countItem(TheKerllos.PRIMAL_BADGE.get()) == 0,
+                "死亡重生后再登录不应补发徽章");
         helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(reborn), ManaAttribute.MANA1) == 77,
                 "mana must survive the real respawn path");
         helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerMaxTag(reborn), ManaAttribute.MANA1) == 200,

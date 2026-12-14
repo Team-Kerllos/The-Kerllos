@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -17,6 +19,27 @@ import net.minecraft.world.level.Level;
  * 原初徽章：右键立即重铸玩家的本源/虚无/衍构三项，并确定天赋方向。一次性消耗。
  */
 public class PrimalBadgeItem extends Item {
+    private static final String FIRST_LOGIN_HANDLED = TheKerllos.MODID + ":primal_badge_login";
+
+    public static void grantOnFirstLogin(final ServerPlayer player) {
+        final var data = player.getPersistentData();
+        final var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        if (persisted.getBoolean(FIRST_LOGIN_HANDLED)) {
+            return;
+        }
+        // Forge 在重生时保留此子标签。旧档玩家也只检查一次，不因版本更新补发。
+        persisted.putBoolean(FIRST_LOGIN_HANDLED, true);
+        data.put(Player.PERSISTED_NBT_TAG, persisted);
+        if (player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) > 0
+                || player.getStats().getValue(Stats.CUSTOM.get(Stats.LEAVE_GAME)) > 0) {
+            return;
+        }
+        final ItemStack badge = new ItemStack(TheKerllos.PRIMAL_BADGE.get());
+        if (player.getInventory().getFreeSlot() < 0 || !player.addItem(badge)) {
+            player.drop(badge, false);
+        }
+    }
+
     public PrimalBadgeItem(final Properties properties) {
         super(properties);
     }

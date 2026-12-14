@@ -589,7 +589,6 @@ public final class TheKerllos {
                     .title(Component.translatable("itemGroup.thekerllos"))
                     .icon(() -> new ItemStack(PRIMAL_BADGE.get()))
                     .displayItems((parameters, output) -> {
-                        output.accept(PRIMAL_BADGE.get());
                         output.accept(KERLLOS_BLADE.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
@@ -674,6 +673,7 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onLogin(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                PrimalBadgeItem.grantOnFirstLogin(player);
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
             }
         }

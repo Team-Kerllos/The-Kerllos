@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 123 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。连续本地迭代时可追加 `--daemon` 复用 Gradle 进程进一步节省启动时间（交付前注意关闭残留 daemon）。
+预期：执行全部 125 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。连续本地迭代时可追加 `--daemon` 复用 Gradle 进程进一步节省启动时间（交付前注意关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -43,7 +43,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 123 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 125 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |
@@ -57,7 +57,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `ManaRecoveryGameTests`（4） | 每属性恢复+1至上限、降上限裁剪当前值、扣除器各-1、恢复间隔默认20tick。 |
 | `FluidGameTests`（13） | 四种魔力流体注册完整、魔力流体方块可放置、荧红悬浊液注册与桶、四种相邻方块触发结晶、荧红结晶块世界光照为 0/挖掘速度及普通镐/第三方可镐挖工具/时运/精准采集掉落、连锁按时序逐格传播及流动液体和斜角隔断、手动放置的结晶不触发连锁、镶晶炼药锅流体与碰撞、投水转化的位置与液量约束、创造模式副手舀桶、重载后再登记。 |
 | `ConfigAndTransferGameTests`（2） | 配置min>max审计、transfer双向搬运与下限钳制（走真实命令调度器）。 |
-| `PlayerCloneGameTests`（2） | 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留：事件单元路径 + 真实 PlayerList.respawn 生产路径。 |
+| `PlayerCloneGameTests`（4） | 原初徽章首次登录发放，存档重登、旧档和死亡重生不补发。 死亡重生克隆后四把钥匙（魔力/上限/天赋/恢复速率）全部保留：事件单元路径 + 真实 PlayerList.respawn 生产路径。 |
 | `EquipmentGameTests`（2） | 无 Curios 时右键透镜不消耗、不抛异常；直接穿戴尝试返回 NO_CURIOS。 |
 | `FourthStateGameTests`（4） | 玩家标记默认未标记并可在克隆时交接、空标签不匹配普通物品、同步包往返、客户端状态清空时通知监听者（换服重新隐藏）。 |
 | `VoidTankGameTests`（3） | 1000mB 只收虚无魔力与液面映射、碰撞贴合模型、损坏NBT消毒（非法流体名/超容量/外来流体）。 |
