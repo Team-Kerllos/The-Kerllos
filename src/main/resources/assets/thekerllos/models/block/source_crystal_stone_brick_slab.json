@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "thekerllos:block/source_crystal_stone_bricks",
+    "side": "thekerllos:block/source_crystal_stone_bricks",
+    "top": "thekerllos:block/source_crystal_stone_bricks"
+  }
+}

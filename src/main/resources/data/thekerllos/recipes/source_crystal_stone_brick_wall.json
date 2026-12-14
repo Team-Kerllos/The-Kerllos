@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "thekerllos:source_crystal_stone_bricks"
+    }
+  },
+  "result": {
+    "item": "thekerllos:source_crystal_stone_brick_wall",
+    "count": 6
+  }
+}

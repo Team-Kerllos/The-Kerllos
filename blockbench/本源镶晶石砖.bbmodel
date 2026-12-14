@@ -4,7 +4,7 @@
     "model_format": "java_block",
     "box_uv": false
   },
-  "name": "本源晶苔石砖",
+  "name": "本源镶晶石砖",
   "parent": "minecraft:block/block",
   "java_block_version": "4764375",
   "ambientocclusion": true,

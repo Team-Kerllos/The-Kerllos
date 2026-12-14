@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "thekerllos:block/source_crystal_stone_brick_slab"
+    },
+    "type=double": {
+      "model": "thekerllos:block/source_crystal_stone_bricks"
+    },
+    "type=top": {
+      "model": "thekerllos:block/source_crystal_stone_brick_slab_top"
+    }
+  }
+}

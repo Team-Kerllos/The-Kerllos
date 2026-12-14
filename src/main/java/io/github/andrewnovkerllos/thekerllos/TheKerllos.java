@@ -557,7 +557,7 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_SAPLING_ITEM = ITEMS.register("source_sapling",
             () -> new BlockItem(SOURCE_SAPLING.get(), new Item.Properties()));
 
-    /** 本源晶苔石砖：沿用原版苔石砖硬度、抗爆与镐掘条件，供本源主题建筑使用。 */
+    /** 本源镶晶石砖及其衍生建筑方块（楼梯、台阶、墙）：沿用原版苔石砖硬度、抗爆与镐掘条件。 */
     public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICKS =
             BLOCKS.register("source_crystal_stone_bricks",
                     () -> new Block(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)));
@@ -565,6 +565,31 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICKS_ITEM =
             ITEMS.register("source_crystal_stone_bricks",
                     () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICKS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICK_STAIRS =
+            BLOCKS.register("source_crystal_stone_brick_stairs",
+                    () -> new StairBlock(() -> SOURCE_CRYSTAL_STONE_BRICKS.get().defaultBlockState(),
+                            BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)));
+
+    public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM =
+            ITEMS.register("source_crystal_stone_brick_stairs",
+                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_STAIRS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICK_SLAB =
+            BLOCKS.register("source_crystal_stone_brick_slab",
+                    () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)));
+
+    public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM =
+            ITEMS.register("source_crystal_stone_brick_slab",
+                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_SLAB.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICK_WALL =
+            BLOCKS.register("source_crystal_stone_brick_wall",
+                    () -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)));
+
+    public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM =
+            ITEMS.register("source_crystal_stone_brick_wall",
+                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_WALL.get(), new Item.Properties()));
 
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
@@ -635,6 +660,9 @@ public final class TheKerllos {
                         output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(SOURCE_SAPLING_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get());
+                        output.accept(SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get());
+                        output.accept(SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get());
+                        output.accept(SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
                         output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());

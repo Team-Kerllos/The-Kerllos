@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_side",
+  "textures": {
+    "wall": "thekerllos:block/source_crystal_stone_bricks"
+  }
+}

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "thekerllos:void_obsidian_wall"
+    "thekerllos:void_obsidian_wall",
+    "thekerllos:source_crystal_stone_brick_wall"
   ]
 }

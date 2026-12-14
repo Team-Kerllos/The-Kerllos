@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "thekerllos:block/source_crystal_stone_bricks"
+  }
+}

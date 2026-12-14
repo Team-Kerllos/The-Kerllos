@@ -13,6 +13,9 @@
     "thekerllos:redglow_suspension_cauldron",
     "thekerllos:redglow_crystal_block",
     "thekerllos:void_ritual_table",
-    "thekerllos:source_crystal_stone_bricks"
+    "thekerllos:source_crystal_stone_bricks",
+    "thekerllos:source_crystal_stone_brick_stairs",
+    "thekerllos:source_crystal_stone_brick_slab",
+    "thekerllos:source_crystal_stone_brick_wall"
   ]
 }
