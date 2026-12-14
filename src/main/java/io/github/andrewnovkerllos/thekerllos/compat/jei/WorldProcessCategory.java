@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.compat.jei;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionBlock;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.fluids.FluidType;
+
+import static mezz.jei.api.recipe.RecipeIngredientRole.*;
+
+/** 非工作台流程共用一行材料、箭头、产物，下方说明世界交互条件。 */
+final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory.Step> {
+    record Step(Component note, Consumer<IRecipeLayoutBuilder> slots) {}
+
+    static final RecipeType<Step> PRODUCTION = type("source_production");
+    static final RecipeType<Step> PREPARATION = type("redglow_preparation");
+    static final RecipeType<Step> CRYSTALLIZATION = type("redglow_crystallization");
+
+    private static RecipeType<Step> type(String id) {
+        return RecipeType.create(TheKerllos.MODID, id, Step.class);
+    }
+
+    private final RecipeType<Step> type;
+    private final IDrawable icon;
+    private final IDrawable arrow;
+
+    WorldProcessCategory(IGuiHelper gui, RecipeType<Step> type, Item icon) {
+        this.type = type;
+        this.icon = gui.createDrawableItemStack(new ItemStack(icon));
+        this.arrow = gui.getRecipeArrow();
+    }
+
+    @Override public RecipeType<Step> getRecipeType() { return type; }
+    @Override public Component getTitle() { return text(type.getUid().getPath()); }
+    @Override public IDrawable getIcon() { return icon; }
+    @Override public int getWidth() { return 180; }
+    @Override public int getHeight() { return 72; }
+
+    @Override
+    public void setRecipe(IRecipeLayoutBuilder builder, Step step, IFocusGroup focuses) {
+        step.slots().accept(builder);
+    }
+
+    @Override
+    public void draw(Step step, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+        arrow.draw(graphics, 88, 6);
+        graphics.drawWordWrap(Minecraft.getInstance().font, step.note(), 4, 30, getWidth() - 8, 0x404040);
+    }
+
+    private static Component text(String key, Object... args) {
+        return Component.translatable("jei.thekerllos." + key, args);
+    }
+
+    private static void fluidOutput(IRecipeLayoutBuilder builder, Fluid fluid, int amount) {
+        builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground()
+                .addFluidStack(fluid, amount).setFluidRenderer(amount, false, 16, 16);
+    }
+
+    private static Step feed(Ingredient ingredient, int amount, String key) {
+        return new Step(text(key, amount), builder -> {
+            builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addIngredients(ingredient);
+            fluidOutput(builder, ManaFluids.SOURCE.source.get(), amount);
+        });
+    }
+
+    static List<Step> production() {
+        List<Step> steps = new ArrayList<>();
+        Item shard = TheKerllos.ICE_SHARD.get();
+        Item crystal = TheKerllos.SOURCE_CRYSTAL.get();
+        if (!shard.getDefaultInstance().is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            steps.add(feed(Ingredient.of(shard), SourceEnrichmentBasinBlockEntity.ICE_SHARD_MB, "fixed_feed"));
+        }
+        if (!crystal.getDefaultInstance().is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            steps.add(feed(Ingredient.of(crystal), SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB, "fixed_feed"));
+        }
+        // 仅列出富集池实际接受的堆肥物，避免把其他模组的固定投料重复计为堆肥物。
+        Ingredient compost = Ingredient.of(ComposterBlock.COMPOSTABLES.keySet().stream()
+                .map(item -> new ItemStack(item))
+                .filter(stack -> !stack.is(shard) && !stack.is(crystal)
+                        && !stack.is(Items.IRON_INGOT) && !stack.is(TheKerllos.REDGLOW_MIXED_DUST.get()))
+                .filter(SourceEnrichmentBasinBlockEntity::isCompostableFeed));
+        if (!compost.isEmpty()) {
+            steps.add(feed(compost, SourceEnrichmentBasinBlockEntity.COMPOSTABLE_MB, "compost_feed"));
+        }
+        // 动态魔力取决于每件物品的实际数据，不能把无魔力的普通物品登记为原料。
+        steps.add(new Step(text("stored_mana"), builder -> basinOutput(builder, 1)));
+        steps.add(new Step(text("passive_mana", SourceEnrichmentBasinBlockEntity.PASSIVE_INTERVAL_TICKS / 20,
+                SourceEnrichmentBasinBlockEntity.PASSIVE_MB),
+                builder -> basinOutput(builder, SourceEnrichmentBasinBlockEntity.PASSIVE_MB)));
+        return steps;
+    }
+
+    private static void basinOutput(IRecipeLayoutBuilder builder, int amount) {
+        builder.addSlot(CATALYST, 40, 6).setStandardSlotBackground()
+                .addItemStack(new ItemStack(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()));
+        fluidOutput(builder, ManaFluids.SOURCE.source.get(), amount);
+    }
+
+    // 桶和所装流体在同一槽轮换，按任一形态都能查询用途。
+    private static void bucketOrFluid(IRecipeLayoutBuilder builder, int x, Fluid fluid) {
+        builder.addSlot(INPUT, x, 6).setStandardSlotBackground()
+                .addItemStack(new ItemStack(fluid.getBucket())).addFluidStack(fluid, FluidType.BUCKET_VOLUME);
+    }
+
+    static List<Step> preparation() {
+        Fluid suspension = ManaFluids.REDGLOW_SUSPENSION.source.get();
+        int capacity = SourceCrystalCauldronBlockEntity.CAPACITY;
+        return List.of(
+                new Step(text("mix", SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA), builder -> {
+                    bucketOrFluid(builder, 18, Fluids.WATER);
+                    builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addItemStack(new ItemStack(Items.SLIME_BALL));
+                    builder.addSlot(INPUT, 62, 6).setStandardSlotBackground()
+                            .addItemStack(SourceEnrichmentBasinBlockEntity.createChargedDust());
+                    fluidOutput(builder, suspension, capacity);
+                }),
+                new Step(text("collect", capacity), builder -> {
+                    builder.addSlot(INPUT, 29, 6).setStandardSlotBackground()
+                            .addFluidStack(suspension, capacity).setFluidRenderer(capacity, false, 16, 16);
+                    builder.addSlot(INPUT, 51, 6).setStandardSlotBackground().addItemStack(new ItemStack(Items.BUCKET));
+                    builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground()
+                            .addItemStack(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_BUCKET.get()));
+                }));
+    }
+
+    static List<Step> crystallization() {
+        Item crystal = TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get();
+        Item dust = TheKerllos.REDGLOW_MIXED_DUST.get();
+        return List.of(
+                new Step(text("crystallize", RedglowSuspensionBlock.CHAIN_DELAY_TICKS), builder -> {
+                    bucketOrFluid(builder, 29, ManaFluids.REDGLOW_SUSPENSION.source.get());
+                    builder.addSlot(CATALYST, 51, 6).setStandardSlotBackground()
+                            .addIngredients(Ingredient.of(Items.ICE, Items.PACKED_ICE, Items.BLUE_ICE, Items.MAGMA_BLOCK));
+                    builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground().addItemStack(new ItemStack(crystal));
+                }),
+                new Step(text("mine_crystal"), builder -> {
+                    builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addItemStack(new ItemStack(crystal));
+                    builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground()
+                            .addItemStacks(List.of(new ItemStack(dust, 2), new ItemStack(dust, 3)));
+                }));
+    }
+}

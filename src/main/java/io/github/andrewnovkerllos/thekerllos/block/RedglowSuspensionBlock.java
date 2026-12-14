@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 
 public final class RedglowSuspensionBlock extends LiquidBlock {
     private static final BooleanProperty CRYSTALLIZING = BooleanProperty.create("crystallizing");
-    private static final int CHAIN_DELAY_TICKS = 8;
+    public static final int CHAIN_DELAY_TICKS = 8;
     /** 同刻连锁音效与粒子抽样上限，防止大片源头池波阵面并发造成爆音与网络发包风暴。 */
     private static final int MAX_SOUNDS_PER_TICK = 4;
     private static final int MAX_FULL_PARTICLE_BURSTS_PER_TICK = 8;
