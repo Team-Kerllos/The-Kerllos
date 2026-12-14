@@ -591,6 +591,15 @@ public final class TheKerllos {
             ITEMS.register("source_crystal_stone_brick_wall",
                     () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_WALL.get(), new Item.Properties()));
 
+    /** 本源石英柱：沿用原版石英柱三轴旋转与镐掘属性。 */
+    public static final RegistryObject<Block> SOURCE_QUARTZ_PILLAR =
+            BLOCKS.register("source_quartz_pillar",
+                    () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.QUARTZ_PILLAR)));
+
+    public static final RegistryObject<Item> SOURCE_QUARTZ_PILLAR_ITEM =
+            ITEMS.register("source_quartz_pillar",
+                    () -> new BlockItem(SOURCE_QUARTZ_PILLAR.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -663,6 +672,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get());
+                        output.accept(SOURCE_QUARTZ_PILLAR_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
                         output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
