@@ -396,9 +396,7 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void voidRitualPedestalRecipeIsRegistered(final GameTestHelper helper) {
-        final var level = helper.getLevel();
+    private static net.minecraft.world.inventory.TransientCraftingContainer craftingGrid() {
         final var dummyMenu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
             @Override
             public ItemStack quickMoveStack(final net.minecraft.world.entity.player.Player player, final int slot) {
@@ -410,7 +408,31 @@ public final class ItemAbilityGameTests {
                 return false;
             }
         };
-        final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        return new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+    }
+
+    @GameTest(template = TINY, timeoutTicks = 20)
+    public static void sourceManaLensRecipe(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var grid = craftingGrid();
+        for (final int slot : new int[]{1, 3, 5, 7}) {
+            grid.setItem(slot, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        }
+        grid.setItem(4, new ItemStack(net.minecraft.world.item.Items.GLASS_PANE));
+        final var recipe = level.getRecipeManager().getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).orElseThrow();
+        final var result = recipe.assemble(grid, level.registryAccess());
+        helper.assertTrue(result.is(TheKerllos.SOURCE_MANA_LENS.get()) && result.getCount() == 1,
+                "四颗本源结晶围绕玻璃板应合成一个本源魔力透镜");
+        grid.setItem(0, grid.removeItemNoUpdate(1));
+        helper.assertTrue(!recipe.matches(grid, level), "结晶移到角落后不应匹配");
+        helper.succeed();
+    }
+
+    @GameTest(template = TINY, timeoutTicks = 20)
+    public static void voidRitualPedestalRecipeIsRegistered(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var grid = craftingGrid();
         grid.setItem(0, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));
         grid.setItem(1, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));
         grid.setItem(2, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));

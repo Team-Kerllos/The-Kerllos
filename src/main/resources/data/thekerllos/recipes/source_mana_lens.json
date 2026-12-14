@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CGC",
+    " C "
+  ],
+  "key": {
+    "C": { "item": "thekerllos:source_crystal" },
+    "G": { "item": "minecraft:glass_pane" }
+  },
+  "result": {
+    "item": "thekerllos:source_mana_lens",
+    "count": 1
+  }
+}

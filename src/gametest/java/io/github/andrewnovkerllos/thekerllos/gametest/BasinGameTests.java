@@ -443,7 +443,14 @@ public final class BasinGameTests {
         final ItemStack catalyst = new ItemStack(Items.SPRUCE_SAPLING);
         final List<Item> reagents = List.of(TheKerllos.MYSTIC_LEAF.get(), TheKerllos.ICE_SHARD.get(),
                 TheKerllos.ISOMERIC_HONEYCOMB.get());
+        // 测试世界可能保留旧掉落物，逐次核对本次反应的净产量。
+        final var outputBox = new net.minecraft.world.phys.AABB(worldPos.above());
+        final java.util.function.IntSupplier countSaplings = () -> helper.getLevel()
+                .getEntitiesOfClass(ItemEntity.class, outputBox,
+                        drop -> drop.getItem().is(TheKerllos.SOURCE_SAPLING_ITEM.get()))
+                .stream().mapToInt(drop -> drop.getItem().getCount()).sum();
         for (final Item ingredient : reagents) {
+            final int before = countSaplings.getAsInt();
             final ItemEntity sapling = new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(Items.BIRCH_SAPLING, 2));
             final ItemEntity reagent = new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(ingredient, 2));
             final var drops = List.of(reagent, sapling);
@@ -465,12 +472,10 @@ public final class BasinGameTests {
             helper.assertTrue(sapling.getItem().getCount() == 1 && reagent.getItem().getCount() == 1
                             && basin.getHeld().is(Items.SPRUCE_SAPLING) && basin.getHeld().getCount() == 1,
                     "两种投入物各消耗一件，催化剂保留");
+            final int after = countSaplings.getAsInt();
+            helper.assertTrue(after == before + 1,
+                    ingredient + " 应在池上方新增一株本源树苗，实际数量 " + before + " → " + after);
         }
-        final int outputCount = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
-                        new net.minecraft.world.phys.AABB(worldPos.above()).inflate(1.0d),
-                        drop -> drop.getItem().is(TheKerllos.SOURCE_SAPLING_ITEM.get()))
-                .stream().mapToInt(drop -> drop.getItem().getCount()).sum();
-        helper.assertTrue(outputCount == reagents.size(), "每次反应应在池上方生成一株本源树苗");
         helper.succeed();
     }
 

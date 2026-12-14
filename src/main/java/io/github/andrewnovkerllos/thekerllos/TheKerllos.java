@@ -589,6 +589,7 @@ public final class TheKerllos {
                     .title(Component.translatable("itemGroup.thekerllos"))
                     .icon(() -> new ItemStack(PRIMAL_BADGE.get()))
                     .displayItems((parameters, output) -> {
+                        output.accept(PRIMAL_BADGE.get());
                         output.accept(KERLLOS_BLADE.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
