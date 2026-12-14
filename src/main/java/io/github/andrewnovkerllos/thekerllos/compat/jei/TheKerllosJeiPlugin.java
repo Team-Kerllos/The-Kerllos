@@ -4,10 +4,20 @@ package io.github.andrewnovkerllos.thekerllos.compat.jei;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
+import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraftforge.fml.ModList;
 
 /** 注册富集池、荧红悬浊液流程和多方块预览。 */
@@ -18,6 +28,40 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
         return UID;
+    }
+
+    @Override
+    public void registerAdvanced(IAdvancedRegistration registration) {
+        registration.addRecipeCategoryDecorator(RecipeTypes.CRAFTING, new SoulReturnNote());
+    }
+
+    private static final class SoulReturnNote implements IRecipeCategoryDecorator<CraftingRecipe> {
+        private static final ResourceLocation RECIPE = new ResourceLocation(TheKerllos.MODID, "void_obsidian");
+
+        // JEI 15 的工作台箭头位于 3×3 网格与产物之间，提示放在箭头上方。
+        private static boolean hovered(double x, double y) {
+            return x >= 55 && x < 90 && y >= 2 && y < 36;
+        }
+
+        @Override
+        public void draw(CraftingRecipe recipe, IRecipeCategory<CraftingRecipe> category,
+                         IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+            if (!RECIPE.equals(recipe.getId())) return;
+            var font = Minecraft.getInstance().font;
+            var label = Component.translatable("jei.thekerllos.soul_return");
+            graphics.drawString(font, label, 72 - font.width(label) / 2, 6,
+                    hovered(mouseX, mouseY) ? 0x75449A : 0x49345F, false);
+        }
+
+        @Override
+        public void decorateTooltips(ITooltipBuilder tooltip, CraftingRecipe recipe,
+                                     IRecipeCategory<CraftingRecipe> category, IRecipeSlotsView slots,
+                                     double mouseX, double mouseY) {
+            if (RECIPE.equals(recipe.getId()) && hovered(mouseX, mouseY)) {
+                tooltip.add(Component.translatable("jei.thekerllos.soul_return.materials"));
+                tooltip.add(Component.translatable("jei.thekerllos.soul_return.destination"));
+            }
+        }
     }
 
     @Override
