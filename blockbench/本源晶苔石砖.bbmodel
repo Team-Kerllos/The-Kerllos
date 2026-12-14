@@ -1,0 +1,312 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "本源晶苔石砖",
+  "parent": "minecraft:block/block",
+  "java_block_version": "4764375",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "visible_box": [
+    1,
+    1,
+    0
+  ],
+  "variable_placeholders": "",
+  "multi_file_ruleset": "",
+  "variable_placeholder_buttons": [],
+  "unhandled_root_fields": {},
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "block",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 0,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 1,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 5
+        }
+      },
+      "type": "cube",
+      "uuid": "97893956-f367-4311-b574-bcfddd641095"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "2f80493e-af3f-4c56-9548-7ce627c15806"
+  ],
+  "textures": [
+    {
+      "name": "block_north.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "fdf04cc7-3643-4c5d-bcad-6735c0a0a4f5",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABwUlEQVR4nHVTv0sDUQzOHSf0FxarFaFQFx1ExKGn4CJScGg53AQLjnXtqIuDk/+ACA4dRcHFpdhBkDop0g5ODgpiaeV6tYVqfwgFK99rc74TDRx5efmSvOTLKYmdVM/nHyaIP64LPRWYEPqpblLjIi/OkU1D6OvDEwololQ+vaL7mzwpW/u7PevVJI/XQ+1Wm2LbSQGSBfe/BfjKbJBUNgCCRlWcUQWag+HD99nu2EnNdJY0NtiBpwEIwZ3L47YLsM1YiMrAdrMldL1aE2AkAhiCu+mkYQcDyz6t2XgXhyEjQq67F7uyXGUutS4ScnBgfMz2a6XnYj8BEX0sTlI3U3AMK5SMUcmqUHmAEy+y3uyzosdXe2IOzVZ/WD4vyTbEZeg/PeceHAWUo+KtSFA4zjgcaA08zy/pxHvyl2jnewcUCI7+yzuCkYxpdrSXiJKKYJlv1vIQZZrBCN89pjOkyZnlYHkGzD+CoeXlUjlQDhbLMxgmng8a5aViHBKqzDmogR7ZWCb32oKjV/xcvETcgr1I/FQsUhernM46grEnZ7lL6krcy+1pnYHRMqv9Gz0suGZQzbTIBZ8eFjbvwdfKjNDf1kAmqB9QuUYAAAAASUVORK5CYII="
+    },
+    {
+      "name": "block_east.png",
+      "folder": "",
+      "namespace": "",
+      "id": "1",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "d3e88286-c659-4d8e-a6e7-33e936d91095",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABwUlEQVR4nHVTv0sDUQzOHSf0FxarFaFQFx1ExKGn4CJScGg53AQLjnXtqIuDk/+ACA4dRcHFpdhBkDop0g5ODgpiaeV6tYVqfwgFK99rc74TDRx5efmSvOTLKYmdVM/nHyaIP64LPRWYEPqpblLjIi/OkU1D6OvDEwololQ+vaL7mzwpW/u7PevVJI/XQ+1Wm2LbSQGSBfe/BfjKbJBUNgCCRlWcUQWag+HD99nu2EnNdJY0NtiBpwEIwZ3L47YLsM1YiMrAdrMldL1aE2AkAhiCu+mkYQcDyz6t2XgXhyEjQq67F7uyXGUutS4ScnBgfMz2a6XnYj8BEX0sTlI3U3AMK5SMUcmqUHmAEy+y3uyzosdXe2IOzVZ/WD4vyTbEZeg/PeceHAWUo+KtSFA4zjgcaA08zy/pxHvyl2jnewcUCI7+yzuCkYxpdrSXiJKKYJlv1vIQZZrBCN89pjOkyZnlYHkGzD+CoeXlUjlQDhbLMxgmng8a5aViHBKqzDmogR7ZWCb32oKjV/xcvETcgr1I/FQsUhernM46grEnZ7lL6krcy+1pnYHRMqv9Gz0suGZQzbTIBZ8eFjbvwdfKjNDf1kAmqB9QuUYAAAAASUVORK5CYII="
+    },
+    {
+      "name": "block_south.png",
+      "folder": "",
+      "namespace": "",
+      "id": "2",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "c1524fde-4ee5-44ab-8a12-9c408c250cc4",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABwUlEQVR4nHVTv0sDUQzOHSf0FxarFaFQFx1ExKGn4CJScGg53AQLjnXtqIuDk/+ACA4dRcHFpdhBkDop0g5ODgpiaeV6tYVqfwgFK99rc74TDRx5efmSvOTLKYmdVM/nHyaIP64LPRWYEPqpblLjIi/OkU1D6OvDEwololQ+vaL7mzwpW/u7PevVJI/XQ+1Wm2LbSQGSBfe/BfjKbJBUNgCCRlWcUQWag+HD99nu2EnNdJY0NtiBpwEIwZ3L47YLsM1YiMrAdrMldL1aE2AkAhiCu+mkYQcDyz6t2XgXhyEjQq67F7uyXGUutS4ScnBgfMz2a6XnYj8BEX0sTlI3U3AMK5SMUcmqUHmAEy+y3uyzosdXe2IOzVZ/WD4vyTbEZeg/PeceHAWUo+KtSFA4zjgcaA08zy/pxHvyl2jnewcUCI7+yzuCkYxpdrSXiJKKYJlv1vIQZZrBCN89pjOkyZnlYHkGzD+CoeXlUjlQDhbLMxgmng8a5aViHBKqzDmogR7ZWCb32oKjV/xcvETcgr1I/FQsUhernM46grEnZ7lL6krcy+1pnYHRMqv9Gz0suGZQzbTIBZ8eFjbvwdfKjNDf1kAmqB9QuUYAAAAASUVORK5CYII="
+    },
+    {
+      "name": "block_west.png",
+      "folder": "",
+      "namespace": "",
+      "id": "3",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "54d6da0a-133e-43fe-bb62-24be90e20b45",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABwUlEQVR4nHVTv0sDUQzOHSf0FxarFaFQFx1ExKGn4CJScGg53AQLjnXtqIuDk/+ACA4dRcHFpdhBkDop0g5ODgpiaeV6tYVqfwgFK99rc74TDRx5efmSvOTLKYmdVM/nHyaIP64LPRWYEPqpblLjIi/OkU1D6OvDEwololQ+vaL7mzwpW/u7PevVJI/XQ+1Wm2LbSQGSBfe/BfjKbJBUNgCCRlWcUQWag+HD99nu2EnNdJY0NtiBpwEIwZ3L47YLsM1YiMrAdrMldL1aE2AkAhiCu+mkYQcDyz6t2XgXhyEjQq67F7uyXGUutS4ScnBgfMz2a6XnYj8BEX0sTlI3U3AMK5SMUcmqUHmAEy+y3uyzosdXe2IOzVZ/WD4vyTbEZeg/PeceHAWUo+KtSFA4zjgcaA08zy/pxHvyl2jnewcUCI7+yzuCkYxpdrSXiJKKYJlv1vIQZZrBCN89pjOkyZnlYHkGzD+CoeXlUjlQDhbLMxgmng8a5aViHBKqzDmogR7ZWCb32oKjV/xcvETcgr1I/FQsUhernM46grEnZ7lL6krcy+1pnYHRMqv9Gz0suGZQzbTIBZ8eFjbvwdfKjNDf1kAmqB9QuUYAAAAASUVORK5CYII="
+    },
+    {
+      "name": "block_up.png",
+      "folder": "",
+      "namespace": "",
+      "id": "4",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "df92f6fe-58db-455d-aaa9-7c4a0f6101aa",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABwUlEQVR4nHVTv0sDUQzOHSf0FxarFaFQFx1ExKGn4CJScGg53AQLjnXtqIuDk/+ACA4dRcHFpdhBkDop0g5ODgpiaeV6tYVqfwgFK99rc74TDRx5efmSvOTLKYmdVM/nHyaIP64LPRWYEPqpblLjIi/OkU1D6OvDEwololQ+vaL7mzwpW/u7PevVJI/XQ+1Wm2LbSQGSBfe/BfjKbJBUNgCCRlWcUQWag+HD99nu2EnNdJY0NtiBpwEIwZ3L47YLsM1YiMrAdrMldL1aE2AkAhiCu+mkYQcDyz6t2XgXhyEjQq67F7uyXGUutS4ScnBgfMz2a6XnYj8BEX0sTlI3U3AMK5SMUcmqUHmAEy+y3uyzosdXe2IOzVZ/WD4vyTbEZeg/PeceHAWUo+KtSFA4zjgcaA08zy/pxHvyl2jnewcUCI7+yzuCkYxpdrSXiJKKYJlv1vIQZZrBCN89pjOkyZnlYHkGzD+CoeXlUjlQDhbLMxgmng8a5aViHBKqzDmogR7ZWCb32oKjV/xcvETcgr1I/FQsUhernM46grEnZ7lL6krcy+1pnYHRMqv9Gz0suGZQzbTIBZ8eFjbvwdfKjNDf1kAmqB9QuUYAAAAASUVORK5CYII="
+    },
+    {
+      "name": "block_down.png",
+      "folder": "",
+      "namespace": "",
+      "id": "5",
+      "group": "",
+      "scope": 0,
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "use_as_default": false,
+      "layers_enabled": false,
+      "sync_to_project": "",
+      "file_format": "png",
+      "render_mode": "default",
+      "render_sides": "auto",
+      "wrap_mode": "limited",
+      "pbr_channel": "color",
+      "fps": 7,
+      "force_translucent": false,
+      "frame_time": 1,
+      "frame_order_type": "loop",
+      "frame_order": "",
+      "frame_interpolate": false,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "uuid": "f6e039f2-f5ce-4902-b7f3-8cd379df062a",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABwUlEQVR4nHVTv0sDUQzOHSf0FxarFaFQFx1ExKGn4CJScGg53AQLjnXtqIuDk/+ACA4dRcHFpdhBkDop0g5ODgpiaeV6tYVqfwgFK99rc74TDRx5efmSvOTLKYmdVM/nHyaIP64LPRWYEPqpblLjIi/OkU1D6OvDEwololQ+vaL7mzwpW/u7PevVJI/XQ+1Wm2LbSQGSBfe/BfjKbJBUNgCCRlWcUQWag+HD99nu2EnNdJY0NtiBpwEIwZ3L47YLsM1YiMrAdrMldL1aE2AkAhiCu+mkYQcDyz6t2XgXhyEjQq67F7uyXGUutS4ScnBgfMz2a6XnYj8BEX0sTlI3U3AMK5SMUcmqUHmAEy+y3uyzosdXe2IOzVZ/WD4vyTbEZeg/PeceHAWUo+KtSFA4zjgcaA08zy/pxHvyl2jnewcUCI7+yzuCkYxpdrSXiJKKYJlv1vIQZZrBCN89pjOkyZnlYHkGzD+CoeXlUjlQDhbLMxgmng8a5aViHBKqzDmogR7ZWCb32oKjV/xcvETcgr1I/FQsUhernM46grEnZ7lL6krcy+1pnYHRMqv9Gz0suGZQzbTIBZ8eFjbvwdfKjNDf1kAmqB9QuUYAAAAASUVORK5CYII="
+    }
+  ]
+}

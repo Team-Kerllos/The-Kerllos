@@ -557,6 +557,15 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_SAPLING_ITEM = ITEMS.register("source_sapling",
             () -> new BlockItem(SOURCE_SAPLING.get(), new Item.Properties()));
 
+    /** 本源晶苔石砖：沿用原版苔石砖硬度、抗爆与镐掘条件，供本源主题建筑使用。 */
+    public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICKS =
+            BLOCKS.register("source_crystal_stone_bricks",
+                    () -> new Block(BlockBehaviour.Properties.copy(Blocks.MOSSY_STONE_BRICKS)));
+
+    public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICKS_ITEM =
+            ITEMS.register("source_crystal_stone_bricks",
+                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICKS.get(), new Item.Properties()));
+
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.
      * It is not obtainable and never appears in any creative tab.
@@ -625,6 +634,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_BUTTON_ITEM.get());
                         output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(SOURCE_SAPLING_ITEM.get());
+                        output.accept(SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
                         output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());

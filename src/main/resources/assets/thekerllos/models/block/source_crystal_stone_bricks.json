@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "thekerllos:block/source_crystal_stone_bricks"
+  }
+}
