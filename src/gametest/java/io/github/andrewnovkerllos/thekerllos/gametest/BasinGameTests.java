@@ -844,4 +844,101 @@ public final class BasinGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceCrystalCatalystInfusesQuartzPillarAndStoneBricks(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(9, 3, 7);
+        final BlockPos pos = helper.absolutePos(rel);
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(2.0d))) {
+            stale.discard();
+        }
+        helper.setBlock(rel, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(pos);
+        final var source = ManaFluids.SOURCE.source.get();
+        final var action = IFluidHandler.FluidAction.EXECUTE;
+
+        // 1. Without source_crystal catalyst (empty or wrong catalyst), neither block converts.
+        basin.fill(new FluidStack(source, 150), action);
+        final ItemEntity pillar = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.QUARTZ_PILLAR, 1));
+        helper.getLevel().addFreshEntity(pillar);
+        helper.assertTrue(basin.tryInfuseSourceBlock(pillar) == 0 && !pillar.isRemoved(),
+                "无本源结晶催化剂时石英柱不应转化");
+        basin.setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
+        helper.assertTrue(basin.tryInfuseSourceBlock(pillar) == 0 && !pillar.isRemoved(),
+                "错误催化剂时石英柱不应转化");
+
+        // 2. With source_crystal catalyst, 1 quartz_pillar spends 100 mB and leaves 50 mB.
+        basin.setHeld(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        helper.assertTrue(basin.tryInfuseSourceBlock(pillar) == 1,
+                "摆放本源结晶后应转化 1 个石英柱为本源石英柱");
+        helper.assertTrue(pillar.isRemoved(), "被转化的石英柱掉落物应被消耗");
+        helper.assertTrue(basin.getFluid().getAmount() == 50, "150 - 100 应剩余 50 mB");
+        helper.assertTrue(basin.getHeld().is(TheKerllos.SOURCE_CRYSTAL.get()),
+                "置物台上的本源结晶催化剂不应被消耗");
+
+        final var outBox = new net.minecraft.world.phys.AABB(pos).inflate(2.0d);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox,
+                        e -> e.getItem().is(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get()))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum() == 1,
+                "池上方应产出 1 个本源石英柱");
+
+        // 3. 99 mB must not convert stone bricks; 500 mB converts 5 out of a 64-stack.
+        basin.fill(new FluidStack(source, 49), action);
+        helper.assertTrue(basin.getFluid().getAmount() == 99, "池内应为 99 mB");
+        final ItemEntity bricks = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(Items.STONE_BRICKS, 64));
+        helper.getLevel().addFreshEntity(bricks);
+        helper.assertTrue(basin.tryInfuseSourceBlock(bricks) == 0 && basin.getFluid().getAmount() == 99,
+                "99 mB 不足单次 100 mB 消耗，不应转化石砖");
+
+        basin.fill(new FluidStack(source, 500), action);
+        helper.assertTrue(basin.tryInfuseSourceBlock(bricks) == 5,
+                "500 mB 满池应从 64 个石砖中逐件转化 5 个本源镶晶石砖");
+        helper.assertTrue(basin.getFluid().isEmpty(), "5 次转化应耗尽 500 mB");
+        helper.assertTrue(bricks.getItem().getCount() == 59, "剩余 59 个石砖应留在掉落物中");
+        helper.assertTrue(basin.getHeld().is(TheKerllos.SOURCE_CRYSTAL.get()),
+                "批量转化后催化剂本源结晶仍应保留");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox,
+                        e -> e.getItem().is(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum() == 5,
+                "池上方应产出 5 个本源镶晶石砖");
+        bricks.discard();
+
+        // 4. End-to-end real serverTick dispatch converts both blocks and leaves outputs untouched.
+        for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox)) {
+            stale.discard();
+        }
+        basin.fill(new FluidStack(source, 200), action);
+        final ItemEntity tickPillar = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
+                new ItemStack(Items.QUARTZ_PILLAR, 1), 0.0d, 0.0d, 0.0d);
+        tickPillar.setNoGravity(true);
+        final ItemEntity tickBrick = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
+                new ItemStack(Items.STONE_BRICKS, 1), 0.0d, 0.0d, 0.0d);
+        tickBrick.setNoGravity(true);
+        helper.getLevel().addFreshEntity(tickPillar);
+        helper.getLevel().addFreshEntity(tickBrick);
+
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(tickPillar.isRemoved() && tickBrick.isRemoved(),
+                    "真实 serverTick 应转化投入的石英柱与石砖");
+            helper.assertTrue(basin.getFluid().getAmount() <= SourceEnrichmentBasinBlockEntity.PASSIVE_MB,
+                    "200 mB 应已被两次转化消耗完毕");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox,
+                            e -> e.getItem().is(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get()))
+                    .stream().mapToInt(e -> e.getItem().getCount()).sum() == 1,
+                    "真实 serverTick 后应保留 1 个本源石英柱产物");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox,
+                            e -> e.getItem().is(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()))
+                    .stream().mapToInt(e -> e.getItem().getCount()).sum() == 1,
+                    "真实 serverTick 后应保留 1 个本源镶晶石砖产物");
+            helper.succeed();
+        });
+    }
 }

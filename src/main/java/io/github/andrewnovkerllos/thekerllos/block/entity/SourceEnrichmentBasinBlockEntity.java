@@ -54,6 +54,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int COMPOSTABLE_MB = 5;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
+    /** 原版建筑方块（石英柱/石砖）+ 本源魔力 → 本源建筑方块 所需的魔力，mB（本源结晶催化）。 */
+    public static final int SOURCE_BLOCK_INFUSE_COST_MB = 100;
     /** 萤红混合粉 → 充能萤红混合粉 所需的魔力，mB（红石火把催化）。 */
     public static final int CHARGE_DUST_COST_MB = 500;
     /** 每个充能萤红混合粉固定携带的本源魔力。 */
@@ -203,6 +205,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     convertDrop(drop, type);
                 } else {
                     tryAlloyIron(drop);
+                }
+            } else if (stack.is(net.minecraft.world.item.Items.QUARTZ_PILLAR)
+                    || stack.is(net.minecraft.world.item.Items.STONE_BRICKS)) {
+                if (!held.is(TheKerllos.SOURCE_CRYSTAL.get())) {
+                    convertDrop(drop, type);
+                } else {
+                    tryInfuseSourceBlock(drop);
                 }
             } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
                 if (tryChargeRedglow(drop) == 0) {
@@ -478,6 +487,47 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                             new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), produced[0]));
             output.setDefaultPickUpDelay();
             level.addFreshEntity(output);
+        }
+        return produced[0];
+    }
+
+    /**
+     * 本源建筑方块逐件催化转化（本源结晶催化，不消耗催化剂）：
+     * 石英柱 → 本源石英柱，石砖 → 本源镶晶石砖；单个方块消耗 {@value #SOURCE_BLOCK_INFUSE_COST_MB} mB 本源魔力。
+     *
+     * @return 实际转化的方块数量
+     */
+    public int tryInfuseSourceBlock(final net.minecraft.world.entity.item.ItemEntity drop) {
+        if (basinType() != ManaAttribute.MANA1 || !held.is(TheKerllos.SOURCE_CRYSTAL.get())) {
+            return 0;
+        }
+        final ItemStack input = drop.getItem();
+        if (input.is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            return 0;
+        }
+        final net.minecraft.world.item.Item output;
+        if (input.is(net.minecraft.world.item.Items.QUARTZ_PILLAR)) {
+            output = TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get();
+        } else if (input.is(net.minecraft.world.item.Items.STONE_BRICKS)) {
+            output = TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get();
+        } else {
+            return 0;
+        }
+        final int[] produced = {0};
+        forEachItem(drop, () -> {
+            if (!tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())
+                    || tank.getFluidAmount() < SOURCE_BLOCK_INFUSE_COST_MB) {
+                return false;
+            }
+            if (tank.drain(SOURCE_BLOCK_INFUSE_COST_MB, IFluidHandler.FluidAction.EXECUTE).getAmount()
+                    != SOURCE_BLOCK_INFUSE_COST_MB) {
+                return false;
+            }
+            produced[0]++;
+            return true;
+        });
+        if (produced[0] > 0 && level != null) {
+            spawnAbove(new ItemStack(output, produced[0]), 0.0d);
         }
         return produced[0];
     }

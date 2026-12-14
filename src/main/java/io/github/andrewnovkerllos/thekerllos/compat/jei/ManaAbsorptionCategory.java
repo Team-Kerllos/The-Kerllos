@@ -107,6 +107,20 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.SOURCE_SAPLING_COST_MB),
                         List.of(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get())),
+                        5),
+                new ManaAbsorptionRecipe(
+                        List.of(Ingredient.of(Items.QUARTZ_PILLAR)),
+                        Ingredient.of(TheKerllos.SOURCE_CRYSTAL.get()),
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
+                        List.of(new ItemStack(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get())),
+                        5),
+                new ManaAbsorptionRecipe(
+                        List.of(Ingredient.of(Items.STONE_BRICKS)),
+                        Ingredient.of(TheKerllos.SOURCE_CRYSTAL.get()),
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
+                        List.of(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get())),
                         5));
     }
 
