@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -18,8 +19,10 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -77,26 +80,33 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         final ItemStack charged = SourceEnrichmentBasinBlockEntity.createChargedDust();
         return List.of(
                 new ManaAbsorptionRecipe(
-                        List.of(new ItemStack(Items.IRON_INGOT)),
-                        new ItemStack(TheKerllos.ICE_SHARD.get()),
+                        List.of(Ingredient.of(Items.IRON_INGOT)),
+                        Ingredient.of(TheKerllos.ICE_SHARD.get()),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.ALLOY_COST_MB),
                         List.of(new ItemStack(TheKerllos.FROST_STEEL_INGOT.get())),
                         5),
                 new ManaAbsorptionRecipe(
-                        List.of(new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get())),
-                        new ItemStack(Items.REDSTONE_TORCH),
+                        List.of(Ingredient.of(TheKerllos.REDGLOW_MIXED_DUST.get())),
+                        Ingredient.of(Items.REDSTONE_TORCH),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.CHARGE_DUST_COST_MB),
                         List.of(charged),
                         5),
                 new ManaAbsorptionRecipe(
-                        List.of(new ItemStack(Items.CAULDRON), new ItemStack(Items.WATER_BUCKET)),
-                        ItemStack.EMPTY,
+                        List.of(Ingredient.of(Items.CAULDRON), Ingredient.of(Items.WATER_BUCKET)),
+                        Ingredient.EMPTY,
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.CAULDRON_COST_MB),
                         // The empty bucket is a by-product; keep the JEI page focused on the cauldron.
                         List.of(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get())),
+                        5),
+                new ManaAbsorptionRecipe(
+                        List.of(Ingredient.of(ItemTags.SAPLINGS), Ingredient.of(TheKerllosTags.SOURCE_SAPLING_REAGENTS)),
+                        Ingredient.of(ItemTags.SAPLINGS),
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.SOURCE_SAPLING_COST_MB),
+                        List.of(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get())),
                         5));
     }
 
@@ -145,12 +155,12 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         for (int i = 0; i < inputs; i++) {
             builder.addSlot(RecipeIngredientRole.INPUT, left + i * 20, INPUT_Y)
                     .setStandardSlotBackground()
-                    .addItemStack(recipe.items().get(i));
+                    .addIngredients(recipe.items().get(i));
         }
         if (!recipe.catalyst().isEmpty()) {
             builder.addSlot(RecipeIngredientRole.CATALYST, CATALYST_X, CATALYST_Y)
                     .setStandardSlotBackground()
-                    .addItemStack(recipe.catalyst());
+                    .addIngredients(recipe.catalyst());
         }
         builder.addSlot(RecipeIngredientRole.INPUT, FLUID_X, FLUID_Y)
                 .addFluidStack(recipe.mana().getFluid(), recipe.mana().getAmount())

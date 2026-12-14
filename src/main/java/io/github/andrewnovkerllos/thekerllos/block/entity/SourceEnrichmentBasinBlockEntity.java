@@ -5,12 +5,15 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,6 +27,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * 富集池的方块实体：置物台上的一件物品 + 池内最多 {@link #CAPACITY} mB 的魔力流体。
@@ -61,6 +66,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     }
     /** 炼药锅 + 水桶 → 本源镶晶炼药锅 + 空桶 所需的魔力，mB（满池）。 */
     public static final int CAULDRON_COST_MB = 500;
+    /** 任意树苗 + 一份试剂 → 本源树苗所需的魔力（满池）。 */
+    public static final int SOURCE_SAPLING_COST_MB = CAPACITY;
     /** 主世界本源富集池的被动蓄魔：每 1200 tick（1 分钟）自增 1 mB。 */
     public static final long PASSIVE_INTERVAL_TICKS = 1200L;
     public static final int PASSIVE_MB = 1;
@@ -166,14 +173,20 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         final java.util.List<net.minecraft.world.entity.item.ItemEntity> drops =
                 new java.util.ArrayList<>(level.getEntitiesOfClass(
                         net.minecraft.world.entity.item.ItemEntity.class, pool));
-        // 配对配方优先：炼药锅 + 水桶 一起投入池中才会产出镶晶炼药锅。
+        // 双物品配方先结算，避免原料被当作普通投料吸收。
         tryMakeCrystalCauldron(drops);
-        for (final net.minecraft.world.entity.item.ItemEntity drop : drops) {
+        final boolean saplingCatalyst = held.is(ItemTags.SAPLINGS);
+        if (saplingCatalyst) {
+            tryMakeSourceSapling(drops);
+        }
+        for (final ItemEntity drop : drops) {
             if (drop.isRemoved()) {
                 continue;
             }
             final ItemStack stack = drop.getItem();
-            if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            if (stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST)
+                    || (saplingCatalyst && (stack.is(ItemTags.SAPLINGS)
+                    || stack.is(TheKerllosTags.SOURCE_SAPLING_REAGENTS)))) {
                 continue;
             }
             // Ice shards, source crystals, and compostables feed the pool; iron/redglow craft when catalyzed.
@@ -205,6 +218,38 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 }
             }
         }
+    }
+
+    /** 消耗两种投入物各一件，置物台上的树苗保留。 */
+    public int tryMakeSourceSapling(final List<ItemEntity> drops) {
+        if (level == null || level.isClientSide || basinType() != ManaAttribute.MANA1
+                || !held.is(ItemTags.SAPLINGS) || tank.getFluidAmount() < SOURCE_SAPLING_COST_MB
+                || !tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())) {
+            return 0;
+        }
+        ItemEntity sapling = null;
+        ItemEntity reagent = null;
+        for (final ItemEntity drop : drops) {
+            final ItemStack stack = drop.getItem();
+            if (drop.isRemoved() || stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+                continue;
+            }
+            if (sapling == null && stack.is(ItemTags.SAPLINGS)) {
+                sapling = drop;
+            } else if (reagent == null && stack.is(TheKerllosTags.SOURCE_SAPLING_REAGENTS)) {
+                reagent = drop;
+            }
+            if (sapling != null && reagent != null) {
+                if (tank.drain(SOURCE_SAPLING_COST_MB, FluidAction.EXECUTE).getAmount() != SOURCE_SAPLING_COST_MB) {
+                    return 0;
+                }
+                consumeOne(sapling);
+                consumeOne(reagent);
+                spawnAbove(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get()), 0.0d);
+                return 1;
+            }
+        }
+        return 0;
     }
 
     /**

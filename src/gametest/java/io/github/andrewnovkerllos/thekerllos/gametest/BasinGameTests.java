@@ -18,6 +18,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -32,6 +33,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Placement, waterlogging and shelf-storage checks for the enrichment basin. */
@@ -427,6 +429,86 @@ public final class BasinGameTests {
                         entity.getItem().is(Items.BUCKET)),
                 "An empty bucket must drop above the pool");
         helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 20)
+    public static void sourceSaplingRecipeAcceptsAnySaplingAndEachReagent(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(5, 3, 5);
+        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final BlockPos worldPos = helper.absolutePos(pos);
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(worldPos);
+        final var source = ManaFluids.SOURCE.source.get();
+        final var action = IFluidHandler.FluidAction.EXECUTE;
+        final ItemStack catalyst = new ItemStack(Items.SPRUCE_SAPLING);
+        final List<Item> reagents = List.of(TheKerllos.MYSTIC_LEAF.get(), TheKerllos.ICE_SHARD.get(),
+                TheKerllos.ISOMERIC_HONEYCOMB.get());
+        for (final Item ingredient : reagents) {
+            final ItemEntity sapling = new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(Items.BIRCH_SAPLING, 2));
+            final ItemEntity reagent = new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(ingredient, 2));
+            final var drops = List.of(reagent, sapling);
+            basin.setHeld(catalyst);
+            basin.fill(new FluidStack(source, 499), action);
+            helper.assertTrue(basin.tryMakeSourceSapling(drops) == 0 && basin.getFluid().getAmount() == 499,
+                    "499 mB 不应触发树苗转化");
+            basin.fill(new FluidStack(source, 1), action);
+            basin.setHeld(ItemStack.EMPTY);
+            helper.assertTrue(basin.tryMakeSourceSapling(drops) == 0, "没有催化剂不应转化");
+            basin.setHeld(catalyst);
+            helper.assertTrue(basin.tryMakeSourceSapling(List.of(reagent)) == 0
+                            && basin.tryMakeSourceSapling(List.of(sapling)) == 0
+                            && sapling.getItem().getCount() == 2 && reagent.getItem().getCount() == 2
+                            && basin.getFluid().getAmount() == 500,
+                    "缺少投入物时不应消耗原料或魔力，催化剂不能代替投入的树苗");
+            helper.assertTrue(basin.tryMakeSourceSapling(drops) == 1 && basin.getFluid().isEmpty(),
+                    "三种材料中任意一种均可消耗 500 mB 转化");
+            helper.assertTrue(sapling.getItem().getCount() == 1 && reagent.getItem().getCount() == 1
+                            && basin.getHeld().is(Items.SPRUCE_SAPLING) && basin.getHeld().getCount() == 1,
+                    "两种投入物各消耗一件，催化剂保留");
+        }
+        final int outputCount = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(worldPos.above()).inflate(1.0d),
+                        drop -> drop.getItem().is(TheKerllos.SOURCE_SAPLING_ITEM.get()))
+                .stream().mapToInt(drop -> drop.getItem().getCount()).sum();
+        helper.assertTrue(outputCount == reagents.size(), "每次反应应在池上方生成一株本源树苗");
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 45)
+    public static void saplingCatalystPreservesIngredientsAndResultDuringPoolScans(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(6, 3, 6);
+        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final BlockPos worldPos = helper.absolutePos(pos);
+        final SourceEnrichmentBasinBlockEntity basin =
+                (SourceEnrichmentBasinBlockEntity) helper.getLevel().getBlockEntity(worldPos);
+        final var source = ManaFluids.SOURCE.source.get();
+        final var action = IFluidHandler.FluidAction.EXECUTE;
+        basin.setHeld(new ItemStack(Items.CHERRY_SAPLING));
+        basin.fill(new FluidStack(source, 250), action);
+        final ItemEntity sapling = new ItemEntity(helper.getLevel(), worldPos.getX() + 0.5d,
+                worldPos.getY() + 1.05d, worldPos.getZ() + 0.5d, new ItemStack(Items.OAK_SAPLING, 2));
+        final ItemEntity shard = new ItemEntity(helper.getLevel(), worldPos.getX() + 0.5d,
+                worldPos.getY() + 1.05d, worldPos.getZ() + 0.5d, new ItemStack(TheKerllos.ICE_SHARD.get(), 2));
+        for (final ItemEntity ingredient : List.of(sapling, shard)) {
+            ingredient.setNoGravity(true);
+            ingredient.setDeltaMovement(Vec3.ZERO);
+            helper.getLevel().addFreshEntity(ingredient);
+        }
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(!sapling.isRemoved() && !shard.isRemoved()
+                            && sapling.getItem().getCount() == 2 && shard.getItem().getCount() == 2
+                            && basin.getFluid().getAmount() <= 251,
+                    "用树苗催化时，缺魔力的树苗和冰之碎片应留在池内等待");
+            basin.fill(new FluidStack(source, 500), action);
+            helper.runAfterDelay(18, () -> {
+                helper.assertTrue(!sapling.isRemoved() && !shard.isRemoved()
+                                && sapling.getItem().getCount() == 1 && shard.getItem().getCount() == 1
+                                && basin.getFluid().getAmount() <= 1,
+                        "自然扫描应转化一组，剩余物品不应在后续扫描中被吸收");
+                helper.assertItemEntityPresent(TheKerllos.SOURCE_SAPLING_ITEM.get(), pos.above(), 1.5d);
+                helper.succeed();
+            });
+        });
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)

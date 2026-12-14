@@ -15,6 +15,8 @@ public final class TheKerllosTags {
      */
     public static final TagKey<Item> ENRICHMENT_BLACKLIST = TagKey.create(Registries.ITEM,
             new ResourceLocation(TheKerllos.MODID, "enrichment_blacklist"));
+    public static final TagKey<Item> SOURCE_SAPLING_REAGENTS = TagKey.create(Registries.ITEM,
+            new ResourceLocation(TheKerllos.MODID, "source_sapling_reagents"));
 
     private TheKerllosTags() {
     }

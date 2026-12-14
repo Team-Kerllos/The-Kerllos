@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.fluids.FluidStack;
 
 /**
@@ -14,8 +15,8 @@ import net.minecraftforge.fluids.FluidStack;
  * filled from the recipe manager instead.</p>
  */
 public record ManaAbsorptionRecipe(
-        List<ItemStack> items,
-        ItemStack catalyst,
+        List<Ingredient> items,
+        Ingredient catalyst,
         FluidStack mana,
         List<ItemStack> outputs,
         int ticks) {
