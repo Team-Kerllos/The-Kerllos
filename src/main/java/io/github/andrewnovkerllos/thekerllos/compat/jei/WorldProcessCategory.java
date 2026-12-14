@@ -6,7 +6,6 @@ import io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
-import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -90,17 +89,15 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
         List<Step> steps = new ArrayList<>();
         Item shard = TheKerllos.ICE_SHARD.get();
         Item crystal = TheKerllos.SOURCE_CRYSTAL.get();
-        if (!shard.getDefaultInstance().is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+        if (SourceEnrichmentBasinBlockEntity.acceptsInput(shard.getDefaultInstance())) {
             steps.add(feed(Ingredient.of(shard), SourceEnrichmentBasinBlockEntity.ICE_SHARD_MB, "fixed_feed"));
         }
-        if (!crystal.getDefaultInstance().is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+        if (SourceEnrichmentBasinBlockEntity.acceptsInput(crystal.getDefaultInstance())) {
             steps.add(feed(Ingredient.of(crystal), SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB, "fixed_feed"));
         }
         // 仅列出富集池实际接受的堆肥物，避免把其他模组的固定投料重复计为堆肥物。
         Ingredient compost = Ingredient.of(ComposterBlock.COMPOSTABLES.keySet().stream()
                 .map(item -> new ItemStack(item))
-                .filter(stack -> !stack.is(shard) && !stack.is(crystal)
-                        && !stack.is(Items.IRON_INGOT) && !stack.is(TheKerllos.REDGLOW_MIXED_DUST.get()))
                 .filter(SourceEnrichmentBasinBlockEntity::isCompostableFeed));
         if (!compost.isEmpty()) {
             steps.add(feed(compost, SourceEnrichmentBasinBlockEntity.COMPOSTABLE_MB, "compost_feed"));

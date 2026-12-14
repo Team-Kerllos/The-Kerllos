@@ -5,8 +5,6 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
-import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
-import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -19,12 +17,8 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraftforge.fluids.FluidStack;
 
 /**
  * JEI recipe page for the enrichment basin, following {@code docs/jei/mana_absorption.md}:
@@ -73,55 +67,6 @@ public class ManaAbsorptionCategory implements IRecipeCategory<ManaAbsorptionRec
         this.icon = guiHelper.createDrawableItemStack(
                 new ItemStack(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()));
         this.background = new PanelBackground();
-    }
-
-    /** The reactions currently implemented by the basin. */
-    public static List<ManaAbsorptionRecipe> recipes() {
-        final ItemStack charged = SourceEnrichmentBasinBlockEntity.createChargedDust();
-        return List.of(
-                new ManaAbsorptionRecipe(
-                        List.of(Ingredient.of(Items.IRON_INGOT)),
-                        Ingredient.of(TheKerllos.ICE_SHARD.get()),
-                        new FluidStack(ManaFluids.SOURCE.source.get(),
-                                SourceEnrichmentBasinBlockEntity.ALLOY_COST_MB),
-                        List.of(new ItemStack(TheKerllos.FROST_STEEL_INGOT.get())),
-                        5),
-                new ManaAbsorptionRecipe(
-                        List.of(Ingredient.of(TheKerllos.REDGLOW_MIXED_DUST.get())),
-                        Ingredient.of(Items.REDSTONE_TORCH),
-                        new FluidStack(ManaFluids.SOURCE.source.get(),
-                                SourceEnrichmentBasinBlockEntity.CHARGE_DUST_COST_MB),
-                        List.of(charged),
-                        5),
-                new ManaAbsorptionRecipe(
-                        List.of(Ingredient.of(Items.CAULDRON), Ingredient.of(Items.WATER_BUCKET)),
-                        Ingredient.EMPTY,
-                        new FluidStack(ManaFluids.SOURCE.source.get(),
-                                SourceEnrichmentBasinBlockEntity.CAULDRON_COST_MB),
-                        // The empty bucket is a by-product; keep the JEI page focused on the cauldron.
-                        List.of(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get())),
-                        5),
-                new ManaAbsorptionRecipe(
-                        List.of(Ingredient.of(ItemTags.SAPLINGS), Ingredient.of(TheKerllosTags.SOURCE_SAPLING_REAGENTS)),
-                        Ingredient.of(ItemTags.SAPLINGS),
-                        new FluidStack(ManaFluids.SOURCE.source.get(),
-                                SourceEnrichmentBasinBlockEntity.SOURCE_SAPLING_COST_MB),
-                        List.of(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get())),
-                        5),
-                new ManaAbsorptionRecipe(
-                        List.of(Ingredient.of(Items.QUARTZ_PILLAR)),
-                        Ingredient.of(TheKerllos.SOURCE_CRYSTAL.get()),
-                        new FluidStack(ManaFluids.SOURCE.source.get(),
-                                SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
-                        List.of(new ItemStack(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get())),
-                        5),
-                new ManaAbsorptionRecipe(
-                        List.of(Ingredient.of(Items.STONE_BRICKS)),
-                        Ingredient.of(TheKerllos.SOURCE_CRYSTAL.get()),
-                        new FluidStack(ManaFluids.SOURCE.source.get(),
-                                SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
-                        List.of(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get())),
-                        5));
     }
 
     @Override

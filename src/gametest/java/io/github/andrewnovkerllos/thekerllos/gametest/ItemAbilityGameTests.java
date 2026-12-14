@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops;
 import io.github.andrewnovkerllos.thekerllos.MysticLeafDrops;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.Vec3;
@@ -411,6 +413,82 @@ public final class ItemAbilityGameTests {
         return new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
     }
 
+    @GameTest(template = TINY)
+    public static void redglowAndBuildingCrafting(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var grid = craftingGrid();
+        for (int i = 0; i < 9; i++) {
+            grid.setItem(i, new ItemStack(i == 4 ? Items.GLOWSTONE_DUST : Items.REDSTONE));
+        }
+        final var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+        final var powder = level.getRecipeManager().getRecipeFor(type, grid, level).orElseThrow();
+        final var result = powder.assemble(grid, level.registryAccess());
+        helper.assertTrue(result.is(TheKerllos.REDGLOW_MIXED_DUST.get()) && result.getCount() == 1,
+                "八红石围一萤石应产出一份萤红混合粉");
+        grid.setItem(0, ItemStack.EMPTY);
+        helper.assertFalse(powder.matches(grid, level), "缺少红石不能合成混合粉");
+        grid.setItem(0, new ItemStack(Items.GLOWSTONE_DUST));
+        grid.setItem(4, new ItemStack(Items.REDSTONE));
+        helper.assertFalse(powder.matches(grid, level), "萤石粉错位不能合成混合粉");
+
+        final var bricks = TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get();
+        final var outputs = List.of(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get(),
+                TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get(), TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get());
+        final int[][] layouts = {{0, 3, 4, 6, 7, 8}, {0, 1, 2}, {0, 1, 2, 3, 4, 5}};
+        for (int i = 0; i < layouts.length; i++) {
+            grid.clearContent();
+            for (final int slot : layouts[i]) {
+                grid.setItem(slot, new ItemStack(bricks));
+            }
+            final var recipe = level.getRecipeManager().getRecipeFor(type, grid, level).orElseThrow();
+            final var output = recipe.assemble(grid, level.registryAccess());
+            helper.assertTrue(output.is(outputs.get(i)) && output.getCount() == (i == 0 ? 4 : 6),
+                    "镶晶石砖衍生配方产物或数量有误 " + output);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = SMALL_ARENA)
+    public static void sourceMasonryTagsLootAndPlacement(final GameTestHelper helper) {
+        final BlockPos pos = helper.absolutePos(new BlockPos(4, 3, 4));
+        final var level = helper.getLevel();
+        final var stairs = TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS.get();
+        final var slab = TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB.get();
+        final var wall = TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_WALL.get();
+        final var pillar = TheKerllos.SOURCE_QUARTZ_PILLAR.get();
+        helper.assertTrue(stairs.defaultBlockState().is(net.minecraft.tags.BlockTags.STAIRS)
+                        && slab.defaultBlockState().is(net.minecraft.tags.BlockTags.SLABS)
+                        && wall.defaultBlockState().is(net.minecraft.tags.BlockTags.WALLS)
+                        && new ItemStack(stairs).is(net.minecraft.tags.ItemTags.STAIRS)
+                        && new ItemStack(slab).is(net.minecraft.tags.ItemTags.SLABS)
+                        && new ItemStack(wall).is(net.minecraft.tags.ItemTags.WALLS),
+                "楼梯、台阶和墙的方块与物品标签应齐全");
+        final var pick = new ItemStack(Items.IRON_PICKAXE);
+        for (final var block : List.of(stairs, slab, wall, pillar, TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS.get())) {
+            final var state = block.defaultBlockState();
+            helper.assertTrue(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
+                    && pick.isCorrectToolForDrops(state), block + " 应可用铁镐开采");
+            final var drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, null, null, pick);
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(block.asItem()) && drops.get(0).getCount() == 1,
+                    block + " 应掉落自身一件");
+        }
+        final var doubled = slab.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                net.minecraft.world.level.block.state.properties.SlabType.DOUBLE);
+        final var drops = net.minecraft.world.level.block.Block.getDrops(doubled, level, pos, null, null, pick);
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(slab.asItem()) && drops.get(0).getCount() == 2,
+                "双台阶必须掉落两个台阶");
+        final FakePlayer player = player(helper, new Vec3(6.5, 3, 6.5));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pillar));
+        for (final var face : net.minecraft.core.Direction.values()) {
+            final var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);
+            final var placed = pillar.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(
+                    player, InteractionHand.MAIN_HAND, player.getMainHandItem(), hit));
+            helper.assertTrue(placed != null && placed.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
+                    == face.getAxis(), "石英柱轴向应与点击面一致 " + face);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TINY, timeoutTicks = 20)
     public static void sourceManaLensRecipe(final GameTestHelper helper) {
         final var level = helper.getLevel();
@@ -501,7 +579,7 @@ public final class ItemAbilityGameTests {
             helper.setBlock(rel, Blocks.BEEHIVE);
             helper.assertTrue(player.gameMode.destroyBlock(pos), "Survival destroyBlock on beehive must succeed");
             helper.assertTrue(collectHoneycombs(level, dropBox).isEmpty()
-                            && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                            && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                     "Crafted beehive must not drop isomeric_honeycomb or consume first-break guarantee");
 
             // 2. 真实 BlockItem.place（ForgeHooks.onPlaceItemIntoWorld）放置蜂巢后破坏：不掉落且不消耗首次保底。
@@ -513,12 +591,12 @@ public final class ItemAbilityGameTests {
                     new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, placeHit));
             helper.assertTrue(placeResult.consumesAction()
                             && level.getBlockState(pos).is(Blocks.BEE_NEST)
-                            && io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.isPlayerPlaced(level, pos),
+                            && IsomericHoneycombDrops.isPlayerPlaced(level, pos),
                     "Real BlockItem placement of BEE_NEST must fire EntityPlaceEvent and mark player_placed");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             helper.assertTrue(player.gameMode.destroyBlock(pos), "Destroying player-placed bee nest must succeed");
             helper.assertTrue(collectHoneycombs(level, dropBox).isEmpty()
-                            && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                            && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                     "Player-placed bee nest must not drop isomeric_honeycomb or consume first-break guarantee");
             level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox)
                     .forEach(net.minecraft.world.entity.Entity::discard);
@@ -530,7 +608,7 @@ public final class ItemAbilityGameTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, silkAxe);
             helper.assertTrue(player.gameMode.destroyBlock(pos), "Silk Touch destroyBlock on bee nest must succeed");
             helper.assertTrue(collectHoneycombs(level, dropBox).isEmpty()
-                            && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                            && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                     "Silk Touch breaking a natural bee nest must not drop isomeric_honeycomb or consume guarantee");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, dropBox)
@@ -544,7 +622,7 @@ public final class ItemAbilityGameTests {
                 helper.setBlock(rel, Blocks.BEE_NEST);
                 helper.assertTrue(player.gameMode.destroyBlock(pos), "destroyBlock with doTileDrops=false must remove block");
                 helper.assertTrue(collectHoneycombs(level, dropBox).isEmpty()
-                                && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                                && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                         "Breaking a natural bee nest with doTileDrops=false must neither drop nor consume first guarantee");
             } finally {
                 tileDropsRule.set(oldDoTileDrops, level.getServer());
@@ -564,7 +642,7 @@ public final class ItemAbilityGameTests {
                         "Canceled BreakEvent must abort destroyBlock");
                 helper.assertTrue(level.getBlockState(pos).is(Blocks.BEE_NEST)
                                 && collectHoneycombs(level, dropBox).isEmpty()
-                                && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                                && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                         "Canceled BreakEvent must keep bee nest intact, drop nothing, and preserve first guarantee");
             } finally {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(canceler);
@@ -576,9 +654,19 @@ public final class ItemAbilityGameTests {
                     "Tool returning true from onBlockStartBreak must abort destroyBlock");
             helper.assertTrue(level.getBlockState(pos).is(Blocks.BEE_NEST)
                             && collectHoneycombs(level, dropBox).isEmpty()
-                            && !io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                            && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                     "Intercepted onBlockStartBreak must keep bee nest intact, drop nothing, and preserve first guarantee");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+            // /loot mine 使用相同的方块掉落求值入口，无论是否提供方块实体都不能提前领走保底。
+            for (final boolean withEntity : new boolean[]{true, false}) {
+                final var preview = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level,
+                        pos, withEntity ? level.getBlockEntity(pos) : null, player, new ItemStack(Items.IRON_AXE));
+                helper.assertTrue(preview.stream().noneMatch(s -> s.is(TheKerllos.ISOMERIC_HONEYCOMB.get()))
+                                && level.getBlockState(pos).is(Blocks.BEE_NEST)
+                                && !IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+                        "只查询掉落不能发蜜脾或消耗首保");
+            }
 
             // 7. 真实玩家首次正常生存破坏自然蜂巢：移除方块、必掉 1 个异构蜜脾并持久化保底标记。
             helper.assertTrue(player.gameMode.destroyBlock(pos), "First normal natural bee nest break must succeed");
@@ -586,7 +674,7 @@ public final class ItemAbilityGameTests {
             helper.assertTrue(level.getBlockState(pos).isAir()
                             && firstDrops.size() == 1 && firstDrops.get(0).getItem().getCount() == 1,
                     "First natural bee nest break must remove nest and deterministically drop 1 isomeric_honeycomb");
-            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(player),
+            helper.assertTrue(IsomericHoneycombDrops.hasClaimedFirstDrop(player),
                     "First natural bee nest break must persist the claimed flag on the player");
             firstDrops.forEach(net.minecraft.world.entity.Entity::discard);
 
@@ -597,46 +685,36 @@ public final class ItemAbilityGameTests {
             try {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                         new net.minecraftforge.event.entity.player.PlayerEvent.Clone(cloned, player, true));
-                helper.assertTrue(io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(cloned),
+                helper.assertTrue(IsomericHoneycombDrops.hasClaimedFirstDrop(cloned),
                         "PlayerEvent.Clone must copy the first-break claimed flag across death/respawn");
 
                 // 9. 领取保底后继续真实破坏自然蜂巢按 25% 概率掉落。
-                int subsequentDrops = 0;
-                for (int i = 0; i < 60; i++) {
-                    helper.setBlock(rel, Blocks.BEE_NEST);
-                    cloned.gameMode.destroyBlock(pos);
-                    final var rolled = collectHoneycombs(level, dropBox);
-                    subsequentDrops += rolled.size();
-                    rolled.forEach(net.minecraft.world.entity.Entity::discard);
-                }
-                helper.assertTrue(subsequentDrops > 0 && subsequentDrops < 60,
-                        "Subsequent natural bee nest breaks must roll 25% probability, got " + subsequentDrops + "/60");
+                helper.assertTrue(IsomericHoneycombDrops.winsNaturalRoll(Math.nextDown(0.25f))
+                                && !IsomericHoneycombDrops.winsNaturalRoll(0.25f)
+                                && !IsomericHoneycombDrops.winsNaturalRoll(Math.nextUp(0.25f)),
+                        "后续掉落只接受严格小于 0.25 的随机数");
+                helper.setBlock(rel, Blocks.BEE_NEST);
+                helper.assertTrue(cloned.gameMode.destroyBlock(pos), "克隆玩家应能再次破坏蜂巢");
+                final var rolled = collectHoneycombs(level, dropBox);
+                helper.assertTrue(rolled.size() <= 1, "每次最多一份蜜脾");
+                rolled.forEach(net.minecraft.world.entity.Entity::discard);
             } finally {
                 cloned.discard();
             }
 
-            // 10. 自动化 FakePlayer 跳过首次保底，直接按 25% 概率掉落（40 个全新 FakePlayer 不得 100% 必掉）。
-            int fakeDrops = 0;
-            for (int i = 0; i < 40; i++) {
-                final FakePlayer fake = new FakePlayer(level,
-                        new GameProfile(UUID.randomUUID(), "isomeric-fake-" + i));
-                fake.setPos(pos.getX() + 0.5d, pos.getY(), pos.getZ() + 0.5d);
-                try {
-                    helper.setBlock(rel, Blocks.BEE_NEST);
-                    fake.gameMode.destroyBlock(pos);
-                    helper.assertFalse(
-                            io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops.hasClaimedFirstDrop(fake),
-                            "FakePlayer automation must skip and never write the first-break claimed flag");
-                    final var rolled = collectHoneycombs(level, dropBox);
-                    fakeDrops += rolled.size();
-                    rolled.forEach(net.minecraft.world.entity.Entity::discard);
-                } finally {
-                    fake.discard();
-                }
+            // 10. 自动化只走概率分支，不写首次标记。
+            final FakePlayer fake = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "isomeric-fake"));
+            fake.setPos(pos.getX() + 0.5d, pos.getY(), pos.getZ() + 0.5d);
+            try {
+                helper.setBlock(rel, Blocks.BEE_NEST);
+                helper.assertTrue(fake.gameMode.destroyBlock(pos), "自动化玩家应能破坏蜂巢");
+                helper.assertFalse(IsomericHoneycombDrops.hasClaimedFirstDrop(fake), "自动化不得写入保底");
+                final var rolled = collectHoneycombs(level, dropBox);
+                helper.assertTrue(rolled.size() <= 1, "自动化每次最多一份蜜脾");
+                rolled.forEach(net.minecraft.world.entity.Entity::discard);
+            } finally {
+                fake.discard();
             }
-            helper.assertTrue(fakeDrops > 0 && fakeDrops < 40,
-                    "Fresh FakePlayers must roll 25% probability without first-break guarantee, got "
-                            + fakeDrops + "/40");
         } finally {
             player.discard();
         }

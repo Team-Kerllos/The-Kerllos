@@ -80,7 +80,7 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
         registration.addRecipes(ManaAbsorptionCategory.RECIPE_TYPE,
-                ManaAbsorptionCategory.recipes());
+                ManaAbsorptionRecipe.recipes());
         registration.addRecipes(WorldProcessCategory.PRODUCTION, WorldProcessCategory.production());
         registration.addRecipes(WorldProcessCategory.PREPARATION, WorldProcessCategory.preparation());
         registration.addRecipes(WorldProcessCategory.CRYSTALLIZATION, WorldProcessCategory.crystallization());

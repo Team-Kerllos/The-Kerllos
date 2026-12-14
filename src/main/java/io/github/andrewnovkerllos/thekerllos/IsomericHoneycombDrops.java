@@ -61,6 +61,10 @@ public final class IsomericHoneycombDrops {
         player.getPersistentData().putBoolean(TAG_FIRST_CLAIMED, claimed);
     }
 
+    public static boolean winsNaturalRoll(final float roll) {
+        return roll < NATURAL_DROP_CHANCE;
+    }
+
     public static boolean isPlayerPlaced(final ServerLevel level, final BlockPos pos) {
         final BlockEntity be = level.getBlockEntity(pos);
         return be != null && be.getPersistentData().getBoolean(TAG_PLAYER_PLACED);
@@ -115,7 +119,11 @@ public final class IsomericHoneycombDrops {
                 return generatedLoot;
             }
             final BlockEntity be = context.getParamOrNull(LootContextParams.BLOCK_ENTITY);
-            if (be != null && be.getPersistentData().getBoolean(TAG_PLAYER_PLACED)) {
+            // /loot mine 和配方预览也会求值。真实采掘传入刚从这个世界移除的原蜂巢实体。
+            final var origin = context.getParamOrNull(LootContextParams.ORIGIN);
+            if (be == null || !be.isRemoved() || be.getLevel() != level || !be.getBlockState().is(Blocks.BEE_NEST)
+                    || origin == null || !be.getBlockPos().equals(BlockPos.containing(origin))
+                    || be.getPersistentData().getBoolean(TAG_PLAYER_PLACED)) {
                 return generatedLoot;
             }
             // 自动化 FakePlayer 不享受首次必掉保底，也不污染其标记，直接按 25% 概率判定。
@@ -124,7 +132,7 @@ public final class IsomericHoneycombDrops {
                 generatedLoot.add(new ItemStack(TheKerllos.ISOMERIC_HONEYCOMB.get()));
                 return generatedLoot;
             }
-            if (context.getRandom().nextFloat() < NATURAL_DROP_CHANCE) {
+            if (winsNaturalRoll(context.getRandom().nextFloat())) {
                 generatedLoot.add(new ItemStack(TheKerllos.ISOMERIC_HONEYCOMB.get()));
             }
             return generatedLoot;

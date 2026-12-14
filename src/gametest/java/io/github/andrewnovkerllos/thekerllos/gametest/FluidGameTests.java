@@ -32,6 +32,21 @@ import java.util.List;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class FluidGameTests {
+    @GameTest(template = "tiny")
+    public static void crystallizationBudgetsAreLocal(final GameTestHelper helper) {
+        final var budget = new io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionBlock.EffectBudget();
+        for (int order = 0; order < 2; order++) {
+            final BlockPos near = new BlockPos(-80, 60, 0);
+            final BlockPos far = new BlockPos(80, 60, 0);
+            for (int i = 0; i < 30; i++) {
+                helper.assertTrue(budget.next(order, (order == 0 ? near : far).above(i)) == i,
+                        "同一区域的大池应共享节流计数，新刻重置");
+            }
+            helper.assertTrue(budget.next(order, order == 0 ? far : near) == 0, "远处连锁不能耗尽本地特效");
+        }
+        helper.succeed();
+    }
+
     private FluidGameTests() {
     }
 

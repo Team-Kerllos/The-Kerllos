@@ -15,6 +15,9 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,6 +47,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final float POOL_FLOOR = 12.0f / 16.0f;
     public static final float POOL_TOP = 15.5f / 16.0f;
 
+    private static final Direction[] OUTLETS = {Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH};
     private static final String TAG_HELD = "Held";
     private static final String TAG_TANK = "Tank";
     /** 每个冰之碎片化作的本源魔力，mB。 */
@@ -186,7 +190,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 continue;
             }
             final ItemStack stack = drop.getItem();
-            if (stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST)
+            if (!acceptsInput(stack)
                     || (saplingCatalyst && (stack.is(ItemTags.SAPLINGS)
                     || stack.is(TheKerllosTags.SOURCE_SAPLING_REAGENTS)))) {
                 continue;
@@ -229,6 +233,20 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
     }
 
+    /** 投入池中的物品受黑名单约束，置物台上的催化剂独立判定。 */
+    public static boolean acceptsInput(final ItemStack stack) {
+        return !stack.isEmpty() && !stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST);
+    }
+
+    public static boolean isSaplingInput(final ItemStack stack) {
+        return acceptsInput(stack) && stack.is(ItemTags.SAPLINGS) && !stack.is(TheKerllos.SOURCE_SAPLING_ITEM.get());
+    }
+
+    public static boolean isSaplingReagent(final ItemStack stack) {
+        return acceptsInput(stack) && stack.is(TheKerllosTags.SOURCE_SAPLING_REAGENTS)
+                && !stack.is(TheKerllos.SOURCE_SAPLING_ITEM.get());
+    }
+
     /** 消耗两种投入物各一件，置物台上的树苗保留。 */
     public int tryMakeSourceSapling(final List<ItemEntity> drops) {
         if (level == null || level.isClientSide || basinType() != ManaAttribute.MANA1
@@ -240,21 +258,24 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         ItemEntity reagent = null;
         for (final ItemEntity drop : drops) {
             final ItemStack stack = drop.getItem();
-            if (drop.isRemoved() || stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            if (drop.isRemoved()) {
                 continue;
             }
-            if (sapling == null && stack.is(ItemTags.SAPLINGS)) {
+            if (sapling == null && isSaplingInput(stack)) {
                 sapling = drop;
-            } else if (reagent == null && stack.is(TheKerllosTags.SOURCE_SAPLING_REAGENTS)) {
+            } else if (reagent == null && isSaplingReagent(stack)) {
                 reagent = drop;
             }
             if (sapling != null && reagent != null) {
-                if (tank.drain(SOURCE_SAPLING_COST_MB, FluidAction.EXECUTE).getAmount() != SOURCE_SAPLING_COST_MB) {
+                // 先确认池沿可出料，四侧受阻时保留材料和魔力，等待下一次扫描。
+                final Vec3 outlet = findOutlet(0.45d);
+                if (outlet == null || tank.drain(SOURCE_SAPLING_COST_MB, FluidAction.EXECUTE).getAmount()
+                        != SOURCE_SAPLING_COST_MB) {
                     return 0;
                 }
                 consumeOne(sapling);
                 consumeOne(reagent);
-                spawnAbove(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get()), 0.0d);
+                spawnAt(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get()), outlet);
                 return 1;
             }
         }
@@ -275,8 +296,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         net.minecraft.world.entity.item.ItemEntity cauldronDrop = null;
         net.minecraft.world.entity.item.ItemEntity bucketDrop = null;
         for (final net.minecraft.world.entity.item.ItemEntity drop : drops) {
-            if (drop.isRemoved() || drop.getItem().is(
-                    io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+            if (drop.isRemoved() || !acceptsInput(drop.getItem())) {
                 continue;
             }
             if (cauldronDrop == null
@@ -307,38 +327,31 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return 1;
     }
 
-    /** Drops one item stack just above the pool with zero horizontal velocity so it will not bounce back in. */
-    private void spawnAbove(final ItemStack stack, final double offset) {
-        double dx = offset;
-        double dz = 0.0d;
-        final double spawnY = worldPosition.getY() + 1.15d;
-        if (offset != 0.0d && level != null) {
-            final double[][] candidates = {
-                    {offset, 0.0d},
-                    {-offset, 0.0d},
-                    {0.0d, offset},
-                    {0.0d, -offset}
-            };
-            for (final double[] candidate : candidates) {
-                final double cx = worldPosition.getX() + 0.5d + candidate[0];
-                final double cz = worldPosition.getZ() + 0.5d + candidate[1];
-                final net.minecraft.world.phys.AABB itemBox = new net.minecraft.world.phys.AABB(
-                        cx - 0.125d, spawnY, cz - 0.125d,
-                        cx + 0.125d, spawnY + 0.25d, cz + 0.125d);
-                if (level.noCollision(itemBox)) {
-                    dx = candidate[0];
-                    dz = candidate[1];
-                    break;
-                }
+    @Nullable
+    private Vec3 findOutlet(final double offset) {
+        final Vec3 center = Vec3.atBottomCenterOf(worldPosition).add(0, 1.15d, 0);
+        if (offset == 0.0d) {
+            return center;
+        }
+        for (final Direction side : OUTLETS) {
+            final Vec3 point = center.relative(side, offset);
+            // 检查从池沿到抛出最高点的空间，防止物品被相邻方块挤回池口。
+            if (level.noCollision(new AABB(point.x - 0.125d, worldPosition.getY() + 1.0d, point.z - 0.125d,
+                    point.x + 0.125d, point.y + 0.5d, point.z + 0.125d))) {
+                return point;
             }
         }
-        final net.minecraft.world.entity.item.ItemEntity output =
-                new net.minecraft.world.entity.item.ItemEntity(level,
-                        worldPosition.getX() + 0.5d + dx,
-                        spawnY,
-                        worldPosition.getZ() + 0.5d + dz,
-                        stack,
-                        0.0d, 0.12d, 0.0d);
+        return null;
+    }
+
+    private void spawnAbove(final ItemStack stack, final double offset) {
+        final Vec3 point = findOutlet(offset);
+        // 原有空桶和充能粉保留东侧偏移兜底，避免充能粉退回池心。
+        spawnAt(stack, point != null ? point : Vec3.atBottomCenterOf(worldPosition).add(offset, 1.15d, 0));
+    }
+
+    private void spawnAt(final ItemStack stack, final Vec3 point) {
+        final ItemEntity output = new ItemEntity(level, point.x, point.y, point.z, stack, 0.0d, 0.12d, 0.0d);
         output.setDefaultPickUpDelay();
         level.addFreshEntity(output);
     }
@@ -384,10 +397,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return false;
     }
 
-    /** 是否为原版堆肥桶接收的可堆肥物品（不在富集黑名单内）。 */
+    /** 富集池可堆肥的物品。专用投料和催化原料优先使用各自的结算分支。 */
     public static boolean isCompostableFeed(final ItemStack stack) {
-        return !stack.isEmpty()
-                && !stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)
+        return acceptsInput(stack)
+                && !stack.is(TheKerllos.ICE_SHARD.get()) && !stack.is(TheKerllos.SOURCE_CRYSTAL.get())
+                && !stack.is(Items.IRON_INGOT) && !stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())
+                && !stack.is(Items.QUARTZ_PILLAR) && !stack.is(Items.STONE_BRICKS)
                 && net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(stack.getItem()) > 0.0f;
     }
 
@@ -429,7 +444,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             return 0;
         }
         final ItemStack current = drop.getItem();
-        if (current.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)
+        if (!acceptsInput(current)
                 || hasAnyMana(current)) {
             return 0;
         }
@@ -502,7 +517,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             return 0;
         }
         final ItemStack input = drop.getItem();
-        if (input.is(TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+        if (!acceptsInput(input)) {
             return 0;
         }
         final net.minecraft.world.item.Item output;
@@ -590,7 +605,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public int convertDrop(final net.minecraft.world.entity.item.ItemEntity drop, final ManaAttribute type) {
         final ItemStack stack = drop.getItem().copy();
         // Blacklisted items (weapons, tools, accessories, ...) are never converted or destroyed.
-        if (stack.is(io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags.ENRICHMENT_BLACKLIST)) {
+        if (!acceptsInput(stack)) {
             return 0;
         }
         final int perItem = Math.max(0, ManaStorage.get(ManaStorage.peekItemTag(stack), type));

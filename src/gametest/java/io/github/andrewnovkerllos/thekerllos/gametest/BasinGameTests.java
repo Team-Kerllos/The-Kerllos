@@ -432,7 +432,7 @@ public final class BasinGameTests {
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)
-    public static void sourceSaplingRecipeAcceptsAnySaplingAndEachReagent(final GameTestHelper helper) {
+    public static void sourceSaplingRecipeAcceptsOtherSaplingsAndEachReagent(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(5, 3, 5);
         helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
         final BlockPos worldPos = helper.absolutePos(pos);
@@ -514,6 +514,110 @@ public final class BasinGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    @GameTest(template = "tiny")
+    public static void basinRecipeDisplayMatchesInputs(final GameTestHelper helper) {
+        final var recipes = io.github.andrewnovkerllos.thekerllos.compat.jei.ManaAbsorptionRecipe.recipes();
+        final var source = new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get());
+        final var saplings = recipes.stream().filter(r -> r.outputs().get(0).is(source.getItem())).findFirst().orElseThrow();
+        helper.assertTrue(saplings.catalyst().test(source) && !saplings.items().get(0).test(source)
+                        && saplings.items().get(0).test(new ItemStack(Items.OAK_SAPLING))
+                        && saplings.items().get(1).test(new ItemStack(TheKerllos.ICE_SHARD.get())),
+                "JEI 树苗催化槽应保留本源树苗，消耗槽必须排除它");
+        helper.assertTrue(recipes.size() == 6 && recipes.stream().flatMap(r -> r.items().stream())
+                        .allMatch(i -> !i.isEmpty() && java.util.Arrays.stream(i.getItems())
+                                .allMatch(SourceEnrichmentBasinBlockEntity::acceptsInput)),
+                "默认六项配方均有可投入的原料");
+        helper.assertFalse(SourceEnrichmentBasinBlockEntity.acceptsInput(new ItemStack(TheKerllos.PRIMAL_BADGE.get())),
+                "黑名单必须优先于原料登记");
+        final var compost = net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES;
+        for (final Item item : List.of(Items.STONE_BRICKS, Items.QUARTZ_PILLAR)) {
+            final boolean registered = compost.containsKey(item);
+            final float old = compost.put(item, 0.3f);
+            try {
+                helper.assertFalse(SourceEnrichmentBasinBlockEntity.isCompostableFeed(new ItemStack(item)),
+                        "第三方追加的建筑原料不能走堆肥分支");
+            } finally {
+                if (registered) {
+                    compost.put(item, old);
+                } else {
+                    compost.removeFloat(item);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 80)
+    public static void sourceSaplingOutputSurvivesRefillAndCatalystRemoval(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(6, 3, 6);
+        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final var level = helper.getLevel();
+        final BlockPos world = helper.absolutePos(pos);
+        final var basin = (SourceEnrichmentBasinBlockEntity) level.getBlockEntity(world);
+        final Item product = TheKerllos.SOURCE_SAPLING_ITEM.get();
+        basin.setHeld(new ItemStack(product));
+        final var source = ManaFluids.SOURCE.source.get();
+        final var action = IFluidHandler.FluidAction.EXECUTE;
+        basin.fill(new FluidStack(source, 500), action);
+        final Vec3 center = Vec3.atCenterOf(world).add(0, 0.55d, 0);
+        final ItemEntity shard = new ItemEntity(level, center.x, center.y, center.z,
+                new ItemStack(TheKerllos.ICE_SHARD.get(), 2), 0, 0, 0);
+        final ItemEntity sapling = new ItemEntity(level, center.x, center.y, center.z,
+                new ItemStack(Items.OAK_SAPLING), 0, 0, 0);
+        final ItemEntity invalid = new ItemEntity(level, center.x, center.y, center.z, new ItemStack(product));
+        helper.assertTrue(basin.tryMakeSourceSapling(List.of(invalid, shard)) == 0 && !invalid.isRemoved()
+                        && shard.getItem().getCount() == 2 && basin.getFluid().getAmount() == 500,
+                "本源树苗只能催化，不能作消耗原料");
+        shard.setNoGravity(true);
+        level.addFreshEntity(shard);
+        level.addFreshEntity(sapling);
+        helper.runAfterDelay(17, () -> {
+            final var outputs = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(world.above()),
+                    drop -> drop.getItem().is(product));
+            helper.assertTrue(outputs.size() == 1 && outputs.get(0).getItem().getCount() == 1 && sapling.isRemoved()
+                    && basin.getHeld().is(product) && basin.getFluid().getAmount() <= 1, "应成功产出一株并保留催化剂");
+            final var output = outputs.get(0);
+            basin.fill(new FluidStack(source, 500), action);
+            helper.runAfterDelay(12, () -> {
+                helper.assertTrue(!shard.isRemoved() && shard.getItem().getCount() == 1 && !output.isRemoved()
+                                && basin.getFluid().getAmount() == 500, "补满后不能再次消耗产物和试剂");
+                shard.discard();
+                basin.setHeld(ItemStack.EMPTY);
+                basin.drain(500, action);
+                helper.runAfterDelay(12, () -> {
+                    helper.assertTrue(!output.isRemoved() && basin.getFluid().getAmount() <= 1,
+                            "撤走催化剂不能把产物当作堆肥");
+                    final int before = basin.getFluid().getAmount();
+                    helper.assertTrue(basin.convertCompostable(invalid) == 5 && basin.getFluid().getAmount() == before + 5,
+                            "主动投回本源树苗仍可堆肥");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "small_arena")
+    public static void blockedSaplingOutletsPreserveInputs(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(6, 3, 6);
+        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            helper.setBlock(pos.above().relative(side), net.minecraft.world.level.block.Blocks.STONE);
+        }
+        final var level = helper.getLevel();
+        final var basin = (SourceEnrichmentBasinBlockEntity) level.getBlockEntity(helper.absolutePos(pos));
+        basin.setHeld(new ItemStack(Items.OAK_SAPLING));
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 500), IFluidHandler.FluidAction.EXECUTE);
+        final var sapling = new ItemEntity(level, 0, 0, 0, new ItemStack(Items.BIRCH_SAPLING));
+        final var reagent = new ItemEntity(level, 0, 0, 0, new ItemStack(TheKerllos.MYSTIC_LEAF.get()));
+        final var inputs = List.of(sapling, reagent);
+        helper.assertTrue(basin.tryMakeSourceSapling(inputs) == 0 && !sapling.isRemoved() && !reagent.isRemoved()
+                        && basin.getFluid().getAmount() == 500, "出口全部受阻时原料和魔力应保留");
+        helper.setBlock(pos.above().west(), net.minecraft.world.level.block.Blocks.AIR);
+        helper.assertTrue(basin.tryMakeSourceSapling(inputs) == 1 && sapling.isRemoved() && reagent.isRemoved()
+                        && basin.getFluid().isEmpty(), "仅一个可用出口时应恢复生产");
+        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)

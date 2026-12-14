@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FlowingFluid;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 public final class RedglowSuspensionBlock extends LiquidBlock {
@@ -28,8 +31,27 @@ public final class RedglowSuspensionBlock extends LiquidBlock {
     private static final int MAX_LIGHT_PARTICLE_BURSTS_PER_TICK = 24;
     private static final Direction[] SIDES = Direction.values();
 
-    private long lastEffectTick = Long.MIN_VALUE;
-    private int effectsThisTick;
+    // 服务端主线程访问。每个世界独立计数，弱键不保留已卸载的世界。
+    private final Map<ServerLevel, EffectBudget> budgets = new WeakHashMap<>();
+
+    /** 32×32 格区域共享抽样序号。每刻只记录有限个活跃区域，避免超大池无限发包。 */
+    public static final class EffectBudget {
+        private static final int MAX_REGIONS = 64;
+        private final Long2IntOpenHashMap counts = new Long2IntOpenHashMap();
+        private long tick = Long.MIN_VALUE;
+
+        public int next(final long gameTime, final BlockPos pos) {
+            if (gameTime != tick) {
+                tick = gameTime;
+                counts.clear();
+            }
+            final long key = net.minecraft.world.level.ChunkPos.asLong(pos.getX() >> 5, pos.getZ() >> 5);
+            if (counts.size() >= MAX_REGIONS && !counts.containsKey(key)) {
+                return MAX_LIGHT_PARTICLE_BURSTS_PER_TICK;
+            }
+            return counts.addTo(key, 1);
+        }
+    }
 
     public RedglowSuspensionBlock(final Supplier<? extends FlowingFluid> fluid, final Properties properties) {
         super(fluid, properties);
@@ -74,12 +96,8 @@ public final class RedglowSuspensionBlock extends LiquidBlock {
         if (!level.setBlock(pos, crystal, Block.UPDATE_ALL)) {
             return;
         }
-        final long gameTime = level.getGameTime();
-        if (gameTime != lastEffectTick) {
-            lastEffectTick = gameTime;
-            effectsThisTick = 0;
-        }
-        final int effectIndex = effectsThisTick++;
+        final int effectIndex = budgets.computeIfAbsent(level, ignored -> new EffectBudget())
+                .next(level.getGameTime(), pos);
         if (effectIndex < MAX_FULL_PARTICLE_BURSTS_PER_TICK) {
             level.sendParticles(TheKerllos.REDGLOW_CRYSTALLIZATION.get(), pos.getX() + 0.5d,
                     pos.getY() + 1.08d, pos.getZ() + 0.5d, 12, 0.0d, 0.0d, 0.0d, 0.0d);
