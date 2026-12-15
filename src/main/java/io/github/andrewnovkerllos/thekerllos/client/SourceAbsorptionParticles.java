@@ -9,6 +9,11 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import team.lodestar.lodestone.registry.common.particle.LodestoneParticleRegistry;
+import team.lodestar.lodestone.systems.particle.builder.WorldParticleBuilder;
+import team.lodestar.lodestone.systems.particle.data.GenericParticleData;
+import team.lodestar.lodestone.systems.particle.data.color.ColorParticleData;
+import team.lodestar.lodestone.systems.particle.data.spin.SpinParticleData;
 
 /**
  * 本源吸收粒子：从半径约 1.5 格的位置向富集池池心汇聚，抵达后消失。
@@ -29,8 +34,37 @@ public final class SourceAbsorptionParticles {
     private static boolean warnedAboutRedglowSprite;
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
+    /** 池口上方同时绽开一圈低飞星芒和一束向上迸射的亮星。 */
+    private static void spawnConversionBurst(final ClientLevel level, final double x, final double y, final double z) {
+        final var random = level.getRandom();
+        final double phase = random.nextDouble() * Math.PI * 2.0;
+        for (int i = 0; i < 24; i++) {
+            final boolean rising = i % 3 == 0;
+            final double angle = phase + i * Math.PI / 12.0 + random.nextDouble() * 0.12;
+            final double speed = (rising ? 0.04 : 0.11) + random.nextDouble() * 0.055;
+            final double lift = (rising ? 0.14 : 0.015) + random.nextDouble() * 0.055;
+            WorldParticleBuilder.create(LodestoneParticleRegistry.SPARKLE_PARTICLE)
+                    .setRenderType(ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT)
+                    .setColorData(ColorParticleData.create(0.78f, 1.0f, 0.90f,
+                            34.0f / 255, 226.0f / 255, 162.0f / 255).build())
+                    .setScaleData(GenericParticleData.create(rising ? 0.28f : 0.20f, 0.0f).build())
+                    .setTransparencyData(GenericParticleData.create(1.0f, 0.92f, 0.0f).build())
+                    .setSpinData(SpinParticleData.create(0.12f).randomSpinOffset(random).build())
+                    .setMotion(Math.cos(angle) * speed, lift, Math.sin(angle) * speed)
+                    .setFrictionStrength(0.90f)
+                    .setLifetime(12 + random.nextInt(7))
+                    .setFullBrightLighting()
+                    .enableNoClip()
+                    .spawn(level, x, y, z);
+        }
+    }
+
     /** 由 {@code TheKerllos.ClientModEvents} 统一调用，保持单一注册路径。 */
     public static void registerProviders(final RegisterParticleProvidersEvent event) {
+        event.registerSpecial(TheKerllos.SOURCE_CONVERSION_BURST.get(), (options, level, x, y, z, vx, vy, vz) -> {
+            spawnConversionBurst(level, x, y, z);
+            return null; // 信号本身不绘制，星芒由 Lodestone 管理。
+        });
         event.registerSpriteSet(TheKerllos.SOURCE_ABSORPTION.get(),
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {
                     final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
