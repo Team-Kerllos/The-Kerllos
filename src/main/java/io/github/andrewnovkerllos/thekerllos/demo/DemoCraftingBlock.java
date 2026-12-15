@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.demo;
 
+import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,10 +25,11 @@ import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 本源仪式台直接打开独立的 21 槽界面。
- * 虚无仪式台：虚无仪式阵多方块结构成型后，右键打开 17 槽界面（中央 3×3 九宫格可交互，
+ * 本源仪式台：本源仪式阵（11×9×11）成型后，右键打开 21 槽界面（中央 3×3 九宫格可交互，
+ * 外圈 12 格只读映射结构内十字四臂对应 12 座本源仪式基座上的物品；内圈四角 4 座基座必选但不映射）；
+ * 未成型时提示缺失/错放位置并拒绝打开 GUI。
+ * 虚无仪式台：虚无仪式阵（9×7×9）成型后，右键打开 17 槽界面（中央 3×3 九宫格可交互，
  * 外圈 8 格只读显示结构内对应 8 座虚无仪式基座上的物品）；未成型时提示缺失位置并拒绝打开 GUI。
- * 外观使用 blockbench/虚无仪式台.bbmodel 导出的方块模型（虚无主题桌布 + 金边 + 顶面符文）。
  * 碰撞箱与原版附魔台一致：0,0,0 → 16,12,16（高 12/16）。
  *
  * <p>本类不引用任何 LDLib2 类型：GUI 在 {@link DemoGuiBridge} 中构建，仅在实例装有
@@ -52,7 +54,10 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
                                  final Player player, final InteractionHand hand, final BlockHitResult hit) {
         final boolean source = state.is(DemoRegistry.SOURCE_TABLE.get());
         if (level.isClientSide) {
-            if (!source && !VoidRitualArrayMultiblock.isFormed(level, pos)) {
+            final boolean formed = source
+                    ? SourceRitualArrayMultiblock.isFormed(level, pos)
+                    : VoidRitualArrayMultiblock.isFormed(level, pos);
+            if (!formed) {
                 return InteractionResult.CONSUME;
             }
             return ModList.get().isLoaded("ldlib2")
@@ -63,7 +68,13 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
                 || DemoCraftingBlockEntity.at(level, pos) == null) {
             return InteractionResult.PASS;
         }
-        if (!source) {
+        if (source) {
+            final SourceRitualArrayMultiblock.CheckResult check = SourceRitualArrayMultiblock.check(level, pos);
+            if (!check.formed()) {
+                serverPlayer.displayClientMessage(check.failureMessage(), true);
+                return InteractionResult.CONSUME;
+            }
+        } else {
             final VoidRitualArrayMultiblock.CheckResult check = VoidRitualArrayMultiblock.check(level, pos);
             if (!check.formed()) {
                 serverPlayer.displayClientMessage(check.failureMessage(), true);

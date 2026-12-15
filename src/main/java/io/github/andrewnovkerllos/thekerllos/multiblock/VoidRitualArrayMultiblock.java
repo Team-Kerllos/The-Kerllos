@@ -126,6 +126,33 @@ public final class VoidRitualArrayMultiblock {
         }
     }
 
+    /** 调试工具搭建结果：空间不足或存在非匹配已有方块时中止放置，绝不破坏世界内已有方块。 */
+    public record BuildResult(boolean success, @Nullable BlockPos blockedPos, @Nullable Component blockingBlock,
+                              boolean outOfBounds) {
+        public static final BuildResult SUCCESS = new BuildResult(true, null, null, false);
+
+        public static BuildResult outOfBounds(final BlockPos pos) {
+            return new BuildResult(false, pos, null, true);
+        }
+
+        public static BuildResult blocked(final BlockPos pos, final Component blockName) {
+            return new BuildResult(false, pos, blockName, false);
+        }
+
+        public Component failureMessage() {
+            if (success || blockedPos == null) {
+                return Component.empty();
+            }
+            if (outOfBounds) {
+                return Component.translatable("message.thekerllos.void_ritual_array.out_of_bounds",
+                        blockedPos.getX(), blockedPos.getY(), blockedPos.getZ());
+            }
+            return Component.translatable("message.thekerllos.void_ritual_array.blocked",
+                    blockedPos.getX(), blockedPos.getY(), blockedPos.getZ(),
+                    blockingBlock == null ? Component.empty() : blockingBlock);
+        }
+    }
+
     /** 懒初始化完整 118 块预览/搭建条目（含 102 块必选方块与全部 16 座可选虚无魔力储罐）。 */
     public static List<Entry> entries() {
         List<Entry> result = cachedPreviewEntries;
@@ -246,27 +273,39 @@ public final class VoidRitualArrayMultiblock {
     }
 
     /**
-     * 在世界中直接以 {@code centerPos} 为中心放置完整 118 块虚无仪式阵（含全部 16 座储罐），
-     * 已有且满足目标状态的方块（含中心仪式台、已存魔力的储罐、已放物品的基座等）均原样保留。
+     * 在世界中以 {@code centerPos} 为中心放置完整 118 块虚无仪式阵（含全部 16 座储罐）。
+     * 放置前会原子校验全部目标位：超出世界高度范围、未加载或存在任何非匹配已有方块时中止放置，
+     * 绝不破坏世界内已有方块；已有且满足目标状态的方块（含中心仪式台、已存魔力的储罐、已放物品的基座等）均原样保留。
      * 供多方块调试工具使用。
      */
-    public static void buildInWorld(final Level level, final BlockPos centerPos) {
+    public static BuildResult buildInWorld(final Level level, final BlockPos centerPos) {
         if (level.isClientSide) {
-            return;
+            return BuildResult.SUCCESS;
         }
-        // 按 dy 升序逐层放置，保证任何受重力方块（如 y=-1 的虚无沙）下方已有支撑。
+        // 按 dy 升序逐层校验并放置，保证任何受重力方块（如 y=-1 的虚无沙）下方已有支撑。
         final List<Entry> ordered = new ArrayList<>(entries());
         ordered.sort(java.util.Comparator.comparingInt(Entry::dy));
         for (final Entry entry : ordered) {
             final BlockPos target = entry.worldPos(centerPos);
             if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                return BuildResult.outOfBounds(target);
+            }
+            final BlockState actual = level.getBlockState(target);
+            if (entry.matcher().test(actual)) {
                 continue;
             }
+            if (!actual.isAir()) {
+                return BuildResult.blocked(target, actual.getBlock().getName());
+            }
+        }
+        for (final Entry entry : ordered) {
+            final BlockPos target = entry.worldPos(centerPos);
             if (entry.matcher().test(level.getBlockState(target))) {
                 continue;
             }
             level.setBlock(target, entry.previewState().get(), Block.UPDATE_ALL);
         }
+        return BuildResult.SUCCESS;
     }
 
     /** 轻量化短路成型校验：先检 102 块必选方块，16 个柱顶储罐位命中首座储罐即刻返回 true，避免无谓全扫与对象分配。 */

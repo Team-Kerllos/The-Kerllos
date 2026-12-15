@@ -29,15 +29,16 @@ public final class DemoRegistryGameTests {
     private DemoRegistryGameTests() {
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 40)
-    public static void sourceTableOpensAloneAndRetainsAllSlots(final GameTestHelper helper) {
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceTableRequiresFormedArrayAndMapsCardinalPedestals(final GameTestHelper helper) {
         final var level = helper.getLevel();
-        final BlockPos local = new BlockPos(2, 2, 2);
+        final BlockPos local = new BlockPos(7, 4, 7);
         final BlockPos pos = helper.absolutePos(local);
         helper.setBlock(local, DemoRegistry.SOURCE_TABLE.get());
         final var state = level.getBlockState(pos);
         final var table = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(level, pos);
-        helper.assertTrue(table != null && table.isSource() && table.getItems().getSlots() == 21, "本源台应有 21 格");
+        helper.assertTrue(table != null && table.isSource() && table.getItems().getSlots() == 9,
+                "本源台自身存储应为中央 9 格");
         final var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
                 new GameProfile(UUID.randomUUID(), "source-table"));
         player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
@@ -49,25 +50,80 @@ public final class DemoRegistryGameTests {
         };
         player.setPos(Vec3.atCenterOf(pos.above()));
         try {
+            // 未成阵时拒绝打开 GUI。
+            final var unformedUse = state.use(level, player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+            helper.assertTrue(unformedUse == InteractionResult.CONSUME
+                            && !io.github.andrewnovkerllos.thekerllos.demo.DemoGuiBridge.isRitualTableMenu(player.containerMenu),
+                    "未成阵时本源仪式台必须拒绝打开 GUI");
+
+            // 搭建完整本源仪式阵并放入 12 座十字轴基座物品与 4 座角落基座物品。
+            final var build = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                    .buildInWorld(level, pos);
+            helper.assertTrue(build.success(), "空旷空间搭建本源仪式阵应成功");
+
+            final BlockPos[] mapped = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                    .MAPPED_PEDESTAL_OFFSETS;
+            final BlockPos[] corners = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                    .CORNER_PEDESTAL_OFFSETS;
+            for (int i = 0; i < mapped.length; i++) {
+                final var ped = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get()
+                        .getBlockEntity(level, pos.offset(mapped[i]));
+                helper.assertTrue(ped != null, "十字轴基座方块实体必须存在");
+                ped.setHeld(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.AMETHYST_SHARD, i + 1));
+            }
+            for (final BlockPos corner : corners) {
+                final var ped = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get()
+                        .getBlockEntity(level, pos.offset(corner));
+                helper.assertTrue(ped != null, "角落基座方块实体必须存在");
+                ped.setHeld(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 1));
+            }
+
             state.use(level, player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
             final var menu = player.containerMenu;
             helper.assertTrue(io.github.andrewnovkerllos.thekerllos.demo.DemoGuiBridge.isRitualTableMenu(menu)
-                    && menu.stillValid(player) && menu.slots.size() == 57, "无需成阵即可打开 21 格和玩家背包");
+                    && menu.stillValid(player) && menu.slots.size() == 57, "成阵后应打开 21 格与玩家背包（共 57 槽）");
+
+            // 3/5/5/5/3 行序中，中央 9 格槽号为 {4,5,6,9,10,11,14,15,16}，其余 12 格为只读映射槽。
+            final int[] innerMenuSlots = {4, 5, 6, 9, 10, 11, 14, 15, 16};
+            final int[] outerMenuSlots = {0, 1, 2, 3, 7, 8, 12, 13, 17, 18, 19, 20};
+            for (int i = 0; i < outerMenuSlots.length; i++) {
+                final var slot = menu.getSlot(outerMenuSlots[i]);
+                helper.assertTrue(slot.getItem().is(net.minecraft.world.item.Items.AMETHYST_SHARD)
+                                && slot.getItem().getCount() == i + 1,
+                        "外圈只读槽 " + outerMenuSlots[i] + " 应精确镜像对应十字轴基座物品");
+                helper.assertFalse(slot.mayPlace(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)),
+                        "外圈映射槽必须禁止放入");
+                helper.assertFalse(slot.mayPickup(player), "外圈映射槽必须禁止拿取");
+                helper.assertFalse(slot.allowModification(player), "外圈映射槽必须禁止交互修改");
+                slot.set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+                helper.assertTrue(slot.getItem().is(net.minecraft.world.item.Items.AMETHYST_SHARD),
+                        "写入外圈只读槽必须被忽略且不影响基座");
+            }
+            // 四角基座的金锭不得出现在 21 格中。
             for (int i = 0; i < 21; i++) {
-                menu.getSlot(i).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.QUARTZ, i + 1));
+                helper.assertFalse(menu.getSlot(i).getItem().is(net.minecraft.world.item.Items.GOLD_INGOT),
+                        "四角基座物品不应映射到 GUI 任何槽位");
+            }
+            // 中央 9 格可正常存取与存档持久化。
+            for (int i = 0; i < innerMenuSlots.length; i++) {
+                menu.getSlot(innerMenuSlots[i]).set(
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.QUARTZ, i + 1));
             }
             final var saved = table.saveWithoutMetadata();
             final var restored = new io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity(pos, state);
             restored.load(saved);
-            for (int i = 0; i < 21; i++) {
-                helper.assertTrue(restored.getItems().getStackInSlot(i).getCount() == i + 1, "槽位存档错位 " + i);
+            for (int i = 0; i < 9; i++) {
+                helper.assertTrue(restored.getItems().getStackInSlot(i).getCount() == i + 1, "中央 9 格存档错位 " + i);
             }
+            // 拆除仪式台后旧界面失效并返还中央 9 格（1+..+9 = 45）。
             level.removeBlock(pos, false);
             helper.assertTrue(!menu.stillValid(player), "拆除后旧界面必须失效");
             final var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(pos).inflate(1), e -> e.getItem().is(net.minecraft.world.item.Items.QUARTZ));
-            helper.assertTrue(drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 231, "应返还全部 21 格");
+                    new net.minecraft.world.phys.AABB(pos).inflate(1.5d),
+                    e -> e.getItem().is(net.minecraft.world.item.Items.QUARTZ));
+            helper.assertTrue(drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 45, "应返还全部中央 9 格物品");
             drops.forEach(net.minecraft.world.entity.Entity::discard);
         } finally {
             player.closeContainer();
@@ -568,6 +624,132 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(manager.getRecipeFor(
                         net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
                 "Misaligned book must not match void_ritual_table");
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceRitualArrayMultiblockValidationAndNonDestructiveDebugTool(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var entries = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.entries();
+        helper.assertTrue(entries.size() == 246, "Source ritual array must contain 246 non-air blocks");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS.length == 12,
+                "Source ritual array must map 12 cardinal pedestals");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS.length == 4,
+                "Source ritual array must include 4 mandatory unmapped corner pedestals");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.ingredients().size() == 8,
+                "JEI ingredient summary must list 8 block types");
+
+        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos center = helper.absolutePos(centerRel);
+        helper.setBlock(centerRel, DemoRegistry.SOURCE_TABLE.get());
+        final var incomplete = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                .check(level, center);
+        helper.assertFalse(incomplete.formed(), "Bare source ritual table must not be formed");
+        helper.assertTrue(!incomplete.failureMessage().getString().isBlank(),
+                "Incomplete check must return block correction hint");
+
+        // 1. 空间阻挡测试（本源仪式阵）：在目标位放入石块后，调试工具必须拒绝放置且不破坏石块、不放任何新方块。
+        final BlockPos blockerPos = center.offset(0, -2, 0);
+        level.setBlock(blockerPos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        final FakePlayer builder = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "source-array-debug"));
+        builder.setItemInHand(InteractionHand.MAIN_HAND,
+                new net.minecraft.world.item.ItemStack(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get()));
+        builder.setShiftKeyDown(true);
+        final var blockedUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+                new net.minecraft.world.item.context.UseOnContext(
+                        builder, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
+        helper.assertTrue(blockedUse == InteractionResult.CONSUME, "Blocked debug build must return CONSUME");
+        helper.assertTrue(level.getBlockState(blockerPos).is(net.minecraft.world.level.block.Blocks.STONE),
+                "Debug tool must never destroy existing obstructing blocks");
+        helper.assertTrue(level.getBlockState(center.offset(-3, 0, -3)).isAir(),
+                "Aborted debug build must not place partial blocks");
+
+        // 2. 清理障碍并预先在 1 座基座放上物品，再由调试工具搭建：必须成功且保留已有基座物品。
+        level.setBlock(blockerPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        final BlockPos prePedestalPos = center.offset(
+                io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS[0]);
+        level.setBlock(prePedestalPos, TheKerllos.SOURCE_RITUAL_PEDESTAL.get().defaultBlockState(), 3);
+        final var prePedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, prePedestalPos);
+        helper.assertTrue(prePedestal != null, "Pre-placed source pedestal BE must exist");
+        prePedestal.setHeld(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD));
+
+        final var builtUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+                new net.minecraft.world.item.context.UseOnContext(
+                        builder, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
+        helper.assertTrue(builtUse.consumesAction(), "Debug tool must build source ritual array when space is clear");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Built source ritual array must validate as formed");
+        final var pedAfter = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, prePedestalPos);
+        helper.assertTrue(pedAfter != null && pedAfter.getHeld().is(net.minecraft.world.item.Items.EMERALD),
+                "Debug tool must preserve existing valid pedestal items");
+
+        // 3. 空气忽略 + 严格校验（石英柱朝向、上下台阶、拐角楼梯等价朝向、四角必选基座）。
+        level.setBlock(center.offset(0, 1, 0), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Air slots inside source ritual array must be ignored");
+
+        final BlockPos pillarPos = center.offset(-3, 1, -3);
+        final var validPillar = level.getBlockState(pillarPos);
+        level.setBlock(pillarPos, validPillar.setValue(
+                net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Horizontal source quartz pillar must invalidate formation");
+        level.setBlock(pillarPos, validPillar, 2);
+
+        final BlockPos topSlabPos = center.offset(0, 4, 0);
+        final var validTopSlab = level.getBlockState(topSlabPos);
+        level.setBlock(topSlabPos, validTopSlab.setValue(
+                net.minecraft.world.level.block.SlabBlock.TYPE,
+                net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Bottom slab at crown base (0,4,0) must invalidate formation");
+        level.setBlock(topSlabPos, validTopSlab, 2);
+
+        // 转角倒置楼梯 (-4, 1, 4)：接受视觉等价朝向 EAST / NORTH，拒绝反向 WEST。
+        final BlockPos cornerStairPos = center.offset(-4, 1, 4);
+        final var validCornerStair = level.getBlockState(cornerStairPos);
+        level.setBlock(cornerStairPos, validCornerStair.setValue(
+                net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.NORTH), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Visually equivalent corner stair facing must be accepted");
+        level.setBlock(cornerStairPos, validCornerStair.setValue(
+                net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.WEST), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Wrong-side corner stair facing must invalidate formation");
+        level.setBlock(cornerStairPos, validCornerStair, 2);
+
+        // 拆除四角必选基座之一必须破坏成型。
+        final BlockPos cornerPedPos = center.offset(
+                io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS[0]);
+        level.setBlock(cornerPedPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .isFormed(level, center),
+                "Removing a mandatory corner pedestal must invalidate formation");
+
+        // 4. 虚无仪式阵空间阻挡测试：清理区域后放石块在虚无仪式阵目标位，调试工具必须拒绝破坏已有方块。
+        for (final var entry : entries) {
+            level.setBlock(entry.worldPos(center), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        level.setBlock(center, DemoRegistry.DEMO_BLOCK.get().defaultBlockState(), 2);
+        final BlockPos voidBlocker = center.offset(-3, 0, -3);
+        level.setBlock(voidBlocker, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 2);
+        final var voidBuild = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                .buildInWorld(level, center);
+        helper.assertFalse(voidBuild.success(), "Void ritual array debug build must fail when obstructed");
+        helper.assertTrue(level.getBlockState(voidBlocker).is(net.minecraft.world.level.block.Blocks.COBBLESTONE),
+                "Void ritual array debug build must not destroy existing blocks");
+        helper.assertTrue(level.getBlockState(center.offset(3, 0, 3)).isAir(),
+                "Aborted void ritual array build must not place partial blocks");
+
+        builder.discard();
         helper.succeed();
     }
 }

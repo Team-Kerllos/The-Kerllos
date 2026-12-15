@@ -28,23 +28,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 本源仪式台按行保存全部 21 格，不走虚无旧档迁移。
- * 虚无仪式台的方块实体：中央 3×3 九宫格共 9 个可交互输入槽（外圈 8 格在 GUI 中只读镜像
- * 多方块结构内对应 8 座虚无仪式基座上的物品，不重复存盘）。不引用任何 LDLib2 类型——GUI
- * 的构建全部在 {@link DemoGuiBridge}（仅当实例装有 ldlib2 时才被加载）。
+ * 仪式台（本源仪式台 / 虚无仪式台）共用的方块实体：中央 3×3 九宫格共 9 个可交互输入槽
+ * （本源外圈 12 格 / 虚无外圈 8 格在 GUI 中只读镜像结构内对应仪式基座上的物品，不重复存盘）。
+ * 旧版独立 21 槽本源存档与 17 槽虚无存档加载时均自动将中央 3×3 迁入 0..8 槽、旧外圈物品安全弹出不丢失。
+ * 不引用任何 LDLib2 类型——GUI 的构建全部在 {@link DemoGuiBridge}（仅当实例装有 ldlib2 时才被加载）。
  */
 public class DemoCraftingBlockEntity extends BlockEntity {
     public static final int SLOT_COUNT = 9;
     /**
-     * 旧版 17 槽按 7×7 菱形行序（r0:{3}, r1:{1,5}, r2:{2,3,4}, r3:{0,2,3,4,6}, r4:{2,3,4}, r5:{1,5}, r6:{3}）
+     * 旧版虚无 17 槽按 7×7 菱形行序（r0:{3}, r1:{1,5}, r2:{2,3,4}, r3:{0,2,3,4,6}, r4:{2,3,4}, r5:{1,5}, r6:{3}）
      * 绑定时，中央 3×3 对应的旧槽位索引；其余 8 槽（0,1,2,6,10,14,15,16）为旧外圈槽位。
      */
-    private static final int[] LEGACY_CENTER_TO_NEW = {3, 4, 5, 7, 8, 9, 11, 12, 13};
+    private static final int[] LEGACY_VOID_CENTER_TO_NEW = {3, 4, 5, 7, 8, 9, 11, 12, 13};
+    /**
+     * 旧版单台本源 21 槽按 3/5/5/5/3 行序绑定时，中央 3×3 对应的旧槽位索引；
+     * 其余 12 槽（0,1,2,3,7,8,12,13,17,18,19,20）为旧外圈槽位。
+     */
+    private static final int[] LEGACY_SOURCE_CENTER_TO_NEW = {4, 5, 6, 9, 10, 11, 14, 15, 16};
     private static final String ITEMS_TAG = "items";
     private static final String LEGACY_DROPS_TAG = "legacy_drops";
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public static final int SOURCE_SLOT_COUNT = 21;
     private final ItemStackHandler items;
     private LazyOptional<IItemHandler> itemsCapability;
     /**
@@ -61,7 +65,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     public DemoCraftingBlockEntity(final BlockPos pos, final BlockState state) {
         super(state.is(DemoRegistry.SOURCE_TABLE.get())
                 ? DemoRegistry.SOURCE_BLOCK_ENTITY.get() : DemoRegistry.DEMO_BLOCK_ENTITY.get(), pos, state);
-        items = new ItemStackHandler(isSource() ? SOURCE_SLOT_COUNT : SLOT_COUNT) {
+        items = new ItemStackHandler(SLOT_COUNT) {
             @Override
             protected void onContentsChanged(final int slot) {
                 setChanged();
@@ -136,14 +140,15 @@ public class DemoCraftingBlockEntity extends BlockEntity {
                 }
             }
         }
-        // 按方块类型固定容量，避免篡改 Size 改变槽数或让本源库存进入旧档迁移。
+        // 两种仪式台自身库存固定为中央 9 槽；旧版 17/21 槽存档按对应布局精确迁移，防篡改 Size 缩容或丢物。
         final CompoundTag saved = tag.getCompound(ITEMS_TAG);
         final int savedSize = saved.getInt("Size");
-        if (!isSource() && savedSize > SLOT_COUNT) {
-            migrateLegacyLayout(saved, savedSize);
+        if (savedSize > SLOT_COUNT) {
+            migrateLegacyLayout(saved, savedSize,
+                    isSource() ? LEGACY_SOURCE_CENTER_TO_NEW : LEGACY_VOID_CENTER_TO_NEW);
         } else {
             final CompoundTag itemsTag = saved.copy();
-            itemsTag.putInt("Size", isSource() ? SOURCE_SLOT_COUNT : SLOT_COUNT);
+            itemsTag.putInt("Size", SLOT_COUNT);
             items.deserializeNBT(itemsTag);
         }
         // 若是已加载到服务端的方块实体收到热 load（此时 level 非空），立即弹出迁移物品；
@@ -187,10 +192,10 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     }
 
     /**
-     * 旧 17 槽存档精确迁移：旧中央 3×3（{3,4,5,7,8,9,11,12,13}）按行序迁入新槽 0..8，
-     * 旧外圈 8 槽（{0,1,2,6,10,14,15,16}）及其他超界槽位转入 {@link #pendingLegacyDrops} 弹出。
+     * 旧版多槽存档（虚无 17 槽 / 本源 21 槽）精确迁移：中央 3×3 按行序迁入新槽 0..8，
+     * 旧外圈及其他超界槽位转入 {@link #pendingLegacyDrops} 弹出。
      */
-    private void migrateLegacyLayout(final CompoundTag saved, final int savedSize) {
+    private void migrateLegacyLayout(final CompoundTag saved, final int savedSize, final int[] centerMap) {
         for (int i = 0; i < SLOT_COUNT; i++) {
             items.setStackInSlot(i, ItemStack.EMPTY);
         }
@@ -198,7 +203,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             return;
         }
         final ListTag list = saved.getList("Items", Tag.TAG_COMPOUND);
-        // 上限防止恶意伪造超大 Size + 超长列表；正常旧档最多 17 槽。
+        // 上限防止恶意伪造超大 Size + 超长列表；正常旧档最多 21 槽。
         final int maxEntries = Math.min(list.size(), 64);
         final Map<Integer, ItemStack> byOldSlot = new LinkedHashMap<>();
         for (int i = 0; i < maxEntries; i++) {
@@ -213,7 +218,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             }
         }
         for (int newSlot = 0; newSlot < SLOT_COUNT; newSlot++) {
-            final ItemStack centerStack = byOldSlot.remove(LEGACY_CENTER_TO_NEW[newSlot]);
+            final ItemStack centerStack = byOldSlot.remove(centerMap[newSlot]);
             if (centerStack != null && !centerStack.isEmpty()) {
                 items.setStackInSlot(newSlot, centerStack);
             }

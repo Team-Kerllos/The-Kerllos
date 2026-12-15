@@ -14,6 +14,7 @@ import com.lowdragmc.lowdraglib2.math.Position;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -135,10 +136,12 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
                     || level.getBlockEntity(holder.pos) != bound.openedBe) {
                 return false;
             }
-            return bound.openedBe.isSource() || bound.isFormedCached(level, holder.pos);
+            return bound.isFormedCached(level, holder.pos);
         }
-        if (!holder.blockState.is(DemoRegistry.SOURCE_TABLE.get())
-                && !VoidRitualArrayMultiblock.isFormed(level, holder.pos)) {
+        final boolean formed = holder.blockState.is(DemoRegistry.SOURCE_TABLE.get())
+                ? SourceRitualArrayMultiblock.isFormed(level, holder.pos)
+                : VoidRitualArrayMultiblock.isFormed(level, holder.pos);
+        if (!formed) {
             return false;
         }
         return DemoCraftingBlockEntity.at(level, holder.pos) != null;
@@ -187,7 +190,9 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             if (lastFormedCheckTick == Long.MIN_VALUE
                     || now < lastFormedCheckTick
                     || now - lastFormedCheckTick >= FORMED_CHECK_INTERVAL_TICKS) {
-                formedCache = VoidRitualArrayMultiblock.isFormed(level, centerPos);
+                formedCache = openedBe != null && openedBe.isSource()
+                        ? SourceRitualArrayMultiblock.isFormed(level, centerPos)
+                        : VoidRitualArrayMultiblock.isFormed(level, centerPos);
                 lastFormedCheckTick = now;
             }
             return formedCache;
@@ -232,13 +237,19 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
                 final int left = c == 0 ? gridX : GRID_GAP_X;
                 if (hasSlot(rows[rowIndex], c)) {
                     final ItemSlot slot;
-                    if (source || isCenterGrid(rowIndex, c)) {
-                        // 本源全部 21 格、虚无中央 9 格按行绑定。
+                    final boolean inner = source ? isSourceCenterGrid(rowIndex, c) : isVoidCenterGrid(rowIndex, c);
+                    if (inner) {
+                        // 中央 3×3 九宫格：绑定仪式台自身可交互库存（槽位 0..8）。
                         slot = new ItemSlot().bind(demo.getItems(), itemIndex++);
                     } else {
-                        // 外圈 8 个小方格：不可交互，仅实时显示对应虚无仪式基座中的物品。
-                        final BlockPos offset = VoidRitualArrayMultiblock.PEDESTAL_OFFSETS[pedestalIndex++];
-                        slot = new ItemSlot().bind(new PedestalDisplaySlot(level, tablePos.offset(offset)));
+                        // 外圈映射格（本源 12 格 / 虚无 8 格）：不可交互，仅实时显示对应仪式基座上的物品。
+                        final BlockPos offset = source
+                                ? SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS[pedestalIndex++]
+                                : VoidRitualArrayMultiblock.PEDESTAL_OFFSETS[pedestalIndex++];
+                        final Block expectedPedestal = source
+                                ? TheKerllos.SOURCE_RITUAL_PEDESTAL.get()
+                                : TheKerllos.VOID_RITUAL_PEDESTAL.get();
+                        slot = new ItemSlot().bind(new PedestalDisplaySlot(level, tablePos.offset(offset), expectedPedestal));
                         slot.slotStyle(style -> style.acceptQuickMove(false)
                                 .hoverOverlay(NO_SLOT_BG)
                                 .showItemTooltips(true));
@@ -285,8 +296,12 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
         return row;
     }
 
-    private static boolean isCenterGrid(final int row, final int column) {
+    private static boolean isVoidCenterGrid(final int row, final int column) {
         return row >= 2 && row <= 4 && column >= 2 && column <= 4;
+    }
+
+    private static boolean isSourceCenterGrid(final int row, final int column) {
+        return row >= 1 && row <= 3 && column >= 1 && column <= 3;
     }
 
     private static boolean hasSlot(final int[] columns, final int column) {
@@ -298,20 +313,23 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
         return false;
     }
 
-    /** 只读展示槽：完全禁止点击放取/拖拽/快捷移动，只实时镜像对应虚无仪式基座上存放的物品。 */
+    /** 只读展示槽：完全禁止点击放取/拖拽/快捷移动，只实时镜像对应仪式基座上存放的物品。 */
     private static final class PedestalDisplaySlot extends Slot {
         private final Level level;
         private final BlockPos pedestalPos;
+        private final Block expectedPedestal;
 
-        private PedestalDisplaySlot(final Level level, final BlockPos pedestalPos) {
+        private PedestalDisplaySlot(final Level level, final BlockPos pedestalPos, final Block expectedPedestal) {
             super(new SimpleContainer(1), 0, 0, 0);
             this.level = level;
             this.pedestalPos = pedestalPos.immutable();
+            this.expectedPedestal = expectedPedestal;
         }
 
         @Override
         public ItemStack getItem() {
             if (level != null && level.isLoaded(pedestalPos)
+                    && level.getBlockState(pedestalPos).is(expectedPedestal)
                     && level.getBlockEntity(pedestalPos) instanceof VoidRitualPedestalBlockEntity pedestal) {
                 return pedestal.getHeld().copy();
             }

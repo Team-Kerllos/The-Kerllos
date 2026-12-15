@@ -20,12 +20,15 @@ final class VoidRitualArrayJeiBridge {
     static void registerCategories(final IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(
                 new VoidRitualArrayCategory(registration.getJeiHelpers().getGuiHelper()),
+                new SourceRitualArrayCategory(registration.getJeiHelpers().getGuiHelper()),
                 new VoidSacrificeCircleCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     static void registerRecipes(final IRecipeRegistration registration) {
         registration.addRecipes(VoidRitualArrayCategory.RECIPE_TYPE,
                 List.of(VoidRitualArrayCategory.PreviewRecipe.INSTANCE));
+        registration.addRecipes(SourceRitualArrayCategory.RECIPE_TYPE,
+                List.of(SourceRitualArrayCategory.PreviewRecipe.INSTANCE));
         registration.addRecipes(VoidSacrificeCircleCategory.RECIPE_TYPE,
                 List.of(VoidSacrificeCircleCategory.PreviewRecipe.INSTANCE));
     }
@@ -34,6 +37,9 @@ final class VoidRitualArrayJeiBridge {
         registration.addRecipeCatalysts(VoidRitualArrayCategory.RECIPE_TYPE,
                 DemoRegistry.DEMO_ITEM.get(),
                 TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get());
+        registration.addRecipeCatalysts(SourceRitualArrayCategory.RECIPE_TYPE,
+                DemoRegistry.SOURCE_ITEM.get(),
+                TheKerllos.SOURCE_RITUAL_PEDESTAL_ITEM.get());
         registration.addRecipeCatalysts(VoidSacrificeCircleCategory.RECIPE_TYPE,
                 TheKerllos.VOID_SACRIFICE_ALTAR_ITEM.get(),
                 TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get());
