@@ -450,4 +450,53 @@ public final class DemoRegistryGameTests {
                 "Breaking a required block must immediately deactivate crown particles");
         helper.succeed();
     }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void voidRitualTableCraftingRecipeRequiresVoidObsidian(final GameTestHelper helper) {
+        final var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+            @Override
+            public net.minecraft.world.item.ItemStack quickMoveStack(
+                    final net.minecraft.world.entity.player.Player player, final int index) {
+                return net.minecraft.world.item.ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(final net.minecraft.world.entity.player.Player player) {
+                return true;
+            }
+        };
+        final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 3, 3);
+        grid.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
+        grid.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        grid.setItem(4, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        grid.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        grid.setItem(6, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        grid.setItem(7, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        grid.setItem(8, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+
+        final var manager = helper.getLevel().getRecipeManager();
+        final var matched = manager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel());
+        helper.assertTrue(matched.isPresent(), "Void ritual table recipe must match valid 3x3 layout");
+        helper.assertTrue(new ResourceLocation(TheKerllos.MODID, "void_ritual_table").equals(matched.get().getId()),
+                "Matched recipe id must be thekerllos:void_ritual_table");
+        final var result = matched.get().assemble(grid, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(DemoRegistry.DEMO_ITEM.get()) && result.getCount() == 1,
+                "Recipe output must be 1 void_ritual_table");
+
+        // Replacing any void obsidian with vanilla obsidian must not craft the void ritual table.
+        grid.setItem(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OBSIDIAN));
+        helper.assertTrue(manager.getRecipeFor(
+                        net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
+                "Mixing vanilla obsidian into the pattern must not match any recipe");
+
+        // Misaligned book must not match.
+        grid.setItem(4, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        grid.setItem(1, net.minecraft.world.item.ItemStack.EMPTY);
+        grid.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
+        helper.assertTrue(manager.getRecipeFor(
+                        net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
+                "Misaligned book must not match void_ritual_table");
+        helper.succeed();
+    }
 }
