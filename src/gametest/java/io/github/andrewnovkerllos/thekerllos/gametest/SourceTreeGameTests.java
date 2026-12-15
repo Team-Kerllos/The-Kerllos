@@ -48,12 +48,12 @@ public final class SourceTreeGameTests {
     private SourceTreeGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void sourceLogRegisteredWithPillarAxesTagsAndDrop(final GameTestHelper helper) {
         final Block block = TheKerllos.SOURCE_LOG.get();
         helper.assertTrue(block instanceof RotatedPillarBlock,
                 "source_log must be a RotatedPillarBlock");
-        final BlockPos rel = new BlockPos(8, 3, 7);
+        final BlockPos rel = new BlockPos(0, 1, 0);
         final BlockPos abs = helper.absolutePos(rel);
         for (final Direction.Axis axis : Direction.Axis.values()) {
             final BlockState state = block.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
@@ -80,12 +80,12 @@ public final class SourceTreeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "compact_arena", timeoutTicks = 20)
     public static void sourceLeavesRegisteredWithDecayTagsAndShearsDrop(final GameTestHelper helper) {
         final Block block = TheKerllos.SOURCE_LEAVES.get();
         helper.assertTrue(block instanceof LeavesBlock, "source_leaves must be a LeavesBlock");
-        final BlockPos logRel = new BlockPos(7, 3, 7);
-        final BlockPos leafRel = new BlockPos(8, 3, 7);
+        final BlockPos logRel = new BlockPos(1, 2, 2);
+        final BlockPos leafRel = new BlockPos(2, 2, 2);
         final BlockPos leafAbs = helper.absolutePos(leafRel);
         helper.setBlock(logRel, TheKerllos.SOURCE_LOG.get());
         helper.setBlock(leafRel, block.defaultBlockState());
@@ -454,9 +454,9 @@ public final class SourceTreeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void sourceWoodKitStrippingTagsLootAndRecipesWork(final GameTestHelper helper) {
-        final BlockPos rel = new BlockPos(4, 2, 4);
+        final BlockPos rel = new BlockPos(0, 1, 0);
         final BlockPos abs = helper.absolutePos(rel);
 
         // 1. Axe stripping preserves AXIS for both source_log -> stripped_source_log and source_wood -> stripped_source_wood.
@@ -561,7 +561,7 @@ public final class SourceTreeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void sourceCrystalSmeltingOutputsMatchWoodRatiosAndExcludesSlab(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipes = level.getRecipeManager();
@@ -622,7 +622,7 @@ public final class SourceTreeGameTests {
                 "source_slab must NOT have a smelting recipe");
 
         // 5. 真实原版熔炉烧炼端到端验证：烧 1 块本源原木，输出槽实际产出 4 个本源结晶。
-        final BlockPos furnaceRel = new BlockPos(5, 3, 5);
+        final BlockPos furnaceRel = new BlockPos(0, 1, 0);
         final BlockPos furnacePos = helper.absolutePos(furnaceRel);
         helper.setBlock(furnaceRel, Blocks.FURNACE);
         final var furnace = (net.minecraft.world.level.block.entity.FurnaceBlockEntity) level.getBlockEntity(furnacePos);

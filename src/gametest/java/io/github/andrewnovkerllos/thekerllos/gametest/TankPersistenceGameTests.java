@@ -22,11 +22,11 @@ public final class TankPersistenceGameTests {
     private TankPersistenceGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void breakingAFilledTankKeepsItsMana(final GameTestHelper helper) {
-        helper.setBlock(new BlockPos(6, 3, 6), TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
-                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(6, 3, 6)));
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
         tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 300),
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
 
@@ -38,9 +38,9 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void placingTheItemRestoresTheMana(final GameTestHelper helper) {
-        final BlockPos rel = new BlockPos(10, 3, 6);
+        final BlockPos rel = new BlockPos(0, 1, 0);
         helper.setBlock(rel, TheKerllos.VOID_MANA_TANK.get());
         final BlockPos abs = helper.absolutePos(rel);
         final VoidManaTankBlockEntity tank = (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(abs);
@@ -60,14 +60,14 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void emptyTankItemHasNoTooltipData(final GameTestHelper helper) {
         final ItemStack empty = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
         helper.assertTrue(VoidManaTankItem.storedMana(empty) == 0,
                 "A freshly crafted tank must report 0 mB");
         helper.assertTrue(empty.getTag() == null, "A fresh tank item must not carry NBT");
 
-        final BlockPos rel = new BlockPos(4, 3, 6);
+        final BlockPos rel = new BlockPos(0, 1, 0);
         helper.setBlock(rel, TheKerllos.VOID_MANA_TANK.get());
         final BlockPos abs = helper.absolutePos(rel);
         final VoidManaTankBlockEntity tank = (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(abs);
@@ -81,11 +81,11 @@ public final class TankPersistenceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void tankUseKeepsAcceptingOnlyVoidMana(final GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 3, 2), TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
-                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(2, 3, 2)));
+                (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
         final int sourceFilled = tank.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 100),
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(sourceFilled == 0, "Source mana must never enter the void tank");

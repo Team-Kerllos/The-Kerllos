@@ -25,14 +25,14 @@ public final class IceBoltDamageGameTests {
     private IceBoltDamageGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
     public static void twoBoltsInSameTickBothDamage(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "ice-bolt-damage-test"));
-        final Vec3 playerPos = helper.absoluteVec(new Vec3(8.5, 2, 8.5));
+        final Vec3 playerPos = helper.absoluteVec(new Vec3(1.5, 2, 2.5));
         player.setPos(playerPos.x, playerPos.y, playerPos.z);
         player.setNoGravity(true);
-        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 8.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
         pig.setNoGravity(true);
         final float before = pig.getHealth();
 
@@ -55,14 +55,14 @@ public final class IceBoltDamageGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 30)
+    @GameTest(template = "compact_arena", timeoutTicks = 30)
     public static void blockedOrInvulnerableHitDoesNotFreeze(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "ice-bolt-invuln-test"));
-        final Vec3 playerPos = helper.absoluteVec(new Vec3(8.5, 2, 12.5));
+        final Vec3 playerPos = helper.absoluteVec(new Vec3(1.5, 2, 2.5));
         player.setPos(playerPos.x, playerPos.y, playerPos.z);
         player.setNoGravity(true);
-        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 12.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
         pig.setNoGravity(true);
         pig.setInvulnerable(true);
 

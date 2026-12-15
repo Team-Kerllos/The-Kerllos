@@ -23,12 +23,12 @@ public final class VoidTankGameTests {
     private VoidTankGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void tankHoldsOneThousandMillibucketsOfVoidManaOnly(final GameTestHelper helper) {
         // setBlock takes structure-relative coordinates; getBlockEntity needs the absolute
         // position, so convert the same relative offset via absolutePos.
-        final BlockPos pos = helper.absolutePos(new BlockPos(7, 3, 4));
-        helper.setBlock(new BlockPos(7, 3, 4), TheKerllos.VOID_MANA_TANK.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
                 (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(pos);
 
@@ -54,9 +54,9 @@ public final class VoidTankGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void tankCollisionHugsTheModelShell(final GameTestHelper helper) {
-        final BlockPos pos = new BlockPos(9, 3, 4);
+        final BlockPos pos = new BlockPos(0, 1, 0);
         helper.setBlock(pos, TheKerllos.VOID_MANA_TANK.get());
         final VoxelShape shape = helper.getBlockState(pos).getShape(helper.getLevel(), helper.absolutePos(pos));
         helper.assertTrue(shape.min(Direction.Axis.X) == 2.0d / 16.0d
@@ -71,10 +71,10 @@ public final class VoidTankGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void tankLoadSanitizesCorruptNbt(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(7, 3, 4));
-        helper.setBlock(new BlockPos(7, 3, 4), TheKerllos.VOID_MANA_TANK.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
                 (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(pos);
 

@@ -120,8 +120,8 @@ minecraft {
             // 仅输出 INFO 及以上日志并关闭 REGISTRIES 全量调试打印，保留测试结果汇总。
             property 'forge.logging.markers', ''
             property 'forge.logging.console.level', 'info'
-            // 短生命周期测试服务端只用 C1 编译层，减少启动期 JIT 耗时。
-            jvmArgs '-XX:+TieredCompilation', '-XX:TieredStopAtLevel=1'
+            // 短生命周期测试服务端：使用 C1 编译层、ParallelGC 与适中堆尺寸，缩短启动与停服开销。
+            jvmArgs '-XX:+TieredCompilation', '-XX:TieredStopAtLevel=1', '-Xms512m', '-Xmx1536m', '-XX:+UseParallelGC'
             mods {
                 "${mod_id}" {
                     source sourceSets.gametest
@@ -236,4 +236,31 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// 每次运行 GameTest 前仅清理临时实体与玩家数据（保留已生成的 region 区块缓存避免重复生成耗时），
+// 并关闭同步写盘与离线版本检查，缩短启动/存盘用时并避免残留实体污染。
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        project.delete(
+                project.file('run-gametest/world/entities'),
+                project.file('run-gametest/world/playerdata')
+        )
+        def propsFile = project.file('run-gametest/server.properties')
+        if (propsFile.isFile()) {
+            def text = propsFile.getText('UTF-8')
+            def updated = text.replace('sync-chunk-writes=true', 'sync-chunk-writes=false')
+            if (updated != text) {
+                propsFile.setText(updated, 'UTF-8')
+            }
+        }
+        def fmlConfig = project.file('run-gametest/config/fml.toml')
+        if (fmlConfig.isFile()) {
+            def text = fmlConfig.getText('UTF-8')
+            def updated = text.replace('versionCheck = true', 'versionCheck = false')
+            if (updated != text) {
+                fmlConfig.setText(updated, 'UTF-8')
+            }
+        }
+    }
 }

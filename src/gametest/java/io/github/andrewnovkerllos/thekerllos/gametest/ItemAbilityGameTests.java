@@ -52,7 +52,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class ItemAbilityGameTests {
     private static final String ARENA = "ability_arena";
-    private static final String SMALL_ARENA = "small_arena";
+    private static final String COMPACT_ARENA = "compact_arena";
     private static final String TINY = "tiny";
     private static final Map<UUID, List<Spawn>> SPAWNS = new HashMap<>();
     private static final List<FreezeProbe> FREEZE_PROBES = new ArrayList<>();
@@ -60,10 +60,10 @@ public final class ItemAbilityGameTests {
     private ItemAbilityGameTests() {
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 30)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 30)
     public static void iceBoltDisappearsOnBlockImpact(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
-        helper.setBlock(10, 3, 8, Blocks.STONE);
+        final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
+        helper.setBlock(3, 2, 2, Blocks.STONE);
         final IceBolt bolt = new IceBolt(helper.getLevel(), player);
         bolt.setPos(player.getX(), player.getY() + 0.5, player.getZ());
         bolt.setNoGravity(true);
@@ -76,10 +76,10 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 30)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 30)
     public static void iceBoltDisappearsOnEntityImpact(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
-        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 8.5));
+        final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
         pig.setNoGravity(true);
         final float health = pig.getHealth();
         final IceBolt bolt = new IceBolt(helper.getLevel(), player);
@@ -98,9 +98,9 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 30)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 30)
     public static void switchingHotbarCancelsAllOrbiters(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
+        final FakePlayer player = player(helper, new Vec3(2.5, 2, 2.5));
         final List<Spawn> spawns = record(player);
         for (int attempt = 0; attempt < 3; attempt++) {
             player.getInventory().selected = 0;
@@ -121,9 +121,9 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
     public static void changingSelectedStackIsCaughtByServerTick(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
+        final FakePlayer player = player(helper, new Vec3(2.5, 2, 2.5));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
         final List<Spawn> spawns = record(player);
         TheKerllos.KERLLOS_BLADE.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -141,9 +141,9 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 80)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 80)
     public static void fullChargeLaunchesFourAndTenFollowups(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
+        final FakePlayer player = player(helper, new Vec3(2.5, 2, 2.5));
         player.setXRot(-90); // Fire upward so terrain cannot remove projectiles before assertions.
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
         final List<Spawn> spawns = record(player);
@@ -174,10 +174,10 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 100)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 100)
     public static void iceBoltFreezeHolds140ForSixtyTicksThenThaws(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 2, 8.5));
-        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(10.5, 2, 8.5));
+        final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
+        final Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
         pig.setNoGravity(true);
         final IceBolt bolt = new IceBolt(helper.getLevel(), player);
         bolt.setPos(player.getX(), player.getY() + 0.4, player.getZ());
@@ -276,13 +276,13 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
     public static void blueIceYieldsIceShard(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
+        final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
         // Survival player: the drop hook intentionally skips creative instabuild.
         player.getAbilities().instabuild = false;
-        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
-        helper.setBlock(new BlockPos(10, 3, 8), Blocks.BLUE_ICE);
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.BLUE_ICE);
         // 120 independent 15% rolls: the chance of zero drops is 0.85^120, far below test flakiness.
         for (int i = 0; i < 120; i++) {
             MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
@@ -299,12 +299,12 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 40)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
     public static void mysticLeafDropsFromShearedLeaves(final GameTestHelper helper) {
-        final FakePlayer player = player(helper, new Vec3(8.5, 3, 8.5));
+        final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
         player.getAbilities().instabuild = false;
-        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 8));
-        helper.setBlock(new BlockPos(10, 3, 8), Blocks.SPRUCE_LEAVES);
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.SPRUCE_LEAVES);
         final net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(pos).inflate(8.0d);
 
         // Bare hand must never produce a leaf.
@@ -320,7 +320,7 @@ public final class ItemAbilityGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.SHEARS));
 
         // Common leaves (birch here) at 5%: 300 rolls make a zero-drop outcome essentially impossible.
-        helper.setBlock(new BlockPos(10, 3, 8), Blocks.BIRCH_LEAVES);
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.BIRCH_LEAVES);
         for (int i = 0; i < 300; i++) {
             MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
                     Blocks.BIRCH_LEAVES.defaultBlockState(), player));
@@ -333,7 +333,7 @@ public final class ItemAbilityGameTests {
         }
 
         // Spruce at 15%: 120 rolls is already decisive.
-        helper.setBlock(new BlockPos(10, 3, 8), Blocks.SPRUCE_LEAVES);
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.SPRUCE_LEAVES);
         for (int i = 0; i < 120; i++) {
             MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(helper.getLevel(), pos,
                     Blocks.SPRUCE_LEAVES.defaultBlockState(), player));
@@ -448,9 +448,9 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = SMALL_ARENA)
+    @GameTest(template = TINY)
     public static void sourceMasonryTagsLootAndPlacement(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(4, 3, 4));
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
         final var level = helper.getLevel();
         final var stairs = TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS.get();
         final var slab = TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB.get();
@@ -477,7 +477,7 @@ public final class ItemAbilityGameTests {
         final var drops = net.minecraft.world.level.block.Block.getDrops(doubled, level, pos, null, null, pick);
         helper.assertTrue(drops.size() == 1 && drops.get(0).is(slab.asItem()) && drops.get(0).getCount() == 2,
                 "双台阶必须掉落两个台阶");
-        final FakePlayer player = player(helper, new Vec3(6.5, 3, 6.5));
+        final FakePlayer player = player(helper, new Vec3(0.5, 1, 0.5));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pillar));
         for (final var face : net.minecraft.core.Direction.values()) {
             final var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);
@@ -548,11 +548,11 @@ public final class ItemAbilityGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = SMALL_ARENA, timeoutTicks = 60)
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 60)
     public static void isomericHoneycombDropsGuaranteeFirstNaturalNestAndResistExploits(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        final BlockPos floorRel = new BlockPos(7, 2, 7);
-        final BlockPos rel = new BlockPos(7, 3, 7);
+        final BlockPos floorRel = new BlockPos(2, 1, 2);
+        final BlockPos rel = new BlockPos(2, 2, 2);
         final BlockPos pos = helper.absolutePos(rel);
         final BlockPos floorPos = helper.absolutePos(floorRel);
         final net.minecraft.world.phys.AABB dropBox = new net.minecraft.world.phys.AABB(pos).inflate(2.5d);

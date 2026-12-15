@@ -176,12 +176,11 @@ public final class ManaGameTests {
     private ManaGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void playerPoolEnforcesTotalCap(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "mana-test"));
-        player.setPos(helper.absoluteVec(new Vec3(8.5, 3, 8.5)).x,
-                helper.absoluteVec(new Vec3(8.5, 3, 8.5)).y,
-                helper.absoluteVec(new Vec3(8.5, 3, 8.5)).z);
+        final Vec3 origin = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+        player.setPos(origin.x, origin.y, origin.z);
 
         final CompoundTag tag = ManaStorage.playerTag(player);
         ManaStorage.set(tag, ManaAttribute.MANA1, 600);

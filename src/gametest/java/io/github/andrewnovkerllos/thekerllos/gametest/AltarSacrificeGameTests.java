@@ -43,20 +43,20 @@ public final class AltarSacrificeGameTests {
     private AltarSacrificeGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
     public static void deathNearAltarWithCoreFeedsTheTank(final GameTestHelper helper) {
-        final BlockPos altarPos = helper.absolutePos(new BlockPos(6, 3, 6));
+        final BlockPos altarPos = helper.absolutePos(new BlockPos(4, 3, 4));
         for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
                 VoidManaBurstEntity.class, new AABB(altarPos).inflate(5.0d))) {
             stale.discard();
         }
-        helper.setBlock(new BlockPos(6, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(new BlockPos(4, 3, 4), TheKerllos.VOID_SACRIFICE_ALTAR.get());
         final VoidSacrificeAltarBlockEntity altar =
                 (VoidSacrificeAltarBlockEntity) helper.getLevel().getBlockEntity(altarPos);
         altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
 
         final BlockPos tankPos = altarPos.offset(1, 0, 0);
-        helper.setBlock(new BlockPos(7, 3, 6), TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(new BlockPos(5, 3, 4), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
                 (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(tankPos);
         helper.assertTrue(tank.getFluid().isEmpty(), "The tank starts empty");
@@ -88,17 +88,17 @@ public final class AltarSacrificeGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
     public static void deathWithoutCoreDoesNotFeedTheTank(final GameTestHelper helper) {
-        final BlockPos altarPos = helper.absolutePos(new BlockPos(11, 3, 6));
+        final BlockPos altarPos = helper.absolutePos(new BlockPos(4, 3, 4));
         for (final VoidManaBurstEntity stale : helper.getLevel().getEntitiesOfClass(
                 VoidManaBurstEntity.class, new AABB(altarPos).inflate(5.0d))) {
             stale.discard();
         }
-        helper.setBlock(new BlockPos(11, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        helper.setBlock(new BlockPos(4, 3, 4), TheKerllos.VOID_SACRIFICE_ALTAR.get());
 
         final BlockPos tankPos = altarPos.offset(1, 0, 0);
-        helper.setBlock(new BlockPos(12, 3, 6), TheKerllos.VOID_MANA_TANK.get());
+        helper.setBlock(new BlockPos(5, 3, 4), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
                 (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(tankPos);
 
@@ -171,12 +171,12 @@ public final class AltarSacrificeGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 80)
+    @GameTest(template = "medium_arena", timeoutTicks = 80)
     public static void physicalManaBurstBlockedByObstacleAndInterceptedByCloserTank(final GameTestHelper helper) {
-        final BlockPos altarRel = new BlockPos(5, 3, 7);
+        final BlockPos altarRel = new BlockPos(3, 3, 4);
         // 起点为献祭台物品位置（y+1.37=4.37）、终点为储罐盖子（y+14.9/16≈3.93），中段射线穿过 y=4 层（midRel）。
-        final BlockPos midRel = new BlockPos(6, 4, 7);
-        final BlockPos targetRel = new BlockPos(7, 3, 7);
+        final BlockPos midRel = new BlockPos(4, 4, 4);
+        final BlockPos targetRel = new BlockPos(5, 3, 4);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         final BlockPos midPos = helper.absolutePos(midRel);
         final BlockPos targetPos = helper.absolutePos(targetRel);
@@ -268,11 +268,11 @@ public final class AltarSacrificeGameTests {
      * 十字臂在 y10..16。断言：整体 X/Z 被十字臂撑到 0..1（底座段收进 2/16），
      * 且不存在全高 12×12 或 10×10 的整柱——那是旧版颈部隐形墙的几何来源。
      */
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void altarCollisionFollowsTheModel(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(9, 3, 6));
-        helper.setBlock(new BlockPos(9, 3, 6), TheKerllos.VOID_SACRIFICE_ALTAR.get());
-        final VoxelShape shape = helper.getBlockState(new BlockPos(9, 3, 6))
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_SACRIFICE_ALTAR.get());
+        final VoxelShape shape = helper.getBlockState(new BlockPos(0, 1, 0))
                 .getShape(helper.getLevel(), pos);
 
         helper.assertTrue(shape.min(net.minecraft.core.Direction.Axis.Y) == 0.0d
@@ -298,9 +298,9 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
     public static void ritualPedestalCollisionAndHeldItemWorkflow(final GameTestHelper helper) {
-        final BlockPos rel = new BlockPos(4, 3, 6);
+        final BlockPos rel = new BlockPos(2, 2, 2);
         final BlockPos pos = helper.absolutePos(rel);
         for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
                 new AABB(pos).inflate(2.0d))) {
@@ -469,9 +469,9 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
     public static void voidSandEmbedsAndReturnsVoidCoreOnUseFallAndBreak(final GameTestHelper helper) {
-        final BlockPos rel = new BlockPos(3, 5, 10);
+        final BlockPos rel = new BlockPos(2, 3, 2);
         final BlockPos pos = helper.absolutePos(rel);
         final AABB scanBox = new AABB(pos).inflate(2.5d);
         for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox)) {
@@ -564,9 +564,9 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
     public static void voidSandPistonMoveDoesNotDuplicateVoidCore(final GameTestHelper helper) {
-        final BlockPos rel = new BlockPos(5, 5, 10);
+        final BlockPos rel = new BlockPos(2, 3, 2);
         final BlockPos pos = helper.absolutePos(rel);
         final AABB scanBox = new AABB(pos).inflate(2.5d);
         for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class, scanBox)) {
@@ -823,9 +823,9 @@ public final class AltarSacrificeGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
     public static void voidSacrificeCircleLodestoneParticleLifecycle(final GameTestHelper helper) {
-        final BlockPos altarRel = new BlockPos(5, 4, 7);
+        final BlockPos altarRel = new BlockPos(2, 3, 2);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
 
@@ -889,9 +889,9 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
     public static void pulsePathChecksTheFenceAboveItsBlock(final GameTestHelper helper) {
-        final BlockPos altar = new BlockPos(4, 3, 6);
+        final BlockPos altar = new BlockPos(2, 3, 4);
         final BlockPos tank = altar.east(4);
         helper.setBlock(altar, TheKerllos.VOID_SACRIFICE_ALTAR.get());
         helper.setBlock(tank, TheKerllos.VOID_MANA_TANK.get());
@@ -905,12 +905,12 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 60)
+    @GameTest(template = "medium_arena", timeoutTicks = 60)
     public static void lockedBlockedTankSwitchesToClearTank(final GameTestHelper helper) {
-        final BlockPos altarRel = new BlockPos(5, 3, 7);
-        final BlockPos wallRel = new BlockPos(6, 4, 7);
-        final BlockPos blockedTankRel = new BlockPos(7, 3, 7);
-        final BlockPos clearTankRel = new BlockPos(5, 3, 5);
+        final BlockPos altarRel = new BlockPos(3, 3, 4);
+        final BlockPos wallRel = new BlockPos(4, 4, 4);
+        final BlockPos blockedTankRel = new BlockPos(5, 3, 4);
+        final BlockPos clearTankRel = new BlockPos(3, 3, 2);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         final BlockPos blockedTankPos = helper.absolutePos(blockedTankRel);
         final BlockPos clearTankPos = helper.absolutePos(clearTankRel);
@@ -949,11 +949,11 @@ public final class AltarSacrificeGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 100)
+    @GameTest(template = "medium_arena", timeoutTicks = 100)
     public static void concurrentDeathsAndPartialTankOverflowPreserveAllMana(final GameTestHelper helper) {
-        final BlockPos altarRel = new BlockPos(5, 3, 7);
-        final BlockPos tankARel = new BlockPos(7, 3, 7);
-        final BlockPos tankBRel = new BlockPos(5, 3, 5);
+        final BlockPos altarRel = new BlockPos(3, 3, 4);
+        final BlockPos tankARel = new BlockPos(5, 3, 4);
+        final BlockPos tankBRel = new BlockPos(3, 3, 2);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         final BlockPos tankAPos = helper.absolutePos(tankARel);
         final BlockPos tankBPos = helper.absolutePos(tankBRel);

@@ -66,16 +66,16 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void manaFluidBlockCanBePlaced(final GameTestHelper helper) {
-        final BlockPos pos = new BlockPos(4, 3, 4);
+        final BlockPos pos = new BlockPos(0, 1, 0);
         helper.setBlock(pos, ManaFluids.SOURCE.block.get());
         helper.assertTrue(helper.getBlockState(pos).is(ManaFluids.SOURCE.block.get()),
                 "The source mana fluid block must be placeable");
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void redglowSuspensionIsRegistered(final GameTestHelper helper) {
         final ManaFluids.ManaFluidSet set = ManaFluids.REDGLOW_SUSPENSION;
         helper.assertTrue(set.type.get() != null, "redglow_suspension must have a fluid type");
@@ -86,7 +86,7 @@ public final class FluidGameTests {
         helper.assertTrue(set.block.get().getFluidState(set.block.get().defaultBlockState()).isSource(),
                 "redglow_suspension block must hold a source fluid");
 
-        final BlockPos pos = new BlockPos(6, 3, 6);
+        final BlockPos pos = new BlockPos(0, 1, 0);
         helper.setBlock(pos, set.block.get());
         helper.assertTrue(helper.getBlockState(pos).is(set.block.get()),
                 "The redglow suspension block must be placeable");
@@ -101,11 +101,11 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "medium_arena", timeoutTicks = 20)
     public static void redglowCrystallizesOnContactWithAllFourTriggers(final GameTestHelper helper) {
         final Block suspension = ManaFluids.REDGLOW_SUSPENSION.block.get();
         final List<Block> triggers = List.of(Blocks.ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.MAGMA_BLOCK);
-        final BlockPos first = new BlockPos(2, 3, 4);
+        final BlockPos first = new BlockPos(1, 3, 4);
         for (int i = 0; i < triggers.size(); i++) {
             final BlockPos pos = first.offset(i * 2, 0, 0);
             // 同时覆盖向触发方块旁倒液体，以及后来把触发方块放到已有源头边上。
@@ -202,12 +202,12 @@ public final class FluidGameTests {
                 .create(LootContextParamSets.BLOCK);
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
     public static void redglowCrystallizationChainsOnlyThroughFaceConnectedSources(final GameTestHelper helper) {
         final Block suspension = ManaFluids.REDGLOW_SUSPENSION.block.get();
         final Block crystal = TheKerllos.REDGLOW_CRYSTAL_BLOCK.get();
         final BlockState flowing = suspension.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
-        final BlockPos root = new BlockPos(3, 3, 4);
+        final BlockPos root = new BlockPos(2, 3, 4);
         final BlockPos side = root.east();
         final BlockPos upper = side.above();
         final BlockPos corner = upper.south();
@@ -246,10 +246,10 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void crystalCauldronAcceptsAnyFluid(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(2, 3, 2));
-        helper.setBlock(new BlockPos(2, 3, 2), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
         final SourceCrystalCauldronBlockEntity cauldron =
                 (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(pos);
         helper.assertTrue(cauldron != null, "the crystal cauldron must have a block entity");
@@ -268,10 +268,10 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void crystalCauldronCollisionMatchesVanilla(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
-        helper.setBlock(new BlockPos(3, 3, 3), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
         final net.minecraft.world.phys.shapes.VoxelShape shape = helper.getLevel()
                 .getBlockState(pos)
                 .getShape(helper.getLevel(), pos, net.minecraft.world.phys.shapes.CollisionContext.empty());
@@ -286,9 +286,9 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tiny", timeoutTicks = 40)
     public static void creativeScoopReplacesTheHeldBucket(final GameTestHelper helper) {
-        final BlockPos relative = new BlockPos(5, 3, 5);
+        final BlockPos relative = new BlockPos(0, 1, 0);
         final BlockPos pos = helper.absolutePos(relative);
         final var block = TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get();
         helper.setBlock(relative, block);
@@ -308,10 +308,10 @@ public final class FluidGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 60)
+    @GameTest(template = "compact_arena", timeoutTicks = 60)
     public static void cauldronReactionRequiresItemsInside(final GameTestHelper helper) {
-        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(7, 3, 7));
-        helper.setBlock(new BlockPos(7, 3, 7), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.setBlock(new BlockPos(2, 2, 2), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
         final SourceCrystalCauldronBlockEntity cauldron =
                 (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
         cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
@@ -335,13 +335,12 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 120)
+    @GameTest(template = "compact_arena", timeoutTicks = 120)
     public static void crystalCauldronConvertsWaterWithSlimeBallAndPoweredDust(
             final GameTestHelper helper) {
-        // 注意：本测试必须独占一块场地——manaFluidBlockCanBePlaced 占 (4,3,4)、
-        // collision 占 (3,3,3) 等，批量并行共享世界时坐标重叠会互相覆盖方块。
-        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(9, 3, 9));
-        helper.setBlock(new BlockPos(9, 3, 9), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        // 本测试运行在独立 compact_arena 内，避免与并行测试的坐标重叠。
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.setBlock(new BlockPos(2, 2, 2), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
         final SourceCrystalCauldronBlockEntity cauldron =
                 (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
         cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));
@@ -382,11 +381,11 @@ public final class FluidGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 70)
+    @GameTest(template = "compact_arena", timeoutTicks = 70)
     public static void crystalCauldronRejectsUnderchargedDustAndReregistersOnLoad(
             final GameTestHelper helper) {
-        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(11, 3, 9));
-        helper.setBlock(new BlockPos(11, 3, 9), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
+        final BlockPos cauldronPos = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.setBlock(new BlockPos(2, 2, 2), TheKerllos.REDGLOW_SUSPENSION_CAULDRON.get());
         final SourceCrystalCauldronBlockEntity cauldron =
                 (SourceCrystalCauldronBlockEntity) helper.getLevel().getBlockEntity(cauldronPos);
         cauldron.setFluid(new FluidStack(Fluids.WATER, 1000));

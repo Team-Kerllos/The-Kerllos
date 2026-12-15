@@ -29,7 +29,7 @@ public final class DemoRegistryGameTests {
     private DemoRegistryGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void mandatoryPrerequisitesAreLoadedAndRitualTableIsRegistered(final GameTestHelper helper) {
         helper.assertTrue(ModList.get().isLoaded("ldlib2"),
                 "Mandatory prerequisite ldlib2 must be loaded");
@@ -53,12 +53,12 @@ public final class DemoRegistryGameTests {
                 "The ritual table item must be registered");
 
         // Unformed ritual table must reject GUI opening cleanly.
-        final BlockPos pos = helper.absolutePos(new BlockPos(9, 3, 4));
-        helper.setBlock(new BlockPos(9, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), DemoRegistry.DEMO_BLOCK.get());
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "demo-registry-test"));
         final InteractionResult result = DemoRegistry.DEMO_BLOCK.get().use(
-                helper.getBlockState(new BlockPos(9, 3, 4)), helper.getLevel(), pos, player,
+                helper.getBlockState(new BlockPos(0, 1, 0)), helper.getLevel(), pos, player,
                 InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(pos.getX() + 0.5d,
                         pos.getY() + 0.5d, pos.getZ() + 0.5d),
                         net.minecraft.core.Direction.UP, pos, false));
@@ -68,10 +68,10 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "compact_arena", timeoutTicks = 20)
     public static void ritualTableDropsContainedItemsWhenBroken(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 4));
-        helper.setBlock(new BlockPos(10, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.setBlock(new BlockPos(2, 2, 2), DemoRegistry.DEMO_BLOCK.get());
         final var be = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
                 helper.getLevel(), pos);
         helper.assertTrue(be != null, "Ritual table must expose its block entity");
@@ -93,10 +93,10 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tiny", timeoutTicks = 20)
     public static void ritualTableLoadClampsSizeAndSupportsReviveCaps(final GameTestHelper helper) {
-        final BlockPos pos = helper.absolutePos(new BlockPos(11, 3, 4));
-        helper.setBlock(new BlockPos(11, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.setBlock(new BlockPos(0, 1, 0), DemoRegistry.DEMO_BLOCK.get());
         final var be = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
                 helper.getLevel(), pos);
         helper.assertTrue(be != null, "Ritual table must expose its block entity");
@@ -283,10 +283,10 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
     public static void ritualTableMigratesLegacy17SlotOverflowWithoutLosingItems(final GameTestHelper helper) {
-        final BlockPos hotPos = helper.absolutePos(new BlockPos(5, 3, 4));
-        final BlockPos diskPos = helper.absolutePos(new BlockPos(11, 3, 9));
+        final BlockPos hotPos = helper.absolutePos(new BlockPos(2, 3, 2));
+        final BlockPos diskPos = helper.absolutePos(new BlockPos(6, 3, 6));
         final var hotBox = new net.minecraft.world.phys.AABB(hotPos).inflate(2.0d);
         final var diskBox = new net.minecraft.world.phys.AABB(diskPos).inflate(2.0d);
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hotBox)
@@ -296,7 +296,7 @@ public final class DemoRegistryGameTests {
 
         // 1. 热加载路径（BE 已挂载到 ServerLevel 后调用 load）：
         // 旧中央 3×3 为 {3,4,5,7,8,9,11,12,13} -> 新槽 0..8；旧外圈 {0,1,2,6,10,14,15,16} -> 立即弹出。
-        helper.setBlock(new BlockPos(5, 3, 4), DemoRegistry.DEMO_BLOCK.get());
+        helper.setBlock(new BlockPos(2, 3, 2), DemoRegistry.DEMO_BLOCK.get());
         final var hotBe = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
                 helper.getLevel(), hotPos);
         helper.assertTrue(hotBe != null, "Hot ritual table BE must exist");
