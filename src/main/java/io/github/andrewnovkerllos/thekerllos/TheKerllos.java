@@ -591,6 +591,14 @@ public final class TheKerllos {
             ITEMS.register("source_crystal_stone_brick_wall",
                     () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_WALL.get(), new Item.Properties()));
 
+    public static final RegistryObject<Block> SOURCE_CHISELED_STONE_BRICKS =
+            BLOCKS.register("source_chiseled_stone_bricks",
+                    () -> new Block(BlockBehaviour.Properties.copy(Blocks.CHISELED_STONE_BRICKS)));
+
+    public static final RegistryObject<Item> SOURCE_CHISELED_STONE_BRICKS_ITEM =
+            ITEMS.register("source_chiseled_stone_bricks",
+                    () -> new BlockItem(SOURCE_CHISELED_STONE_BRICKS.get(), new Item.Properties()));
+
     /** 本源石英柱：沿用原版石英柱三轴旋转与镐掘属性。 */
     public static final RegistryObject<Block> SOURCE_QUARTZ_PILLAR =
             BLOCKS.register("source_quartz_pillar",
@@ -672,6 +680,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get());
+                        output.accept(SOURCE_CHISELED_STONE_BRICKS_ITEM.get());
                         output.accept(SOURCE_QUARTZ_PILLAR_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
                         output.accept(ISOMERIC_HONEYCOMB.get());

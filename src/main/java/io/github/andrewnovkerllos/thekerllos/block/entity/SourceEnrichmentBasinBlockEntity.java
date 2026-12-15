@@ -59,7 +59,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     public static final int COMPOSTABLE_MB = 5;
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
-    /** 原版建筑方块（石英柱/石砖）+ 本源魔力 → 本源建筑方块 所需的魔力，mB（本源结晶催化）。 */
+    /** 原版建筑方块（石英柱/石砖/錾制石砖）+ 本源魔力 → 本源建筑方块 所需的魔力，mB（本源结晶催化）。 */
     public static final int SOURCE_BLOCK_INFUSE_COST_MB = 100;
     /** 萤红混合粉 → 充能萤红混合粉 所需的魔力，mB（红石火把催化）。 */
     public static final int CHARGE_DUST_COST_MB = 500;
@@ -215,7 +215,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     tryAlloyIron(drop);
                 }
             } else if (stack.is(net.minecraft.world.item.Items.QUARTZ_PILLAR)
-                    || stack.is(net.minecraft.world.item.Items.STONE_BRICKS)) {
+                    || stack.is(Items.STONE_BRICKS) || stack.is(Items.CHISELED_STONE_BRICKS)) {
                 if (!held.is(TheKerllos.SOURCE_CRYSTAL.get())) {
                     convertDrop(drop, type);
                 } else {
@@ -407,6 +407,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 && !stack.is(TheKerllos.ICE_SHARD.get()) && !stack.is(TheKerllos.SOURCE_CRYSTAL.get())
                 && !stack.is(Items.IRON_INGOT) && !stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())
                 && !stack.is(Items.QUARTZ_PILLAR) && !stack.is(Items.STONE_BRICKS)
+                && !stack.is(Items.CHISELED_STONE_BRICKS)
                 && net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(stack.getItem()) > 0.0f;
     }
 
@@ -512,7 +513,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
 
     /**
      * 本源建筑方块逐件催化转化（本源结晶催化，不消耗催化剂）：
-     * 石英柱 → 本源石英柱，石砖 → 本源镶晶石砖；单个方块消耗 {@value #SOURCE_BLOCK_INFUSE_COST_MB} mB 本源魔力。
+     * 石英柱 → 本源石英柱，石砖 → 本源镶晶石砖，錾制石砖 → 本源錾制石砖；单个方块消耗 {@value #SOURCE_BLOCK_INFUSE_COST_MB} mB 本源魔力。
      *
      * @return 实际转化的方块数量
      */
@@ -529,6 +530,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             output = TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get();
         } else if (input.is(net.minecraft.world.item.Items.STONE_BRICKS)) {
             output = TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get();
+        } else if (input.is(Items.CHISELED_STONE_BRICKS)) {
+            output = TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get();
         } else {
             return 0;
         }

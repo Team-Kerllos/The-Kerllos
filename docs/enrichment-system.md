@@ -28,7 +28,7 @@
 
 - **冰之碎片**：每个化作 **10 mB** 本源魔力并消耗自身。
 - **本源结晶**（`thekerllos:source_crystal`）：每个化作 **25 mB** 本源魔力并消耗自身（本源原木及其木质衍生方块不再直接投入富集池产魔，需先经熔炉烧炼为本源结晶）。
-- **堆肥桶可接收物品**（`ComposterBlock.COMPOSTABLES` 中登记的普通堆肥物，含本源树叶与本源树苗，排除已有专用分支的冰之碎片、本源结晶、铁锭、萤红混合粉、石英柱和石砖，且未携带独立魔力 NBT、不在富集黑名单内）：每件化作 **5 mB** 本源魔力并消耗自身。
+- **堆肥桶可接收物品**（`ComposterBlock.COMPOSTABLES` 中登记的普通堆肥物，含本源树叶与本源树苗，排除已有专用分支的冰之碎片、本源结晶、铁锭、萤红混合粉、石英柱、石砖和錾制石砖，且未携带独立魔力 NBT、不在富集黑名单内）：每件化作 **5 mB** 本源魔力并消耗自身。
 - 以上固定投料均按件逐个结算；池内剩余空间不足单件产出量时直接充满并消耗该件物品；池内已满（500 mB）时不消耗，剩余物品留在池中。
 
 ## 冰霜钢锭合成（催化反应）
@@ -88,13 +88,14 @@
 
 1. 置物台上**放有 1 枚本源结晶**（`thekerllos:source_crystal`）作为催化剂；
 2. 池内有 **≥100 mB 本源魔力**；
-3. 池中投入**原版石英柱**（`minecraft:quartz_pillar`）或**原版石砖**（`minecraft:stone_bricks`）。
+3. 池中投入**原版石英柱**（`minecraft:quartz_pillar`）、**原版石砖**（`minecraft:stone_bricks`）或**原版錾制石砖**（`minecraft:chiseled_stone_bricks`）。
 
 满足后每 5 tick 自动按件结算：
 
 - 单个方块扣除 **100 mB** 本源魔力，消耗对应原版方块
 - 石英柱 → 在池正上方产出**本源石英柱**（`thekerllos:source_quartz_pillar`）
 - 石砖 → 在池正上方产出**本源镶晶石砖**（`thekerllos:source_crystal_stone_bricks`）
+- 錾制石砖 → 在池正上方产出**本源錾制石砖**（`thekerllos:source_chiseled_stone_bricks`）
 - **催化剂本源结晶留在置物台上，不会被消耗**
 - 500 mB 满池一次可连续转化 5 个方块，余下原料留在掉落物里；可在 JEI 的「魔力吸收」分类查看。
 

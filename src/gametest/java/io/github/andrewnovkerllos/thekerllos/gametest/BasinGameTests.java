@@ -572,14 +572,14 @@ public final class BasinGameTests {
                         && saplings.items().get(0).test(new ItemStack(Items.OAK_SAPLING))
                         && saplings.items().get(1).test(new ItemStack(TheKerllos.ICE_SHARD.get())),
                 "JEI 树苗催化槽应保留本源树苗，消耗槽必须排除它");
-        helper.assertTrue(recipes.size() == 6 && recipes.stream().flatMap(r -> r.items().stream())
+        helper.assertTrue(recipes.size() == 7 && recipes.stream().flatMap(r -> r.items().stream())
                         .allMatch(i -> !i.isEmpty() && java.util.Arrays.stream(i.getItems())
                                 .allMatch(SourceEnrichmentBasinBlockEntity::acceptsInput)),
-                "默认六项配方均有可投入的原料");
+                "默认七项配方均有可投入的原料");
         helper.assertFalse(SourceEnrichmentBasinBlockEntity.acceptsInput(new ItemStack(TheKerllos.PRIMAL_BADGE.get())),
                 "黑名单必须优先于原料登记");
         final var compost = net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES;
-        for (final Item item : List.of(Items.STONE_BRICKS, Items.QUARTZ_PILLAR)) {
+        for (final Item item : List.of(Items.STONE_BRICKS, Items.CHISELED_STONE_BRICKS, Items.QUARTZ_PILLAR)) {
             final boolean registered = compost.containsKey(item);
             final float old = compost.put(item, 0.3f);
             try {
@@ -1070,11 +1070,11 @@ public final class BasinGameTests {
                 "池上方应产出 5 个本源镶晶石砖");
         bricks.discard();
 
-        // 4. End-to-end real serverTick dispatch converts both blocks and leaves outputs untouched.
+        // 4. 真实调度应同时转化三种建筑方块并保留产物。
         for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox)) {
             stale.discard();
         }
-        basin.fill(new FluidStack(source, 200), action);
+        basin.fill(new FluidStack(source, 300), action);
         final ItemEntity tickPillar = new ItemEntity(helper.getLevel(),
                 pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
                 new ItemStack(Items.QUARTZ_PILLAR, 1), 0.0d, 0.0d, 0.0d);
@@ -1083,14 +1083,19 @@ public final class BasinGameTests {
                 pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
                 new ItemStack(Items.STONE_BRICKS, 1), 0.0d, 0.0d, 0.0d);
         tickBrick.setNoGravity(true);
+        final ItemEntity tickChiseled = new ItemEntity(helper.getLevel(),
+                pos.getX() + 0.5d, pos.getY() + 0.85d, pos.getZ() + 0.5d,
+                new ItemStack(Items.CHISELED_STONE_BRICKS), 0.0d, 0.0d, 0.0d);
+        tickChiseled.setNoGravity(true);
+        helper.getLevel().addFreshEntity(tickChiseled);
         helper.getLevel().addFreshEntity(tickPillar);
         helper.getLevel().addFreshEntity(tickBrick);
 
         helper.runAfterDelay(15, () -> {
-            helper.assertTrue(tickPillar.isRemoved() && tickBrick.isRemoved(),
-                    "真实 serverTick 应转化投入的石英柱与石砖");
+            helper.assertTrue(tickPillar.isRemoved() && tickBrick.isRemoved() && tickChiseled.isRemoved(),
+                    "真实 serverTick 应转化投入的石英柱、石砖与錾制石砖");
             helper.assertTrue(basin.getFluid().getAmount() <= SourceEnrichmentBasinBlockEntity.PASSIVE_MB,
-                    "200 mB 应已被两次转化消耗完毕");
+                    "300 mB 应已被三次转化消耗完毕");
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox,
                             e -> e.getItem().is(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get()))
                     .stream().mapToInt(e -> e.getItem().getCount()).sum() == 1,
@@ -1099,6 +1104,10 @@ public final class BasinGameTests {
                             e -> e.getItem().is(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()))
                     .stream().mapToInt(e -> e.getItem().getCount()).sum() == 1,
                     "真实 serverTick 后应保留 1 个本源镶晶石砖产物");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, outBox,
+                            e -> e.getItem().is(TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get()))
+                    .stream().mapToInt(e -> e.getItem().getCount()).sum() == 1,
+                    "真实 serverTick 后应保留 1 个本源錾制石砖产物");
             helper.succeed();
         });
     }

@@ -464,7 +464,8 @@ public final class ItemAbilityGameTests {
                         && new ItemStack(wall).is(net.minecraft.tags.ItemTags.WALLS),
                 "楼梯、台阶和墙的方块与物品标签应齐全");
         final var pick = new ItemStack(Items.IRON_PICKAXE);
-        for (final var block : List.of(stairs, slab, wall, pillar, TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS.get())) {
+        for (final var block : List.of(stairs, slab, wall, pillar, TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS.get(),
+                TheKerllos.SOURCE_CHISELED_STONE_BRICKS.get())) {
             final var state = block.defaultBlockState();
             helper.assertTrue(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
                     && pick.isCorrectToolForDrops(state), block + " 应可用铁镐开采");

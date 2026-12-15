@@ -85,6 +85,13 @@ public record ManaAbsorptionRecipe(
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
                         List.of(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get())),
+                        5),
+                new ManaAbsorptionRecipe(
+                        List.of(input(Items.CHISELED_STONE_BRICKS)),
+                        Ingredient.of(TheKerllos.SOURCE_CRYSTAL.get()),
+                        new FluidStack(ManaFluids.SOURCE.source.get(),
+                                SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
+                        List.of(new ItemStack(TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get())),
                         5)).stream()
                 .filter(recipe -> recipe.items().stream().noneMatch(Ingredient::isEmpty))
                 .toList();
