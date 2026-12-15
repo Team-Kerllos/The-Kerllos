@@ -17,7 +17,11 @@
     "top_cap_west": "thekerllos:block/source_ritual_pedestal/top_cap_west",
     "top_cap_up": "thekerllos:block/source_ritual_pedestal/top_cap_up",
     "top_cap_down": "thekerllos:block/source_ritual_pedestal/top_cap_down",
-    "particle": "thekerllos:block/source_ritual_pedestal/top_cap_up"
+    "particle": "thekerllos:block/source_ritual_pedestal/top_cap_up",
+    "pillar_north_emissive": "thekerllos:block/source_ritual_pedestal/pillar_north_emissive",
+    "pillar_east_emissive": "thekerllos:block/source_ritual_pedestal/pillar_east_emissive",
+    "pillar_south_emissive": "thekerllos:block/source_ritual_pedestal/pillar_south_emissive",
+    "pillar_west_emissive": "thekerllos:block/source_ritual_pedestal/pillar_west_emissive"
   },
   "elements": [
     {
@@ -87,6 +91,12 @@
           "texture": "#base_up",
           "cullface": "down"
         }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     },
     {
@@ -225,6 +235,63 @@
           "texture": "#top_cap_down"
         }
       }
+    },
+    {
+      "from": [
+        4,
+        2,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_north_emissive"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_east_emissive"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_south_emissive"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_west_emissive"
+        }
+      }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout"
 }
