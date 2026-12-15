@@ -186,7 +186,8 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             if (targetLevel.addFreshEntity(drop)) {
                 pending.remove();
                 setChanged();
-                LOGGER.warn("Void ritual table at {} migrated legacy outer/overflow item -> {}", pos, stack);
+                LOGGER.warn("{} at {} migrated legacy outer/overflow item -> {}",
+                        isSource() ? "Source ritual table" : "Void ritual table", pos, stack);
             }
         }
     }

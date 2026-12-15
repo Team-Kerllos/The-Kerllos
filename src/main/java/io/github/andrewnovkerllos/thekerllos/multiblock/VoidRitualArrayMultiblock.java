@@ -272,6 +272,21 @@ public final class VoidRitualArrayMultiblock {
         return CheckResult.FORMED;
     }
 
+    /** 轻量化空间预检：确认全部目标位在世界高度内、已加载且仅包含空气或已匹配方块（供客户端防误挥手与测试调用）。 */
+    public static boolean canBuildInWorld(final Level level, final BlockPos centerPos) {
+        for (final Entry entry : entries()) {
+            final BlockPos target = entry.worldPos(centerPos);
+            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                return false;
+            }
+            final BlockState actual = level.getBlockState(target);
+            if (!entry.matcher().test(actual) && !actual.isAir()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * 在世界中以 {@code centerPos} 为中心放置完整 118 块虚无仪式阵（含全部 16 座储罐）。
      * 放置前会原子校验全部目标位：超出世界高度范围、未加载或存在任何非匹配已有方块时中止放置，

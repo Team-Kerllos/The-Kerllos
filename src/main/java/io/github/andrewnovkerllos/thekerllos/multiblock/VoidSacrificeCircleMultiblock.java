@@ -198,26 +198,81 @@ public final class VoidSacrificeCircleMultiblock {
         return level != null && centerPos != null && isFormed(level, centerPos);
     }
 
+    /** 调试工具搭建结果：空间不足或存在非匹配已有方块时中止放置，绝不破坏世界内已有方块。 */
+    public record BuildResult(boolean success, @Nullable BlockPos blockedPos, @Nullable Component blockingBlock,
+                              boolean outOfBounds) {
+        public static final BuildResult SUCCESS = new BuildResult(true, null, null, false);
+
+        public static BuildResult outOfBounds(final BlockPos pos) {
+            return new BuildResult(false, pos, null, true);
+        }
+
+        public static BuildResult blocked(final BlockPos pos, final Component blockName) {
+            return new BuildResult(false, pos, blockName, false);
+        }
+
+        public Component failureMessage() {
+            if (success || blockedPos == null) {
+                return Component.empty();
+            }
+            if (outOfBounds) {
+                return Component.translatable("message.thekerllos.void_sacrifice_circle.out_of_bounds",
+                        blockedPos.getX(), blockedPos.getY(), blockedPos.getZ());
+            }
+            return Component.translatable("message.thekerllos.void_sacrifice_circle.blocked",
+                    blockedPos.getX(), blockedPos.getY(), blockedPos.getZ(),
+                    blockingBlock == null ? Component.empty() : blockingBlock);
+        }
+    }
+
+    /** 轻量化空间预检：确认全部 14 个目标位在世界高度内、已加载且仅包含空气或已匹配方块。 */
+    public static boolean canBuildInWorld(final Level level, final BlockPos centerPos) {
+        for (final Entry entry : entries()) {
+            final BlockPos target = entry.worldPos(centerPos);
+            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                return false;
+            }
+            final BlockState actual = level.getBlockState(target);
+            if (!entry.matcher().test(actual) && !actual.isAir()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
-     * 在世界中直接以 {@code centerPos} 为中心搭建完整 14 块虚无献祭法阵（含全部 4 座可选基座），
-     * 已有且满足目标状态的方块（含中心献祭台与已放物品的基座）均原样保留。供多方块调试工具使用。
+     * 在世界中以 {@code centerPos} 为中心搭建完整 14 块虚无献祭法阵（含全部 4 座可选基座）。
+     * 放置前原子校验全部目标位：超出世界高度范围、未加载或存在任何非匹配已有方块时中止放置，
+     * 绝不破坏世界内已有方块；已有且满足目标状态的方块（含中心献祭台与已放物品的基座）均原样保留。
+     * 供多方块调试工具使用。
      */
-    public static void buildInWorld(final Level level, final BlockPos centerPos) {
+    public static BuildResult buildInWorld(final Level level, final BlockPos centerPos) {
         if (level.isClientSide) {
-            return;
+            return BuildResult.SUCCESS;
         }
         final List<Entry> ordered = new ArrayList<>(entries());
         ordered.sort(java.util.Comparator.comparingInt(Entry::dy));
         for (final Entry entry : ordered) {
             final BlockPos target = entry.worldPos(centerPos);
             if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                return BuildResult.outOfBounds(target);
+            }
+            final BlockState actual = level.getBlockState(target);
+            if (entry.matcher().test(actual)) {
                 continue;
             }
+            if (!actual.isAir()) {
+                return BuildResult.blocked(target, actual.getBlock().getName());
+            }
+        }
+        for (final Entry entry : ordered) {
+            final BlockPos target = entry.worldPos(centerPos);
             if (entry.matcher().test(level.getBlockState(target))) {
                 continue;
             }
             level.setBlock(target, entry.previewState().get(), Block.UPDATE_ALL);
         }
+        return BuildResult.SUCCESS;
     }
 
     /** 汇总 JEI 预览底部显示的最低成型必选材料（末尾为中心主控方块；四角可选仪式基座最低 0 座，仅在 3D 场景展示）。 */

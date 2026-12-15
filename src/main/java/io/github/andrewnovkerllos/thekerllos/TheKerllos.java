@@ -302,7 +302,7 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity::new,
                     VOID_RITUAL_PEDESTAL.get()).build(null));
 
-    /** 本源仪式基座独立展示物品，不参与虚无仪式阵。 */
+    /** 本源仪式基座：单台可独立展示物品，亦为 11×9×11 本源仪式阵 16 座必选基座（十字 12 座只读映射至界面）。 */
     public static final RegistryObject<Block> SOURCE_RITUAL_PEDESTAL = BLOCKS.register("source_ritual_pedestal",
             () -> new io.github.andrewnovkerllos.thekerllos.block.VoidRitualPedestalBlock(
                     BlockBehaviour.Properties.copy(Blocks.POLISHED_DIORITE)

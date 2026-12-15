@@ -21,7 +21,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.UUID;
 
 /**
- * 虚无仪式台注册、强制前置依赖（ldlib2 + lodestone）与多方块校验测试。
+ * 虚无与本源仪式台注册、强制前置依赖（ldlib2 + lodestone）、双仪式阵多方块校验、
+ * 调试工具无破坏空间校验与旧多槽存档迁移测试。
  */
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
@@ -741,6 +742,9 @@ public final class DemoRegistryGameTests {
         level.setBlock(center, DemoRegistry.DEMO_BLOCK.get().defaultBlockState(), 2);
         final BlockPos voidBlocker = center.offset(-3, 0, -3);
         level.setBlock(voidBlocker, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .canBuildInWorld(level, center),
+                "Void ritual array canBuildInWorld must return false when obstructed");
         final var voidBuild = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
                 .buildInWorld(level, center);
         helper.assertFalse(voidBuild.success(), "Void ritual array debug build must fail when obstructed");
@@ -749,7 +753,142 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(level.getBlockState(center.offset(3, 0, 3)).isAir(),
                 "Aborted void ritual array build must not place partial blocks");
 
+        // 5. 虚无献祭法阵空间阻挡测试：目标位放泥土后必须拒绝放置且不破坏原方块；清障后搭建成功并成型。
+        level.setBlock(voidBlocker, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(center, TheKerllos.VOID_SACRIFICE_ALTAR.get().defaultBlockState(), 2);
+        final BlockPos circleBlocker = center.offset(1, -1, 0);
+        level.setBlock(circleBlocker, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock
+                        .canBuildInWorld(level, center),
+                "Void sacrifice circle canBuildInWorld must return false when obstructed");
+        final var circleBlockedUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+                new net.minecraft.world.item.context.UseOnContext(
+                        builder, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
+        helper.assertTrue(circleBlockedUse == InteractionResult.CONSUME
+                        && level.getBlockState(circleBlocker).is(net.minecraft.world.level.block.Blocks.DIRT)
+                        && level.getBlockState(center.offset(-1, -1, -1)).isAir(),
+                "Obstructed void sacrifice circle debug build must abort without destroying or placing blocks");
+        level.setBlock(circleBlocker, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock
+                        .canBuildInWorld(level, center),
+                "Clear void sacrifice circle canBuildInWorld must return true");
+        final var circleBuilt = io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock
+                .buildInWorld(level, center);
+        helper.assertTrue(circleBuilt.success()
+                        && io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock
+                        .isFormed(level, center),
+                "Clear void sacrifice circle debug build must succeed and validate as formed");
+
         builder.discard();
         helper.succeed();
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void sourceRitualTableMigratesLegacy21SlotOverflowWithoutLosingItems(final GameTestHelper helper) {
+        final BlockPos hotPos = helper.absolutePos(new BlockPos(1, 2, 1));
+        final BlockPos diskPos = helper.absolutePos(new BlockPos(3, 2, 3));
+        final var hotBox = new net.minecraft.world.phys.AABB(hotPos).inflate(2.0d);
+        final var diskBox = new net.minecraft.world.phys.AABB(diskPos).inflate(2.0d);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hotBox)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, diskBox)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 1. 热加载路径（本源台旧 21 槽按 3/5/5/5/3 行序：中央 3×3 为 {4,5,6,9,10,11,14,15,16} -> 新槽 0..8）。
+        helper.setBlock(new BlockPos(1, 2, 1), DemoRegistry.SOURCE_TABLE.get());
+        final var hotBe = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
+                helper.getLevel(), hotPos);
+        helper.assertTrue(hotBe != null && hotBe.isSource(), "Hot source ritual table BE must exist");
+
+        final var hotLegacyTag = new net.minecraft.nbt.CompoundTag();
+        final var hotItems = new net.minecraft.nbt.CompoundTag();
+        hotItems.putInt("Size", 21);
+        final var hotList = new net.minecraft.nbt.ListTag();
+        final var oldCenter0 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.QUARTZ, 2)
+                .save(new net.minecraft.nbt.CompoundTag());
+        oldCenter0.putInt("Slot", 4); // 旧中央第 0 格 -> 新槽 0
+        hotList.add(oldCenter0);
+        final var oldCenter8 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.AMETHYST_SHARD, 3)
+                .save(new net.minecraft.nbt.CompoundTag());
+        oldCenter8.putInt("Slot", 16); // 旧中央第 8 格 -> 新槽 8
+        hotList.add(oldCenter8);
+        final var oldOuter0 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 4)
+                .save(new net.minecraft.nbt.CompoundTag());
+        oldOuter0.putInt("Slot", 0); // 旧外圈北西格 -> 弹出
+        hotList.add(oldOuter0);
+        final var oldOuter20 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 5)
+                .save(new net.minecraft.nbt.CompoundTag());
+        oldOuter20.putInt("Slot", 20); // 旧外圈南东格 -> 弹出
+        hotList.add(oldOuter20);
+        hotItems.put("Items", hotList);
+        hotLegacyTag.put("items", hotItems);
+
+        final var dropsRule = helper.getLevel().getGameRules().getRule(
+                net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
+        final boolean previousDrops = dropsRule.get();
+        try {
+            dropsRule.set(false, helper.getLevel().getServer());
+            hotBe.load(hotLegacyTag);
+        } finally {
+            dropsRule.set(previousDrops, helper.getLevel().getServer());
+        }
+        helper.assertTrue(!hotBe.saveWithoutMetadata().contains("legacy_drops"),
+                "Delivered source legacy drops must not persist for a second drop");
+        helper.assertTrue(hotBe.getItems().getSlots() == 9,
+                "Legacy 21-slot source NBT must clamp handler size to 9");
+        helper.assertTrue(hotBe.getItems().getStackInSlot(0).is(net.minecraft.world.item.Items.QUARTZ)
+                        && hotBe.getItems().getStackInSlot(0).getCount() == 2,
+                "Legacy source center slot 4 must map to new center slot 0");
+        helper.assertTrue(hotBe.getItems().getStackInSlot(8).is(net.minecraft.world.item.Items.AMETHYST_SHARD)
+                        && hotBe.getItems().getStackInSlot(8).getCount() == 3,
+                "Legacy source center slot 16 must map to new center slot 8");
+        final var hotEmeraldDrops = helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, hotBox,
+                e -> e.getItem().is(net.minecraft.world.item.Items.EMERALD));
+        final var hotNuggetDrops = helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, hotBox,
+                e -> e.getItem().is(net.minecraft.world.item.Items.GOLD_NUGGET));
+        helper.assertTrue(hotEmeraldDrops.size() == 1 && hotEmeraldDrops.get(0).getItem().getCount() == 4,
+                "Hot-loaded legacy source outer slot 0 emeralds must pop without loss");
+        helper.assertTrue(hotNuggetDrops.size() == 1 && hotNuggetDrops.get(0).getItem().getCount() == 5,
+                "Hot-loaded legacy source outer slot 20 gold nuggets must pop without loss");
+        hotEmeraldDrops.forEach(net.minecraft.world.entity.Entity::discard);
+        hotNuggetDrops.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 2. 真实区块磁盘加载路径（load 时 level == null，随后 setLevel + onLoad 延迟安全弹出）。
+        final var diskBe = new io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity(
+                diskPos, DemoRegistry.SOURCE_TABLE.get().defaultBlockState());
+        final var diskLegacyTag = new net.minecraft.nbt.CompoundTag();
+        final var diskItems = new net.minecraft.nbt.CompoundTag();
+        diskItems.putInt("Size", 21);
+        final var diskList = new net.minecraft.nbt.ListTag();
+        final var diskCenter4 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLOWSTONE_DUST, 6)
+                .save(new net.minecraft.nbt.CompoundTag());
+        diskCenter4.putInt("Slot", 10); // 旧中央第 4 格 -> 新槽 4
+        diskList.add(diskCenter4);
+        final var diskOuter3 = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COPPER_INGOT, 3)
+                .save(new net.minecraft.nbt.CompoundTag());
+        diskOuter3.putInt("Slot", 3); // 旧外圈西北格 -> 延迟弹出
+        diskList.add(diskOuter3);
+        diskItems.put("Items", diskList);
+        diskLegacyTag.put("items", diskItems);
+
+        diskBe.load(diskLegacyTag);
+        helper.assertTrue(diskBe.getItems().getStackInSlot(4).is(net.minecraft.world.item.Items.GLOWSTONE_DUST)
+                        && diskBe.getItems().getStackInSlot(4).getCount() == 6,
+                "Disk-loaded legacy source center slot 10 must map to new center slot 4");
+        diskBe.setLevel(helper.getLevel());
+        diskBe.onLoad();
+
+        helper.runAfterDelay(2, () -> {
+            final var diskDrops = helper.getLevel().getEntitiesOfClass(
+                    net.minecraft.world.entity.item.ItemEntity.class, diskBox,
+                    e -> e.getItem().is(net.minecraft.world.item.Items.COPPER_INGOT));
+            helper.assertTrue(diskDrops.size() == 1 && diskDrops.get(0).getItem().getCount() == 3,
+                    "Disk-loaded legacy source outer slot 3 copper ingots must pop after onLoad");
+            diskDrops.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
     }
 }

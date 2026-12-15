@@ -140,7 +140,7 @@ public final class SourceRitualArrayCategory
                 .marginTop(4)
                 .flexDirection(FlexDirection.ROW));
 
-        final Button allBtn = makeControlButton(Component.translatable("jei.thekerllos.void_ritual_array.all"), 32,
+        final Button allBtn = makeControlButton(Component.translatable("jei.thekerllos.source_ritual_array.all"), 32,
                 event -> {
                     layerState[0] = -1;
                     refreshLayer.run();
@@ -194,10 +194,10 @@ public final class SourceRitualArrayCategory
 
     private static Component layerText(final int layer) {
         if (layer < 0) {
-            return Component.translatable("jei.thekerllos.void_ritual_array.layer_all",
+            return Component.translatable("jei.thekerllos.source_ritual_array.layer_all",
                     SourceRitualArrayMultiblock.SIZE_Y);
         }
-        return Component.translatable("jei.thekerllos.void_ritual_array.layer_single",
+        return Component.translatable("jei.thekerllos.source_ritual_array.layer_single",
                 layer + 1, SourceRitualArrayMultiblock.SIZE_Y);
     }
 }
