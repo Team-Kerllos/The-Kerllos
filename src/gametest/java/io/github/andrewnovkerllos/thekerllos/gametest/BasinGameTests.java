@@ -44,7 +44,7 @@ public final class BasinGameTests {
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)
-    public static void basinHasFullBlockCollisionAndWaterloggedState(final GameTestHelper helper) {
+    public static void basinShapeFollowsShelfAndWaterloggedState(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(8, 3, 8);
         final BlockState state = TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
                 .setValue(SourceEnrichmentBasinBlock.FACING, Direction.EAST)
@@ -52,12 +52,22 @@ public final class BasinGameTests {
         helper.setBlock(pos, state);
 
         final VoxelShape shape = helper.getBlockState(pos).getShape(helper.getLevel(), helper.absolutePos(pos));
-        helper.assertTrue(shape.min(Direction.Axis.X) == 2.0d / 16.0d && shape.max(Direction.Axis.X) == 14.0d / 16.0d,
-                "Collision must hug the model by being inset 2px on X");
-        helper.assertTrue(shape.min(Direction.Axis.Y) == 0.0d && shape.max(Direction.Axis.Y) == 1.0d,
-                "Collision must keep the full height on Y");
-        helper.assertTrue(shape.min(Direction.Axis.Z) == 2.0d / 16.0d && shape.max(Direction.Axis.Z) == 14.0d / 16.0d,
-                "Collision must hug the model by being inset 2px on Z");
+        for (final Direction facing : Direction.Plane.HORIZONTAL) {
+            final VoxelShape rotated = state.setValue(SourceEnrichmentBasinBlock.FACING, facing)
+                    .getShape(helper.getLevel(), helper.absolutePos(pos));
+            final var boxes = rotated.toAabbs();
+            for (final Direction side : Direction.Plane.HORIZONTAL) {
+                final double x = 0.5 + side.getStepX() * 7.0 / 16;
+                final double z = 0.5 + side.getStepZ() * 7.0 / 16;
+                helper.assertTrue(boxes.stream().anyMatch(box -> box.contains(x, 12.5 / 16, z)) == (side == facing),
+                        "置物台碰撞应只出现在正面");
+            }
+        }
+        helper.assertTrue(shape.toAabbs().stream().noneMatch(box ->
+                box.contains(0.5, 0.9, 0.5) || box.contains(0.2, 0.5, 0.5)),
+                "池口和晶柱两旁应留空");
+        helper.assertTrue(shape.toAabbs().stream().anyMatch(box -> box.contains(0.5, 11.5 / 16, 0.5)),
+                "池底应承接投料");
 
         final BlockState read = helper.getBlockState(pos);
         helper.assertTrue(read.getValue(SourceEnrichmentBasinBlock.FACING) == Direction.EAST,
@@ -69,6 +79,43 @@ public final class BasinGameTests {
         helper.assertTrue(shape.toAabbs().size() > 1,
                 "The bowl opening must be carved out of the collision, leaving a rim");
         helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 20)
+    public static void crystalAppearanceTracksSourceMana(final GameTestHelper helper) {
+        final BlockPos pos = new BlockPos(8, 3, 8);
+        final var level = helper.getLevel();
+        final var worldPos = helper.absolutePos(pos);
+        final var appearance = SourceEnrichmentBasinBlock.SOURCE_CHARGED;
+        final var execute = IFluidHandler.FluidAction.EXECUTE;
+        helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get().defaultBlockState()
+                .setValue(SourceEnrichmentBasinBlock.FACING, Direction.WEST)
+                .setValue(SourceEnrichmentBasinBlock.WATERLOGGED, true));
+        final var basin = (SourceEnrichmentBasinBlockEntity) level.getBlockEntity(worldPos);
+        basin.setHeld(new ItemStack(Items.OAK_SAPLING));
+        helper.assertTrue(!helper.getBlockState(pos).getValue(appearance), "空池应使用绿宝石色");
+        basin.fill(new FluidStack(ManaFluids.VOID.source.get(), 1), execute);
+        helper.assertTrue(!helper.getBlockState(pos).getValue(appearance), "虚无魔力不能使本源结晶变色");
+        basin.drain(1, execute);
+        final var source = new FluidStack(ManaFluids.SOURCE.source.get(), 2);
+        basin.fill(source, IFluidHandler.FluidAction.SIMULATE);
+        helper.assertTrue(!helper.getBlockState(pos).getValue(appearance), "模拟灌注不能改变外观");
+        basin.fill(source, execute);
+        helper.assertTrue(helper.getBlockState(pos).getValue(appearance), "存有本源魔力应显示本源结晶色");
+        basin.drain(1, execute);
+        helper.assertTrue(helper.getBlockState(pos).getValue(appearance), "剩余 1 mB 仍应显示本源结晶色");
+        final CompoundTag stored = basin.getUpdateTag();
+        basin.drain(1, execute);
+        helper.assertTrue(!helper.getBlockState(pos).getValue(appearance), "抽空后应恢复绿宝石色");
+        basin.load(stored);
+        helper.succeedWhen(() -> {
+            final BlockState state = helper.getBlockState(pos);
+            helper.assertTrue(state.getValue(appearance), "读取旧存档的本源魔力后应更新外观");
+            helper.assertTrue(state.getValue(SourceEnrichmentBasinBlock.FACING) == Direction.WEST
+                            && state.getValue(SourceEnrichmentBasinBlock.WATERLOGGED)
+                            && level.getBlockEntity(worldPos) == basin && basin.getHeld().is(Items.OAK_SAPLING),
+                    "切换外观须保留朝向、含水与置物台物品");
+        });
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)
@@ -555,6 +602,11 @@ public final class BasinGameTests {
         helper.setBlock(pos, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
         final var level = helper.getLevel();
         final BlockPos world = helper.absolutePos(pos);
+        // 测试世界会复用，避免上轮留在池沿的产物混入本轮统计或合并掉落物。
+        for (final ItemEntity stale : level.getEntitiesOfClass(ItemEntity.class,
+                new net.minecraft.world.phys.AABB(world).inflate(1.5d))) {
+            stale.discard();
+        }
         final var basin = (SourceEnrichmentBasinBlockEntity) level.getBlockEntity(world);
         final Item product = TheKerllos.SOURCE_SAPLING_ITEM.get();
         basin.setHeld(new ItemStack(product));
@@ -577,12 +629,16 @@ public final class BasinGameTests {
             final var outputs = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(world.above()),
                     drop -> drop.getItem().is(product));
             helper.assertTrue(outputs.size() == 1 && outputs.get(0).getItem().getCount() == 1 && sapling.isRemoved()
-                    && basin.getHeld().is(product) && basin.getFluid().getAmount() <= 1, "应成功产出一株并保留催化剂");
+                    && basin.getHeld().is(product) && basin.getFluid().getAmount() <= 1,
+                    "应成功产出一株并保留催化剂，出料数=" + outputs.size() + "，原料已消耗=" + sapling.isRemoved()
+                            + "，魔力=" + basin.getFluid().getAmount());
             final var output = outputs.get(0);
             basin.fill(new FluidStack(source, 500), action);
             helper.runAfterDelay(12, () -> {
                 helper.assertTrue(!shard.isRemoved() && shard.getItem().getCount() == 1 && !output.isRemoved()
-                                && basin.getFluid().getAmount() == 500, "补满后不能再次消耗产物和试剂");
+                                && basin.getFluid().getAmount() == 500, "补满后不能再次消耗产物和试剂，试剂="
+                                + shard.getItem().getCount() + "，试剂已移除=" + shard.isRemoved()
+                                + "，产物已移除=" + output.isRemoved() + "，魔力=" + basin.getFluid().getAmount());
                 shard.discard();
                 basin.setHeld(ItemStack.EMPTY);
                 basin.drain(500, action);
@@ -592,6 +648,7 @@ public final class BasinGameTests {
                     final int before = basin.getFluid().getAmount();
                     helper.assertTrue(basin.convertCompostable(invalid) == 5 && basin.getFluid().getAmount() == before + 5,
                             "主动投回本源树苗仍可堆肥");
+                    output.discard();
                     helper.succeed();
                 });
             });

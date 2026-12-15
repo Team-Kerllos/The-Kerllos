@@ -531,31 +531,20 @@ public final class ItemAbilityGameTests {
     @GameTest(template = TINY, timeoutTicks = 20)
     public static void sourceEnrichmentBasinRecipeIsRegistered(final GameTestHelper helper) {
         final var level = helper.getLevel();
-        final var dummyMenu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
-            @Override
-            public ItemStack quickMoveStack(final net.minecraft.world.entity.player.Player player, final int slot) {
-                return ItemStack.EMPTY;
-            }
-
-            @Override
-            public boolean stillValid(final net.minecraft.world.entity.player.Player player) {
-                return false;
-            }
-        };
-        final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
-        grid.setItem(0, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
-        grid.setItem(2, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
-        grid.setItem(3, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
-        grid.setItem(4, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE_SLAB));
-        grid.setItem(5, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
-        grid.setItem(7, new ItemStack(net.minecraft.world.item.Items.SMOOTH_STONE));
-
-        final var found = level.getRecipeManager().getRecipeFor(
-                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
-        helper.assertTrue(found.isPresent(), "Source enrichment basin crafting recipe must match");
-        final ItemStack result = found.get().assemble(grid, level.registryAccess());
+        final var grid = craftingGrid();
+        for (final int slot : new int[]{3, 5, 6, 7, 8}) {
+            grid.setItem(slot, new ItemStack(Items.POLISHED_DIORITE));
+        }
+        grid.setItem(0, new ItemStack(Items.GOLD_NUGGET));
+        grid.setItem(2, new ItemStack(Items.GOLD_NUGGET));
+        grid.setItem(4, new ItemStack(Items.EMERALD));
+        final var recipe = level.getRecipeManager().getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).orElseThrow();
+        final var result = recipe.assemble(grid, level.registryAccess());
         helper.assertTrue(result.is(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()) && result.getCount() == 1,
-                "Source enrichment basin recipe must output 1 smoothstone_source_enrichment_basin");
+                "五块磨制闪长岩、两粒金粒和一颗绿宝石应合成一座本源富集池");
+        grid.setItem(1, grid.removeItemNoUpdate(4));
+        helper.assertTrue(!recipe.matches(grid, level), "绿宝石必须位于中央");
         helper.succeed();
     }
 

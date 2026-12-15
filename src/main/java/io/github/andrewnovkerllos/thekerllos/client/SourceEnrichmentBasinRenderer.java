@@ -29,7 +29,7 @@ import net.minecraftforge.fluids.FluidStack;
  */
 public class SourceEnrichmentBasinRenderer implements BlockEntityRenderer<SourceEnrichmentBasinBlockEntity> {
     private static final float SHELF_TOP = 13.0f / 16.0f;
-    private static final double SHELF_DEPTH = 1.5d / 16.0d;
+    private static final double SHELF_DEPTH = 1.0d / 16.0d;
     private static final double CENTER = 0.5d;
     /** Items render centred on the origin, so the origin sits half an item above the shelf. */
     private static final float ITEM_SCALE = 0.28f;

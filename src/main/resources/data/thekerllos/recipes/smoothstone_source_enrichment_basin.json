@@ -2,16 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "S S",
-    "SBS",
-    " S "
+    "G G",
+    "DED",
+    "DDD"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:smooth_stone"
+    "G": {
+      "item": "minecraft:gold_nugget"
     },
-    "B": {
-      "item": "minecraft:smooth_stone_slab"
+    "D": {
+      "item": "minecraft:polished_diorite"
+    },
+    "E": {
+      "item": "minecraft:emerald"
     }
   },
   "result": {

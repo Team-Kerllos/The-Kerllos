@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.block.entity;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
@@ -82,6 +83,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         @Override
         protected void onContentsChanged() {
             setChanged();
+            updateCrystalAppearance();
             syncToClients();
             // 液量增加时由服务端发包喷汇聚粒子（客户端渲染器不参与生成）。
             if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
@@ -158,6 +160,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (level == null || level.isClientSide || level.getGameTime() % 5L != 0L) {
             return;
         }
+        // 旧存档和直接写入 NBT 的液量也需要与方块外观对齐。
+        updateCrystalAppearance();
         // Resolve the basin type once; it drives both the passive accumulation and the conversion.
         final ManaAttribute type = basinType();
         // 主世界的本源富集池会自行从环境中凝聚魔力：每分钟 1 mB，直到池满。
@@ -680,6 +684,19 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     /** Height of the fluid surface inside the pool, empty below the floor line. */
     public float fluidSurfaceY() {
         return POOL_FLOOR + fillRatio() * (POOL_TOP - POOL_FLOOR);
+    }
+
+    private void updateCrystalAppearance() {
+        if (level == null || level.isClientSide || isRemoved()) {
+            return;
+        }
+        final BlockState state = getBlockState();
+        final FluidStack fluid = tank.getFluid();
+        final boolean charged = !fluid.isEmpty() && fluid.getFluid().isSame(ManaFluids.SOURCE.source.get());
+        if (state.getValue(SourceEnrichmentBasinBlock.SOURCE_CHARGED) != charged) {
+            level.setBlock(worldPosition, state.setValue(SourceEnrichmentBasinBlock.SOURCE_CHARGED, charged),
+                    Block.UPDATE_CLIENTS);
+        }
     }
 
     private void syncToClients() {

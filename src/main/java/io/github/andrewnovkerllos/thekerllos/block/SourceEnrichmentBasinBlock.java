@@ -32,30 +32,39 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 平滑石本源富集池：满方块碰撞箱、可含水，正面朝向放置它的玩家。
- * 内侧的小置物台可以真实放置一枚物品，空手右键取回。
+ * 本源富集池可含水，正面朝向放置它的玩家。
+ * 正面的置物台可以真实放置一枚物品，空手右键取回。
  */
 public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    public static final BooleanProperty SOURCE_CHARGED = BooleanProperty.create("source_charged");
     /** Which mana attribute this basin converts: it only accepts drops carrying that attribute. */
     private final ManaAttribute basinType;
-    /**
-     * Collision hugs the 12x12 model footprint (2px inset on all four horizontal sides),
-     * with the 8x8 bowl opening above y=12/16 carved out.
-     */
-    private static final VoxelShape SHAPE = Shapes.join(
-            Shapes.box(2.0d / 16.0d, 0.0d, 2.0d / 16.0d, 14.0d / 16.0d, 1.0d, 14.0d / 16.0d),
-            Shapes.box(4.0d / 16.0d, 12.0d / 16.0d, 4.0d / 16.0d,
-                    12.0d / 16.0d, 1.0d, 12.0d / 16.0d),
-            BooleanOp.ONLY_FIRST);
+    // 底座、晶柱与四角石肋、池肩和中空池口共用，只有置物台与托架随朝向旋转。
+    private static final VoxelShape BODY = Shapes.or(
+            box(2, 0, 2, 14, 2, 14), box(3, 2, 3, 13, 3, 13), box(4, 3, 4, 12, 4, 12),
+            box(5, 4, 5, 11, 10, 11),
+            box(4, 5, 4, 6, 10, 6), box(10, 5, 4, 12, 10, 6),
+            box(4, 5, 10, 6, 10, 12), box(10, 5, 10, 12, 10, 12),
+            box(3, 10, 3, 13, 11, 13),
+            Shapes.join(box(2, 11, 2, 14, 16, 14), box(4, 12, 4, 12, 16, 12), BooleanOp.ONLY_FIRST));
+    private static final VoxelShape NORTH = Shapes.or(BODY, box(4, 12, 0, 12, 13, 2),
+            box(5, 11, 1, 6, 12, 2), box(10, 11, 1, 11, 12, 2));
+    private static final VoxelShape SOUTH = Shapes.or(BODY, box(4, 12, 14, 12, 13, 16),
+            box(5, 11, 14, 6, 12, 15), box(10, 11, 14, 11, 12, 15));
+    private static final VoxelShape WEST = Shapes.or(BODY, box(0, 12, 4, 2, 13, 12),
+            box(1, 11, 5, 2, 12, 6), box(1, 11, 10, 2, 12, 11));
+    private static final VoxelShape EAST = Shapes.or(BODY, box(14, 12, 4, 16, 13, 12),
+            box(14, 11, 5, 15, 12, 6), box(14, 11, 10, 15, 12, 11));
 
     public SourceEnrichmentBasinBlock(final Properties properties, final ManaAttribute basinType) {
         super(properties);
         this.basinType = basinType;
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(WATERLOGGED, Boolean.FALSE));
+                .setValue(WATERLOGGED, Boolean.FALSE)
+                .setValue(SOURCE_CHARGED, Boolean.FALSE));
     }
 
     /** The attribute this basin can convert; neighbour basins of other natures use their own. */
@@ -78,7 +87,7 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, WATERLOGGED);
+        builder.add(FACING, WATERLOGGED, SOURCE_CHARGED);
     }
 
     @Override
@@ -120,7 +129,12 @@ public class SourceEnrichmentBasinBlock extends BaseEntityBlock implements Simpl
     @Override
     public VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos,
                                final CollisionContext context) {
-        return SHAPE;
+        return switch (state.getValue(FACING)) {
+            case EAST -> EAST;
+            case SOUTH -> SOUTH;
+            case WEST -> WEST;
+            default -> NORTH;
+        };
     }
 
     @Override

@@ -1,0 +1,20 @@
+{
+  "parent": "thekerllos:block/smoothstone_source_enrichment_basin",
+  "textures": {
+    "plinth_north": "thekerllos:block/smoothstone_source_enrichment_basin/plinth_north_emerald",
+    "plinth_south": "thekerllos:block/smoothstone_source_enrichment_basin/plinth_south_emerald",
+    "plinth_west": "thekerllos:block/smoothstone_source_enrichment_basin/plinth_west_emerald",
+    "plinth_east": "thekerllos:block/smoothstone_source_enrichment_basin/plinth_east_emerald",
+    "heart_north": "thekerllos:block/smoothstone_source_enrichment_basin/heart_north_emerald",
+    "heart_south": "thekerllos:block/smoothstone_source_enrichment_basin/heart_south_emerald",
+    "heart_west": "thekerllos:block/smoothstone_source_enrichment_basin/heart_west_emerald",
+    "heart_east": "thekerllos:block/smoothstone_source_enrichment_basin/heart_east_emerald",
+    "pool_up": "thekerllos:block/smoothstone_source_enrichment_basin/pool_up_emerald",
+    "rim_north_north": "thekerllos:block/smoothstone_source_enrichment_basin/rim_north_north_emerald",
+    "rim_south_south": "thekerllos:block/smoothstone_source_enrichment_basin/rim_south_south_emerald",
+    "rim_east_east": "thekerllos:block/smoothstone_source_enrichment_basin/rim_east_east_emerald",
+    "rim_west_west": "thekerllos:block/smoothstone_source_enrichment_basin/rim_west_west_emerald",
+    "offering_up": "thekerllos:block/smoothstone_source_enrichment_basin/offering_up_emerald",
+    "particle": "thekerllos:block/smoothstone_source_enrichment_basin/rim_north_north_emerald"
+  }
+}

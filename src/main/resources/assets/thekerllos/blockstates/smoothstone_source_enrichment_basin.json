@@ -1,32 +1,62 @@
 {
   "variants": {
-    "facing=north,waterlogged=false": {
+    "facing=north,waterlogged=false,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald"
+    },
+    "facing=north,waterlogged=false,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin"
     },
-    "facing=north,waterlogged=true": {
+    "facing=north,waterlogged=true,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald"
+    },
+    "facing=north,waterlogged=true,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin"
     },
-    "facing=east,waterlogged=false": {
+    "facing=east,waterlogged=false,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald",
+      "y": 90
+    },
+    "facing=east,waterlogged=false,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin",
       "y": 90
     },
-    "facing=east,waterlogged=true": {
+    "facing=east,waterlogged=true,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald",
+      "y": 90
+    },
+    "facing=east,waterlogged=true,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin",
       "y": 90
     },
-    "facing=south,waterlogged=false": {
+    "facing=south,waterlogged=false,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald",
+      "y": 180
+    },
+    "facing=south,waterlogged=false,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin",
       "y": 180
     },
-    "facing=south,waterlogged=true": {
+    "facing=south,waterlogged=true,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald",
+      "y": 180
+    },
+    "facing=south,waterlogged=true,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin",
       "y": 180
     },
-    "facing=west,waterlogged=false": {
+    "facing=west,waterlogged=false,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald",
+      "y": 270
+    },
+    "facing=west,waterlogged=false,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin",
       "y": 270
     },
-    "facing=west,waterlogged=true": {
+    "facing=west,waterlogged=true,source_charged=false": {
+      "model": "thekerllos:block/smoothstone_source_enrichment_basin_emerald",
+      "y": 270
+    },
+    "facing=west,waterlogged=true,source_charged=true": {
       "model": "thekerllos:block/smoothstone_source_enrichment_basin",
       "y": 270
     }
