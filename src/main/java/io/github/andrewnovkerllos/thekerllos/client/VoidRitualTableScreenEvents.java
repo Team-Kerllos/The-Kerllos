@@ -12,11 +12,11 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 为虚无仪式台界面补上与原版箱子/附魔台一致的全屏暗化背景。
+ * 为仪式台界面补上与原版箱子/附魔台一致的全屏暗化背景。
  *
  * <p>LDLib2 的 {@code ModularUIContainerScreen} 默认不会调用
  * {@link net.minecraft.client.gui.screens.Screen#renderBackground}，因此在画面渲染前
- * 通过 {@link ScreenEvent.Render.Pre} 仅对虚无仪式台菜单调用一次原版暗化渐变
+ * 通过 {@link ScreenEvent.Render.Pre} 仅对仪式台菜单调用一次原版暗化渐变
  * （{@code 0xC0101010 -> 0xD0101010} 并触发 {@code BackgroundRendered} 事件）。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
@@ -31,6 +31,7 @@ public final class VoidRitualTableScreenEvents {
         }
         if (event.getScreen() instanceof AbstractContainerScreen<?> containerScreen
                 && DemoGuiBridge.isRitualTableMenu(containerScreen.getMenu())) {
+            DemoGuiBridge.updatePanelFrame(net.minecraft.Util.getMillis());
             containerScreen.renderBackground(event.getGuiGraphics());
         }
     }

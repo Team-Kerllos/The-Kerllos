@@ -29,6 +29,77 @@ public final class DemoRegistryGameTests {
     private DemoRegistryGameTests() {
     }
 
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void sourceTableOpensAloneAndRetainsAllSlots(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final BlockPos local = new BlockPos(2, 2, 2);
+        final BlockPos pos = helper.absolutePos(local);
+        helper.setBlock(local, DemoRegistry.SOURCE_TABLE.get());
+        final var state = level.getBlockState(pos);
+        final var table = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(level, pos);
+        helper.assertTrue(table != null && table.isSource() && table.getItems().getSlots() == 21, "本源台应有 21 格");
+        final var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "source-table"));
+        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), player) {
+            @Override
+            public void send(final net.minecraft.network.protocol.Packet<?> packet) {
+                // 无客户端连接，仅检查真实服务端菜单。
+            }
+        };
+        player.setPos(Vec3.atCenterOf(pos.above()));
+        try {
+            state.use(level, player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+            final var menu = player.containerMenu;
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.demo.DemoGuiBridge.isRitualTableMenu(menu)
+                    && menu.stillValid(player) && menu.slots.size() == 57, "无需成阵即可打开 21 格和玩家背包");
+            for (int i = 0; i < 21; i++) {
+                menu.getSlot(i).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.QUARTZ, i + 1));
+            }
+            final var saved = table.saveWithoutMetadata();
+            final var restored = new io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity(pos, state);
+            restored.load(saved);
+            for (int i = 0; i < 21; i++) {
+                helper.assertTrue(restored.getItems().getStackInSlot(i).getCount() == i + 1, "槽位存档错位 " + i);
+            }
+            level.removeBlock(pos, false);
+            helper.assertTrue(!menu.stillValid(player), "拆除后旧界面必须失效");
+            final var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(pos).inflate(1), e -> e.getItem().is(net.minecraft.world.item.Items.QUARTZ));
+            helper.assertTrue(drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 231, "应返还全部 21 格");
+            drops.forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            player.closeContainer();
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void sourcePedestalHoldsOneItem(final GameTestHelper helper) {
+        final BlockPos local = new BlockPos(0, 1, 0);
+        final BlockPos pos = helper.absolutePos(local);
+        helper.setBlock(local, TheKerllos.SOURCE_RITUAL_PEDESTAL.get());
+        final var level = helper.getLevel();
+        final var state = level.getBlockState(pos);
+        final var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos);
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "source-pedestal"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+                net.minecraft.world.item.Items.EMERALD, 2));
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        state.use(level, player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(pedestal != null && pedestal.getHeld().getCount() == 1
+                && player.getMainHandItem().getCount() == 1, "本源基座应只取一件物品");
+        player.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        state.use(level, player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(pedestal.getHeld().isEmpty() && player.getInventory().countItem(
+                net.minecraft.world.item.Items.EMERALD) == 1, "潜行取回基座物品");
+        player.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = "tiny", timeoutTicks = 20)
     public static void mandatoryPrerequisitesAreLoadedAndRitualTableIsRegistered(final GameTestHelper helper) {
         helper.assertTrue(ModList.get().isLoaded("ldlib2"),

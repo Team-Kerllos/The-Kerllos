@@ -302,6 +302,21 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity::new,
                     VOID_RITUAL_PEDESTAL.get()).build(null));
 
+    /** 本源仪式基座独立展示物品，不参与虚无仪式阵。 */
+    public static final RegistryObject<Block> SOURCE_RITUAL_PEDESTAL = BLOCKS.register("source_ritual_pedestal",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.VoidRitualPedestalBlock(
+                    BlockBehaviour.Properties.copy(Blocks.POLISHED_DIORITE)
+                            .noOcclusion()));
+
+    public static final RegistryObject<Item> SOURCE_RITUAL_PEDESTAL_ITEM = ITEMS.register("source_ritual_pedestal",
+            () -> new BlockItem(SOURCE_RITUAL_PEDESTAL.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity>>
+            SOURCE_RITUAL_PEDESTAL_BE = BLOCK_ENTITY_TYPES.register("source_ritual_pedestal",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity::new,
+                    SOURCE_RITUAL_PEDESTAL.get()).build(null));
+
     /** Void obsidian building block series: full block, stairs, slab, and wall with standard vanilla shapes. */
     public static final RegistryObject<Block> VOID_OBSIDIAN = BLOCKS.register("void_obsidian",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
@@ -657,6 +672,7 @@ public final class TheKerllos {
                         output.accept(VOID_MANA_TANK_ITEM.get());
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
                         output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
+                        output.accept(SOURCE_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(VOID_OBSIDIAN_ITEM.get());
                         output.accept(POLISHED_VOID_OBSIDIAN_ITEM.get());
                         output.accept(VOID_OBSIDIAN_STAIRS_ITEM.get());
@@ -830,6 +846,8 @@ public final class TheKerllos {
             event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
             event.registerBlockEntityRenderer(VOID_RITUAL_PEDESTAL_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::new);
+            event.registerBlockEntityRenderer(SOURCE_RITUAL_PEDESTAL_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::new);
             event.registerBlockEntityRenderer(REDGLOW_SUSPENSION_CAULDRON_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceCrystalCauldronRenderer::new);

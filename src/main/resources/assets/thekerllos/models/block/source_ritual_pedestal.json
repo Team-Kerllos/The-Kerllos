@@ -1,0 +1,230 @@
+{
+  "format_version": "1.12.0",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "base_north": "thekerllos:block/source_ritual_pedestal/base_north",
+    "base_up": "thekerllos:block/source_ritual_pedestal/base_up",
+    "pillar_north": "thekerllos:block/source_ritual_pedestal/pillar_north",
+    "pillar_east": "thekerllos:block/source_ritual_pedestal/pillar_east",
+    "pillar_south": "thekerllos:block/source_ritual_pedestal/pillar_south",
+    "pillar_west": "thekerllos:block/source_ritual_pedestal/pillar_west",
+    "pillar_up": "thekerllos:block/source_ritual_pedestal/pillar_up",
+    "pillar_down": "thekerllos:block/source_ritual_pedestal/pillar_down",
+    "top_cap_north": "thekerllos:block/source_ritual_pedestal/top_cap_north",
+    "top_cap_east": "thekerllos:block/source_ritual_pedestal/top_cap_east",
+    "top_cap_south": "thekerllos:block/source_ritual_pedestal/top_cap_south",
+    "top_cap_west": "thekerllos:block/source_ritual_pedestal/top_cap_west",
+    "top_cap_up": "thekerllos:block/source_ritual_pedestal/top_cap_up",
+    "top_cap_down": "thekerllos:block/source_ritual_pedestal/top_cap_down",
+    "particle": "thekerllos:block/source_ritual_pedestal/top_cap_up"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#base_north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#base_north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#base_north"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#base_north"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            12,
+            12
+          ],
+          "texture": "#base_up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            12,
+            12
+          ],
+          "texture": "#base_up",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        2,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            12
+          ],
+          "texture": "#pillar_west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#pillar_up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": "#pillar_down"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        14,
+        2
+      ],
+      "to": [
+        14,
+        16,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#top_cap_north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#top_cap_east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#top_cap_south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            12,
+            2
+          ],
+          "texture": "#top_cap_west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            12,
+            12
+          ],
+          "texture": "#top_cap_up",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            12,
+            12
+          ],
+          "texture": "#top_cap_down"
+        }
+      }
+    }
+  ]
+}

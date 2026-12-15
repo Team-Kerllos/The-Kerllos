@@ -24,13 +24,14 @@ import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
+ * 本源仪式台直接打开独立的 21 槽界面。
  * 虚无仪式台：虚无仪式阵多方块结构成型后，右键打开 17 槽界面（中央 3×3 九宫格可交互，
  * 外圈 8 格只读显示结构内对应 8 座虚无仪式基座上的物品）；未成型时提示缺失位置并拒绝打开 GUI。
  * 外观使用 blockbench/虚无仪式台.bbmodel 导出的方块模型（虚无主题桌布 + 金边 + 顶面符文）。
  * 碰撞箱与原版附魔台一致：0,0,0 → 16,12,16（高 12/16）。
  *
  * <p>本类不引用任何 LDLib2 类型：GUI 在 {@link DemoGuiBridge} 中构建，仅在实例装有
- * ldlib2 且仪式阵已成型时通过 {@link #use} 触发，未安装时方块照常放置/挖掘。</p>
+ * ldlib2 且满足对应开启条件时通过 {@link #use} 触发，未安装时方块照常放置/挖掘。</p>
  */
 public class DemoCraftingBlock extends Block implements EntityBlock {
     /** 原版附魔台的碰撞箱（模型高 12/16）。 */
@@ -49,8 +50,9 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     @Override
     public InteractionResult use(final BlockState state, final Level level, final BlockPos pos,
                                  final Player player, final InteractionHand hand, final BlockHitResult hit) {
+        final boolean source = state.is(DemoRegistry.SOURCE_TABLE.get());
         if (level.isClientSide) {
-            if (!VoidRitualArrayMultiblock.isFormed(level, pos)) {
+            if (!source && !VoidRitualArrayMultiblock.isFormed(level, pos)) {
                 return InteractionResult.CONSUME;
             }
             return ModList.get().isLoaded("ldlib2")
@@ -61,10 +63,12 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
                 || DemoCraftingBlockEntity.at(level, pos) == null) {
             return InteractionResult.PASS;
         }
-        final VoidRitualArrayMultiblock.CheckResult check = VoidRitualArrayMultiblock.check(level, pos);
-        if (!check.formed()) {
-            serverPlayer.displayClientMessage(check.failureMessage(), true);
-            return InteractionResult.CONSUME;
+        if (!source) {
+            final VoidRitualArrayMultiblock.CheckResult check = VoidRitualArrayMultiblock.check(level, pos);
+            if (!check.formed()) {
+                serverPlayer.displayClientMessage(check.failureMessage(), true);
+                return InteractionResult.CONSUME;
+            }
         }
         if (!ModList.get().isLoaded("ldlib2")) {
             return InteractionResult.PASS;

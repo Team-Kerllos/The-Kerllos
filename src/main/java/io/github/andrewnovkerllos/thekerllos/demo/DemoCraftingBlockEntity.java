@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 本源仪式台按行保存全部 21 格，不走虚无旧档迁移。
  * 虚无仪式台的方块实体：中央 3×3 九宫格共 9 个可交互输入槽（外圈 8 格在 GUI 中只读镜像
  * 多方块结构内对应 8 座虚无仪式基座上的物品，不重复存盘）。不引用任何 LDLib2 类型——GUI
  * 的构建全部在 {@link DemoGuiBridge}（仅当实例装有 ldlib2 时才被加载）。
@@ -43,13 +44,9 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     private static final String LEGACY_DROPS_TAG = "legacy_drops";
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
-        @Override
-        protected void onContentsChanged(final int slot) {
-            setChanged();
-        }
-    };
-    private LazyOptional<IItemHandler> itemsCapability = LazyOptional.of(() -> items);
+    public static final int SOURCE_SLOT_COUNT = 21;
+    private final ItemStackHandler items;
+    private LazyOptional<IItemHandler> itemsCapability;
     /**
      * 旧 17 槽存档升级迁移暂存列表：区块从磁盘加载触发 {@link #load} 时 {@code level} 仍为 null，
      * 必须暂存并在 {@link #onLoad} 注入 {@link ServerLevel} 后弹出，避免旧槽物品静默丢失。
@@ -62,7 +59,19 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     private transient long clientLastArrayCheckTick = Long.MIN_VALUE;
 
     public DemoCraftingBlockEntity(final BlockPos pos, final BlockState state) {
-        super(DemoRegistry.DEMO_BLOCK_ENTITY.get(), pos, state);
+        super(state.is(DemoRegistry.SOURCE_TABLE.get())
+                ? DemoRegistry.SOURCE_BLOCK_ENTITY.get() : DemoRegistry.DEMO_BLOCK_ENTITY.get(), pos, state);
+        items = new ItemStackHandler(isSource() ? SOURCE_SLOT_COUNT : SLOT_COUNT) {
+            @Override
+            protected void onContentsChanged(final int slot) {
+                setChanged();
+            }
+        };
+        itemsCapability = LazyOptional.of(() -> items);
+    }
+
+    public boolean isSource() {
+        return getType() == DemoRegistry.SOURCE_BLOCK_ENTITY.get();
     }
 
     public boolean wasClientArrayFormed() {
@@ -92,7 +101,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         }
     }
 
-    /** The 9 center-grid inventory slots backing the GUI (shared by the server menu and the client UI). */
+    /** 界面与物品能力共用同一份库存。 */
     public ItemStackHandler getItems() {
         return items;
     }
@@ -127,22 +136,15 @@ public class DemoCraftingBlockEntity extends BlockEntity {
                 }
             }
         }
-        // Guard against missing/wrongly-typed items tags or forged Size values that would resize
-        // the handler to <9 (GUI OOB), <0 (chunk load crash), or huge sizes (OOM).
-        if (tag.contains(ITEMS_TAG, Tag.TAG_COMPOUND)) {
-            final CompoundTag saved = tag.getCompound(ITEMS_TAG);
-            final int savedSize = saved.contains("Size", Tag.TAG_INT) ? saved.getInt("Size") : SLOT_COUNT;
-            if (savedSize > SLOT_COUNT) {
-                migrateLegacyLayout(saved, savedSize);
-            } else {
-                final CompoundTag itemsTag = saved.copy();
-                itemsTag.putInt("Size", SLOT_COUNT);
-                items.deserializeNBT(itemsTag);
-            }
+        // 按方块类型固定容量，避免篡改 Size 改变槽数或让本源库存进入旧档迁移。
+        final CompoundTag saved = tag.getCompound(ITEMS_TAG);
+        final int savedSize = saved.getInt("Size");
+        if (!isSource() && savedSize > SLOT_COUNT) {
+            migrateLegacyLayout(saved, savedSize);
         } else {
-            for (int i = 0; i < SLOT_COUNT; i++) {
-                items.setStackInSlot(i, ItemStack.EMPTY);
-            }
+            final CompoundTag itemsTag = saved.copy();
+            itemsTag.putInt("Size", isSource() ? SOURCE_SLOT_COUNT : SLOT_COUNT);
+            items.deserializeNBT(itemsTag);
         }
         // 若是已加载到服务端的方块实体收到热 load（此时 level 非空），立即弹出迁移物品；
         // 若是区块从磁盘反序列化（此时 level 为 null），则留给 onLoad() 在服务端安全弹出。

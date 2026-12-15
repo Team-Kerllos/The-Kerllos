@@ -10,6 +10,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import com.lowdragmc.lowdraglib2.math.Position;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
@@ -27,12 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * 虚无仪式台 GUI 的 LDLib2 桥接：**唯一引用 LDLib2 类型的类**。
- * 方块与方块实体都无条件注册（标签/战利品表不会因条件注册而刷缺失引用错误），
- * 只有本类在实例装有 ldlib2 时才会被加载——{@link DemoCraftingBlock#use} 里先检查
- * {@code ModList.isLoaded("ldlib2")} 再调用 {@link #open}，未安装时 JVM 永不触碰本类。
- */
+/** 两种仪式台共用的 LDLib2 菜单，槽位顺序由服务端与客户端共同构建。 */
 public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
     /** 7×7 网格里每一行有槽的列号（0..6），其余位置留空。 */
     private static final int[][] SLOT_ROWS = {
@@ -43,6 +39,9 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             {2, 3, 4},
             {1, 5},
             {3}
+    };
+    private static final int[][] SOURCE_ROWS = {
+            {1, 2, 3}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, {1, 2, 3}
     };
     private static final int SLOT = 18;
     /** 面板与原版大箱子 GUI 同尺寸。 */
@@ -59,10 +58,31 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
     private static final int INV_COLS = 9;
     private static final int HOTBAR_GAP = 4;
 
-    /** 背景贴图：176×222 的完整界面（含槽位框与符文），1:1 贴。 */
-    private static final IGuiTexture PANEL_TEXTURE = SpriteTexture
-            .of(new ResourceLocation(TheKerllos.MODID, "textures/gui/demo_panel.png"))
-            .setSprite(0, 0, PANEL_W, PANEL_H);
+    private static final SpriteTexture VOID_PANEL = panel("demo_panel");
+    private static final SpriteTexture SOURCE_PANEL = panel("source_ritual_panel");
+
+    private static SpriteTexture panel(final String name) {
+        return SpriteTexture.of(new ResourceLocation(TheKerllos.MODID, "textures/gui/" + name + ".png"))
+                .setSprite(0, 0, PANEL_W, PANEL_H);
+    }
+
+    /** 11 列 × 9 行，最后 3 格空置。两套面板共用帧坐标。 */
+    private static final Position[] FRAMES = createFrames();
+
+    private static Position[] createFrames() {
+        final Position[] frames = new Position[96];
+        for (int i = 0; i < frames.length; i++) {
+            frames[i] = Position.ORIGIN.add(i % 11 * PANEL_W, i / 11 * PANEL_H);
+        }
+        return frames;
+    }
+
+    public static void updatePanelFrame(final long millis) {
+        final Position position = FRAMES[(int) ((millis / 100L) % FRAMES.length)];
+        VOID_PANEL.setSpritePosition(position);
+        SOURCE_PANEL.setSpritePosition(position);
+    }
+
     /** 槽位自身不再画底图，避免和背景里的槽框重复渲染。 */
     private static final IGuiTexture NO_SLOT_BG = new ColorRectTexture(0x00000000);
 
@@ -81,7 +101,7 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
         BlockUIMenuType.openUI(player, pos);
     }
 
-    /** 判断给定容器菜单是否属于虚无仪式台，供客户端渲染背景暗化时识别。 */
+    /** 判断给定容器菜单是否属于仪式台，供客户端渲染背景暗化时识别。 */
     public static boolean isRitualTableMenu(final AbstractContainerMenu menu) {
         return menu instanceof ModularUIContainerMenu modularMenu
                 && modularMenu.uiHolder instanceof BoundBlockUIHolder;
@@ -115,9 +135,10 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
                     || level.getBlockEntity(holder.pos) != bound.openedBe) {
                 return false;
             }
-            return bound.isFormedCached(level, holder.pos);
+            return bound.openedBe.isSource() || bound.isFormedCached(level, holder.pos);
         }
-        if (!VoidRitualArrayMultiblock.isFormed(level, holder.pos)) {
+        if (!holder.blockState.is(DemoRegistry.SOURCE_TABLE.get())
+                && !VoidRitualArrayMultiblock.isFormed(level, holder.pos)) {
             return false;
         }
         return DemoCraftingBlockEntity.at(level, holder.pos) != null;
@@ -189,25 +210,31 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
     /** 与服务端菜单共用同一份构建逻辑，保证两端槽位顺序一致。 */
     private ModularUI buildUI(final Player player, final DemoCraftingBlockEntity demo) {
         final UIElement root = new UIElement().layout(layout -> layout.width(PANEL_W).height(PANEL_H));
-        root.getStyle().backgroundTexture(PANEL_TEXTURE);
+        final boolean source = demo.isSource();
+        root.getStyle().backgroundTexture(source ? SOURCE_PANEL : VOID_PANEL);
+        final int[][] rows = source ? SOURCE_ROWS : SLOT_ROWS;
+        final int columns = source ? 5 : GRID_COLUMNS;
+        final int gridX = source ? 39 : GRID_X;
+        final int gridY = source ? 20 : GRID_Y;
+        final int gapY = source ? 2 : GRID_GAP_Y;
 
-        int centerIndex = 0;
+        int itemIndex = 0;
         int pedestalIndex = 0;
         final Level level = player.level();
         final BlockPos tablePos = demo.getBlockPos();
-        for (int r = 0; r < SLOT_ROWS.length; r++) {
+        for (int r = 0; r < rows.length; r++) {
             final int rowIndex = r;
             final UIElement row = new UIElement().layout(layout -> {
                 layout.width(PANEL_W).height(SLOT).flexDirection(FlexDirection.ROW);
-                layout.marginTop(rowIndex == 0 ? GRID_Y : GRID_GAP_Y);
+                layout.marginTop(rowIndex == 0 ? gridY : gapY);
             });
-            for (int c = 0; c < GRID_COLUMNS; c++) {
-                final int left = c == 0 ? GRID_X : GRID_GAP_X;
-                if (hasSlot(SLOT_ROWS[rowIndex], c)) {
+            for (int c = 0; c < columns; c++) {
+                final int left = c == 0 ? gridX : GRID_GAP_X;
+                if (hasSlot(rows[rowIndex], c)) {
                     final ItemSlot slot;
-                    if (isCenterGrid(rowIndex, c)) {
-                        // 中央 3×3 九宫格：正常可交互槽位（索引 0..8）。
-                        slot = new ItemSlot().bind(demo.getItems(), centerIndex++);
+                    if (source || isCenterGrid(rowIndex, c)) {
+                        // 本源全部 21 格、虚无中央 9 格按行绑定。
+                        slot = new ItemSlot().bind(demo.getItems(), itemIndex++);
                     } else {
                         // 外圈 8 个小方格：不可交互，仅实时显示对应虚无仪式基座中的物品。
                         final BlockPos offset = VoidRitualArrayMultiblock.PEDESTAL_OFFSETS[pedestalIndex++];
@@ -227,8 +254,8 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             root.addChild(row);
         }
 
-        final int gridHeight = GRID_Y + SLOT_ROWS.length * SLOT
-                + (SLOT_ROWS.length - 1) * GRID_GAP_Y;
+        final int gridHeight = gridY + rows.length * SLOT
+                + (rows.length - 1) * gapY;
         final UIElement inventory = new UIElement().layout(layout -> layout.width(PANEL_W)
                 .height(INV_ROWS * SLOT + HOTBAR_GAP + SLOT)
                 .marginTop(INV_Y - gridHeight));

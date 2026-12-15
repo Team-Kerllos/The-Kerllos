@@ -21,7 +21,8 @@ public class VoidRitualPedestalBlockEntity extends BlockEntity {
     private ItemStack held = ItemStack.EMPTY;
 
     public VoidRitualPedestalBlockEntity(final BlockPos pos, final BlockState state) {
-        super(TheKerllos.VOID_RITUAL_PEDESTAL_BE.get(), pos, state);
+        super(state.is(TheKerllos.SOURCE_RITUAL_PEDESTAL.get())
+                ? TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get() : TheKerllos.VOID_RITUAL_PEDESTAL_BE.get(), pos, state);
     }
 
     public ItemStack getHeld() {
