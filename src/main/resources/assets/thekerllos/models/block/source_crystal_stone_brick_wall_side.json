@@ -1,6 +1,81 @@
 {
-  "parent": "minecraft:block/template_wall_side",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "wall": "thekerllos:block/source_crystal_stone_bricks"
-  }
+    "particle": "thekerllos:block/source_crystal_stone_bricks",
+    "base": "thekerllos:block/source_crystal_stone_bricks",
+    "emissive": "thekerllos:block/source_crystal_stone_bricks_emissive"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        14,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "north": {
+          "texture": "#base",
+          "cullface": "north"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        }
+      },
+      "__comment": "wall"
+    },
+    {
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        14,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#emissive",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#emissive"
+        },
+        "north": {
+          "texture": "#emissive",
+          "cullface": "north"
+        },
+        "west": {
+          "texture": "#emissive"
+        },
+        "east": {
+          "texture": "#emissive"
+        }
+      },
+      "__comment": "wall",
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
 }
