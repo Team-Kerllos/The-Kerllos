@@ -97,10 +97,6 @@ public final class TheKerllos {
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
             PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
 
-    /** 富集池转化成功的单次爆发信号，由客户端生成整簇星芒。 */
-    public static final RegistryObject<SimpleParticleType> SOURCE_CONVERSION_BURST =
-            PARTICLES.register("source_conversion_burst", () -> new SimpleParticleType(false));
-
     /** Source absorption: the basin pulls source motes inward when its pool grows. */
     public static final RegistryObject<ParticleType<io.github.andrewnovkerllos.thekerllos.particle.SourceAbsorptionOptions>>
             SOURCE_ABSORPTION = PARTICLES.register("source_absorption",

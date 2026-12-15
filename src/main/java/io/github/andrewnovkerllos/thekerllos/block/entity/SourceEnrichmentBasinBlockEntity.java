@@ -98,7 +98,6 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     private int serverLastFluidAmount = -1;
     /** 服务端专用：同 tick 粒子发射节流，防止整组冰之碎片同刻触发数百颗粒子。 */
     private long lastAbsorptionParticleTick = Long.MIN_VALUE;
-    private long lastConversionBurstTick = Long.MIN_VALUE;
 
     public SourceEnrichmentBasinBlockEntity(final BlockPos pos, final BlockState state) {
         super(TheKerllos.SOURCE_ENRICHMENT_BASIN_BE.get(), pos, state);
@@ -355,27 +354,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         spawnAt(stack, point != null ? point : Vec3.atBottomCenterOf(worldPosition).add(offset, 1.15d, 0));
     }
 
-    /** 整堆投料、同时出料和副产物共用同一轮爆发。 */
-    private void emitConversionBurst() {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || isRemoved()) {
-            return;
-        }
-        final long tick = server.getGameTime();
-        if (tick == lastConversionBurstTick) {
-            return;
-        }
-        lastConversionBurstTick = tick;
-        server.sendParticles(TheKerllos.SOURCE_CONVERSION_BURST.get(),
-                worldPosition.getX() + 0.5d, worldPosition.getY() + 1.25d, worldPosition.getZ() + 0.5d,
-                1, 0.0d, 0.0d, 0.0d, 0.0d);
-    }
-
     private void spawnAt(final ItemStack stack, final Vec3 point) {
         final ItemEntity output = new ItemEntity(level, point.x, point.y, point.z, stack, 0.0d, 0.12d, 0.0d);
         output.setDefaultPickUpDelay();
-        if (level.addFreshEntity(output)) {
-            emitConversionBurst();
-        }
+        level.addFreshEntity(output);
     }
 
     /** Shrinks the drop by one item, discarding it when the stack runs out. */
@@ -485,9 +467,6 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             converted[0] += filled;
             return true;
         });
-        if (converted[0] > 0) {
-            emitConversionBurst();
-        }
         return converted[0];
     }
 
@@ -526,9 +505,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                             worldPosition.getZ() + 0.5d,
                             new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), produced[0]));
             output.setDefaultPickUpDelay();
-            if (level.addFreshEntity(output)) {
-                emitConversionBurst();
-            }
+            level.addFreshEntity(output);
         }
         return produced[0];
     }
@@ -681,7 +658,6 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             break;
         }
         if (converted > 0) {
-            emitConversionBurst();
             if (stack.isEmpty()) {
                 drop.discard();
             } else {
