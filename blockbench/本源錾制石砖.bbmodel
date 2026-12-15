@@ -24,7 +24,7 @@
   },
   "elements": [
     {
-      "name": "block",
+      "name": "brick_base",
       "box_uv": false,
       "render_order": "default",
       "rescale": false,
@@ -59,7 +59,8 @@
             16,
             16
           ],
-          "texture": 0
+          "texture": 0,
+          "cullface": "north"
         },
         "east": {
           "uv": [
@@ -68,7 +69,8 @@
             16,
             16
           ],
-          "texture": 1
+          "texture": 0,
+          "cullface": "east"
         },
         "south": {
           "uv": [
@@ -77,7 +79,8 @@
             16,
             16
           ],
-          "texture": 2
+          "texture": 0,
+          "cullface": "south"
         },
         "west": {
           "uv": [
@@ -86,7 +89,8 @@
             16,
             16
           ],
-          "texture": 3
+          "texture": 0,
+          "cullface": "west"
         },
         "up": {
           "uv": [
@@ -95,7 +99,8 @@
             16,
             16
           ],
-          "texture": 4
+          "texture": 0,
+          "cullface": "up"
         },
         "down": {
           "uv": [
@@ -104,20 +109,116 @@
             16,
             16
           ],
-          "texture": 5
+          "texture": 0,
+          "cullface": "down"
         }
       },
       "type": "cube",
-      "uuid": "fb611111-8ea3-4360-be1d-4f351c0dcbb0"
+      "uuid": "750e4a52-8ad9-4326-8dcb-678080c2828d"
+    },
+    {
+      "name": "emissive",
+      "box_uv": false,
+      "render_order": "default",
+      "rescale": false,
+      "locked": false,
+      "shade_direction_override": "",
+      "light_emission": 15,
+      "shade": false,
+      "export": true,
+      "scope": 0,
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 2,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1,
+          "cullface": "down"
+        }
+      },
+      "type": "cube",
+      "uuid": "931f6702-7b63-4dfd-88d5-2e5953095d3e"
     }
   ],
   "groups": [],
   "outliner": [
-    "2f80493e-af3f-4c56-9548-7ce627c15806"
+    "750e4a52-8ad9-4326-8dcb-678080c2828d",
+    "931f6702-7b63-4dfd-88d5-2e5953095d3e"
   ],
   "textures": [
     {
-      "name": "block_north.png",
+      "name": "source_chiseled_stone_bricks.png",
       "folder": "",
       "namespace": "",
       "id": "0",
@@ -145,11 +246,11 @@
       "visible": true,
       "internal": true,
       "saved": true,
-      "uuid": "5493ab4c-813a-49bd-b1dc-63d78107aa83",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACaklEQVR4nD1SW0hUURTdZ+975t4S+pEeBAmpUR8DYSkUGYI9jCIaKMg0H/QAib767iP66Nufwh4akyllMU35yEfSRwV9qIUvcJqg0dQmNQbE233MOSfuHGl9HfY5Z6+119psNPUFADjnvu8zxpRSRAQAUkqllJTSNE3btjnnUsqbt5oNAJhPL3POhRD6HedcHxARAqzmGtmzC2kAMKSUlmU1N7ciom3blmUBgO/7SinDCNoBgFLqzu0bi0t/OOcGIjqOI4Q4fLxCKVVZFm6PDT2Z+cwYqykqbaqL9H0YkTkIIQJaItIalFLnjxzU/zd8W8r7viJyuHDsEOfcNE0i8n1fqwQiqiwLZ/460ZcD3e+GRG352tnSV/1vOecfJxL5m/J83wcARFxX6Xle2/M+0zSfvY5DfUVDY4Qx1jqeOlp9pf9pS0t7PFxcoAkNIQTnnIi6Ul/NmbSoLb/UGKk3dp+Z7aH9xYLoxMWmtaL86xvPhXJAPwftqTYeACJzvaFQCAB0nXOezWbXGXIXtmEYtcVlYqeIdfW1jadYSSEiitEkTc2/id7tiA8LIRhjRGRks1nt+uXqU57nXa05fbL+mgvgS0lT88MvHo9NJ/eGdwXjGkFoga2IKKXs/zS2Y8vmyeTsQMd9NjFnJX4Pdj4YmUxUHSj5tZIBANd1A6OIyLIsHUW0973jOPeiMWNfobdn28PObkR8FB/kORCR53lsfGHyx8/Fgu1bpZSe5yEGLYhIT6+H1hLGppOxrp4gh+XManolQ0RCiPU4ES3Lcl1XV7T1WgWraqjTxjmOwxjTe/5/eTWVEAIRtbn/AP2fY4BcFSlqAAAAAElFTkSuQmCC"
+      "uuid": "25669526-c410-4eef-bdf2-3e19355b92ee",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABqElEQVR4nJ1TPUvDUBQ9CUlBsTRF84SKVgXTouCgq526OLv5E/wF4p9w9Q+4OLi6OOjiJHRRJAW/Wom0tcXXVgQpJXJfel/TuHmGvJfz7rv33JMbI+i9hEigJbtqFU5mguN33p9d3sAi4u6prgMfnt+wvrqo9s1OV3ME5vnM9x9hcbXDbGDknTlgRaBhTylua1qg8t0CPA/+QOIaP6jJNo7qmfD941PFWFwhXxY4MdeidoajNjoSJceNZPdSSvaBA6NgCsX5PmARSdIoO/fH0mX/C810tCdc3d4D5eiyk54ZKyAUbUdVpst0kSUy6ELOzUZxMZhUkU1iPwiNXc/I7e0YlW3XKCwvKI6TkmoqohJg5C4ZxgcUSO8E5gmkgHlOZtKDFJDbpIClKvcBzXNi5imGYMWHJY79TioUwxAFmdIeJH2ZaMEfSC2VHeYBY2MJFBf3ykpmZKnJNYk/n7Em22pIsGmjaHtoKAM3Rj27qjLHwRRakRrl+dkMLpwlNYUTP1I/RAnjSYyaFnrQtILqa4AqAiWLJZPLLJOrMR9vyTg+Pw3pr/ovfgFzfPXzZZHkVAAAAABJRU5ErkJggg=="
     },
     {
-      "name": "block_east.png",
+      "name": "source_chiseled_stone_bricks_emissive.png",
       "folder": "",
       "namespace": "",
       "id": "1",
@@ -164,7 +265,7 @@
       "layers_enabled": false,
       "sync_to_project": "",
       "file_format": "png",
-      "render_mode": "default",
+      "render_mode": "emissive",
       "render_sides": "auto",
       "wrap_mode": "limited",
       "pbr_channel": "color",
@@ -177,136 +278,8 @@
       "visible": true,
       "internal": true,
       "saved": true,
-      "uuid": "660bc2e8-2463-43df-b066-cd195d49d6a9",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACaklEQVR4nD1SW0hUURTdZ+975t4S+pEeBAmpUR8DYSkUGYI9jCIaKMg0H/QAib767iP66Nufwh4akyllMU35yEfSRwV9qIUvcJqg0dQmNQbE233MOSfuHGl9HfY5Z6+119psNPUFADjnvu8zxpRSRAQAUkqllJTSNE3btjnnUsqbt5oNAJhPL3POhRD6HedcHxARAqzmGtmzC2kAMKSUlmU1N7ciom3blmUBgO/7SinDCNoBgFLqzu0bi0t/OOcGIjqOI4Q4fLxCKVVZFm6PDT2Z+cwYqykqbaqL9H0YkTkIIQJaItIalFLnjxzU/zd8W8r7viJyuHDsEOfcNE0i8n1fqwQiqiwLZ/460ZcD3e+GRG352tnSV/1vOecfJxL5m/J83wcARFxX6Xle2/M+0zSfvY5DfUVDY4Qx1jqeOlp9pf9pS0t7PFxcoAkNIQTnnIi6Ul/NmbSoLb/UGKk3dp+Z7aH9xYLoxMWmtaL86xvPhXJAPwftqTYeACJzvaFQCAB0nXOezWbXGXIXtmEYtcVlYqeIdfW1jadYSSEiitEkTc2/id7tiA8LIRhjRGRks1nt+uXqU57nXa05fbL+mgvgS0lT88MvHo9NJ/eGdwXjGkFoga2IKKXs/zS2Y8vmyeTsQMd9NjFnJX4Pdj4YmUxUHSj5tZIBANd1A6OIyLIsHUW0973jOPeiMWNfobdn28PObkR8FB/kORCR53lsfGHyx8/Fgu1bpZSe5yEGLYhIT6+H1hLGppOxrp4gh+XManolQ0RCiPU4ES3Lcl1XV7T1WgWraqjTxjmOwxjTe/5/eTWVEAIRtbn/AP2fY4BcFSlqAAAAAElFTkSuQmCC"
-    },
-    {
-      "name": "block_south.png",
-      "folder": "",
-      "namespace": "",
-      "id": "2",
-      "group": "",
-      "scope": 0,
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "particle": false,
-      "use_as_default": false,
-      "layers_enabled": false,
-      "sync_to_project": "",
-      "file_format": "png",
-      "render_mode": "default",
-      "render_sides": "auto",
-      "wrap_mode": "limited",
-      "pbr_channel": "color",
-      "fps": 7,
-      "force_translucent": false,
-      "frame_time": 1,
-      "frame_order_type": "loop",
-      "frame_order": "",
-      "frame_interpolate": false,
-      "visible": true,
-      "internal": true,
-      "saved": true,
-      "uuid": "13366208-8027-4a9e-b935-b4f8bff219b6",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACaklEQVR4nD1SW0hUURTdZ+975t4S+pEeBAmpUR8DYSkUGYI9jCIaKMg0H/QAib767iP66Nufwh4akyllMU35yEfSRwV9qIUvcJqg0dQmNQbE233MOSfuHGl9HfY5Z6+119psNPUFADjnvu8zxpRSRAQAUkqllJTSNE3btjnnUsqbt5oNAJhPL3POhRD6HedcHxARAqzmGtmzC2kAMKSUlmU1N7ciom3blmUBgO/7SinDCNoBgFLqzu0bi0t/OOcGIjqOI4Q4fLxCKVVZFm6PDT2Z+cwYqykqbaqL9H0YkTkIIQJaItIalFLnjxzU/zd8W8r7viJyuHDsEOfcNE0i8n1fqwQiqiwLZ/460ZcD3e+GRG352tnSV/1vOecfJxL5m/J83wcARFxX6Xle2/M+0zSfvY5DfUVDY4Qx1jqeOlp9pf9pS0t7PFxcoAkNIQTnnIi6Ul/NmbSoLb/UGKk3dp+Z7aH9xYLoxMWmtaL86xvPhXJAPwftqTYeACJzvaFQCAB0nXOezWbXGXIXtmEYtcVlYqeIdfW1jadYSSEiitEkTc2/id7tiA8LIRhjRGRks1nt+uXqU57nXa05fbL+mgvgS0lT88MvHo9NJ/eGdwXjGkFoga2IKKXs/zS2Y8vmyeTsQMd9NjFnJX4Pdj4YmUxUHSj5tZIBANd1A6OIyLIsHUW0973jOPeiMWNfobdn28PObkR8FB/kORCR53lsfGHyx8/Fgu1bpZSe5yEGLYhIT6+H1hLGppOxrp4gh+XManolQ0RCiPU4ES3Lcl1XV7T1WgWraqjTxjmOwxjTe/5/eTWVEAIRtbn/AP2fY4BcFSlqAAAAAElFTkSuQmCC"
-    },
-    {
-      "name": "block_west.png",
-      "folder": "",
-      "namespace": "",
-      "id": "3",
-      "group": "",
-      "scope": 0,
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "particle": false,
-      "use_as_default": false,
-      "layers_enabled": false,
-      "sync_to_project": "",
-      "file_format": "png",
-      "render_mode": "default",
-      "render_sides": "auto",
-      "wrap_mode": "limited",
-      "pbr_channel": "color",
-      "fps": 7,
-      "force_translucent": false,
-      "frame_time": 1,
-      "frame_order_type": "loop",
-      "frame_order": "",
-      "frame_interpolate": false,
-      "visible": true,
-      "internal": true,
-      "saved": true,
-      "uuid": "fa2553bb-de9d-4300-b5ee-7abaeb5283a2",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACaklEQVR4nD1SW0hUURTdZ+975t4S+pEeBAmpUR8DYSkUGYI9jCIaKMg0H/QAib767iP66Nufwh4akyllMU35yEfSRwV9qIUvcJqg0dQmNQbE233MOSfuHGl9HfY5Z6+119psNPUFADjnvu8zxpRSRAQAUkqllJTSNE3btjnnUsqbt5oNAJhPL3POhRD6HedcHxARAqzmGtmzC2kAMKSUlmU1N7ciom3blmUBgO/7SinDCNoBgFLqzu0bi0t/OOcGIjqOI4Q4fLxCKVVZFm6PDT2Z+cwYqykqbaqL9H0YkTkIIQJaItIalFLnjxzU/zd8W8r7viJyuHDsEOfcNE0i8n1fqwQiqiwLZ/460ZcD3e+GRG352tnSV/1vOecfJxL5m/J83wcARFxX6Xle2/M+0zSfvY5DfUVDY4Qx1jqeOlp9pf9pS0t7PFxcoAkNIQTnnIi6Ul/NmbSoLb/UGKk3dp+Z7aH9xYLoxMWmtaL86xvPhXJAPwftqTYeACJzvaFQCAB0nXOezWbXGXIXtmEYtcVlYqeIdfW1jadYSSEiitEkTc2/id7tiA8LIRhjRGRks1nt+uXqU57nXa05fbL+mgvgS0lT88MvHo9NJ/eGdwXjGkFoga2IKKXs/zS2Y8vmyeTsQMd9NjFnJX4Pdj4YmUxUHSj5tZIBANd1A6OIyLIsHUW0973jOPeiMWNfobdn28PObkR8FB/kORCR53lsfGHyx8/Fgu1bpZSe5yEGLYhIT6+H1hLGppOxrp4gh+XManolQ0RCiPU4ES3Lcl1XV7T1WgWraqjTxjmOwxjTe/5/eTWVEAIRtbn/AP2fY4BcFSlqAAAAAElFTkSuQmCC"
-    },
-    {
-      "name": "block_up.png",
-      "folder": "",
-      "namespace": "",
-      "id": "4",
-      "group": "",
-      "scope": 0,
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "particle": false,
-      "use_as_default": false,
-      "layers_enabled": false,
-      "sync_to_project": "",
-      "file_format": "png",
-      "render_mode": "default",
-      "render_sides": "auto",
-      "wrap_mode": "limited",
-      "pbr_channel": "color",
-      "fps": 7,
-      "force_translucent": false,
-      "frame_time": 1,
-      "frame_order_type": "loop",
-      "frame_order": "",
-      "frame_interpolate": false,
-      "visible": true,
-      "internal": true,
-      "saved": true,
-      "uuid": "6aa40a56-4e97-4f4f-8457-d83afb8c7ae9",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACaklEQVR4nD1SW0hUURTdZ+975t4S+pEeBAmpUR8DYSkUGYI9jCIaKMg0H/QAib767iP66Nufwh4akyllMU35yEfSRwV9qIUvcJqg0dQmNQbE233MOSfuHGl9HfY5Z6+119psNPUFADjnvu8zxpRSRAQAUkqllJTSNE3btjnnUsqbt5oNAJhPL3POhRD6HedcHxARAqzmGtmzC2kAMKSUlmU1N7ciom3blmUBgO/7SinDCNoBgFLqzu0bi0t/OOcGIjqOI4Q4fLxCKVVZFm6PDT2Z+cwYqykqbaqL9H0YkTkIIQJaItIalFLnjxzU/zd8W8r7viJyuHDsEOfcNE0i8n1fqwQiqiwLZ/460ZcD3e+GRG352tnSV/1vOecfJxL5m/J83wcARFxX6Xle2/M+0zSfvY5DfUVDY4Qx1jqeOlp9pf9pS0t7PFxcoAkNIQTnnIi6Ul/NmbSoLb/UGKk3dp+Z7aH9xYLoxMWmtaL86xvPhXJAPwftqTYeACJzvaFQCAB0nXOezWbXGXIXtmEYtcVlYqeIdfW1jadYSSEiitEkTc2/id7tiA8LIRhjRGRks1nt+uXqU57nXa05fbL+mgvgS0lT88MvHo9NJ/eGdwXjGkFoga2IKKXs/zS2Y8vmyeTsQMd9NjFnJX4Pdj4YmUxUHSj5tZIBANd1A6OIyLIsHUW0973jOPeiMWNfobdn28PObkR8FB/kORCR53lsfGHyx8/Fgu1bpZSe5yEGLYhIT6+H1hLGppOxrp4gh+XManolQ0RCiPU4ES3Lcl1XV7T1WgWraqjTxjmOwxjTe/5/eTWVEAIRtbn/AP2fY4BcFSlqAAAAAElFTkSuQmCC"
-    },
-    {
-      "name": "block_down.png",
-      "folder": "",
-      "namespace": "",
-      "id": "5",
-      "group": "",
-      "scope": 0,
-      "width": 16,
-      "height": 16,
-      "uv_width": 16,
-      "uv_height": 16,
-      "particle": false,
-      "use_as_default": false,
-      "layers_enabled": false,
-      "sync_to_project": "",
-      "file_format": "png",
-      "render_mode": "default",
-      "render_sides": "auto",
-      "wrap_mode": "limited",
-      "pbr_channel": "color",
-      "fps": 7,
-      "force_translucent": false,
-      "frame_time": 1,
-      "frame_order_type": "loop",
-      "frame_order": "",
-      "frame_interpolate": false,
-      "visible": true,
-      "internal": true,
-      "saved": true,
-      "uuid": "5ccd611c-91b9-42ba-b206-f17644fcf58e",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAACaklEQVR4nD1SW0hUURTdZ+975t4S+pEeBAmpUR8DYSkUGYI9jCIaKMg0H/QAib767iP66Nufwh4akyllMU35yEfSRwV9qIUvcJqg0dQmNQbE233MOSfuHGl9HfY5Z6+119psNPUFADjnvu8zxpRSRAQAUkqllJTSNE3btjnnUsqbt5oNAJhPL3POhRD6HedcHxARAqzmGtmzC2kAMKSUlmU1N7ciom3blmUBgO/7SinDCNoBgFLqzu0bi0t/OOcGIjqOI4Q4fLxCKVVZFm6PDT2Z+cwYqykqbaqL9H0YkTkIIQJaItIalFLnjxzU/zd8W8r7viJyuHDsEOfcNE0i8n1fqwQiqiwLZ/460ZcD3e+GRG352tnSV/1vOecfJxL5m/J83wcARFxX6Xle2/M+0zSfvY5DfUVDY4Qx1jqeOlp9pf9pS0t7PFxcoAkNIQTnnIi6Ul/NmbSoLb/UGKk3dp+Z7aH9xYLoxMWmtaL86xvPhXJAPwftqTYeACJzvaFQCAB0nXOezWbXGXIXtmEYtcVlYqeIdfW1jadYSSEiitEkTc2/id7tiA8LIRhjRGRks1nt+uXqU57nXa05fbL+mgvgS0lT88MvHo9NJ/eGdwXjGkFoga2IKKXs/zS2Y8vmyeTsQMd9NjFnJX4Pdj4YmUxUHSj5tZIBANd1A6OIyLIsHUW0973jOPeiMWNfobdn28PObkR8FB/kORCR53lsfGHyx8/Fgu1bpZSe5yEGLYhIT6+H1hLGppOxrp4gh+XManolQ0RCiPU4ES3Lcl1XV7T1WgWraqjTxjmOwxjTe/5/eTWVEAIRtbn/AP2fY4BcFSlqAAAAAElFTkSuQmCC"
+      "uuid": "c379d8e5-dc21-4e33-8f45-fde0de40e10a",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR4nGNUerSIgRLARJFuBgYGFhiD9x/Lf3kBETBbg1UATBtxiTGc+/YKzL7x+wOYfvjhDcNnpj+MMH2MMC/o8En8v/LpBVwCF0BXx0SpF5hgDJizCQF0dSy4FIYIa/yHhcGatzcYCbrAiEsMRQLGxyWOYcA5aGij83GJE/TCmrc3GNe8vYFLGtMFN6DxTAigq2NioBCwwBigFKYjIPEfxCaUEpGthadEcgH1UiK5AAAg20TKOQ4JpAAAAABJRU5ErkJggg=="
     }
   ]
 }
