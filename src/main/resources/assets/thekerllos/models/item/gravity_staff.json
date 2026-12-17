@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "thekerllos:item/gravity_staff"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:staff_form": 0.5
+      },
+      "model": "thekerllos:item/gravity_staff_source"
+    },
+    {
+      "predicate": {
+        "thekerllos:staff_form": 1.0
+      },
+      "model": "thekerllos:item/gravity_staff_void"
+    }
+  ]
+}

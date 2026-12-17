@@ -6,6 +6,13 @@ import io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops;
 import io.github.andrewnovkerllos.thekerllos.MysticLeafDrops;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -487,6 +494,69 @@ public final class ItemAbilityGameTests {
             helper.assertTrue(placed != null && placed.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
                     == face.getAxis(), "石英柱轴向应与点击面一致 " + face);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 20)
+    public static void gravityStaffCraftAndSourceCharge(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var grid = craftingGrid();
+        grid.setItem(6, new ItemStack(Items.STICK));
+        grid.setItem(4, new ItemStack(Items.STICK));
+        grid.setItem(2, new ItemStack(Items.GLASS_BOTTLE));
+        final var recipe = level.getRecipeManager().getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).orElseThrow();
+        final ItemStack staff = recipe.assemble(grid, level.registryAccess());
+        helper.assertTrue(staff.is(TheKerllos.GRAVITY_STAFF.get()) && GravityStaffItem.modelForm(staff) == 0,
+                "两根木棍与右上玻璃瓶应合成空法杖");
+        final FakePlayer player = player(helper, new Vec3(2.5, 2, 2.5));
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get(), 2));
+        staff.use(level, player, InteractionHand.MAIN_HAND);
+        player.doTick();
+        player.releaseUsingItem();
+        helper.assertTrue(player.getOffhandItem().getCount() == 2 && GravityStaffItem.modelForm(staff) == 0,
+                "提前松手应保留结晶");
+        staff.use(level, player, InteractionHand.MAIN_HAND);
+        for (int tick = 0; tick < GravityStaffItem.CHARGE_TICKS; tick++) {
+            player.doTick();
+        }
+        helper.assertTrue(player.getOffhandItem().getCount() == 1 && GravityStaffItem.modelForm(staff.copy()) == 0.5F,
+                "蓄满应消耗一颗结晶并保存本源形态");
+        staff.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertFalse(player.isUsingItem(), "同形态重复使用不能再次扣费");
+        helper.succeed();
+    }
+
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 20)
+    public static void gravityStaffRequiresContinuousTankTarget(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final BlockPos relative = new BlockPos(2, 3, 4);
+        helper.setBlock(relative, TheKerllos.VOID_MANA_TANK.get());
+        final var tank = (VoidManaTankBlockEntity) level.getBlockEntity(helper.absolutePos(relative));
+        final FakePlayer player = player(helper, new Vec3(2.5, 2, 2.5));
+        final ItemStack staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        player.setYHeadRot(0);
+        final var hit = (BlockHitResult) player.pick(player.getBlockReach(), 1.0F, false);
+        final var context = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+        tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 24), IFluidHandler.FluidAction.EXECUTE);
+        staff.useOn(context);
+        helper.assertFalse(player.isUsingItem(), "不足 25 mB 时不能开始充能");
+        tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 10), IFluidHandler.FluidAction.EXECUTE);
+        staff.useOn(context);
+        helper.assertTrue(player.isUsingItem(), "瞄准储罐应开始充能");
+        player.setYHeadRot(180);
+        player.doTick();
+        helper.assertTrue(!player.isUsingItem() && tank.getFluid().getAmount() == 34, "移开视线应无损中断");
+        player.setYHeadRot(0);
+        staff.useOn(context);
+        for (int tick = 0; tick < GravityStaffItem.CHARGE_TICKS; tick++) {
+            player.doTick();
+        }
+        helper.assertTrue(tank.getFluid().getAmount() == 9 && GravityStaffItem.modelForm(staff.copy()) == 1.0F
+                && player.getOffhandItem().getCount() == 1, "虚无形态只应扣取目标储罐的 25 mB");
         helper.succeed();
     }
 

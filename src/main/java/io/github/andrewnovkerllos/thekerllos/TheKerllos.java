@@ -48,6 +48,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinB
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.ManaDeducterItem;
 import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
@@ -147,6 +148,7 @@ public final class TheKerllos {
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("ice_blade",
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
+    public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
 
     /**
      * Heart of Ancient Plants: right-click unfolds a 20-block domain that heals
@@ -662,6 +664,7 @@ public final class TheKerllos {
                     .displayItems((parameters, output) -> {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(KERLLOS_BLADE.get());
+                        output.accept(GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
@@ -819,6 +822,9 @@ public final class TheKerllos {
                 // The altar's table cloth has transparent cut-outs.
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
                         net.minecraft.client.renderer.RenderType.cutout());
+                net.minecraft.client.renderer.item.ItemProperties.register(GRAVITY_STAFF.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "staff_form"),
+                        (stack, level, entity, seed) -> GravityStaffItem.modelForm(stack));
                 // Switch the void sand item model to core-top when BlockStateTag.has_core=true (for Jade/JEI icons).
                 net.minecraft.client.renderer.item.ItemProperties.register(VOID_SAND_ITEM.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "has_core"),

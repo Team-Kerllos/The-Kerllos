@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.item;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+
+import javax.annotation.Nullable;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+public final class GravityStaffItem extends Item {
+    public static final int CHARGE_TICKS = 40;
+    private static final int CHARGE_AMOUNT = 25;
+
+    // 仅服务端记录本次长按的实际物品与储罐，临时目标不写入物品存档。
+    private final Map<Player, Charge> charges = new WeakHashMap<>();
+
+    public GravityStaffItem() {
+        super(new Properties().stacksTo(1));
+    }
+
+    public static float modelForm(final ItemStack stack) {
+        final CompoundTag mana = stack.getTagElement(ManaStorage.TAG_KEY);
+        if (mana == null) {
+            return 0.0F;
+        }
+        if (ManaStorage.get(mana, ManaAttribute.MANA2) > 0) {
+            return 1.0F;
+        }
+        return ManaStorage.get(mana, ManaAttribute.MANA1) > 0 ? 0.5F : 0.0F;
+    }
+
+    private record Charge(ItemStack staff, @Nullable VoidManaTankBlockEntity tank) {
+        boolean valid(final Player player) {
+            if (!player.isAlive() || player.getMainHandItem() != staff) {
+                return false;
+            }
+            if (tank == null) {
+                return modelForm(staff) != 0.5F && player.getOffhandItem().is(TheKerllos.SOURCE_CRYSTAL.get());
+            }
+            if (modelForm(staff) == 1.0F || tank.isRemoved() || tank.getLevel() != player.level()
+                    || tank.getFluid().getAmount() < CHARGE_AMOUNT) {
+                return false;
+            }
+            final HitResult hit = player.pick(player.getBlockReach(), 1.0F, false);
+            return hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit
+                    && blockHit.getBlockPos().equals(tank.getBlockPos())
+                    && player.level().getBlockEntity(tank.getBlockPos()) == tank;
+        }
+    }
+
+    @Override
+    public InteractionResult useOn(final UseOnContext context) {
+        if (context.getHand() != InteractionHand.MAIN_HAND || context.getPlayer() == null
+                || !(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof VoidManaTankBlockEntity tank)) {
+            return InteractionResult.PASS;
+        }
+        return begin(context.getPlayer(), tank);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand hand) {
+        final ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND || !player.getOffhandItem().is(TheKerllos.SOURCE_CRYSTAL.get())) {
+            return InteractionResultHolder.pass(stack);
+        }
+        return new InteractionResultHolder<>(begin(player, null), stack);
+    }
+
+    private InteractionResult begin(final Player player, @Nullable final VoidManaTankBlockEntity tank) {
+        final Charge charge = new Charge(player.getMainHandItem(), tank);
+        if (player.isUsingItem() || !charge.valid(player)) {
+            return InteractionResult.FAIL;
+        }
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        if (!player.isUsingItem()) {
+            return InteractionResult.FAIL;
+        }
+        if (!player.level().isClientSide) {
+            charges.put(player, charge);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                    SoundSource.PLAYERS, 0.55F, 1.0F);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public int getUseDuration(final ItemStack stack) {
+        return CHARGE_TICKS;
+    }
+
+    @Override
+    public void onUseTick(final Level level, final LivingEntity user, final ItemStack stack, final int remaining) {
+        if (!level.isClientSide && user instanceof Player player) {
+            final Charge charge = charges.get(player);
+            if (charge == null || !charge.valid(player)) {
+                player.stopUsingItem();
+            }
+        }
+    }
+
+    @Override
+    public void onStopUsing(final ItemStack stack, final LivingEntity user, final int remaining) {
+        if (!user.level().isClientSide && user instanceof Player player) {
+            charges.remove(player);
+        }
+    }
+
+    @Override
+    public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity user) {
+        if (level.isClientSide || !(user instanceof Player player)) {
+            return stack;
+        }
+        final Charge charge = charges.remove(player);
+        if (charge == null || charge.staff() != stack || !charge.valid(player)) {
+            return stack;
+        }
+        final boolean source = charge.tank() == null;
+        if (source) {
+            player.getOffhandItem().shrink(1);
+        } else {
+            charge.tank().drain(CHARGE_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+        }
+        final CompoundTag mana = ManaStorage.itemTag(stack);
+        mana.remove((source ? ManaAttribute.MANA2 : ManaAttribute.MANA1).id());
+        ManaStorage.set(mana, source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, CHARGE_AMOUNT);
+        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
+                SoundSource.PLAYERS, 0.65F, source ? 1.2F : 0.8F);
+        return stack;
+    }
+}
