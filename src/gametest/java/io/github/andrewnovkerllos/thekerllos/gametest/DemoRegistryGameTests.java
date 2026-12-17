@@ -4,6 +4,14 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
+import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,6 +36,67 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class DemoRegistryGameTests {
     private DemoRegistryGameTests() {
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 140)
+    public static void sourceBladeRitual(final GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "应能搭建本源阵");
+        var table = DemoCraftingBlockEntity.at(level, pos);
+        var grid = table.getItems();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ritual"));
+        player.setShiftKeyDown(true);
+        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        var mana = ManaStorage.itemTag(staff);
+        ManaStorage.set(mana, ManaAttribute.MANA1, 10);
+        for (var offset : SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS) {
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
+                    .setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
+        }
+        for (int slot : new int[]{1, 3, 5, 7}) grid.setStackInSlot(slot, new ItemStack(Items.BLUE_ICE, 2));
+        grid.setStackInSlot(4, new ItemStack(Items.DIAMOND_SWORD));
+        use.run();
+        helper.assertTrue(!table.isBusy() && grid.getStackInSlot(4).is(Items.DIAMOND_SWORD), "缺结晶不得启动");
+        for (var offset : SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS) {
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
+                    .setHeld(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        }
+        grid.setStackInSlot(0, grid.extractItem(4, 1, false));
+        use.run();
+        helper.assertTrue(!table.isBusy(), "剑错位不得启动");
+        grid.setStackInSlot(4, grid.extractItem(0, 1, false));
+        ManaStorage.set(mana, ManaAttribute.MANA2, 25);
+        use.run();
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(mana, ManaAttribute.MANA1) == 10, "虚无法杖不得启动");
+        mana.remove(ManaAttribute.MANA2.id());
+        use.run();
+        use.run();
+        helper.assertTrue(table.isBusy() && table.getResult().isEmpty()
+                && ManaStorage.get(mana, ManaAttribute.MANA1) == 5 && GravityStaffItem.modelForm(staff) == 0.5F
+                && grid.getStackInSlot(4).isEmpty() && grid.getStackInSlot(1).getCount() == 1, "只结算一次");
+        for (var offsets : new BlockPos[][]{SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS,
+                SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS}) {
+            for (var offset : offsets) {
+                helper.assertTrue(TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
+                        .getHeld().isEmpty(), "应消耗全部基座材料");
+            }
+        }
+        helper.runAfterDelay(50, () -> {
+            table.load(table.saveWithoutMetadata());
+            helper.assertTrue(table.isBusy() && table.getResult().isEmpty(), "重载后应继续计时");
+        });
+        helper.runAfterDelay(102, () -> {
+            helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get()), "五秒后展示冰之刃");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(table.getResult().isEmpty()
+                    && player.getInventory().contains(new ItemStack(TheKerllos.KERLLOS_BLADE.get())), "潜行空手取回");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)

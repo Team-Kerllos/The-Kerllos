@@ -52,6 +52,15 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     @Override
     public InteractionResult use(final BlockState state, final Level level, final BlockPos pos,
                                  final Player player, final InteractionHand hand, final BlockHitResult hit) {
+        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty()
+                && level.getBlockEntity(pos) instanceof DemoCraftingBlockEntity table
+                && !table.getResult().isEmpty()) {
+            if (!level.isClientSide) {
+                ItemStack result = table.takeResult();
+                if (!player.getInventory().add(result)) player.drop(result, false);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         final boolean source = state.is(DemoRegistry.SOURCE_TABLE.get());
         if (level.isClientSide) {
             final boolean formed = source
@@ -102,6 +111,7 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
                     Block.popResource(level, pos, stack);
                 }
             }
+            demo.dropRitualContents(level, pos);
             demo.dropPendingLegacyDrops(level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -118,8 +128,10 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(final Level level, final BlockState state,
                                                                   final BlockEntityType<T> type) {
-        if (level.isClientSide && (type == DemoRegistry.DEMO_BLOCK_ENTITY.get()
-                || type == DemoRegistry.SOURCE_BLOCK_ENTITY.get())) {
+        if (type == DemoRegistry.DEMO_BLOCK_ENTITY.get() || type == DemoRegistry.SOURCE_BLOCK_ENTITY.get()) {
+            if (!level.isClientSide) {
+                return (BlockEntityTicker<T>) (BlockEntityTicker<DemoCraftingBlockEntity>) DemoCraftingBlockEntity::serverTick;
+            }
             return (BlockEntityTicker<T>) (BlockEntityTicker<DemoCraftingBlockEntity>) DemoCraftingBlockEntity::clientTick;
         }
         return null;

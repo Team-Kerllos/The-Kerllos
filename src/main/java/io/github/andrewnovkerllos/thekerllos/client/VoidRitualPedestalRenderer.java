@@ -4,6 +4,8 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -31,7 +33,17 @@ public class VoidRitualPedestalRenderer implements BlockEntityRenderer<VoidRitua
     public void render(final VoidRitualPedestalBlockEntity pedestal, final float partialTick,
                        final PoseStack poseStack, final MultiBufferSource buffers, final int packedLight,
                        final int packedOverlay) {
-        final ItemStack stack = pedestal.getHeld();
+        renderStack(pedestal, pedestal.getHeld(), partialTick, poseStack, buffers, packedLight, packedOverlay);
+    }
+
+    public static BlockEntityRenderer<DemoCraftingBlockEntity> table(BlockEntityRendererProvider.Context context) {
+        var renderer = new VoidRitualPedestalRenderer(context);
+        return (table, partial, pose, buffers, light, overlay) ->
+                renderer.renderStack(table, table.getResult(), partial, pose, buffers, light, overlay);
+    }
+
+    private void renderStack(BlockEntity pedestal, ItemStack stack, float partialTick, PoseStack poseStack,
+                             MultiBufferSource buffers, int packedLight, int packedOverlay) {
         if (stack.isEmpty()) {
             return;
         }

@@ -5,6 +5,9 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -68,6 +71,14 @@ public final class GravityStaffItem extends Item {
 
     @Override
     public InteractionResult useOn(final UseOnContext context) {
+        if (context.getHand() == InteractionHand.MAIN_HAND && context.getPlayer() != null
+                && context.getPlayer().isShiftKeyDown()
+                && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof DemoCraftingBlockEntity table) {
+            if (context.getLevel() instanceof ServerLevel server) {
+                RitualCrafting.start(server, table, context.getPlayer());
+            }
+            return InteractionResult.CONSUME;
+        }
         if (context.getHand() != InteractionHand.MAIN_HAND || context.getPlayer() == null
                 || !(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof VoidManaTankBlockEntity tank)) {
             return InteractionResult.PASS;

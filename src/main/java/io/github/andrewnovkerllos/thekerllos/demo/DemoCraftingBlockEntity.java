@@ -7,6 +7,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -49,6 +52,11 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     private static final String LEGACY_DROPS_TAG = "legacy_drops";
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final int DURATION = 100;
+    private int remaining;
+    private ItemStack product = ItemStack.EMPTY;
+    private final Map<Integer, ItemStack> remainders = new LinkedHashMap<>();
+    private final List<ItemStack> committedInputs = new ArrayList<>();
     private final ItemStackHandler items;
     private LazyOptional<IItemHandler> itemsCapability;
     /**
@@ -72,6 +80,82 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             }
         };
         itemsCapability = LazyOptional.of(() -> items);
+    }
+
+    public boolean isBusy() {
+        return remaining > 0;
+    }
+
+    public ItemStack getResult() {
+        return isBusy() ? ItemStack.EMPTY : product;
+    }
+
+    void beginRitual(ItemStack result, List<ItemStack> inputs, Map<Integer, ItemStack> pending) {
+        remainders.putAll(pending);
+        remaining = DURATION;
+        product = result;
+        committedInputs.addAll(inputs);
+        syncRitual();
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, DemoCraftingBlockEntity table) {
+        if (!table.isBusy()) return;
+        if (--table.remaining == 0) {
+            table.committedInputs.clear();
+            RitualCrafting.finishRemainders(table, table.remainders);
+            table.syncRitual();
+        } else {
+            table.setChanged();
+        }
+    }
+
+    ItemStack takeResult() {
+        if (isBusy()) return ItemStack.EMPTY;
+        ItemStack result = product;
+        product = ItemStack.EMPTY;
+        syncRitual();
+        return result;
+    }
+
+    void dropRitualContents(Level world, BlockPos pos) {
+        if (isBusy()) {
+            for (ItemStack stack : committedInputs) Block.popResource(world, pos, stack);
+        } else if (!product.isEmpty()) {
+            Block.popResource(world, pos, product);
+        }
+        committedInputs.clear();
+        remainders.clear();
+        remaining = 0;
+        product = ItemStack.EMPTY;
+    }
+
+    private void syncRitual() {
+        setChanged();
+        if (level instanceof ServerLevel server) server.getChunkSource().blockChanged(worldPosition);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("Running", isBusy());
+        tag.put("Display", getResult().save(new CompoundTag()));
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag) {
+        remaining = tag.getBoolean("Running") ? 1 : 0;
+        product = ItemStack.of(tag.getCompound("Display"));
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet) {
+        if (packet.getTag() != null) handleUpdateTag(packet.getTag());
     }
 
     public boolean isSource() {
@@ -101,6 +185,9 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             return;
         }
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            if (table.isBusy()) {
+                io.github.andrewnovkerllos.thekerllos.client.RitualBeams.tick(level, pos, table.isSource());
+            }
             if (table.isSource()) {
                 io.github.andrewnovkerllos.thekerllos.client.SourceRitualArrayClientEffects.tick(level, pos, table);
             } else {
@@ -117,6 +204,20 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(final CompoundTag tag) {
         super.saveAdditional(tag);
+        if (!product.isEmpty()) {
+            tag.put("Product", product.save(new CompoundTag()));
+            tag.putInt("Remaining", remaining);
+            ListTag inputs = new ListTag();
+            for (ItemStack stack : committedInputs) inputs.add(stack.save(new CompoundTag()));
+            tag.put("Committed", inputs);
+            ListTag outputs = new ListTag();
+            remainders.forEach((slot, item) -> {
+                var entry = item.save(new CompoundTag());
+                entry.putInt("Slot", slot);
+                outputs.add(entry);
+            });
+            tag.put("Remainders", outputs);
+        }
         tag.put(ITEMS_TAG, items.serializeNBT());
         if (!pendingLegacyDrops.isEmpty()) {
             final ListTag pendingTag = new ListTag();
@@ -134,6 +235,19 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
+        product = ItemStack.of(tag.getCompound("Product"));
+        remaining = product.isEmpty() ? 0 : Math.max(0, Math.min(DURATION, tag.getInt("Remaining")));
+        committedInputs.clear();
+        remainders.clear();
+        if (isBusy()) {
+            for (Tag output : tag.getList("Remainders", Tag.TAG_COMPOUND)) {
+                var entry = (CompoundTag) output;
+                remainders.put(entry.getInt("Slot"), ItemStack.of(entry));
+            }
+            for (Tag input : tag.getList("Committed", Tag.TAG_COMPOUND)) {
+                committedInputs.add(ItemStack.of((CompoundTag) input));
+            }
+        }
         pendingLegacyDrops.clear();
         if (tag.contains(LEGACY_DROPS_TAG, Tag.TAG_LIST)) {
             final ListTag pendingTag = tag.getList(LEGACY_DROPS_TAG, Tag.TAG_COMPOUND);

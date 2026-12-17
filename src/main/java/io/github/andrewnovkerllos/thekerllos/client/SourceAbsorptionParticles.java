@@ -32,35 +32,41 @@ public final class SourceAbsorptionParticles {
     /** 由 {@code TheKerllos.ClientModEvents} 统一调用，保持单一注册路径。 */
     public static void registerProviders(final RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(TheKerllos.SOURCE_ABSORPTION.get(),
-                sprites -> (options, level, x, y, z, vx, vy, vz) -> {
-                    final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
-                            options.targetX(), options.targetY(), options.targetZ(),
-                            40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, 1.0f, false, sprites);
-                    if (!particle.hasSprite()) {
-                        if (!warnedAboutSprite) {
-                            warnedAboutSprite = true;
-                            LOGGER.warn("source_absorption particle has no sprite; "
-                                    + "check assets/thekerllos/particles/source_absorption.json");
+                sprites -> {
+                    RitualBeams.sourceSprites = sprites;
+                    return (options, level, x, y, z, vx, vy, vz) -> {
+                        final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
+                                options.targetX(), options.targetY(), options.targetZ(),
+                                40, 0.98f, 0.012d, 0.03d, 0.55f, 1.0f, 0.85f, 1.0f, false, sprites);
+                        if (!particle.hasSprite()) {
+                            if (!warnedAboutSprite) {
+                                warnedAboutSprite = true;
+                                LOGGER.warn("source_absorption particle has no sprite; "
+                                        + "check assets/thekerllos/particles/source_absorption.json");
+                            }
+                            return null;
                         }
-                        return null;
-                    }
-                    return particle;
+                        return particle;
+                    };
                 });
         event.registerSpriteSet(TheKerllos.VOID_ABSORPTION.get(),
-                sprites -> (options, level, x, y, z, vx, vy, vz) -> {
-                    // 与本源吸收粒子保持同一汇聚机制，颜色采用虚无主题色，牵引速度放慢且寿命拉长；支持按参数缩放尺寸。
-                    final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
-                            options.targetX(), options.targetY(), options.targetZ(),
-                            90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, options.scale(), false, sprites);
-                    if (!particle.hasSprite()) {
-                        if (!warnedAboutVoidSprite) {
-                            warnedAboutVoidSprite = true;
-                            LOGGER.warn("void_absorption particle has no sprite; "
-                                    + "check assets/thekerllos/particles/void_absorption.json");
+                sprites -> {
+                    RitualBeams.voidSprites = sprites;
+                    return (options, level, x, y, z, vx, vy, vz) -> {
+                        // 与本源吸收粒子保持同一汇聚机制，颜色采用虚无主题色，牵引速度放慢且寿命拉长；支持按参数缩放尺寸。
+                        final AbsorbParticle particle = new AbsorbParticle(level, x, y, z,
+                                options.targetX(), options.targetY(), options.targetZ(),
+                                90, 0.96f, 0.0045d, 0.011d, 0.85f, 0.90f, 1.0f, options.scale(), false, sprites);
+                        if (!particle.hasSprite()) {
+                            if (!warnedAboutVoidSprite) {
+                                warnedAboutVoidSprite = true;
+                                LOGGER.warn("void_absorption particle has no sprite; "
+                                        + "check assets/thekerllos/particles/void_absorption.json");
+                            }
+                            return null;
                         }
-                        return null;
-                    }
-                    return particle;
+                        return particle;
+                    };
                 });
         event.registerSpriteSet(TheKerllos.REDGLOW_CRYSTALLIZATION.get(),
                 sprites -> (options, level, x, y, z, vx, vy, vz) -> {

@@ -862,6 +862,10 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::new);
             event.registerBlockEntityRenderer(SOURCE_RITUAL_PEDESTAL_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::new);
+            event.registerBlockEntityRenderer(io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.SOURCE_BLOCK_ENTITY.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::table);
+            event.registerBlockEntityRenderer(io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.DEMO_BLOCK_ENTITY.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::table);
             event.registerBlockEntityRenderer(REDGLOW_SUSPENSION_CAULDRON_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceCrystalCauldronRenderer::new);
         }
