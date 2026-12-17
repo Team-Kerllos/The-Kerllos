@@ -37,7 +37,7 @@ public final class LanguageResourceGameTests {
         for (var language : new JsonObject[]{chinese, english}) {
             var tank = language.get("tooltip.thekerllos.void_mana_tank.stored").getAsString();
             helper.assertTrue(tank.contains("%s / %s") && !tank.contains("mB"), "储罐物品魔力只显示数值");
-            for (String key : new String[]{"source", "void", "shaped", "unordered", "source_cost",
+            for (String key : new String[]{"source", "void", "unordered", "source_cost",
                     "void_cost"}) {
                 assertTranslation(helper, language, "jei.thekerllos.ritual." + key, language == chinese ? "zh_cn" : "en_us");
             }

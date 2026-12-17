@@ -88,8 +88,10 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
         int bottom = getHeight() - 15;
         if (source) arrow.draw(graphics, 112, 44);
         int center = source ? 142 : 155;
-        var mode = text(recipe.shaped() ? "shaped" : "unordered");
-        graphics.drawString(font, mode, center - font.width(mode) / 2, source ? 21 : 29, 0x404040, false);
+        if (!recipe.shaped()) {
+            var mode = text("unordered");
+            graphics.drawString(font, mode, center - font.width(mode) / 2, source ? 21 : 29, 0x404040, false);
+        }
         var cost = text(source ? "source_cost" : "void_cost", recipe.cost());
         graphics.drawString(font, cost, source ? center - font.width(cost) / 2 : 4,
                 source ? 76 : bottom, source ? 0x00634B : 0x252570, false);
