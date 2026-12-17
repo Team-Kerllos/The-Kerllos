@@ -11,24 +11,35 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.Locale;
 
 /**
  * Draws the four-attribute mana bar while a mana lens is held or worn.
  *
  * <p>The strip shows each attribute's capacity: segment widths follow {@code capacity} so the bar
  * is always full, the current mana paints the theme colour and the missing part stays as a pale
- * tint. Rendering is static — the flowing-sand animation was removed.</p>
+ * tint. The ornate border overlay strictly follows the theme of the equipped or held mana lens.</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ManaHudOverlay {
     private static final ResourceLocation PANEL =
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_panel.png");
+    /** Four ornate theme-coloured border overlays, strictly selected by the equipped mana lens. */
+    private static final ResourceLocation[] BORDERS = {
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_border_source.png"),
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_border_void.png"),
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_border_construct.png"),
+            new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_hud_border_equilibrium.png"),
+    };
     /** 12-frame flowing-sand fills, one per attribute, used for the filled part only. */
     private static final ResourceLocation[] FILLS = {
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_source.png"),
@@ -48,16 +59,19 @@ public final class ManaHudOverlay {
     private static final int[] TEXT_COLORS = {0xFF6EF5C8, 0xFF5E6FC9, 0xFFFF7878, 0xFFFFFFFF};
 
     private static final int WIDTH = 142;
-    private static final int HEIGHT = 28;
+    private static final int HEIGHT = 32;
     private static final int BAR_X = 7;
-    private static final int BAR_Y = 15;
+    private static final int BAR_Y = 17;
     private static final int BAR_WIDTH = 128;
     private static final int BAR_HEIGHT = 8;
+    private static final int TEXT_Y = 6;
     private static final int FRAMES = 12;
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private static int cachedTick = Integer.MIN_VALUE;
+    private static int cachedPlayerId = Integer.MIN_VALUE;
     private static boolean cachedEquipped;
+    private static ManaAttribute cachedBorderTheme;
     private static boolean loggedActive;
 
     private ManaHudOverlay() {
@@ -149,6 +163,12 @@ public final class ManaHudOverlay {
                 previous = end;
             }
         }
+        // Overlay the ornate theme border differential texture strictly matching the equipped lens.
+        final ManaAttribute borderTheme = cachedBorderTheme;
+        if (borderTheme != null) {
+            graphics.blit(BORDERS[borderTheme.ordinal()], x, y, WIDTH, HEIGHT,
+                    0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
+        }
         RenderSystem.disableBlend();
 
         // Phase 2: draw numeric labels after all blits so text rendering does not break bar blending.
@@ -172,22 +192,64 @@ public final class ManaHudOverlay {
         final int textWidth = minecraft.font.width(text);
         int textX = BAR_X + start + (segment - textWidth) / 2;
         textX = Math.max(textX, cursor);
-        textX = Math.min(textX, WIDTH - 2 - textWidth);
-        graphics.drawString(minecraft.font, text, x + textX, y + 4, TEXT_COLORS[index], true);
+        textX = Math.min(textX, BAR_X + BAR_WIDTH - 2 - textWidth);
+        graphics.drawString(minecraft.font, text, x + textX, y + TEXT_Y, TEXT_COLORS[index], true);
         return textX + textWidth + 3;
     }
 
     private static boolean equipped(final LocalPlayer player) {
-        if (player.tickCount != cachedTick) {
+        if (player.getId() != cachedPlayerId || player.tickCount != cachedTick) {
+            cachedPlayerId = player.getId();
             cachedTick = player.tickCount;
-            cachedEquipped = player.getMainHandItem().is(TheKerllos.MANA_LENS_TAG)
-                    || player.getOffhandItem().is(TheKerllos.MANA_LENS_TAG)
-                    || CuriosCompat.hasInKerllosSlot(player, TheKerllos.MANA_LENS_TAG);
+            final ItemStack lens = findEquippedLens(player);
+            cachedEquipped = !lens.isEmpty();
+            cachedBorderTheme = cachedEquipped ? resolveBorderTheme(lens) : null;
             if (cachedEquipped != loggedActive) {
                 loggedActive = cachedEquipped;
                 LOGGER.info("Kerllos mana HUD active: {}", cachedEquipped);
             }
         }
         return cachedEquipped;
+    }
+
+    /** Returns the active mana lens stack in priority order: main hand, offhand, Kerllos curio slot. */
+    private static ItemStack findEquippedLens(final LocalPlayer player) {
+        final ItemStack mainHand = player.getMainHandItem();
+        if (mainHand.is(TheKerllos.MANA_LENS_TAG)) {
+            return mainHand;
+        }
+        final ItemStack offHand = player.getOffhandItem();
+        if (offHand.is(TheKerllos.MANA_LENS_TAG)) {
+            return offHand;
+        }
+        return CuriosCompat.findInKerllosSlot(player, TheKerllos.MANA_LENS_TAG);
+    }
+
+    /** Strictly maps an equipped mana lens item to its corresponding theme border variant. */
+    static ManaAttribute resolveBorderTheme(final ItemStack lens) {
+        if (lens.isEmpty()) {
+            return null;
+        }
+        if (lens.is(TheKerllos.SOURCE_MANA_LENS.get())) {
+            return ManaAttribute.MANA1;
+        }
+        final ResourceLocation id = ForgeRegistries.ITEMS.getKey(lens.getItem());
+        if (id == null) {
+            return null;
+        }
+        final String path = id.getPath().toLowerCase(Locale.ROOT);
+        if (path.contains("source")) {
+            return ManaAttribute.MANA1;
+        }
+        if (path.contains("void")) {
+            return ManaAttribute.MANA2;
+        }
+        if (path.contains("construct")) {
+            return ManaAttribute.MANA3;
+        }
+        if (path.contains("equilibrium") || path.contains("fourth")) {
+            return ManaAttribute.MANA4;
+        }
+        return null;
     }
 }

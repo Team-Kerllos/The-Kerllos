@@ -36,31 +36,36 @@ public final class CuriosCompat {
 
     /** True when the Kerllos curio slot holds an item carrying {@code tag}. */
     public static boolean hasInKerllosSlot(final Player player, final TagKey<Item> tag) {
+        return !findInKerllosSlot(player, tag).isEmpty();
+    }
+
+    /** Returns the first stack carrying {@code tag} in the Kerllos curio slot, or {@link ItemStack#EMPTY}. */
+    public static ItemStack findInKerllosSlot(final Player player, final TagKey<Item> tag) {
         if (failed || !ModList.get().isLoaded("curios")) {
-            return false;
+            return ItemStack.EMPTY;
         }
         try {
             final Handles api = ensureReflection();
             final Object lazy = api.getInventory().invoke(null, player);
             final Object resolved = api.resolve().invoke(lazy);
             if (!(resolved instanceof Optional<?> optional) || optional.isEmpty()) {
-                return false;
+                return ItemStack.EMPTY;
             }
             final Object handler = optional.get();
             final Object curios = api.getCurios().invoke(handler);
             if (!(curios instanceof Map<?, ?> map)) {
-                return false;
+                return ItemStack.EMPTY;
             }
             final Object stacksHandler = map.get(SLOT);
             if (stacksHandler == null) {
-                return false;
+                return ItemStack.EMPTY;
             }
             final Object stacks = api.getStacks().invoke(stacksHandler);
             final int slots = (int) api.getSlots().invoke(stacks);
             for (int i = 0; i < slots; i++) {
                 final Object stack = api.getStackInSlot().invoke(stacks, i);
-                if (stack instanceof ItemStack item && item.is(tag)) {
-                    return true;
+                if (stack instanceof ItemStack item && !item.isEmpty() && item.is(tag)) {
+                    return item;
                 }
             }
         } catch (final Throwable throwable) {
@@ -68,7 +73,7 @@ public final class CuriosCompat {
             failed = true;
             LOGGER.warn("Curios lookup failed; the Kerllos curio slot will be ignored", throwable);
         }
-        return false;
+        return ItemStack.EMPTY;
     }
 
     /** Outcome of a right-click equip attempt into the Kerllos curio slot. */
