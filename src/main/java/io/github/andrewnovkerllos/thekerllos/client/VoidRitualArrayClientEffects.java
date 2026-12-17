@@ -55,11 +55,11 @@ import java.util.function.Consumer;
 /**
  * 虚无仪式阵（{@link VoidRitualArrayMultiblock}）成型时的顶部悬空虚无法阵渲染与 Lodestone 粒子效果。
  *
- * <p>仅在客户端加载与调用：当 9×7×9 虚无仪式阵成型时，在中心虚无仪式台上方与虚无献祭法阵一致的
- * 相对位置（{@code y + 1.0 + 6.0 = y + 7.0}，悬于四柱顶端 2 格之上）持续呈现以虚无主题色
+ * <p>仅在客户端加载与调用：以 9×7×9 虚无仪式阵是否成型为界，成型后在中心虚无仪式台上方
+ * （{@code y + 1.0 + 6.0 = y + 7.0}，悬于四柱顶端 2 格之上）平滑淡入呈现以虚无主题色
  * （{@code #000080} → {@code #2B39B8} → {@code #5E6FC9} / {@code #7A8CE6}）渐变着色、
  * 稳定旋转的多层法阵（{@code sigil_void}）与中心核心辉光，并通过 Lodestone 粒子系统持续生成
- * 环绕星辉微粒；多方块结构被破坏后立即停止并清理。</p>
+ * 环绕星辉微粒；多方块结构被破坏后立即转入平滑淡出并收束清理在场微粒。</p>
  *
  * <p>光影兼容策略与 {@link VoidSacrificeCircleClientEffects} 一致：
  * 主法阵平面在 {@link RenderLevelStageEvent.Stage#AFTER_TRANSLUCENT_BLOCKS} 阶段通过
@@ -101,21 +101,69 @@ public final class VoidRitualArrayClientEffects {
 
     private static final long ARRAY_CHECK_INTERVAL_TICKS = 5L;
     private static final long MOTE_SPAWN_INTERVAL_TICKS = 5L;
+    /** 成型后顶部法阵淡入时长（刻，1.0 秒）。 */
+    private static final float FADE_IN_TICKS = 20.0f;
+    /** 破坏失成型后顶部法阵淡出时长（刻，0.8 秒）。 */
+    private static final float FADE_OUT_TICKS = 16.0f;
+    /** 失成型后在场环绕微粒收敛淡出的最大剩余寿命（刻）。 */
+    private static final int MOTE_FADE_OUT_TICKS = 12;
     private static final float BASE_RADIUS = VoidRitualArrayMultiblock.PARTICLE_RADIUS;
     /** 粒子与法阵渲染上限距离（格）。 */
     private static final double MAX_EFFECT_DISTANCE_SQR = 64.0d * 64.0d;
-    /** 同时追踪的已成型仪式阵上限，防止极端场景下客户端缓存无限增长。 */
+    /** 同时追踪的仪式阵特效上限，防止极端场景下客户端缓存无限增长。 */
     private static final int MAX_ACTIVE_ARRAYS = 64;
-    /** 超过该刻数未收到 clientTick 刷新即视为区块卸载或方块失效。 */
+    /** 超过该刻数未收到 clientTick 刷新即视为中心仪式台被破坏或失效，转入平滑淡出。 */
     private static final long STALE_ARRAY_TIMEOUT_TICKS = 2L;
     private static final double TWO_PI = Math.PI * 2.0d;
 
     private static final Vec3 UP_NORMAL = new Vec3(0.0d, 1.0d, 0.0d);
 
-    private static final Map<BlockPos, Long> ACTIVE_ARRAYS = new LinkedHashMap<>();
+    private static final Map<BlockPos, ArrayState> ACTIVE_ARRAYS = new LinkedHashMap<>();
     private static ClientLevel activeLevel;
 
     private VoidRitualArrayClientEffects() {
+    }
+
+    private static final class ArrayState {
+        long lastTickTime;
+        long lastStepTime;
+        float prevFade;
+        float fade;
+        boolean targetFormed;
+
+        ArrayState(final long now) {
+            this.lastTickTime = now;
+            this.lastStepTime = now;
+            this.prevFade = 0.0f;
+            this.fade = 0.0f;
+            this.targetFormed = true;
+        }
+
+        void stepTo(final long now) {
+            if (now == this.lastStepTime) {
+                return;
+            }
+            if (now < this.lastStepTime) {
+                this.lastStepTime = now;
+                this.prevFade = this.fade;
+                return;
+            }
+            final long delta = Math.min(now - this.lastStepTime, 20L);
+            final float stepPerTick = this.targetFormed ? (1.0f / FADE_IN_TICKS) : (-1.0f / FADE_OUT_TICKS);
+            final float beforeLastTick = Mth.clamp(this.fade + stepPerTick * (delta - 1L), 0.0f, 1.0f);
+            this.prevFade = beforeLastTick;
+            this.fade = Mth.clamp(beforeLastTick + stepPerTick, 0.0f, 1.0f);
+            this.lastStepTime = now;
+        }
+
+        float easedFade(final float partialTick) {
+            final float linear = Mth.lerp(Mth.clamp(partialTick, 0.0f, 1.0f), this.prevFade, this.fade);
+            return linear * linear * (3.0f - 2.0f * linear);
+        }
+
+        boolean isFinishedFadingOut() {
+            return !this.targetFormed && this.fade <= 0.0f && this.prevFade <= 0.0f;
+        }
     }
 
     private static void ensureLevel(final ClientLevel level) {
@@ -127,10 +175,10 @@ public final class VoidRitualArrayClientEffects {
 
     /**
      * 每刻由 {@link DemoCraftingBlockEntity#clientTick} 调用（已隔离在客户端）。
-     * 按 5 刻节流复检 9×7×9 结构成型状态并缓存在方块实体中，维护活跃法阵登记表并生成环绕星辉微粒。
+     * 按 5 刻节流复检 9×7×9 结构成型状态并缓存在方块实体中，以是否成型为界驱动平滑淡入/淡出与环绕微粒。
      */
     public static void tick(final Level level, final BlockPos tablePos, final DemoCraftingBlockEntity table) {
-        if (!level.isClientSide || !(level instanceof ClientLevel clientLevel)) {
+        if (!level.isClientSide || !(level instanceof ClientLevel clientLevel) || table.isSource()) {
             return;
         }
         ensureLevel(clientLevel);
@@ -148,23 +196,41 @@ public final class VoidRitualArrayClientEffects {
         } else {
             formed = wasFormed;
         }
+
+        final BlockPos immutablePos = tablePos.immutable();
+        final ArrayState existing = ACTIVE_ARRAYS.get(immutablePos);
         if (!formed || table.isRemoved()) {
-            ACTIVE_ARRAYS.remove(tablePos);
+            if (existing != null) {
+                existing.targetFormed = false;
+                existing.lastTickTime = gameTime;
+                existing.stepTo(gameTime);
+            }
             return;
         }
 
-        final BlockPos immutablePos = tablePos.immutable();
         final Minecraft mc = Minecraft.getInstance();
         final Vec3 center = VoidRitualArrayMultiblock.crownCenter(immutablePos);
         // 先做 64 格距离裁剪再登记活跃表，防止远处不可见仪式阵挤占 64 项上限淘汰近处主特效。
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center) > MAX_EFFECT_DISTANCE_SQR) {
-            ACTIVE_ARRAYS.remove(immutablePos);
+            if (existing != null) {
+                existing.targetFormed = false;
+                existing.lastTickTime = gameTime;
+            }
             return;
         }
-        if (ACTIVE_ARRAYS.size() >= MAX_ACTIVE_ARRAYS && !ACTIVE_ARRAYS.containsKey(immutablePos)) {
-            ACTIVE_ARRAYS.remove(ACTIVE_ARRAYS.keySet().iterator().next());
+        final ArrayState state;
+        if (existing != null) {
+            state = existing;
+        } else {
+            if (ACTIVE_ARRAYS.size() >= MAX_ACTIVE_ARRAYS) {
+                ACTIVE_ARRAYS.remove(ACTIVE_ARRAYS.keySet().iterator().next());
+            }
+            state = new ArrayState(gameTime);
+            ACTIVE_ARRAYS.put(immutablePos, state);
         }
-        ACTIVE_ARRAYS.put(immutablePos, gameTime);
+        state.targetFormed = true;
+        state.lastTickTime = gameTime;
+        state.stepTo(gameTime);
 
         final ParticleStatus particleStatus = mc.options.particles().get();
         if (particleStatus == ParticleStatus.MINIMAL) {
@@ -177,22 +243,26 @@ public final class VoidRitualArrayClientEffects {
             return;
         }
 
+        final float fadeFactor = Math.max(0.25f, state.easedFade(1.0f));
         final Consumer<LodestoneWorldParticle> guardActor = createFormationGuard(table);
         final int moteCount = particleStatus == ParticleStatus.DECREASED ? 1 : 2;
-        spawnPerimeterMotes(clientLevel, center, moteCount, guardActor);
+        spawnPerimeterMotes(clientLevel, center, moteCount, fadeFactor, guardActor);
     }
 
-    /** O(1) 守卫：直接读取虚无仪式台方块实体缓存的成型标记，避免在场粒子重复做 118 格区块校验。 */
+    /** O(1) 守卫：失成型或方块实体移除时缩短剩余寿命，使在场环绕微粒沿曲线平滑淡出而非突兀消失。 */
     private static Consumer<LodestoneWorldParticle> createFormationGuard(final DemoCraftingBlockEntity table) {
         return particle -> {
-            if (table.isRemoved() || !table.wasClientArrayFormed()) {
-                particle.remove();
+            if (table.isRemoved() || table.isSource() || !table.wasClientArrayFormed()) {
+                final int targetLifetime = particle.getAge() + MOTE_FADE_OUT_TICKS;
+                if (particle.getLifetime() > targetLifetime) {
+                    particle.setLifetime(targetLifetime);
+                }
             }
         };
     }
 
     /**
-     * 在半透明方块阶段之后单次绘制所有已成型仪式阵的旋转虚无法阵层与中心辉光。
+     * 在半透明方块阶段之后单次绘制所有活跃（含淡入/淡出过渡期）仪式阵的旋转虚无法阵层与中心辉光。
      */
     @SubscribeEvent
     public static void onRenderStage(final RenderLevelStageEvent event) {
@@ -211,15 +281,24 @@ public final class VoidRitualArrayClientEffects {
 
         final long now = level.getGameTime();
         ACTIVE_ARRAYS.entrySet().removeIf(entry -> {
-            final long lastSeen = entry.getValue();
-            if (now < lastSeen || now - lastSeen > STALE_ARRAY_TIMEOUT_TICKS) {
+            final BlockPos pos = entry.getKey();
+            final ArrayState state = entry.getValue();
+            if (!level.hasChunkAt(pos)) {
                 return true;
             }
-            final BlockEntity be = level.getBlockEntity(entry.getKey());
-            return !(be instanceof DemoCraftingBlockEntity table)
-                    || table.isSource()
-                    || table.isRemoved()
-                    || !table.wasClientArrayFormed();
+            if (now < state.lastTickTime || now - state.lastTickTime > STALE_ARRAY_TIMEOUT_TICKS) {
+                state.targetFormed = false;
+            } else {
+                final BlockEntity be = level.getBlockEntity(pos);
+                if (!(be instanceof DemoCraftingBlockEntity table)
+                        || table.isSource()
+                        || table.isRemoved()
+                        || !table.wasClientArrayFormed()) {
+                    state.targetFormed = false;
+                }
+            }
+            state.stepTo(now);
+            return state.isFinishedFadingOut();
         });
         if (ACTIVE_ARRAYS.isEmpty()) {
             return;
@@ -228,18 +307,21 @@ public final class VoidRitualArrayClientEffects {
         final Camera camera = event.getCamera();
         final Vec3 cameraPos = camera.getPosition();
         final Frustum frustum = event.getFrustum();
-        final List<BlockPos> visibleArrays = new ArrayList<>(ACTIVE_ARRAYS.size());
-        for (final BlockPos tablePos : ACTIVE_ARRAYS.keySet()) {
-            final Vec3 center = VoidRitualArrayMultiblock.crownCenter(tablePos);
+        final float partialTick = event.getPartialTick();
+        final List<Map.Entry<BlockPos, ArrayState>> visibleArrays = new ArrayList<>(ACTIVE_ARRAYS.size());
+        for (final Map.Entry<BlockPos, ArrayState> entry : ACTIVE_ARRAYS.entrySet()) {
+            if (entry.getValue().easedFade(partialTick) <= 0.001f) {
+                continue;
+            }
+            final Vec3 center = VoidRitualArrayMultiblock.crownCenter(entry.getKey());
             if (isArrayVisible(center, cameraPos, frustum)) {
-                visibleArrays.add(tablePos);
+                visibleArrays.add(entry);
             }
         }
         if (visibleArrays.isEmpty()) {
             return;
         }
 
-        final float partialTick = event.getPartialTick();
         final double baseTime = (double) now + (double) partialTick;
         final PoseStack poseStack = event.getPoseStack();
         final Matrix4f poseMatrix = poseStack.last().pose();
@@ -263,10 +345,12 @@ public final class VoidRitualArrayClientEffects {
             // 第一批：多层旋转虚无法阵（由下到上固定绘制，无深度写冲突与共面闪烁）
             RenderSystem.setShaderTexture(0, VOID_SIGIL_TEXTURE);
             buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
-            for (final BlockPos tablePos : visibleArrays) {
+            for (final Map.Entry<BlockPos, ArrayState> entry : visibleArrays) {
+                final BlockPos tablePos = entry.getKey();
+                final float fade = entry.getValue().easedFade(partialTick);
                 final Vec3 center = VoidRitualArrayMultiblock.crownCenter(tablePos);
                 final double time = baseTime + (Math.floorMod(tablePos.hashCode(), 360) * 0.25d);
-                emitSigilPlanes(buffer, poseMatrix, normalMatrix, center, cameraPos, time);
+                emitSigilPlanes(buffer, poseMatrix, normalMatrix, center, cameraPos, time, fade);
             }
             tesselator.end();
 
@@ -274,10 +358,12 @@ public final class VoidRitualArrayClientEffects {
             RenderSystem.setShaderTexture(0, VOID_CORE_TEXTURE);
             buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             final Quaternionf cameraRotation = camera.rotation();
-            for (final BlockPos tablePos : visibleArrays) {
+            for (final Map.Entry<BlockPos, ArrayState> entry : visibleArrays) {
+                final BlockPos tablePos = entry.getKey();
+                final float fade = entry.getValue().easedFade(partialTick);
                 final Vec3 center = VoidRitualArrayMultiblock.crownCenter(tablePos);
                 final double time = baseTime + (Math.floorMod(tablePos.hashCode(), 360) * 0.25d);
-                emitCoreGlowBillboard(buffer, poseMatrix, normalMatrix, center, cameraPos, cameraRotation, time);
+                emitCoreGlowBillboard(buffer, poseMatrix, normalMatrix, center, cameraPos, cameraRotation, time, fade);
             }
             tesselator.end();
         } finally {
@@ -307,9 +393,11 @@ public final class VoidRitualArrayClientEffects {
 
     private static void emitSigilPlanes(final BufferBuilder buffer, final Matrix4f poseMatrix,
                                         final Matrix3f normalMatrix,
-                                        final Vec3 center, final Vec3 cameraPos, final double time) {
-        final float breathA = 1.0f + 0.025f * sinWave(time, 0.055d, 0.0d);
-        final float breathB = 1.0f + 0.03f * sinWave(time, 0.055d, 1.57d);
+                                        final Vec3 center, final Vec3 cameraPos, final double time,
+                                        final float fade) {
+        final float scaleEase = Mth.lerp(fade, 0.88f, 1.0f);
+        final float breathA = (1.0f + 0.025f * sinWave(time, 0.055d, 0.0d)) * scaleEase;
+        final float breathB = (1.0f + 0.03f * sinWave(time, 0.055d, 1.57d)) * scaleEase;
         final float colorWaveA = 0.5f + 0.5f * sinWave(time, 0.042d, 0.0d);
         final float colorWaveB = 0.5f + 0.5f * sinWave(time, 0.050d, 2.0d);
 
@@ -320,7 +408,7 @@ public final class VoidRitualArrayClientEffects {
                 Mth.lerp(colorWaveB, VOID_MID_R, VOID_GLOW_R),
                 Mth.lerp(colorWaveB, VOID_MID_G, VOID_GLOW_G),
                 Mth.lerp(colorWaveB, VOID_MID_B, VOID_GLOW_B),
-                0.54f);
+                0.54f * fade);
 
         // 2. 主水平虚无法阵（稳定顺时针旋转，深虚无基准色 #000080 ↔ #2B39B8）
         final float mainSpin = wrapAngle(time, 0.022d, 0.0d);
@@ -330,7 +418,7 @@ public final class VoidRitualArrayClientEffects {
                 Mth.lerp(colorWaveA, VOID_R, VOID_MID_R),
                 Mth.lerp(colorWaveA, VOID_G, VOID_MID_G),
                 Mth.lerp(colorWaveA, VOID_B, VOID_MID_B),
-                0.90f);
+                0.90f * fade);
 
         // 3. 上层同步虚无辉光罩面（微抬 0.06 格，#5E6FC9 ↔ #7A8CE6 突出同心符文与星点）
         emitOrientedQuad(buffer, poseMatrix, normalMatrix,
@@ -339,7 +427,7 @@ public final class VoidRitualArrayClientEffects {
                 Mth.lerp(colorWaveB, VOID_GLOW_R, VOID_BRIGHT_R),
                 Mth.lerp(colorWaveB, VOID_GLOW_G, VOID_BRIGHT_G),
                 Mth.lerp(colorWaveB, VOID_GLOW_B, VOID_BRIGHT_B),
-                0.62f);
+                0.62f * fade);
     }
 
     private static void emitOrientedQuad(final BufferBuilder buffer, final Matrix4f poseMatrix,
@@ -384,9 +472,11 @@ public final class VoidRitualArrayClientEffects {
     private static void emitCoreGlowBillboard(final BufferBuilder buffer, final Matrix4f poseMatrix,
                                               final Matrix3f normalMatrix,
                                               final Vec3 center, final Vec3 cameraPos,
-                                              final Quaternionf cameraRotation, final double time) {
-        final float halfSize = BASE_RADIUS * (0.26f + 0.04f * sinWave(time, 0.065d, 0.0d));
-        final float alpha = 0.62f + 0.12f * sinWave(time, 0.052d, 0.0d);
+                                              final Quaternionf cameraRotation, final double time,
+                                              final float fade) {
+        final float scaleEase = Mth.lerp(fade, 0.85f, 1.0f);
+        final float halfSize = BASE_RADIUS * (0.26f + 0.04f * sinWave(time, 0.065d, 0.0d)) * scaleEase;
+        final float alpha = (0.62f + 0.12f * sinWave(time, 0.052d, 0.0d)) * fade;
         final float spinRad = wrapAngle(time, 0.020d, 0.0d);
 
         final Vector3f camRight = new Vector3f(1.0f, 0.0f, 0.0f).rotate(cameraRotation);
@@ -436,8 +526,10 @@ public final class VoidRitualArrayClientEffects {
     }
 
     private static void spawnPerimeterMotes(final Level level, final Vec3 center, final int count,
+                                            final float fadeFactor,
                                             final Consumer<LodestoneWorldParticle> guardActor) {
         final RandomSource random = level.random;
+        final float peakAlpha = 0.80f * fadeFactor;
         for (int i = 0; i < count; i++) {
             final double angle = random.nextDouble() * Math.PI * 2.0d;
             final double radius = BASE_RADIUS * (0.42d + random.nextDouble() * 0.54d);
@@ -457,7 +549,7 @@ public final class VoidRitualArrayClientEffects {
                     .setScaleData(GenericParticleData.create(0.15f, smallSpark ? 0.28f : 0.42f, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
-                    .setTransparencyData(GenericParticleData.create(0.02f, 0.80f, 0.0f)
+                    .setTransparencyData(GenericParticleData.create(0.02f, peakAlpha, 0.0f)
                             .setEasing(Easing.SINE_OUT, Easing.SINE_IN)
                             .build())
                     .setColorData(ColorParticleData.create(
@@ -482,7 +574,7 @@ public final class VoidRitualArrayClientEffects {
 
     @SubscribeEvent
     public static void onLevelUnload(final LevelEvent.Unload event) {
-        if (event.getLevel() == activeLevel) {
+        if (event.getLevel() == Minecraft.getInstance().level) {
             ACTIVE_ARRAYS.clear();
             activeLevel = null;
         }
