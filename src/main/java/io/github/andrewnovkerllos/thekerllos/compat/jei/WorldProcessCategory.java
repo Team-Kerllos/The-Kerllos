@@ -42,6 +42,17 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
         return RecipeType.create(TheKerllos.MODID, id, Step.class);
     }
 
+    private static final int WIDTH = 180;
+    private static final int HEIGHT = 72;
+    private static final int SLOT_Y = 6;
+    private static final int DEFAULT_ARROW_X = 88;
+    private static final int DEFAULT_OUTPUT_X = 136;
+    // 本源魔力生产页为单输入槽（18px）+ 箭头（22px）+ 输出槽（26px），按 12px 等间距整体居中于 180px 宽：
+    // 左边距 45 | 输入框 [45..63] (槽 x=46) | 间距 12 | 箭头 [75..97] | 间距 12 | 输出框 [109..135] (槽 x=114) | 右边距 45
+    private static final int PRODUCTION_INPUT_X = 46;
+    private static final int PRODUCTION_ARROW_X = 75;
+    private static final int PRODUCTION_OUTPUT_X = 114;
+
     private final RecipeType<Step> type;
     private final IDrawable icon;
     private final IDrawable arrow;
@@ -55,8 +66,8 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
     @Override public RecipeType<Step> getRecipeType() { return type; }
     @Override public Component getTitle() { return text(type.getUid().getPath()); }
     @Override public IDrawable getIcon() { return icon; }
-    @Override public int getWidth() { return 180; }
-    @Override public int getHeight() { return 72; }
+    @Override public int getWidth() { return WIDTH; }
+    @Override public int getHeight() { return HEIGHT; }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, Step step, IFocusGroup focuses) {
@@ -65,7 +76,7 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
 
     @Override
     public void draw(Step step, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-        arrow.draw(graphics, 88, 6);
+        arrow.draw(graphics, type == PRODUCTION ? PRODUCTION_ARROW_X : DEFAULT_ARROW_X, SLOT_Y);
         graphics.drawWordWrap(Minecraft.getInstance().font, step.note(), 4, 30, getWidth() - 8, 0x404040);
     }
 
@@ -73,15 +84,15 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
         return Component.translatable("jei.thekerllos." + key, args);
     }
 
-    private static void fluidOutput(IRecipeLayoutBuilder builder, Fluid fluid, int amount) {
-        builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground()
+    private static void fluidOutput(IRecipeLayoutBuilder builder, int x, Fluid fluid, int amount) {
+        builder.addSlot(OUTPUT, x, SLOT_Y).setOutputSlotBackground()
                 .addFluidStack(fluid, amount).setFluidRenderer(amount, false, 16, 16);
     }
 
     private static Step feed(Ingredient ingredient, int amount, String key) {
         return new Step(text(key, amount), builder -> {
-            builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addIngredients(ingredient);
-            fluidOutput(builder, ManaFluids.SOURCE.source.get(), amount);
+            builder.addSlot(INPUT, PRODUCTION_INPUT_X, SLOT_Y).setStandardSlotBackground().addIngredients(ingredient);
+            fluidOutput(builder, PRODUCTION_OUTPUT_X, ManaFluids.SOURCE.source.get(), amount);
         });
     }
 
@@ -111,9 +122,9 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
     }
 
     private static void basinOutput(IRecipeLayoutBuilder builder, int amount) {
-        builder.addSlot(CATALYST, 40, 6).setStandardSlotBackground()
+        builder.addSlot(CATALYST, PRODUCTION_INPUT_X, SLOT_Y).setStandardSlotBackground()
                 .addItemStack(new ItemStack(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()));
-        fluidOutput(builder, ManaFluids.SOURCE.source.get(), amount);
+        fluidOutput(builder, PRODUCTION_OUTPUT_X, ManaFluids.SOURCE.source.get(), amount);
     }
 
     // 桶和所装流体在同一槽轮换，按任一形态都能查询用途。
@@ -131,7 +142,7 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
                     builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addItemStack(new ItemStack(Items.SLIME_BALL));
                     builder.addSlot(INPUT, 62, 6).setStandardSlotBackground()
                             .addItemStack(SourceEnrichmentBasinBlockEntity.createChargedDust());
-                    fluidOutput(builder, suspension, capacity);
+                    fluidOutput(builder, DEFAULT_OUTPUT_X, suspension, capacity);
                 }),
                 new Step(text("collect", capacity), builder -> {
                     builder.addSlot(INPUT, 29, 6).setStandardSlotBackground()
