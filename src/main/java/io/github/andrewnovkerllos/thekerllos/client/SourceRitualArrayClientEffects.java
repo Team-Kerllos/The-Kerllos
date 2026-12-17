@@ -58,7 +58,7 @@ import java.util.function.Consumer;
  * <p>仅在客户端加载与调用：当 11×9×11 本源仪式阵成型时，在中心本源仪式台上方
  * （{@code y + 1.0 + 8.0 = y + 9.0}，悬于顶部石砖墙尖端 2 格之上，高度与半径均略大于虚无仪式阵）
  * 持续呈现以本源主题色（{@code #129A6E} → {@code #22E2A2} → {@code #5CF0C0} → {@code #9AFCE0}）
- * 渐变着色、稳定旋转的多层星辉旋涡（{@code comet_azur_vortex}）与中心核心辉光，并通过 Lodestone
+ * 渐变着色、稳定旋转的多层螺旋法阵（{@code sigil_spiral}）与中心核心辉光，并通过 Lodestone
  * 粒子系统持续生成环绕星辉微粒；多方块结构被破坏后立即停止并清理。</p>
  *
  * <p>光影兼容策略与 {@link VoidRitualArrayClientEffects} / {@link VoidSacrificeCircleClientEffects} 一致：
