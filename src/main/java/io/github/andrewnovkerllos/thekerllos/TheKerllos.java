@@ -124,6 +124,11 @@ public final class TheKerllos {
             VOID_RITUAL_ARRAY_SIGIL = PARTICLES.register("void_ritual_array_sigil",
             team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
 
+    /** Source ritual array crown: Lodestone vortex particle hovering above the formed 11x9x11 multiblock. */
+    public static final RegistryObject<team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType>
+            SOURCE_RITUAL_ARRAY_VORTEX = PARTICLES.register("source_ritual_array_vortex",
+            team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
+
     /** Global loot modifier serializers (e.g. natural bee nest isomeric honeycomb drop). */
     public static final DeferredRegister<com.mojang.serialization.Codec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
             LOOT_MODIFIER_SERIALIZERS = DeferredRegister.create(
@@ -832,6 +837,8 @@ public final class TheKerllos {
             event.registerSpriteSet(VOID_CIRCLE_SPIRAL.get(),
                     team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
             event.registerSpriteSet(VOID_RITUAL_ARRAY_SIGIL.get(),
+                    team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
+            event.registerSpriteSet(SOURCE_RITUAL_ARRAY_VORTEX.get(),
                     team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
         }
 

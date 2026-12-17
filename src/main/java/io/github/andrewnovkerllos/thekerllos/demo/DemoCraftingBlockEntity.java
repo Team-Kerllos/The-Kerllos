@@ -94,14 +94,18 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         this.clientLastArrayCheckTick = tick;
     }
 
-    /** 客户端每刻驱动成型「虚无仪式阵」顶部悬空法阵粒子（破坏即停，服务端不执行）。 */
+    /** 客户端每刻驱动成型仪式阵（本源/虚无）顶部悬空法阵或旋涡粒子（破坏即停，服务端不执行）。 */
     public static void clientTick(final Level level, final BlockPos pos, final BlockState state,
                                   final DemoCraftingBlockEntity table) {
         if (!level.isClientSide) {
             return;
         }
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
-            io.github.andrewnovkerllos.thekerllos.client.VoidRitualArrayClientEffects.tick(level, pos, table);
+            if (table.isSource()) {
+                io.github.andrewnovkerllos.thekerllos.client.SourceRitualArrayClientEffects.tick(level, pos, table);
+            } else {
+                io.github.andrewnovkerllos.thekerllos.client.VoidRitualArrayClientEffects.tick(level, pos, table);
+            }
         }
     }
 

@@ -891,4 +891,51 @@ public final class DemoRegistryGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void sourceRitualArrayLodestoneParticleLifecycle(final GameTestHelper helper) {
+        final ResourceLocation vortexId = new ResourceLocation(TheKerllos.MODID, "source_ritual_array_vortex");
+        helper.assertTrue(ForgeRegistries.PARTICLE_TYPES.containsKey(vortexId),
+                "source_ritual_array_vortex particle type must be registered");
+        helper.assertTrue(ForgeRegistries.PARTICLE_TYPES.getValue(vortexId)
+                        instanceof team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType,
+                "source_ritual_array_vortex must be a LodestoneWorldParticleType");
+
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.PARTICLE_TOP_OFFSET_Y == 8.0d
+                        && io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.PARTICLE_TOP_OFFSET_Y
+                        > io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_TOP_OFFSET_Y,
+                "Source ritual array particle height must be 8.0 blocks above center top and higher than void ritual array");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.PARTICLE_RADIUS == 5.5f
+                        && io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.PARTICLE_RADIUS
+                        > io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_RADIUS,
+                "Source ritual array particle radius must be 5.5 blocks and larger than void ritual array");
+
+        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos center = helper.absolutePos(centerRel);
+        final Vec3 expectedCrown = new Vec3(center.getX() + 0.5d, center.getY() + 9.0d, center.getZ() + 0.5d);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.crownCenter(center)
+                        .equals(expectedCrown),
+                "crownCenter must sit at (x+0.5, y+9.0, z+0.5)");
+
+        helper.setBlock(centerRel, DemoRegistry.SOURCE_TABLE.get());
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .shouldEmitCrownParticles(helper.getLevel(), center),
+                "Unformed source ritual array must not emit crown particles");
+
+        // Build complete 246-block array -> must activate crown particles.
+        for (final var entry : io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.entries()) {
+            helper.getLevel().setBlock(entry.worldPos(center), entry.previewState().get(), 2);
+        }
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .shouldEmitCrownParticles(helper.getLevel(), center),
+                "Formed source ritual array must activate crown particles");
+
+        // Break the top crown wall tip -> must stop emitting immediately.
+        final BlockPos crownTip = center.offset(0, 6, 0);
+        helper.getLevel().setBlock(crownTip, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock
+                        .shouldEmitCrownParticles(helper.getLevel(), center),
+                "Breaking a required block must immediately deactivate source crown particles");
+        helper.succeed();
+    }
 }

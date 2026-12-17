@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,6 +48,10 @@ public final class SourceRitualArrayMultiblock {
     public static final int CENTER_X = 5;
     public static final int CENTER_Y = 2;
     public static final int CENTER_Z = 5;
+    /** 成型后顶部悬空旋涡粒子相对中心主方块顶面（y+1.0）的抬升高度（格）：比虚无仪式阵略高（8.0 格，悬于顶部石砖墙尖端 2 格之上）。 */
+    public static final double PARTICLE_TOP_OFFSET_Y = 8.0d;
+    /** 成型后顶部悬空旋涡粒子的基准半径（格）：比虚无仪式阵（4.5 格）略大，覆盖 11×11 整体外沿。 */
+    public static final float PARTICLE_RADIUS = 5.5f;
 
     /**
      * 十字四臂外圈 12 座本源仪式基座相对主方块的偏移量，按本源仪式台 3/5/5/5/3 界面行序一一对应外圈 12 个只读展示槽：
@@ -322,6 +327,19 @@ public final class SourceRitualArrayMultiblock {
             }
         }
         return true;
+    }
+
+    /** 计算本源仪式阵成型后顶部旋涡粒子的世界中心（中心方块顶面以上 {@value #PARTICLE_TOP_OFFSET_Y} 格，即 {@code y + 9.0}）。 */
+    public static Vec3 crownCenter(final BlockPos centerPos) {
+        return new Vec3(
+                centerPos.getX() + 0.5d,
+                centerPos.getY() + 1.0d + PARTICLE_TOP_OFFSET_Y,
+                centerPos.getZ() + 0.5d);
+    }
+
+    /** 判定以 {@code centerPos} 为中心的本源仪式阵当前是否应运行顶部旋转旋涡粒子（成型即运行，破坏即停）。 */
+    public static boolean shouldEmitCrownParticles(final Level level, final BlockPos centerPos) {
+        return level != null && centerPos != null && isFormed(level, centerPos);
     }
 
     /** 轻量化空间预检：确认全部目标位在世界高度内、已加载且仅包含空气或已匹配方块（供客户端防误挥手与测试调用）。 */

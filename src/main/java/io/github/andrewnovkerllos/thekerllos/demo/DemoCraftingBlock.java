@@ -118,7 +118,8 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
     @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(final Level level, final BlockState state,
                                                                   final BlockEntityType<T> type) {
-        if (level.isClientSide && type == DemoRegistry.DEMO_BLOCK_ENTITY.get()) {
+        if (level.isClientSide && (type == DemoRegistry.DEMO_BLOCK_ENTITY.get()
+                || type == DemoRegistry.SOURCE_BLOCK_ENTITY.get())) {
             return (BlockEntityTicker<T>) (BlockEntityTicker<DemoCraftingBlockEntity>) DemoCraftingBlockEntity::clientTick;
         }
         return null;

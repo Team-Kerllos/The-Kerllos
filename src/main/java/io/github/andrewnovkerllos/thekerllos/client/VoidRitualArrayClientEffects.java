@@ -217,6 +217,7 @@ public final class VoidRitualArrayClientEffects {
             }
             final BlockEntity be = level.getBlockEntity(entry.getKey());
             return !(be instanceof DemoCraftingBlockEntity table)
+                    || table.isSource()
                     || table.isRemoved()
                     || !table.wasClientArrayFormed();
         });
