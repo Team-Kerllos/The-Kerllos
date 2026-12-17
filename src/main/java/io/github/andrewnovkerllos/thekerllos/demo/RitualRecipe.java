@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.demo;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,24 +37,12 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
         return stack;
     }
 
-    /** 每个非空槽仅消耗一件。逐属性累加，禁止截断或溢出造成魔力损失。 */
+    /** 每个非空槽仅消耗一件。逐属性累加（含固有本源与显式魔力），禁止截断或溢出造成魔力损失。 */
     ItemStack assemble(List<ItemStack> materials) {
-        var stack = baseResult();
-        var output = ManaStorage.itemTag(stack);
-        for (var material : materials) {
-            if (material.isEmpty()) continue;
-            var tag = material.getTagElement(ManaStorage.TAG_KEY);
-            if (tag == null) continue;
-            for (var type : ManaAttribute.values()) {
-                int extra = ManaStorage.get(tag, type);
-                if (extra <= 0) continue;
-                long sum = (long) ManaStorage.get(output, type) + extra;
-                if (sum > Integer.MAX_VALUE) return ItemStack.EMPTY;
-                ManaStorage.set(output, type, (int) sum);
-            }
-        }
-        if (ManaStorage.itemCapped() && ManaStorage.total(output) > ManaStorage.itemMax()) return ItemStack.EMPTY;
-        return stack;
+        return ManaConservation.assemble(new ItemStack(result),
+                source ? cost : 0,
+                source ? 0 : cost,
+                materials);
     }
 
     boolean matches(List<ItemStack> grid, List<ItemStack> ring) {

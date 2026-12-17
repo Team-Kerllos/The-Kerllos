@@ -56,12 +56,20 @@ public final class GravityStaffItem extends Item {
             if (!player.isAlive() || player.getMainHandItem() != staff) {
                 return false;
             }
-            if (tank == null) {
-                return modelForm(staff) != 0.5F && player.getOffhandItem().is(TheKerllos.SOURCE_CRYSTAL.get())
-                        && SourceCarrier.available(player.getOffhandItem()) > 0;
+            // 形态未归零时禁止充能或切换形态，避免覆盖原有魔力余额。
+            if (modelForm(staff) != 0.0F) {
+                return false;
             }
-            if (modelForm(staff) == 1.0F || tank.isRemoved() || tank.getLevel() != player.level()
-                    || tank.getFluid().getAmount() < CHARGE_AMOUNT) {
+            if (tank == null) {
+                if (!player.getOffhandItem().is(TheKerllos.SOURCE_CRYSTAL.get())) {
+                    return false;
+                }
+                final int incoming = Math.min(CHARGE_AMOUNT, SourceCarrier.available(player.getOffhandItem()));
+                return incoming > 0 && canAccept(staff, ManaAttribute.MANA1, incoming);
+            }
+            if (tank.isRemoved() || tank.getLevel() != player.level()
+                    || tank.getFluid().getAmount() < CHARGE_AMOUNT
+                    || !canAccept(staff, ManaAttribute.MANA2, CHARGE_AMOUNT)) {
                 return false;
             }
             final HitResult hit = player.pick(player.getBlockReach(), 1.0F, false);
@@ -69,6 +77,15 @@ public final class GravityStaffItem extends Item {
                     && blockHit.getBlockPos().equals(tank.getBlockPos())
                     && player.level().getBlockEntity(tank.getBlockPos()) == tank;
         }
+    }
+
+    private static boolean canAccept(final ItemStack staff, final ManaAttribute attribute, final int value) {
+        if (value <= 0) {
+            return false;
+        }
+        final CompoundTag current = ManaStorage.peekItemTag(staff);
+        return !ManaStorage.itemCapped()
+                || ManaStorage.totalExcept(current, attribute) + value <= ManaStorage.itemMax();
     }
 
     @Override
@@ -159,7 +176,6 @@ public final class GravityStaffItem extends Item {
             charge.tank().drain(CHARGE_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
         }
         final CompoundTag mana = ManaStorage.itemTag(stack);
-        mana.remove((source ? ManaAttribute.MANA2 : ManaAttribute.MANA1).id());
         ManaStorage.set(mana, source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, charged);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
                 SoundSource.PLAYERS, 0.65F, source ? 1.2F : 0.8F);

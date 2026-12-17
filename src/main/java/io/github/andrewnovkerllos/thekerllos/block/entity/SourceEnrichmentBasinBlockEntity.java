@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import net.minecraft.core.BlockPos;
@@ -66,10 +67,25 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     /** 每个充能萤红混合粉固定携带的本源魔力。 */
     public static final int CHARGED_DUST_MANA = 500;
 
+    public static ItemStack createFrostSteelIngot() {
+        return ManaConservation.assemble(new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()),
+                ALLOY_COST_MB, 0, List.of());
+    }
+
     public static ItemStack createChargedDust() {
         final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
         ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, CHARGED_DUST_MANA);
         return charged;
+    }
+
+    public static ItemStack createCrystalCauldron() {
+        return ManaConservation.assemble(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()),
+                CAULDRON_COST_MB, 0, List.of());
+    }
+
+    public static ItemStack createSourceSapling() {
+        return ManaConservation.assemble(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get()),
+                SOURCE_SAPLING_COST_MB, 0, List.of());
     }
     /** 炼药锅 + 水桶 → 本源镶晶炼药锅 + 空桶 所需的魔力，mB（满池）。 */
     public static final int CAULDRON_COST_MB = 500;
@@ -185,6 +201,19 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                         net.minecraft.world.entity.item.ItemEntity.class, pool));
         // 双物品配方先结算，避免原料被当作普通投料吸收。
         tryMakeCrystalCauldron(drops);
+        boolean hasCauldronDrop = false;
+        boolean hasWaterBucketDrop = false;
+        for (final ItemEntity drop : drops) {
+            if (drop.isRemoved() || !acceptsInput(drop.getItem())) {
+                continue;
+            }
+            if (drop.getItem().is(Items.CAULDRON)) {
+                hasCauldronDrop = true;
+            } else if (drop.getItem().is(Items.WATER_BUCKET)) {
+                hasWaterBucketDrop = true;
+            }
+        }
+        final boolean cauldronPairWaiting = hasCauldronDrop && hasWaterBucketDrop;
         final boolean saplingCatalyst = held.is(ItemTags.SAPLINGS);
         if (saplingCatalyst) {
             tryMakeSourceSapling(drops);
@@ -195,6 +224,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             }
             final ItemStack stack = drop.getItem();
             if (!acceptsInput(stack)
+                    || (cauldronPairWaiting && (stack.is(Items.CAULDRON) || stack.is(Items.WATER_BUCKET)))
                     || (saplingCatalyst && (stack.is(ItemTags.SAPLINGS)
                     || stack.is(TheKerllosTags.SOURCE_SAPLING_REAGENTS)))) {
                 continue;
@@ -222,10 +252,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     tryInfuseSourceBlock(drop);
                 }
             } else if (stack.is(TheKerllos.REDGLOW_MIXED_DUST.get())) {
-                if (tryChargeRedglow(drop) == 0) {
+                if (!held.is(Items.REDSTONE_TORCH)) {
                     // Powder without the redstone-torch catalyst still goes through the normal
                     // "carried mana becomes fluid" path (normally 0, since it carries no mana).
                     convertDrop(drop, type);
+                } else {
+                    tryChargeRedglow(drop);
                 }
             } else {
                 if (convertDrop(drop, type) == 0
@@ -271,6 +303,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 reagent = drop;
             }
             if (sapling != null && reagent != null) {
+                final ItemStack result = ManaConservation.assemble(
+                        new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get()),
+                        SOURCE_SAPLING_COST_MB, 0,
+                        List.of(sapling.getItem(), reagent.getItem()));
+                if (result.isEmpty()) {
+                    return 0;
+                }
                 // 先确认池沿可出料，四侧受阻时保留材料和魔力，等待下一次扫描。
                 final Vec3 outlet = findOutlet(0.45d);
                 if (outlet == null || tank.drain(SOURCE_SAPLING_COST_MB, FluidAction.EXECUTE).getAmount()
@@ -279,7 +318,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 }
                 consumeOne(sapling);
                 consumeOne(reagent);
-                spawnAt(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get()), outlet);
+                spawnAt(result, outlet);
                 return 1;
             }
         }
@@ -318,6 +357,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 || tank.getFluidAmount() < CAULDRON_COST_MB) {
             return 0;
         }
+        final ItemStack result = ManaConservation.assemble(
+                new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()),
+                CAULDRON_COST_MB, 0,
+                List.of(cauldronDrop.getItem(), bucketDrop.getItem()));
+        if (result.isEmpty()) {
+            return 0;
+        }
         if (tank.drain(CAULDRON_COST_MB, IFluidHandler.FluidAction.EXECUTE).getAmount()
                 != CAULDRON_COST_MB) {
             return 0;
@@ -325,7 +371,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         consumeOne(cauldronDrop);
         consumeOne(bucketDrop);
         if (level != null) {
-            spawnAbove(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()), 0.0d);
+            spawnAbove(result, 0.0d);
             spawnAbove(new ItemStack(net.minecraft.world.item.Items.BUCKET), 0.3d);
         }
         return 1;
@@ -478,11 +524,22 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
      * @return 实际合成的冰霜钢锭数量
      */
     public int tryAlloyIron(final net.minecraft.world.entity.item.ItemEntity drop) {
-        if (basinType() != ManaAttribute.MANA1) {
+        if (level == null || basinType() != ManaAttribute.MANA1) {
             return 0;
         }
         // 镶嵌在置物台上的冰之碎片是催化剂：没有它不触发合成，它本身也不会被消耗。
-        if (!held.is(TheKerllos.ICE_SHARD.get())) {
+        if (!held.is(TheKerllos.ICE_SHARD.get()) || !acceptsInput(drop.getItem())) {
+            return 0;
+        }
+        final ItemStack single = ManaConservation.assemble(
+                new ItemStack(TheKerllos.FROST_STEEL_INGOT.get()),
+                ALLOY_COST_MB, 0, List.of(drop.getItem()));
+        if (single.isEmpty()) {
+            return 0;
+        }
+        // 带本源魔力的冰霜钢锭须从池沿出料，四侧受阻时暂缓扣费，防止产物回落池心被吸回销毁。
+        final Vec3 outlet = findOutlet(0.45d);
+        if (outlet == null) {
             return 0;
         }
         final int[] produced = {0};
@@ -497,16 +554,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             produced[0]++;
             return true;
         });
-        if (produced[0] > 0 && level != null) {
-            // Dropped above the basin, so it pops out on top of the pool rather than beside it.
-            final net.minecraft.world.entity.item.ItemEntity output =
-                    new net.minecraft.world.entity.item.ItemEntity(level,
-                            worldPosition.getX() + 0.5d,
-                            worldPosition.getY() + 1.15d,
-                            worldPosition.getZ() + 0.5d,
-                            new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), produced[0]));
-            output.setDefaultPickUpDelay();
-            level.addFreshEntity(output);
+        if (produced[0] > 0) {
+            spawnAt(single.copyWithCount(produced[0]), outlet);
         }
         return produced[0];
     }
@@ -535,6 +584,18 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         } else {
             return 0;
         }
+        final ItemStack single = ManaConservation.assemble(
+                new ItemStack(output), SOURCE_BLOCK_INFUSE_COST_MB, 0, List.of(input));
+        if (single.isEmpty()) {
+            return 0;
+        }
+        // 含显式附加魔力的建筑方块需走池沿出料，避免回落池心被 convertDrop 吸走；普通固有本源方块则可安全弹出。
+        final Vec3 outlet = ManaConservation.hasExplicitMana(single)
+                ? (level == null ? null : findOutlet(0.45d))
+                : null;
+        if (ManaConservation.hasExplicitMana(single) && outlet == null) {
+            return 0;
+        }
         final int[] produced = {0};
         forEachItem(drop, () -> {
             if (!tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())
@@ -549,7 +610,12 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             return true;
         });
         if (produced[0] > 0 && level != null) {
-            spawnAbove(new ItemStack(output, produced[0]), 0.0d);
+            final ItemStack stack = single.copyWithCount(produced[0]);
+            if (outlet != null) {
+                spawnAt(stack, outlet);
+            } else {
+                spawnAbove(stack, 0.0d);
+            }
         }
         return produced[0];
     }
@@ -566,7 +632,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             return 0;
         }
         // 镶嵌在置物台上的红石火把是催化剂：没有它不触发充能，它本身也不会被消耗。
-        if (!held.is(net.minecraft.world.item.Items.REDSTONE_TORCH)) {
+        if (!held.is(net.minecraft.world.item.Items.REDSTONE_TORCH) || !acceptsInput(drop.getItem())) {
+            return 0;
+        }
+        final ItemStack single = ManaConservation.assemble(
+                new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()),
+                CHARGE_DUST_COST_MB, 0, List.of(drop.getItem()));
+        if (single.isEmpty()) {
             return 0;
         }
         final int[] produced = {0};
@@ -583,11 +655,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             return true;
         });
         if (produced[0] > 0 && level != null) {
-            // 每个产物独立掉出并各带 500 本源魔力：物品魔力是堆级 NBT，分开掉可保证每件精确 500。
+            // 每个产物独立掉出并各带 500 本源 + 原料额外魔力：充能粉最大堆叠为 1，分开掉保证逐件精确守恒。
             // x+0.95：产物的 AABB 左缘 0.825 完全在池扫描 AABB（x/z 0.25..0.75）之外——
             // 带魔力的产物若与池口扫描区有任何重叠，会被下一轮 convertDrop 立即吸收销毁。
             for (int i = 0; i < produced[0]; i++) {
-                spawnAbove(createChargedDust(), 0.45d);
+                spawnAbove(single.copy(), 0.45d);
             }
         }
         return produced[0];
@@ -619,7 +691,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         if (perItem <= 0 || stack.getCount() <= 0) {
             return 0;
         }
+        final boolean hasOtherMana = ManaStorage.totalExcept(ManaStorage.peekItemTag(stack), type) > 0L;
         int converted = 0;
+        int drainedWholeWithOtherMana = 0;
         while (stack.getCount() > 0) {
             final int free = tank.getCapacity() - tank.getFluidAmount();
             if (free <= 0) {
@@ -632,6 +706,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 }
                 stack.shrink(1);
                 converted += perItem;
+                if (hasOtherMana) {
+                    drainedWholeWithOtherMana++;
+                }
                 continue;
             }
             // The last item to fit does not fit whole: fill the remaining space and deduct only
@@ -661,7 +738,25 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             break;
         }
         if (converted > 0) {
-            if (stack.isEmpty()) {
+            if (drainedWholeWithOtherMana > 0) {
+                final ItemStack remainder = drop.getItem().copyWithCount(drainedWholeWithOtherMana);
+                ManaStorage.set(ManaStorage.itemTag(remainder), type, 0);
+                if (stack.isEmpty()) {
+                    drop.setItem(remainder);
+                } else {
+                    drop.setItem(stack);
+                    if (level != null) {
+                        final net.minecraft.world.entity.item.ItemEntity otherDrop =
+                                new net.minecraft.world.entity.item.ItemEntity(level,
+                                        drop.getX(), drop.getY(), drop.getZ(), remainder,
+                                        drop.getDeltaMovement().x,
+                                        drop.getDeltaMovement().y,
+                                        drop.getDeltaMovement().z);
+                        otherDrop.setDefaultPickUpDelay();
+                        level.addFreshEntity(otherDrop);
+                    }
+                }
+            } else if (stack.isEmpty()) {
                 drop.discard();
             } else {
                 drop.setItem(stack);

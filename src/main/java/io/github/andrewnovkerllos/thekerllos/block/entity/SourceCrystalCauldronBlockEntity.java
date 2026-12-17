@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.block.entity;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceCrystalCauldronBlock;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -38,6 +40,8 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
     public static final float[] LEVEL_SURFACE = {0.0f, 9.0f / 16.0f, 12.0f / 16.0f, 15.0f / 16.0f};
 
     private static final String TAG_TANK = "Tank";
+    public static final String TAG_ITEM_MANA = "ItemMana";
+    private CompoundTag itemMana = new CompoundTag();
 
     private final FluidTank tank = new FluidTank(CAPACITY) {
         @Override
@@ -86,6 +90,29 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
         return tank.getFluid();
     }
 
+    public CompoundTag getItemMana() {
+        return itemMana.copy();
+    }
+
+    public void setItemMana(final CompoundTag source) {
+        this.itemMana = sanitizeItemMana(source);
+        setChanged();
+    }
+
+    private static CompoundTag sanitizeItemMana(final CompoundTag raw) {
+        final CompoundTag clean = new CompoundTag();
+        if (raw == null) {
+            return clean;
+        }
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            final int value = ManaStorage.get(raw, attribute);
+            if (value > 0) {
+                ManaStorage.set(clean, attribute, value);
+            }
+        }
+        return clean;
+    }
+
     /** Replaces the contents; triggers the NBT dirty and client sync hooks. */
     public void setFluid(final FluidStack stack) {
         // Forge 的 FluidTank.setFluid 只赋值、不调用 onContentsChanged（实现里直接 putfield return），
@@ -132,11 +159,17 @@ public class SourceCrystalCauldronBlockEntity extends BlockEntity implements IFl
     protected void saveAdditional(final CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
+        if (ManaStorage.total(itemMana) > 0L) {
+            tag.put(TAG_ITEM_MANA, itemMana.copy());
+        }
     }
 
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
+        itemMana = tag.contains(TAG_ITEM_MANA, Tag.TAG_COMPOUND)
+                ? sanitizeItemMana(tag.getCompound(TAG_ITEM_MANA))
+                : new CompoundTag();
         final CompoundTag tankTag = tag.contains(TAG_TANK, Tag.TAG_COMPOUND)
                 ? tag.getCompound(TAG_TANK).copy() : new CompoundTag();
         // Sanitize hand-written NBT: a corrupt fluid name or over-capacity amount must not crash.

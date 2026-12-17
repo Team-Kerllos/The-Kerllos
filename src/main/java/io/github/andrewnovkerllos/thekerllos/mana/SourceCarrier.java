@@ -4,26 +4,51 @@ package io.github.andrewnovkerllos.thekerllos.mana;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** 四角供魔与法杖充能共用单件余额。普通结晶按原有额定值，显式余额优先。 */
+/** 四角供魔、法杖充能与合成守恒共用的单件本源读数。固有本源仅在无显式余额标签时生效。 */
 public final class SourceCarrier {
+    public static final int SOURCE_BLOCK_INHERENT = SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB;
+    public static final int SOURCE_STAIRS_INHERENT = 150;
+    public static final int SOURCE_SLAB_INHERENT = 50;
+
     private SourceCarrier() {}
 
-    public static int available(ItemStack stack) {
+    /** 普通物品（无显式 {@code thekerllos:mana} 标签）自带的固有本源值。 */
+    public static int inherentSource(final Item item) {
+        if (item == TheKerllos.SOURCE_CRYSTAL.get()) {
+            return SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB;
+        }
+        if (item == TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get()
+                || item == TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()
+                || item == TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get()
+                || item == TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get()) {
+            return SOURCE_BLOCK_INHERENT;
+        }
+        if (item == TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get()) {
+            return SOURCE_STAIRS_INHERENT;
+        }
+        if (item == TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get()) {
+            return SOURCE_SLAB_INHERENT;
+        }
+        return 0;
+    }
+
+    public static int available(final ItemStack stack) {
         if (stack.isEmpty()) return 0;
-        var tag = stack.getTagElement(ManaStorage.TAG_KEY);
+        final var tag = stack.getTagElement(ManaStorage.TAG_KEY);
         if (tag != null && !tag.isEmpty()) return Math.max(0, ManaStorage.get(tag, ManaAttribute.MANA1));
-        return stack.is(TheKerllos.SOURCE_CRYSTAL.get()) ? SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB : 0;
+        return inherentSource(stack.getItem());
     }
 
     /** 仅修改调用者分出的单件副本。未参与供魔的物品原样保留。 */
-    public static int drainOne(ItemStack stack, int requested) {
+    public static int drainOne(final ItemStack stack, final int requested) {
         if (stack.getCount() != 1 || requested <= 0) return 0;
-        int amount = available(stack);
+        final int amount = available(stack);
         if (amount == 0) return 0;
-        int used = Math.min(amount, requested);
-        var tag = ManaStorage.itemTag(stack);
+        final int used = Math.min(amount, requested);
+        final var tag = ManaStorage.itemTag(stack);
         ManaStorage.set(tag, ManaAttribute.MANA1, amount - used);
         if (ManaStorage.total(tag) == 0 && !(stack.is(TheKerllos.VOID_MANA_TANK_ITEM.get())
                 && VoidManaTankItem.storedMana(stack) > 0)) {

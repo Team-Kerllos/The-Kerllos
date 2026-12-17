@@ -83,6 +83,15 @@ public final class TheKerllos {
     public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.SoulTransformingShapedRecipe>>
             SOUL_TRANSFORMING_SHAPED = RECIPE_SERIALIZERS.register("soul_transforming_shaped",
             io.github.andrewnovkerllos.thekerllos.recipe.SoulTransformingShapedRecipe.Serializer::new);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingShapedRecipe>>
+            MANA_INHERITING_SHAPED = RECIPE_SERIALIZERS.register("mana_inheriting_shaped",
+            io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingShapedRecipe.Serializer::new);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingShapelessRecipe>>
+            MANA_INHERITING_SHAPELESS = RECIPE_SERIALIZERS.register("mana_inheriting_shapeless",
+            io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingShapelessRecipe.Serializer::new);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingSmeltingRecipe>>
+            MANA_INHERITING_SMELTING = RECIPE_SERIALIZERS.register("mana_inheriting_smelting",
+            io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingSmeltingRecipe.Serializer::new);
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<?>>
             TRUNK_PLACER_TYPES = DeferredRegister.create(Registries.TRUNK_PLACER_TYPE, MODID);
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<io.github.andrewnovkerllos.thekerllos.worldgen.SourceTreeTrunkPlacer>>

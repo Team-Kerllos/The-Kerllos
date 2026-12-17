@@ -10,6 +10,19 @@
           "name": "thekerllos:redglow_suspension_cauldron"
         }
       ],
+      "functions": [
+        {
+          "function": "minecraft:copy_nbt",
+          "source": "block_entity",
+          "ops": [
+            {
+              "op": "replace",
+              "source": "ItemMana",
+              "target": "thekerllos:mana"
+            }
+          ]
+        }
+      ],
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"

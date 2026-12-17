@@ -39,14 +39,17 @@ public record ManaAbsorptionRecipe(
 
     /** JEI 注册时按当前标签构造原料，任一必需槽没有可用候选时隐藏整条配方。 */
     public static List<ManaAbsorptionRecipe> recipes() {
+        final ItemStack frostSteel = SourceEnrichmentBasinBlockEntity.createFrostSteelIngot();
         final ItemStack charged = SourceEnrichmentBasinBlockEntity.createChargedDust();
+        final ItemStack cauldron = SourceEnrichmentBasinBlockEntity.createCrystalCauldron();
+        final ItemStack sapling = SourceEnrichmentBasinBlockEntity.createSourceSapling();
         return List.of(
                 new ManaAbsorptionRecipe(
                         List.of(input(Items.IRON_INGOT)),
                         Ingredient.of(TheKerllos.ICE_SHARD.get()),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.ALLOY_COST_MB),
-                        List.of(new ItemStack(TheKerllos.FROST_STEEL_INGOT.get())),
+                        List.of(frostSteel),
                         5),
                 new ManaAbsorptionRecipe(
                         List.of(input(TheKerllos.REDGLOW_MIXED_DUST.get())),
@@ -61,7 +64,7 @@ public record ManaAbsorptionRecipe(
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.CAULDRON_COST_MB),
                         // The empty bucket is a by-product; keep the JEI page focused on the cauldron.
-                        List.of(new ItemStack(TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get())),
+                        List.of(cauldron),
                         5),
                 new ManaAbsorptionRecipe(
                         List.of(filtered(Ingredient.of(ItemTags.SAPLINGS), SourceEnrichmentBasinBlockEntity::isSaplingInput),
@@ -70,7 +73,7 @@ public record ManaAbsorptionRecipe(
                         Ingredient.of(ItemTags.SAPLINGS),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
                                 SourceEnrichmentBasinBlockEntity.SOURCE_SAPLING_COST_MB),
-                        List.of(new ItemStack(TheKerllos.SOURCE_SAPLING_ITEM.get())),
+                        List.of(sapling),
                         5),
                 new ManaAbsorptionRecipe(
                         List.of(input(Items.QUARTZ_PILLAR)),

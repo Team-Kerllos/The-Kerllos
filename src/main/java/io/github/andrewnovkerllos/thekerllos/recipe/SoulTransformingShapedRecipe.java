@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.recipe;
 
 import com.google.gson.JsonObject;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -26,6 +28,24 @@ public class SoulTransformingShapedRecipe extends ShapedRecipe {
                                         final NonNullList<Ingredient> ingredients, final ItemStack result,
                                         final boolean showNotification) {
         super(id, group, category, width, height, ingredients, result, showNotification);
+    }
+
+    @Override
+    public boolean matches(final CraftingContainer container, final Level level) {
+        return super.matches(container, level)
+                && !ManaConservation.assembleFromContainer(
+                super.getResultItem(RegistryAccess.EMPTY), 0, container).isEmpty();
+    }
+
+    @Override
+    public ItemStack assemble(final CraftingContainer container, final RegistryAccess registryAccess) {
+        // 含灵魂沙/灵魂土在内，网格全部原料的四项魔力均转入主产物虚无黑曜石，返还的沙子/泥土不带魔力。
+        return ManaConservation.assembleFromContainer(super.getResultItem(registryAccess), 0, container);
+    }
+
+    @Override
+    public ItemStack getResultItem(final RegistryAccess registryAccess) {
+        return ManaConservation.displayCraftingResult(super.getResultItem(registryAccess), getIngredients());
     }
 
     @Override

@@ -4,8 +4,7 @@ package io.github.andrewnovkerllos.thekerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -135,11 +134,12 @@ public final class RedglowSuspensionConverter {
             if (!inCauldron(item, pos)) {
                 continue;
             }
-            if (item.getItem().is(Items.SLIME_BALL)) {
+            if (item.getItem().is(Items.SLIME_BALL)
+                    && !ManaConservation.hasExplicitMana(item.getItem())) {
                 slime = item;
             } else if (item.getItem().is(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get())
-                    && ManaStorage.get(ManaStorage.peekItemTag(item.getItem()), ManaAttribute.MANA1)
-                    >= SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA) {
+                    && ManaConservation.hasExactSourceOnly(item.getItem(),
+                    SourceEnrichmentBasinBlockEntity.CHARGED_DUST_MANA)) {
                 dust = item;
             }
         }

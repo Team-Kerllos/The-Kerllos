@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 147 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
+预期：执行全部 152 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -43,7 +43,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 147 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 152 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |
@@ -66,6 +66,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `TankPersistenceGameTests`（6） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力、损坏NBT存量报告为0、爆炸战利品表带 copy_nbt 保留魔力。 |
 | `SourceAbsorptionParticleGameTests`（2） | 本源与虚无吸收粒子参数 writeToString/fromCommand 往返及非有限坐标消毒。 |
 | `VoidRitualGameTests`（1） | 仅测试注入的无序配方、跨储罐扣费、法杖归零与重载后副产物落位。 |
+| `ManaConservationGameTests`（5） | 富集池全套产物基础本源与原料魔力继承/池沿防自吸/多属性吸收保护及 JEI 展示、镶晶炼药锅放置重载挖回 NBT 完整保留、本源建筑固有本源（100/150/50）载体抽取与楼梯/台阶整除及拦截、魔力透镜/灵魂转化/无序木板/熔炉烧炼的魔力继承与不可整除拦截、引力法杖归零切换限制与荧红悬浊液超额/混属性严格拦截。 |
 | `DemoRegistryGameTests`（15） | 混合供魔与材料逐属性守恒、溢出拒绝、 基座保留锁定与拆换取消、 本源冰之刃仪式、错位与缺料、重复启动、进度重载和取回，本源仪式阵 246 块严格校验（16 座必选基座/十字 12 座只读映射/四角 4 座不映射/拐角楼梯等价朝向/未成阵拒开 GUI）、本源/虚无仪式阵与虚无献祭法阵调试工具三套统一无破坏空间校验与客户端预检、本源台旧 21→9 槽热加载与真实磁盘加载无损迁移、本源基座放取，仪式台注册与交互、工作台附魔台改虚无黑曜石合成配方与错位/混用反例、破坏掉落内容、NBT Size 钳制与 reviveCaps、虚无仪式阵 118 块严格校验/可选储罐/短路 `isFormed` 校验/JEI 最低储罐数/调试工具保留已有储罐魔力与基座物品、旧 17→9 槽精确映射热加载与真实磁盘加载无损迁移、虚无仪式阵顶部 Lodestone 法阵粒子注册与生命周期。 |
 
 ## 环境与测试方法

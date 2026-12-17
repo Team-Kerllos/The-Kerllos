@@ -2,9 +2,12 @@
 package io.github.andrewnovkerllos.thekerllos.block;
 
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -73,6 +76,19 @@ public class SourceCrystalCauldronBlock extends BaseEntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
         return new SourceCrystalCauldronBlockEntity(pos, state);
+    }
+
+    @Override
+    public void setPlacedBy(final Level level, final BlockPos pos, final BlockState state,
+                            final @Nullable LivingEntity placer, final ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide
+                && level.getBlockEntity(pos) instanceof SourceCrystalCauldronBlockEntity cauldron) {
+            final CompoundTag mana = ManaStorage.peekItemTag(stack);
+            if (ManaStorage.total(mana) > 0L) {
+                cauldron.setItemMana(mana);
+            }
+        }
     }
 
     @Override
