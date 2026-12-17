@@ -224,20 +224,41 @@ public final class ItemAbilityGameTests {
                 "A new wheat crop inside the domain must become fully mature in one use");
         helper.assertTrue(((CropBlock) Blocks.WHEAT).getAge(helper.getBlockState(outsideCircle)) == 0,
                 "A crop in the AABB corner outside the circle must remain unchanged");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.DomainExpansionManager.EXPAND_TICKS == 27,
+                "Domain expansion ticks must be 27 (1.5x faster than original 40 ticks)");
         assertEffect(helper, player, MobEffects.REGENERATION, 4, 60);
-        assertEffect(helper, pig, MobEffects.REGENERATION, 4, 60);
+        helper.assertFalse(player.hasEffect(MobEffects.GLOWING), "Caster must not receive Glowing");
+        helper.assertFalse(player.hasEffect(MobEffects.POISON), "Caster must not receive Poison");
+        helper.assertFalse(player.hasEffect(MobEffects.WITHER), "Caster must not receive Wither");
+
+        // All living entities other than the caster inside the domain are treated as hostile with Glowing + debuffs.
+        helper.assertFalse(pig.hasEffect(MobEffects.REGENERATION),
+                "Non-caster passive creatures inside the domain must not receive Regeneration");
+        assertEffect(helper, pig, MobEffects.GLOWING, 0, 60);
+        assertEffect(helper, pig, MobEffects.POISON, 1, 60);
+        assertEffect(helper, pig, MobEffects.WITHER, 1, 60);
+
+        assertEffect(helper, enemy, MobEffects.GLOWING, 0, 60);
         assertEffect(helper, enemy, MobEffects.POISON, 1, 60);
         assertEffect(helper, enemy, MobEffects.WITHER, 1, 60);
+
         helper.assertFalse(outside.hasEffect(MobEffects.REGENERATION), "Circle-exterior creatures must not be healed");
+        helper.assertFalse(outside.hasEffect(MobEffects.GLOWING), "Circle-exterior creatures must not receive Glowing");
+        helper.assertFalse(outside.hasEffect(MobEffects.POISON), "Circle-exterior creatures must not receive Poison");
+        helper.assertFalse(outside.hasEffect(MobEffects.WITHER), "Circle-exterior creatures must not receive Wither");
         helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()),
                 "Use must apply the item cooldown");
         // After 25 ticks the domain must have pulsed again: an unrefreshed three-second effect
         // would be down to ~35 ticks, a refreshed one is back near 60.
         helper.runAfterDelay(25, () -> {
-            final MobEffectInstance refreshed = pig.getEffect(MobEffects.REGENERATION);
-            helper.assertTrue(refreshed != null, "The domain must re-apply effects while it persists");
-            helper.assertTrue(refreshed.getDuration() > 45,
-                    "The effect must have been refreshed by a later pulse, not left to run down");
+            final MobEffectInstance refreshedWither = pig.getEffect(MobEffects.WITHER);
+            final MobEffectInstance refreshedGlow = pig.getEffect(MobEffects.GLOWING);
+            helper.assertTrue(refreshedWither != null && refreshedGlow != null,
+                    "The domain must re-apply debuffs and Glowing to non-caster entities while it persists");
+            helper.assertTrue(refreshedWither.getDuration() > 45 && refreshedGlow.getDuration() > 45,
+                    "Debuff and Glowing effects must be refreshed by later pulses, not left to run down");
+            helper.assertFalse(pig.hasEffect(MobEffects.REGENERATION),
+                    "Later pulses must continue treating non-caster entities as hostile");
             pig.discard();
             enemy.discard();
             outside.discard();
@@ -267,7 +288,9 @@ public final class ItemAbilityGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get()));
         TheKerllos.HEART_OF_ANCIENT_PLANTS.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertFalse(target.hasEffect(MobEffects.POISON), "Vanilla undead poison immunity must remain intact");
+        assertEffect(helper, target, MobEffects.GLOWING, 0, 60);
         assertEffect(helper, target, MobEffects.WITHER, 1, 60);
+        helper.assertFalse(control.hasEffect(MobEffects.GLOWING), "Circle-exterior control must receive no Glowing");
         helper.assertFalse(control.hasEffect(MobEffects.WITHER), "Circle-exterior control must receive no Wither");
         helper.runAfterDelay(45, () -> {
             helper.assertTrue(target.isAlive(), "The target must survive long enough to measure damage");
@@ -281,6 +304,28 @@ public final class ItemAbilityGameTests {
             player.discard();
             helper.succeed();
         });
+    }
+
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 20)
+    public static void heartDomainPulseExemptsOnlyCasterUuidFromHostileDebuffsAndGlowing(final GameTestHelper helper) {
+        final Vec3 center = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        final Pig casterProxy = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(2.5, 2, 2.5));
+        final Pig bystander = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
+        io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem.applyDomainPulse(
+                helper.getLevel(), center, casterProxy.getUUID(), null);
+        assertEffect(helper, casterProxy, MobEffects.REGENERATION, 4, 60);
+        helper.assertFalse(casterProxy.hasEffect(MobEffects.GLOWING), "Entity matching caster UUID must not glow");
+        helper.assertFalse(casterProxy.hasEffect(MobEffects.POISON), "Entity matching caster UUID must not be poisoned");
+        helper.assertFalse(casterProxy.hasEffect(MobEffects.WITHER), "Entity matching caster UUID must not be withered");
+
+        helper.assertFalse(bystander.hasEffect(MobEffects.REGENERATION),
+                "Other entity inside domain must not receive Regeneration");
+        assertEffect(helper, bystander, MobEffects.GLOWING, 0, 60);
+        assertEffect(helper, bystander, MobEffects.POISON, 1, 60);
+        assertEffect(helper, bystander, MobEffects.WITHER, 1, 60);
+        casterProxy.discard();
+        bystander.discard();
+        helper.succeed();
     }
 
     @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)

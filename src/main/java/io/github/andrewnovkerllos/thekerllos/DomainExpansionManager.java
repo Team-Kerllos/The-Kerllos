@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import io.github.andrewnovkerllos.thekerllos.network.DomainSyncPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -12,6 +13,7 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,7 +26,8 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DomainExpansionManager {
     private static final int DOMAIN_DURATION_TICKS = 300;
-    private static final int EXPAND_TICKS = 40;
+    /** 法阵与边界扩散刻数：原 40 刻提速 1.5 倍为 27 刻（约 1.35 秒扩散至 20 格半径）。 */
+    public static final int EXPAND_TICKS = 27;
     private static final float RADIUS = 20.0f;
     private static final float HEIGHT = 50.0f;
     private static final int MAX_DOMAINS = 128;
@@ -39,6 +42,10 @@ public final class DomainExpansionManager {
     }
 
     public static void start(final ServerLevel level, final Vec3 center) {
+        start(level, center, null);
+    }
+
+    public static void start(final ServerLevel level, final Vec3 center, @Nullable final UUID casterUuid) {
         if (ACTIVE_DOMAINS.size() >= MAX_DOMAINS) {
             final ActiveDomain evicted = ACTIVE_DOMAINS.remove(0);
             final DomainSyncPacket stop = evicted.packet(0);
@@ -47,7 +54,7 @@ public final class DomainExpansionManager {
                 DomainNetwork.send(player, stop);
             }
         }
-        final ActiveDomain domain = new ActiveDomain(level, center);
+        final ActiveDomain domain = new ActiveDomain(level, center, casterUuid);
         ACTIVE_DOMAINS.add(domain);
         syncNewObservers(domain);
     }
@@ -70,8 +77,10 @@ public final class DomainExpansionManager {
             }
             if (++domain.pulseTicks >= EFFECT_PULSE_INTERVAL) {
                 domain.pulseTicks = 0;
+                final Player caster = domain.casterUuid == null ? null
+                        : domain.level.getPlayerByUUID(domain.casterUuid);
                 io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem
-                        .applyDomainPulse(domain.level, domain.center, null);
+                        .applyDomainPulse(domain.level, domain.center, domain.casterUuid, caster);
             }
         }
     }
@@ -141,14 +150,17 @@ public final class DomainExpansionManager {
         final UUID id = UUID.randomUUID();
         final ServerLevel level;
         final Vec3 center;
+        @Nullable
+        final UUID casterUuid;
         final long startTime;
         final Set<UUID> observers = new HashSet<>();
         int visibilityTicks;
         int pulseTicks;
 
-        ActiveDomain(final ServerLevel level, final Vec3 center) {
+        ActiveDomain(final ServerLevel level, final Vec3 center, @Nullable final UUID casterUuid) {
             this.level = level;
             this.center = center;
+            this.casterUuid = casterUuid;
             this.startTime = level.getGameTime();
         }
 

@@ -22,6 +22,7 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -57,6 +58,11 @@ public final class DomainParticles {
     private static final Map<UUID, DomainSyncPacket> DOMAINS = new LinkedHashMap<>();
     private static final List<DomainSyncPacket> VISIBLE = new ArrayList<>(MAX_DOMAINS);
     private static ClientLevel currentLevel;
+    /** 客户端主线程同步传递扩散上下文，使扩散期边界粒子紧随地面法阵外环自中心同步向外推进。 */
+    @Nullable
+    private static DomainSyncPacket spawningDomain;
+    private static double spawningAngle;
+    private static double spawningRadialJitter;
 
     private DomainParticles() {
     }
@@ -65,7 +71,9 @@ public final class DomainParticles {
     public static void registerProviders(final RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(TheKerllos.DOMAIN_WALL.get(),
                 sprites -> (type, level, x, y, z, vx, vy, vz) -> {
-                    final DomainWallParticle particle = new DomainWallParticle(level, x, y, z, vx, vy, vz, sprites);
+                    final DomainWallParticle particle = new DomainWallParticle(
+                            level, x, y, z, vx, vy, vz, sprites,
+                            spawningDomain, spawningAngle, spawningRadialJitter);
                     if (!particle.hasSprite()) {
                         if (!warnedAboutSprite) {
                             warnedAboutSprite = true;
@@ -170,22 +178,46 @@ public final class DomainParticles {
     private static void render(final ClientLevel level, final Entity camera, final DomainSyncPacket domain,
                                final long now, final int count) {
         final long age = Math.max(0L, now - domain.startTime());
-        final double radius = domain.radius() * Math.min(1.0d, age / (double) domain.expandTicks());
+        final int expandTicks = Math.max(1, domain.expandTicks());
+        final boolean expanding = age < expandTicks;
+        final double progress = Math.min(1.0d, age / (double) expandTicks);
+        final double radius = domain.radius() * progress;
         final double rotation = age * ROTATION_PER_TICK;
         final double angleStep = Math.PI * 2.0d / count;
+        // 扩散期从施法者身周逐步升展至完整幕墙高度，视觉上与地面法阵自中心向外扩张融为一体。
+        final double activeHeight = expanding
+                ? domain.height() * (0.28d + 0.72d * progress)
+                : domain.height();
         for (int i = 0; i < count; i++) {
             final double angle = rotation + i * angleStep + (level.random.nextDouble() - 0.5d) * angleStep * 0.75d;
-            final double rJitter = radius + (level.random.nextDouble() - 0.5d) * 0.35d;
-            final double x = domain.center().x + Math.cos(angle) * rJitter;
-            final double y = domain.center().y + level.random.nextDouble() * domain.height();
-            final double z = domain.center().z + Math.sin(angle) * rJitter;
+            final double radialJitter = (level.random.nextDouble() - 0.5d) * 0.35d;
+            final double r = Math.max(0.15d, radius + radialJitter);
+            final double x = domain.center().x + Math.cos(angle) * r;
+            final double yOffset;
+            if (expanding && (i & 1) == 0) {
+                // 扩散期半数粒子贴近地面与视线层（0~10 格），确保法阵外沿推进幕墙清晰可见。
+                yOffset = level.random.nextDouble() * Math.min(10.0d, activeHeight);
+            } else {
+                yOffset = level.random.nextDouble() * activeHeight;
+            }
+            final double y = domain.center().y + yOffset;
+            final double z = domain.center().z + Math.sin(angle) * r;
             if (camera.distanceToSqr(x, y, z) > PARTICLE_VIEW_DISTANCE_SQUARED) {
                 continue;
             }
             final double vx = -Math.sin(angle) * TANGENTIAL_DRIFT_SPEED;
             final double vy = FLOAT_UP_MIN_SPEED + level.random.nextDouble() * FLOAT_UP_EXTRA_SPEED;
             final double vz = Math.cos(angle) * TANGENTIAL_DRIFT_SPEED;
-            level.addParticle(TheKerllos.DOMAIN_WALL.get(), true, x, y, z, vx, vy, vz);
+            if (expanding) {
+                spawningDomain = domain;
+                spawningAngle = angle;
+                spawningRadialJitter = radialJitter;
+            }
+            try {
+                level.addParticle(TheKerllos.DOMAIN_WALL.get(), true, x, y, z, vx, vy, vz);
+            } finally {
+                spawningDomain = null;
+            }
         }
     }
 
@@ -215,16 +247,27 @@ public final class DomainParticles {
     }
 
     /**
-     * 古植之心侧壁向上悬浮微粒：沿用富集池粒子造型并换色为植翠绿，平稳上升并带柔和水平摇曳与淡入淡出。
+     * 古植之心侧壁向上悬浮微粒：沿用富集池粒子造型并换色为植翠绿；
+     * 扩散期内紧随地面法阵外环自施法者中心同步向外推移，抵达最终半径后无缝转为平稳旋升幕墙。
      */
     private static final class DomainWallParticle extends TextureSheetParticle {
         private final float baseQuadSize;
         private final float swayPhase;
         private final float swaySpeed;
+        private final double domainCenterX;
+        private final double domainCenterZ;
+        private final long domainStartTime;
+        private final int domainExpandTicks;
+        private final double domainRadius;
+        private final double radialJitter;
+        private double orbitAngle;
+        private boolean expanding;
         private boolean spriteReady;
 
         private DomainWallParticle(final ClientLevel level, final double x, final double y, final double z,
-                                   final double vx, final double vy, final double vz, final SpriteSet sprites) {
+                                   final double vx, final double vy, final double vz, final SpriteSet sprites,
+                                   @Nullable final DomainSyncPacket domain,
+                                   final double initialAngle, final double radialJitter) {
             // 使用 4 参构造避免原版 Particle 构造器把传入速度随机打散向下。
             super(level, x, y, z);
             this.xd = vx;
@@ -238,6 +281,25 @@ public final class DomainParticles {
             this.quadSize = this.baseQuadSize * 0.6f;
             this.swayPhase = this.random.nextFloat() * Mth.TWO_PI;
             this.swaySpeed = 0.16f + this.random.nextFloat() * 0.10f;
+            if (domain != null) {
+                this.domainCenterX = domain.center().x;
+                this.domainCenterZ = domain.center().z;
+                this.domainStartTime = domain.startTime();
+                this.domainExpandTicks = Math.max(1, domain.expandTicks());
+                this.domainRadius = domain.radius();
+                this.radialJitter = radialJitter;
+                this.orbitAngle = initialAngle;
+                this.expanding = level.getGameTime() - this.domainStartTime < this.domainExpandTicks;
+            } else {
+                this.domainCenterX = 0.0d;
+                this.domainCenterZ = 0.0d;
+                this.domainStartTime = 0L;
+                this.domainExpandTicks = 1;
+                this.domainRadius = 0.0d;
+                this.radialJitter = 0.0d;
+                this.orbitAngle = 0.0d;
+                this.expanding = false;
+            }
             final float[] tint = FOLIAGE_TINTS[this.random.nextInt(FOLIAGE_TINTS.length)];
             this.setColor(tint[0], tint[1], tint[2]);
             this.setAlpha(0.15f);
@@ -259,11 +321,29 @@ public final class DomainParticles {
                 remove();
                 return;
             }
-            super.tick();
-            // 柔和的悬浮摆动，让垂直上升的微粒呈现自然灵动感。
-            final float phase = this.swayPhase + this.age * this.swaySpeed;
-            this.xd += Mth.cos(phase) * 0.0018d;
-            this.zd += Mth.sin(phase) * 0.0018d;
+            if (this.expanding) {
+                final long nextAge = (this.level.getGameTime() - this.domainStartTime) + 1L;
+                final double nextProgress = Math.min(1.0d, Math.max(0.0d, nextAge / (double) this.domainExpandTicks));
+                final double targetR = Math.max(0.15d, this.domainRadius * nextProgress + this.radialJitter);
+                this.orbitAngle += ROTATION_PER_TICK;
+                final double nextX = this.domainCenterX + Math.cos(this.orbitAngle) * targetR;
+                final double nextZ = this.domainCenterZ + Math.sin(this.orbitAngle) * targetR;
+                // 在 super.tick() 之前设定本刻目标位移，使帧间 partialTick 插值与地面法阵扩张半径逐帧精确对齐。
+                this.xd = nextX - this.x;
+                this.zd = nextZ - this.z;
+                super.tick();
+                if (nextAge >= this.domainExpandTicks) {
+                    this.expanding = false;
+                    this.xd = -Math.sin(this.orbitAngle) * TANGENTIAL_DRIFT_SPEED;
+                    this.zd = Math.cos(this.orbitAngle) * TANGENTIAL_DRIFT_SPEED;
+                }
+            } else {
+                super.tick();
+                // 柔和的悬浮摆动，让垂直上升的微粒呈现自然灵动感。
+                final float phase = this.swayPhase + this.age * this.swaySpeed;
+                this.xd += Mth.cos(phase) * 0.0018d;
+                this.zd += Mth.sin(phase) * 0.0018d;
+            }
 
             final float lifeRatio = (float) this.age / (float) Math.max(1, this.lifetime);
             final float fadeIn = Mth.clamp(this.age / 6.0f, 0.0f, 1.0f);

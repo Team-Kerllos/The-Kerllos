@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,8 +20,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
-/** Pulsing circular domain: friendlies heal, hostiles wither, re-applied every second for three seconds. */
+import java.util.UUID;
+
+/** 古植之心脉冲圆形领域：仅施法者自身获得生命恢复，范围内其余所有生物均视为敌对并施加发光、中毒与凋零。 */
 public class HeartOfAncientPlantsItem extends Item {
     public static final double DOMAIN_RADIUS = 20.0d;
     /** Each pulse applies a three-second effect; the next pulse lands after one second. */
@@ -50,35 +52,45 @@ public class HeartOfAncientPlantsItem extends Item {
 
     private void unfoldDomain(final ServerLevel level, final Player player) {
         final Vec3 center = player.position();
-        applyDomainPulse(level, center, player);
+        final UUID casterUuid = player.getUUID();
+        applyDomainPulse(level, center, casterUuid, player);
         // GameTests use a FakePlayer that is never added to the level's entity list, so the
         // pulse cannot reach it there; keep the explicit first application for the caster.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
         growCropsInRange(level, center, player);
-        DomainExpansionManager.start(level, center);
+        DomainExpansionManager.start(level, center, casterUuid);
     }
 
     /**
-     * One pulse of the domain: friendlies (including the caster) get Regeneration V,
-     * hostiles get Poison II + Wither II, all for {@link #EFFECT_DURATION_TICKS}.
-     * Called once on activation and then once per second by {@link DomainExpansionManager}.
+     * 兼容 3 参入口：按传入施法者实体提取 UUID 后执行单次领域脉冲。
      */
-    public static void applyDomainPulse(final ServerLevel level, final Vec3 center, final Player source) {
+    public static void applyDomainPulse(final ServerLevel level, final Vec3 center, @Nullable final Player source) {
+        applyDomainPulse(level, center, source == null ? null : source.getUUID(), source);
+    }
+
+    /**
+     * 单次领域脉冲：仅施法者自身获得生命恢复 V；范围内除施法者以外的所有存活生物均视为敌对，
+     * 施加发光 + 中毒 II + 凋零 II（持续 {@link #EFFECT_DURATION_TICKS} 刻）并挂接诅咒烟雾。
+     * 施放时立即触发一次，随后由 {@link DomainExpansionManager} 每秒重刷。
+     */
+    public static void applyDomainPulse(final ServerLevel level, final Vec3 center,
+                                        @Nullable final UUID casterUuid, @Nullable final Player source) {
         // Preserve the original vertical reach; only horizontal radius is made circular.
         final AABB area = new AABB(center.x - DOMAIN_RADIUS, center.y - DOMAIN_RADIUS, center.z - DOMAIN_RADIUS,
                 center.x + DOMAIN_RADIUS, center.y + DOMAIN_RADIUS, center.z + DOMAIN_RADIUS);
         for (final LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 candidate -> candidate.isAlive() && insideCircle(candidate.getX(), candidate.getZ(), center))) {
-            if (target instanceof Enemy) {
-                final boolean poisoned = target.addEffect(
-                        new MobEffectInstance(MobEffects.POISON, EFFECT_DURATION_TICKS, 1), source);
-                final boolean withered = target.addEffect(
-                        new MobEffectInstance(MobEffects.WITHER, EFFECT_DURATION_TICKS, 1), source);
-                if (poisoned || withered) {
-                    CurseSmokeManager.mark(level, target, EFFECT_DURATION_TICKS);
-                }
-            } else {
+            if (casterUuid != null && casterUuid.equals(target.getUUID())) {
                 target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), source);
+                continue;
+            }
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, EFFECT_DURATION_TICKS, 0), source);
+            final boolean poisoned = target.addEffect(
+                    new MobEffectInstance(MobEffects.POISON, EFFECT_DURATION_TICKS, 1), source);
+            final boolean withered = target.addEffect(
+                    new MobEffectInstance(MobEffects.WITHER, EFFECT_DURATION_TICKS, 1), source);
+            if (poisoned || withered) {
+                CurseSmokeManager.mark(level, target, EFFECT_DURATION_TICKS);
             }
         }
     }
