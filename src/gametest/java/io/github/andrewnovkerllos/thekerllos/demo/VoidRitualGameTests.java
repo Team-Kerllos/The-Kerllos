@@ -61,6 +61,12 @@ public final class VoidRitualGameTests {
         RitualCrafting.start(level, table, player, recipes);
         helper.assertTrue(table.isBusy() && first.getFluid().isEmpty() && second.getFluid().getAmount() == 20
                 && GravityStaffItem.modelForm(staff) == 0 && a.isLocked() && a.getHeld().is(Items.COAL), "跨罐扣费，法杖归零");
+        helper.assertTrue(RitualCrafting.shouldEmitBeam(level, pos.offset(offsets[2]))
+                        && RitualCrafting.shouldEmitBeam(level, pos.offset(offsets[6])),
+                "放有物品的仪式基座应在仪式期间向主方块发射粒子");
+        helper.assertFalse(RitualCrafting.shouldEmitBeam(level, pos.offset(offsets[0]))
+                        || RitualCrafting.shouldEmitBeam(level, pos.offset(offsets[1])),
+                "空仪式基座在仪式期间不应向主方块发射粒子");
         table.load(table.saveWithoutMetadata());
         helper.runAfterDelay(102, () -> {
             helper.assertTrue(table.getResult().is(Items.EMERALD)

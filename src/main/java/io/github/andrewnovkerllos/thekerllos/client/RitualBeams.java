@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.client;
 
 import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.client.Minecraft;
@@ -63,11 +64,13 @@ public final class RitualBeams {
             Vec3 end = Vec3.atBottomCenterOf(pos).add(0, 1.37, 0);
             for (int i = 0; i < result.length; i++) {
                 BlockPos offset = i < outer.length ? outer[i] : corners[i - outer.length];
-                result[i] = new Path(Vec3.atBottomCenterOf(pos.offset(offset)).add(0, 1.37, 0), end);
+                BlockPos pedestalPos = pos.offset(offset).immutable();
+                result[i] = new Path(pedestalPos, Vec3.atBottomCenterOf(pedestalPos).add(0, 1.37, 0), end);
             }
             return result;
         });
         for (var path : paths) {
+            if (!RitualCrafting.shouldEmitBeam(level, path.pedestalPos)) continue;
             if (level.getGameTime() >= path.nextCheck) path.update(level);
             var spark = new Spark(client, table, path, sprites);
             if (spark.ready()) mc.particleEngine.add(spark);
@@ -75,11 +78,13 @@ public final class RitualBeams {
     }
 
     private static final class Path {
+        final BlockPos pedestalPos;
         final Vec3 start, end;
         double height;
         long nextCheck = Long.MIN_VALUE;
 
-        Path(Vec3 start, Vec3 end) {
+        Path(BlockPos pedestalPos, Vec3 start, Vec3 end) {
+            this.pedestalPos = pedestalPos;
             this.start = start;
             this.end = end;
         }

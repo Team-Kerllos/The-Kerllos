@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /** 只在服务端响应一次潜行右键。先在副本上结算，所有槽位与储罐均可支付后再写回。 */
@@ -28,6 +29,13 @@ public final class RitualCrafting {
     private static final int STAFF_COST = 5;
 
     private RitualCrafting() {}
+
+    /** 仅放有物品的仪式基座在仪式进行期间向主方块发射粒子；空基座不发射。 */
+    public static boolean shouldEmitBeam(final Level level, final BlockPos pedestalPos) {
+        return level != null && pedestalPos != null && level.isLoaded(pedestalPos)
+                && level.getBlockEntity(pedestalPos) instanceof VoidRitualPedestalBlockEntity pedestal
+                && !pedestal.getHeld().isEmpty();
+    }
 
     public static void start(ServerLevel level, DemoCraftingBlockEntity table, Player player) {
         start(level, table, player, RitualRecipe.ALL);
