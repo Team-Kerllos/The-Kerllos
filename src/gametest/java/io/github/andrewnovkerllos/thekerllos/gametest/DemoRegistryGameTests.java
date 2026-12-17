@@ -40,6 +40,15 @@ public final class DemoRegistryGameTests {
 
     @GameTest(template = "small_arena", timeoutTicks = 140)
     public static void sourceBladeRitual(final GameTestHelper helper) {
+        runBladeRitual(helper, false);
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 140)
+    public static void replacedPedestalCancelsRitual(final GameTestHelper helper) {
+        runBladeRitual(helper, true);
+    }
+
+    private static void runBladeRitual(GameTestHelper helper, boolean replace) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(7, 4, 7));
         helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "应能搭建本源阵");
@@ -81,15 +90,42 @@ public final class DemoRegistryGameTests {
         for (var offsets : new BlockPos[][]{SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS,
                 SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS}) {
             for (var offset : offsets) {
-                helper.assertTrue(TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
-                        .getHeld().isEmpty(), "应消耗全部基座材料");
+                var target = pos.offset(offset);
+                var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, target);
+                pedestal.load(pedestal.saveWithoutMetadata());
+                level.getBlockState(target).use(level, player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(target), net.minecraft.core.Direction.UP, target, false));
+                helper.assertTrue(pedestal.isLocked() && pedestal.getHeld().is(offsets ==
+                        SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS
+                        ? TheKerllos.ICE_SHARD.get() : TheKerllos.SOURCE_CRYSTAL.get()), "仪式期间不得取下基座材料");
             }
         }
         helper.runAfterDelay(50, () -> {
             table.load(table.saveWithoutMetadata());
             helper.assertTrue(table.isBusy() && table.getResult().isEmpty(), "重载后应继续计时");
+            if (replace) {
+                var target = pos.offset(SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS[0]);
+                level.removeBlock(target, false);
+                level.setBlockAndUpdate(target, TheKerllos.SOURCE_RITUAL_PEDESTAL.get().defaultBlockState());
+            }
         });
         helper.runAfterDelay(102, () -> {
+            if (replace) {
+                var corner = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level,
+                        pos.offset(SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS[0]));
+                helper.assertTrue(!table.isBusy() && table.getResult().isEmpty()
+                        && !corner.isLocked() && corner.getHeld().is(TheKerllos.SOURCE_CRYSTAL.get()),
+                        "拆换基座应取消合成，保留并解锁其余材料");
+                helper.succeed();
+                return;
+            }
+            for (var offsets : new BlockPos[][]{SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS,
+                    SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS}) {
+                for (var offset : offsets) {
+                    var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                    helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗材料并解锁");
+                }
+            }
             helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get()), "五秒后展示冰之刃");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);

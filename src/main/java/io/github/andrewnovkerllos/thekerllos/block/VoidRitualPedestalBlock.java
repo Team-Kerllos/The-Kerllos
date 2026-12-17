@@ -61,6 +61,7 @@ public class VoidRitualPedestalBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof VoidRitualPedestalBlockEntity pedestal)) {
             return InteractionResult.PASS;
         }
+        if (pedestal.isLocked()) return InteractionResult.CONSUME;
         final ItemStack inHand = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
             // 潜行取下：空手进背包，手上有东西则丢在脚下。
@@ -97,8 +98,9 @@ public class VoidRitualPedestalBlock extends BaseEntityBlock {
                          final boolean movedByPiston) {
         if (!state.is(newState.getBlock())
                 && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof VoidRitualPedestalBlockEntity pedestal
-                && !pedestal.getHeld().isEmpty()) {
+                && level.getBlockEntity(pos) instanceof VoidRitualPedestalBlockEntity pedestal) {
+            // 拆掉基座会使主台结束校验失败，仅掉出实际存放的物品。
+            if (pedestal.isLocked()) pedestal.release(false);
             final ItemStack drop = pedestal.getHeld().copy();
             pedestal.setHeld(ItemStack.EMPTY);
             Block.popResource(level, pos, drop);

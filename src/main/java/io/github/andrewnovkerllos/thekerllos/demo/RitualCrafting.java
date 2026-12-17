@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Block;
 
 /** 只在服务端响应一次潜行右键。先在副本上结算，所有槽位与储罐均可支付后再写回。 */
 public final class RitualCrafting {
-    private static final int STAFF_COST = 5;
+    public static final int STAFF_COST = 5;
 
     private RitualCrafting() {}
 
@@ -88,7 +88,8 @@ public final class RitualCrafting {
             var inputs = new ArrayList<ItemStack>();
             for (int i = 0; i < size + outer.length; i++) {
                 ItemStack stack = slots.get(i);
-                if (!stack.isEmpty()) inputs.add(stack.split(1));
+                if (i >= size) slots.set(i, ItemStack.EMPTY);
+                else if (!stack.isEmpty()) inputs.add(stack.split(1));
             }
             // 可指定任意核心格、外圈或四角基座。余料挡住副产物时整个操作失败。
             Map<Integer, ItemStack> pending = new HashMap<>();
@@ -110,14 +111,45 @@ public final class RitualCrafting {
                 };
                 pending.put(base + index, new ItemStack(entry.getValue()));
             }
-            table.beginRitual(new ItemStack(recipe.result()), inputs, pending);
+            var ritual = table.beginRitual(new ItemStack(recipe.result()), inputs, pending);
             ManaStorage.set(mana, attribute, ManaStorage.get(mana, attribute) - STAFF_COST);
             drains.forEach(Runnable::run);
             for (int i = 0; i < size; i++) table.getItems().setStackInSlot(i, grid.get(i));
-            for (int i = 0; i < pedestals.size(); i++) pedestals.get(i).setHeld(slots.get(size + i));
+            for (int i = 0; i < pedestals.size(); i++) {
+                pedestals.get(i).reserve(pos, ritual, slots.get(size + i));
+            }
+            RitualEffects.start(level, pos);
             return;
         }
         fail(player, "材料与仪式配方不符");
+    }
+
+    enum Settlement { WAIT, CANCEL, COMPLETE }
+
+    // 先核对所有锁，避免区块边界或拆换基座造成部分扣费。
+    static Settlement settle(DemoCraftingBlockEntity table, java.util.UUID id, boolean cancel) {
+        if (id == null) return Settlement.COMPLETE; // 旧版已在启动时结算
+        var level = table.getLevel();
+        var pos = table.getBlockPos();
+        var outer = table.isSource() ? SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS
+                : VoidRitualArrayMultiblock.PEDESTAL_OFFSETS;
+        var corners = SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS;
+        var locked = new ArrayList<VoidRitualPedestalBlockEntity>();
+        for (int i = 0; i < outer.length + (table.isSource() ? corners.length : 0); i++) {
+            var target = pos.offset(i < outer.length ? outer[i] : corners[i - outer.length]);
+            if (!level.isLoaded(target)) {
+                if (!cancel) return Settlement.WAIT;
+                continue;
+            }
+            if (level.getBlockEntity(target) instanceof VoidRitualPedestalBlockEntity pedestal
+                    && pedestal.reservedBy(pos, id)) {
+                locked.add(pedestal);
+            } else {
+                cancel = true;
+            }
+        }
+        for (var pedestal : locked) pedestal.release(!cancel);
+        return cancel ? Settlement.CANCEL : Settlement.COMPLETE;
     }
 
     // 结束时才产出副产物。期间槽位被占用或基座被拆除时，退到台面掉落。
@@ -152,7 +184,7 @@ public final class RitualCrafting {
                                    List<VoidRitualPedestalBlockEntity> out) {
         for (BlockPos offset : offsets) {
             if (!(level.getBlockEntity(pos.offset(offset)) instanceof VoidRitualPedestalBlockEntity pedestal)
-                    || pedestal.getHeld().getCount() > 1) return false;
+                    || pedestal.isLocked() || pedestal.getHeld().getCount() > 1) return false;
             out.add(pedestal);
         }
         return true;

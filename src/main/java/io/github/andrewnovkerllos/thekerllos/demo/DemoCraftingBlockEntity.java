@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 仪式台（本源仪式台 / 虚无仪式台）共用的方块实体：中央 3×3 九宫格共 9 个可交互输入槽
@@ -53,6 +54,8 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final int DURATION = 100;
+    private long retryAt;
+    private UUID ritual;
     private int remaining;
     private ItemStack product = ItemStack.EMPTY;
     private final Map<Integer, ItemStack> remainders = new LinkedHashMap<>();
@@ -90,21 +93,43 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         return isBusy() ? ItemStack.EMPTY : product;
     }
 
-    void beginRitual(ItemStack result, List<ItemStack> inputs, Map<Integer, ItemStack> pending) {
+    public boolean ownsRitual(UUID id) {
+        return isBusy() && id != null && id.equals(ritual);
+    }
+
+    UUID beginRitual(ItemStack result, List<ItemStack> inputs, Map<Integer, ItemStack> pending) {
+        ritual = UUID.randomUUID();
         remainders.putAll(pending);
         remaining = DURATION;
         product = result;
         committedInputs.addAll(inputs);
         syncRitual();
+        return ritual;
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, DemoCraftingBlockEntity table) {
         if (!table.isBusy()) return;
-        if (--table.remaining == 0) {
+        if (table.remaining == 1) {
+            if (level.getGameTime() < table.retryAt) return;
+            var outcome = RitualCrafting.settle(table, table.ritual, false);
+            if (outcome == RitualCrafting.Settlement.WAIT) {
+                table.retryAt = level.getGameTime() + 10;
+                return;
+            }
+            table.ritual = null;
+            if (outcome == RitualCrafting.Settlement.CANCEL) {
+                table.dropRitualContents(level, pos);
+                table.syncRitual();
+                return;
+            }
+            table.remaining = 0;
             table.committedInputs.clear();
             RitualCrafting.finishRemainders(table, table.remainders);
             table.syncRitual();
+            RitualEffects.complete(level, pos);
         } else {
+            table.remaining--;
+            RitualEffects.pulse(level, pos, DURATION - table.remaining);
             table.setChanged();
         }
     }
@@ -119,6 +144,8 @@ public class DemoCraftingBlockEntity extends BlockEntity {
 
     void dropRitualContents(Level world, BlockPos pos) {
         if (isBusy()) {
+            RitualCrafting.settle(this, ritual, true);
+            ritual = null;
             for (ItemStack stack : committedInputs) Block.popResource(world, pos, stack);
         } else if (!product.isEmpty()) {
             Block.popResource(world, pos, product);
@@ -155,7 +182,13 @@ public class DemoCraftingBlockEntity extends BlockEntity {
 
     @Override
     public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet) {
-        if (packet.getTag() != null) handleUpdateTag(packet.getTag());
+        if (packet.getTag() == null) return;
+        boolean running = isBusy();
+        handleUpdateTag(packet.getTag());
+        if (running && !getResult().isEmpty() && level != null && level.isClientSide
+                && net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            io.github.andrewnovkerllos.thekerllos.client.RitualBeams.burst(worldPosition, isSource());
+        }
     }
 
     public boolean isSource() {
@@ -207,6 +240,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         if (!product.isEmpty()) {
             tag.put("Product", product.save(new CompoundTag()));
             tag.putInt("Remaining", remaining);
+            if (ritual != null) tag.putUUID("RitualId", ritual);
             ListTag inputs = new ListTag();
             for (ItemStack stack : committedInputs) inputs.add(stack.save(new CompoundTag()));
             tag.put("Committed", inputs);
@@ -235,6 +269,8 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
+        retryAt = 0;
+        ritual = tag.hasUUID("RitualId") ? tag.getUUID("RitualId") : null;
         product = ItemStack.of(tag.getCompound("Product"));
         remaining = product.isEmpty() ? 0 : Math.max(0, Math.min(DURATION, tag.getInt("Remaining")));
         committedInputs.clear();

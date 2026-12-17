@@ -60,10 +60,10 @@ public final class VoidRitualGameTests {
         second.fill(new FluidStack(ManaFluids.VOID.source.get(), 80), IFluidHandler.FluidAction.EXECUTE);
         RitualCrafting.start(level, table, player, recipes);
         helper.assertTrue(table.isBusy() && first.getFluid().isEmpty() && second.getFluid().getAmount() == 20
-                && GravityStaffItem.modelForm(staff) == 0 && a.getHeld().isEmpty(), "跨罐扣费，法杖归零");
+                && GravityStaffItem.modelForm(staff) == 0 && a.isLocked() && a.getHeld().is(Items.COAL), "跨罐扣费，法杖归零");
         table.load(table.saveWithoutMetadata());
         helper.runAfterDelay(102, () -> {
-            helper.assertTrue(table.getResult().is(Items.EMERALD) && a.getHeld().is(Items.GLASS_BOTTLE)
+            helper.assertTrue(table.getResult().is(Items.EMERALD) && !a.isLocked() && a.getHeld().is(Items.GLASS_BOTTLE)
                     && table.getItems().getStackInSlot(4).is(Items.BOWL), "重载后按指定位置留下副产物");
             helper.succeed();
         });

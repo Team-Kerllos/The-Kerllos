@@ -10,6 +10,8 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
@@ -25,6 +27,27 @@ public final class RitualBeams {
     static SpriteSet voidSprites;
 
     private RitualBeams() {}
+
+    /** 收到成品同步时向球面均匀发射，显式指定速度以免原版尘粒随机漂移。 */
+    public static void burst(BlockPos pos, boolean source) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || !pos.closerToCenterThan(mc.player.position(), 48)) return;
+        var color = source ? new Vector3f(34 / 255F, 226 / 255F, 162 / 255F) : new Vector3f(0.28F, 0.32F, 0.94F);
+        var dust = new DustParticleOptions(color, 1.45F);
+        var center = Vec3.atBottomCenterOf(pos).add(0, 1.37, 0);
+        int count = 64;
+        for (int i = 0; i < count; i++) {
+            double y = 1 - (2.0 * i + 1) / count;
+            double horizontal = Math.sqrt(1 - y * y);
+            double angle = i * 2.399963229728653;
+            var spark = mc.particleEngine.createParticle(dust, center.x, center.y, center.z, 0, 0, 0);
+            if (spark == null) continue;
+            double speed = 0.16 + (i % 4) * 0.04;
+            spark.setParticleSpeed(Math.cos(angle) * horizontal * speed, y * speed, Math.sin(angle) * horizontal * speed);
+            spark.setColor(color.x(), color.y(), color.z());
+            spark.setLifetime(10 + i % 6);
+        }
+    }
 
     public static void tick(Level level, BlockPos pos, boolean source) {
         var mc = Minecraft.getInstance();
@@ -97,7 +120,7 @@ public final class RitualBeams {
             this.table = table;
             this.path = path;
             lifetime = 18;
-            quadSize = 0.105F;
+            quadSize = 0.15F;
             try {
                 pickSprite(sprites);
             } catch (RuntimeException unavailable) {

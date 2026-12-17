@@ -31,28 +31,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** 两种仪式台共用的 LDLib2 菜单，槽位顺序由服务端与客户端共同构建。 */
 public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
-    /** 7×7 网格里每一行有槽的列号（0..6），其余位置留空。 */
-    private static final int[][] SLOT_ROWS = {
-            {3},
-            {1, 5},
-            {2, 3, 4},
-            {0, 2, 3, 4, 6},
-            {2, 3, 4},
-            {1, 5},
-            {3}
-    };
-    private static final int[][] SOURCE_ROWS = {
-            {1, 2, 3}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 4}, {1, 2, 3}
-    };
     private static final int SLOT = 18;
     /** 面板与原版大箱子 GUI 同尺寸。 */
     private static final int PANEL_W = 176;
     private static final int PANEL_H = 222;
-    private static final int GRID_COLUMNS = 7;
-    private static final int GRID_X = 19;
-    private static final int GRID_Y = 5;
-    private static final int GRID_GAP_X = 2;
-    private static final int GRID_GAP_Y = 1;
     private static final int INV_X = 7;
     private static final int INV_Y = 140;
     private static final int INV_ROWS = 3;
@@ -217,27 +199,27 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
         final UIElement root = new UIElement().layout(layout -> layout.width(PANEL_W).height(PANEL_H));
         final boolean source = demo.isSource();
         root.getStyle().backgroundTexture(source ? SOURCE_PANEL : VOID_PANEL);
-        final int[][] rows = source ? SOURCE_ROWS : SLOT_ROWS;
-        final int columns = source ? 5 : GRID_COLUMNS;
-        final int gridX = source ? 39 : GRID_X;
-        final int gridY = source ? 20 : GRID_Y;
-        final int gapY = source ? 2 : GRID_GAP_Y;
+        var grid = RitualGrid.of(source);
+        final int columns = grid.columns();
+        final int gridX = grid.x();
+        final int gridY = grid.y();
+        final int gapY = grid.stepY() - SLOT;
 
         int itemIndex = 0;
         int pedestalIndex = 0;
         final Level level = player.level();
         final BlockPos tablePos = demo.getBlockPos();
-        for (int r = 0; r < rows.length; r++) {
+        for (int r = 0; r < columns; r++) {
             final int rowIndex = r;
             final UIElement row = new UIElement().layout(layout -> {
                 layout.width(PANEL_W).height(SLOT).flexDirection(FlexDirection.ROW);
                 layout.marginTop(rowIndex == 0 ? gridY : gapY);
             });
             for (int c = 0; c < columns; c++) {
-                final int left = c == 0 ? gridX : GRID_GAP_X;
-                if (hasSlot(rows[rowIndex], c)) {
+                final int left = c == 0 ? gridX : RitualGrid.STEP_X - SLOT;
+                if (grid.hasSlot(rowIndex, c)) {
                     final ItemSlot slot;
-                    final boolean inner = source ? isSourceCenterGrid(rowIndex, c) : isVoidCenterGrid(rowIndex, c);
+                    final boolean inner = grid.inner(rowIndex, c);
                     if (inner) {
                         // 中央 3×3 九宫格：绑定仪式台自身可交互库存（槽位 0..8）。
                         slot = new ItemSlot().bind(demo.getItems(), itemIndex++);
@@ -265,8 +247,8 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             root.addChild(row);
         }
 
-        final int gridHeight = gridY + rows.length * SLOT
-                + (rows.length - 1) * gapY;
+        final int gridHeight = gridY + columns * SLOT
+                + (columns - 1) * gapY;
         final UIElement inventory = new UIElement().layout(layout -> layout.width(PANEL_W)
                 .height(INV_ROWS * SLOT + HOTBAR_GAP + SLOT)
                 .marginTop(INV_Y - gridHeight));
@@ -294,23 +276,6 @@ public final class DemoGuiBridge implements BlockUIMenuType.BlockUI {
             row.addChild(slot);
         }
         return row;
-    }
-
-    private static boolean isVoidCenterGrid(final int row, final int column) {
-        return row >= 2 && row <= 4 && column >= 2 && column <= 4;
-    }
-
-    private static boolean isSourceCenterGrid(final int row, final int column) {
-        return row >= 1 && row <= 3 && column >= 1 && column <= 3;
-    }
-
-    private static boolean hasSlot(final int[] columns, final int column) {
-        for (final int candidate : columns) {
-            if (candidate == column) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** 只读展示槽：完全禁止点击放取/拖拽/快捷移动，只实时镜像对应仪式基座上存放的物品。 */

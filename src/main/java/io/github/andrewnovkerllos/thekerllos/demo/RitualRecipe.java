@@ -12,13 +12,13 @@ import java.util.List;
 import java.util.Map;
 
 /** 有序核心按界面行序写满九格，空气表示空位。无序列表只写非空位，每格取一件。 */
-record RitualRecipe(boolean source, boolean shaped, List<Item> core, List<Item> outer,
+public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List<Item> outer,
                     int cost, boolean crystalsOnly, Item result, Map<Slot, Item> remainders) {
-    enum Area { CORE, OUTER, CORNER }
-    record Slot(Area area, int index) {}
+    public enum Area { CORE, OUTER, CORNER }
+    public record Slot(Area area, int index) {}
 
     // 首次交互时物品注册已完成。
-    static final List<RitualRecipe> ALL = List.of(new RitualRecipe(true, true, List.of(
+    public static final List<RitualRecipe> ALL = List.of(new RitualRecipe(true, true, List.of(
             Items.AIR, Items.BLUE_ICE, Items.AIR,
             Items.BLUE_ICE, Items.DIAMOND_SWORD, Items.BLUE_ICE,
             Items.AIR, Items.BLUE_ICE, Items.AIR),
