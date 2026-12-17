@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.demo;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -108,7 +113,7 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
                 final ItemStack stack = items.getStackInSlot(i);
                 if (!stack.isEmpty()) {
                     items.setStackInSlot(i, ItemStack.EMPTY);
-                    Block.popResource(level, pos, stack);
+                    DemoCraftingBlockEntity.spawnUnconditionalDrop(level, pos, stack);
                 }
             }
             demo.dropRitualContents(level, pos);
@@ -135,5 +140,29 @@ public class DemoCraftingBlock extends Block implements EntityBlock {
             return (BlockEntityTicker<T>) (BlockEntityTicker<DemoCraftingBlockEntity>) DemoCraftingBlockEntity::clientTick;
         }
         return null;
+    }
+
+    @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
+    public static final class RitualTableEvents {
+        private RitualTableEvents() {
+        }
+
+        /**
+         * 原版在潜行且任一手非空时会跳过方块 use()；主手为空且台面已有成品时放行主手，
+         * 避免副手盾牌、火把或引力法杖阻断潜行取回仪式产物。
+         * 内部类与方法使用独立命名，避免 Forge EventBus 6.0.5 同包下同名内部类包装名冲突。
+         */
+        @SubscribeEvent
+        public static void onRitualTableRightClickBlock(final PlayerInteractEvent.RightClickBlock event) {
+            if (event.getHand() != InteractionHand.MAIN_HAND
+                    || !event.getEntity().isShiftKeyDown()
+                    || !event.getEntity().getMainHandItem().isEmpty()) {
+                return;
+            }
+            if (event.getLevel().getBlockEntity(event.getPos()) instanceof DemoCraftingBlockEntity table
+                    && !table.getResult().isEmpty()) {
+                event.setUseBlock(Event.Result.ALLOW);
+            }
+        }
     }
 }

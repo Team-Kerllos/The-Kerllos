@@ -35,13 +35,22 @@ public final class LanguageResourceGameTests {
             assertTranslation(helper, english, actualKey, "en_us");
         }
         for (var language : new JsonObject[]{chinese, english}) {
+            final String locale = language == chinese ? "zh_cn" : "en_us";
             var tank = language.get("tooltip.thekerllos.void_mana_tank.stored").getAsString();
             helper.assertTrue(tank.contains("%s / %s") && !tank.contains("mB"), "储罐物品魔力只显示数值");
             for (String key : new String[]{"source", "void", "unordered", "source_cost",
                     "void_cost"}) {
-                assertTranslation(helper, language, "jei.thekerllos.ritual." + key, language == chinese ? "zh_cn" : "en_us");
+                assertTranslation(helper, language, "jei.thekerllos.ritual." + key, locale);
+            }
+            for (String key : new String[]{"busy", "need_source_staff", "need_void_staff", "pedestals_not_ready",
+                    "insufficient_source", "insufficient_void", "output_mana_overflow", "no_remainder_space",
+                    "invalid_recipe"}) {
+                assertTranslation(helper, language, "message.thekerllos.ritual." + key, locale);
             }
         }
+        helper.assertTrue("消耗魔力:%s".equals(chinese.get("jei.thekerllos.ritual.source_cost").getAsString())
+                        && "消耗魔力:%s".equals(chinese.get("jei.thekerllos.ritual.void_cost").getAsString()),
+                "JEI 仪式魔力消耗文案必须为 消耗魔力:%s");
         final String bladeKey = TheKerllos.KERLLOS_BLADE.get().getDescriptionId();
         helper.assertTrue("item.thekerllos.ice_blade".equals(bladeKey), "Ice blade translation must follow its registered ID");
         helper.assertTrue("冰之刃".equals(chinese.get(bladeKey).getAsString()), "Chinese ice blade name must be 冰之刃");

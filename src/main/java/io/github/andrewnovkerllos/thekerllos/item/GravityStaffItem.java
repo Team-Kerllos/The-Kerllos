@@ -173,7 +173,10 @@ public final class GravityStaffItem extends Item {
                 else if (!player.getInventory().add(one)) player.drop(one, false);
             }
         } else {
-            charge.tank().drain(CHARGE_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+            charged = charge.tank().drain(CHARGE_AMOUNT, IFluidHandler.FluidAction.EXECUTE).getAmount();
+            if (charged <= 0) {
+                return stack;
+            }
         }
         final CompoundTag mana = ManaStorage.itemTag(stack);
         ManaStorage.set(mana, source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, charged);

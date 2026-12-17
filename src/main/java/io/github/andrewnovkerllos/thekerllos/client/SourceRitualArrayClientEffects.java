@@ -575,7 +575,7 @@ public final class SourceRitualArrayClientEffects {
 
     @SubscribeEvent
     public static void onLevelUnload(final LevelEvent.Unload event) {
-        if (event.getLevel() == Minecraft.getInstance().level) {
+        if (event.getLevel() == activeLevel) {
             ACTIVE_ARRAYS.clear();
             activeLevel = null;
         }

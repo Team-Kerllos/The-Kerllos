@@ -7,6 +7,7 @@ import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -499,6 +500,14 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 || hasAnyMana(current)) {
             return 0;
         }
+        // 带固有本源的物品（如本源结晶）一旦存在非空显式魔力标签（含 mana1=0 归零哨兵），
+        // 必须与 SourceCarrier/ManaConservation 一致视为按显式余额结算，不得回落固定产魔。
+        if (SourceCarrier.inherentSource(current.getItem()) > 0) {
+            final CompoundTag explicitTag = current.getTagElement(ManaStorage.TAG_KEY);
+            if (explicitTag != null && !explicitTag.isEmpty()) {
+                return 0;
+            }
+        }
         final int[] converted = {0};
         forEachItem(drop, () -> {
             final int free = tank.getCapacity() - tank.getFluidAmount();
@@ -628,7 +637,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
      * @return 实际充能的数量
      */
     public int tryChargeRedglow(final net.minecraft.world.entity.item.ItemEntity drop) {
-        if (basinType() != ManaAttribute.MANA1) {
+        if (level == null || basinType() != ManaAttribute.MANA1) {
             return 0;
         }
         // 镶嵌在置物台上的红石火把是催化剂：没有它不触发充能，它本身也不会被消耗。
@@ -639,6 +648,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()),
                 CHARGE_DUST_COST_MB, 0, List.of(drop.getItem()));
         if (single.isEmpty()) {
+            return 0;
+        }
+        // 带本源魔力的充能粉须从池沿出料，四侧受阻时暂缓扣费，防止产物卡入实体方块或回落池心。
+        final Vec3 outlet = findOutlet(0.45d);
+        if (outlet == null) {
             return 0;
         }
         final int[] produced = {0};
@@ -654,12 +668,10 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             produced[0]++;
             return true;
         });
-        if (produced[0] > 0 && level != null) {
+        if (produced[0] > 0) {
             // 每个产物独立掉出并各带 500 本源 + 原料额外魔力：充能粉最大堆叠为 1，分开掉保证逐件精确守恒。
-            // x+0.95：产物的 AABB 左缘 0.825 完全在池扫描 AABB（x/z 0.25..0.75）之外——
-            // 带魔力的产物若与池口扫描区有任何重叠，会被下一轮 convertDrop 立即吸收销毁。
             for (int i = 0; i < produced[0]; i++) {
-                spawnAbove(single.copy(), 0.45d);
+                spawnAt(single.copy(), outlet);
             }
         }
         return produced[0];

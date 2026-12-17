@@ -9,7 +9,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +59,8 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     private ItemStack product = ItemStack.EMPTY;
     private final Map<Integer, ItemStack> remainders = new LinkedHashMap<>();
     private final List<ItemStack> committedInputs = new ArrayList<>();
+    /** 虚无仪式启动时从柱顶各储罐实际扣取的虚无魔力，用于中途取消时尽量退回原储罐。 */
+    private final Map<BlockPos, Integer> drainedTanks = new LinkedHashMap<>();
     private final ItemStackHandler items;
     private LazyOptional<IItemHandler> itemsCapability;
     /**
@@ -97,12 +98,17 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         return isBusy() && id != null && id.equals(ritual);
     }
 
-    UUID beginRitual(ItemStack result, List<ItemStack> inputs, Map<Integer, ItemStack> pending) {
+    UUID beginRitual(ItemStack result, List<ItemStack> inputs, Map<Integer, ItemStack> pending,
+                     Map<BlockPos, Integer> tankDrains) {
         ritual = UUID.randomUUID();
+        remainders.clear();
         remainders.putAll(pending);
+        committedInputs.clear();
+        committedInputs.addAll(inputs);
+        drainedTanks.clear();
+        drainedTanks.putAll(tankDrains);
         remaining = DURATION;
         product = result;
-        committedInputs.addAll(inputs);
         syncRitual();
         return ritual;
     }
@@ -124,6 +130,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             }
             table.remaining = 0;
             table.committedInputs.clear();
+            table.drainedTanks.clear();
             RitualCrafting.finishRemainders(table, table.remainders);
             table.syncRitual();
             RitualEffects.complete(level, pos);
@@ -145,15 +152,28 @@ public class DemoCraftingBlockEntity extends BlockEntity {
     void dropRitualContents(Level world, BlockPos pos) {
         if (isBusy()) {
             RitualCrafting.settle(this, ritual, true);
+            RitualCrafting.refundTanks(world, drainedTanks);
             ritual = null;
-            for (ItemStack stack : committedInputs) Block.popResource(world, pos, stack);
+            for (ItemStack stack : committedInputs) spawnUnconditionalDrop(world, pos, stack);
         } else if (!product.isEmpty()) {
-            Block.popResource(world, pos, product);
+            spawnUnconditionalDrop(world, pos, product);
         }
         committedInputs.clear();
         remainders.clear();
+        drainedTanks.clear();
         remaining = 0;
         product = ItemStack.EMPTY;
+    }
+
+    /** 显式构造掉落物实体，确保仪式原料、成品与副产物退还不因 doTileDrops=false 被静默吞没。 */
+    static void spawnUnconditionalDrop(final Level world, final BlockPos pos, final ItemStack stack) {
+        if (world == null || world.isClientSide || stack.isEmpty()) {
+            return;
+        }
+        final ItemEntity drop = new ItemEntity(world,
+                pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d, stack.copy());
+        drop.setDefaultPickUpDelay();
+        world.addFreshEntity(drop);
     }
 
     private void syncRitual() {
@@ -251,6 +271,20 @@ public class DemoCraftingBlockEntity extends BlockEntity {
                 outputs.add(entry);
             });
             tag.put("Remainders", outputs);
+            if (!drainedTanks.isEmpty()) {
+                ListTag tanks = new ListTag();
+                drainedTanks.forEach((tankPos, amount) -> {
+                    if (amount > 0) {
+                        CompoundTag entry = new CompoundTag();
+                        entry.putLong("Pos", tankPos.asLong());
+                        entry.putInt("Amount", amount);
+                        tanks.add(entry);
+                    }
+                });
+                if (!tanks.isEmpty()) {
+                    tag.put("DrainedTanks", tanks);
+                }
+            }
         }
         tag.put(ITEMS_TAG, items.serializeNBT());
         if (!pendingLegacyDrops.isEmpty()) {
@@ -275,6 +309,7 @@ public class DemoCraftingBlockEntity extends BlockEntity {
         remaining = product.isEmpty() ? 0 : Math.max(0, Math.min(DURATION, tag.getInt("Remaining")));
         committedInputs.clear();
         remainders.clear();
+        drainedTanks.clear();
         if (isBusy()) {
             for (Tag output : tag.getList("Remainders", Tag.TAG_COMPOUND)) {
                 var entry = (CompoundTag) output;
@@ -282,6 +317,13 @@ public class DemoCraftingBlockEntity extends BlockEntity {
             }
             for (Tag input : tag.getList("Committed", Tag.TAG_COMPOUND)) {
                 committedInputs.add(ItemStack.of((CompoundTag) input));
+            }
+            for (Tag drained : tag.getList("DrainedTanks", Tag.TAG_COMPOUND)) {
+                var entry = (CompoundTag) drained;
+                int amount = entry.getInt("Amount");
+                if (amount > 0) {
+                    drainedTanks.put(BlockPos.of(entry.getLong("Pos")), amount);
+                }
             }
         }
         pendingLegacyDrops.clear();

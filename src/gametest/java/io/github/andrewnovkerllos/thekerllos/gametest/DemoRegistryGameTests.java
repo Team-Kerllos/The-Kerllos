@@ -18,9 +18,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -46,6 +52,59 @@ public final class DemoRegistryGameTests {
     @GameTest(template = "small_arena", timeoutTicks = 140)
     public static void replacedPedestalCancelsRitual(final GameTestHelper helper) {
         runBladeRitual(helper, true);
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 20)
+    public static void ritualTableOffhandBypassAndNoTileDropSafety(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final BlockPos rel = new BlockPos(2, 2, 2);
+        final BlockPos pos = helper.absolutePos(rel);
+        helper.setBlock(rel, DemoRegistry.SOURCE_TABLE.get());
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        helper.assertTrue(table != null, "本源仪式台方块实体必须存在");
+
+        // 通过 NBT 置入已完成成品与中央槽原料，验证副手持物不阻断取物且主手持法杖不被误劫持。
+        final var tag = table.saveWithoutMetadata();
+        tag.put("Product", new ItemStack(TheKerllos.KERLLOS_BLADE.get()).save(new net.minecraft.nbt.CompoundTag()));
+        tag.putInt("Remaining", 0);
+        table.load(tag);
+        table.getItems().setStackInSlot(4, new ItemStack(Items.DIAMOND_SWORD));
+        helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get()), "仪式台应持有待取成品");
+
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ritual-offhand"));
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+
+        final var emptyMainEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+        MinecraftForge.EVENT_BUS.post(emptyMainEvent);
+        helper.assertTrue(emptyMainEvent.getUseBlock() == Event.Result.ALLOW,
+                "主手空手且副手持盾牌潜行右键已有成品的仪式台时，必须放行方块交互");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.GRAVITY_STAFF.get()));
+        final var staffMainEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+        MinecraftForge.EVENT_BUS.post(staffMainEvent);
+        helper.assertTrue(staffMainEvent.getUseBlock() != Event.Result.ALLOW,
+                "主手持引力法杖潜行右键仪式台不得被取物事件劫持");
+
+        // 同步关闭 doTileDrops 并拆毁仪式台，确认槽内物品与待取成品均正常掉落。
+        final var dropBox = new AABB(pos).inflate(2.0d);
+        level.getEntitiesOfClass(ItemEntity.class, dropBox).forEach(ItemEntity::discard);
+        final var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        final boolean previous = rule.get();
+        try {
+            rule.set(false, level.getServer());
+            level.removeBlock(pos, false);
+        } finally {
+            rule.set(previous, level.getServer());
+        }
+        final var drops = level.getEntitiesOfClass(ItemEntity.class, dropBox);
+        helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(TheKerllos.KERLLOS_BLADE.get()))
+                        && drops.stream().anyMatch(e -> e.getItem().is(Items.DIAMOND_SWORD)),
+                "doTileDrops=false 下拆毁仪式台必须完整掉出中央槽物品与成品");
+        drops.forEach(ItemEntity::discard);
+        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 140)

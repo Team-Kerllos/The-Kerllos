@@ -502,4 +502,54 @@ public final class ManaConservationGameTests {
         level.addFreshEntity(entity);
         return entity;
     }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 20)
+    public static void zeroedSourceCrystalRejectedAndBlockedRedglowPauses(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final BlockPos rel = new BlockPos(2, 2, 2);
+        final BlockPos pos = helper.absolutePos(rel);
+        final AABB box = new AABB(pos).inflate(2.0d);
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+
+        helper.setBlock(rel, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        final var basin = (SourceEnrichmentBasinBlockEntity) level.getBlockEntity(pos);
+
+        // 1. 显式归零的本源结晶（{thekerllos:mana: {mana1: 0}}）不得回落为 25 mB 固定产魔。
+        final ItemStack zeroCrystal = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get());
+        ManaStorage.set(ManaStorage.itemTag(zeroCrystal), ManaAttribute.MANA1, 0);
+        final ItemEntity zeroDrop = new ItemEntity(level, pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                zeroCrystal);
+        level.addFreshEntity(zeroDrop);
+        helper.assertTrue(basin.convertDrop(zeroDrop, ManaAttribute.MANA1) == 0
+                        && basin.convertSourceCrystal(zeroDrop) == 0
+                        && basin.getFluid().isEmpty() && !zeroDrop.isRemoved(),
+                "显式归零的本源结晶不得在富集池凭空转化为 25 mB 本源魔力");
+        zeroDrop.discard();
+
+        // 普通无显式标签的本源结晶仍正常产魔 25 mB。
+        final ItemEntity plainDrop = new ItemEntity(level, pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        level.addFreshEntity(plainDrop);
+        helper.assertTrue(basin.convertSourceCrystal(plainDrop) == 25 && basin.getFluid().getAmount() == 25,
+                "普通本源结晶仍应正常转化为 25 mB 本源魔力");
+
+        // 2. 四侧被方块围死时，充能萤红混合粉应暂缓扣费；腾出一侧后立即正常出料。
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 475), IFluidHandler.FluidAction.EXECUTE);
+        basin.setHeld(new ItemStack(Items.REDSTONE_TORCH));
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            helper.setBlock(rel.above().relative(side), Blocks.STONE);
+        }
+        final ItemEntity dust = new ItemEntity(level, pos.getX() + 0.5d, pos.getY() + 0.9d, pos.getZ() + 0.5d,
+                new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get()));
+        level.addFreshEntity(dust);
+        helper.assertTrue(basin.tryChargeRedglow(dust) == 0
+                        && basin.getFluid().getAmount() == 500 && !dust.isRemoved(),
+                "四侧受阻时充能萤红混合粉必须暂缓扣费");
+
+        helper.setBlock(rel.above().east(), Blocks.AIR);
+        helper.assertTrue(basin.tryChargeRedglow(dust) == 1 && basin.getFluid().isEmpty(),
+                "腾出东侧出料口后充能萤红混合粉应正常扣费并产出");
+        level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
 }

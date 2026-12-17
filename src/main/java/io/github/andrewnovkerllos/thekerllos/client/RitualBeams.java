@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -32,7 +33,8 @@ public final class RitualBeams {
     /** 收到成品同步时向球面均匀发射，显式指定速度以免原版尘粒随机漂移。 */
     public static void burst(BlockPos pos, boolean source) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || !pos.closerToCenterThan(mc.player.position(), 48)) return;
+        if (mc.player == null || mc.options.particles().get() == ParticleStatus.MINIMAL
+                || !pos.closerToCenterThan(mc.player.position(), 48)) return;
         var color = source ? new Vector3f(34 / 255F, 226 / 255F, 162 / 255F) : new Vector3f(0.28F, 0.32F, 0.94F);
         var dust = new DustParticleOptions(color, 1.45F);
         var center = Vec3.atBottomCenterOf(pos).add(0, 1.37, 0);
@@ -54,6 +56,7 @@ public final class RitualBeams {
         var mc = Minecraft.getInstance();
         SpriteSet sprites = source ? sourceSprites : voidSprites;
         if (!(level instanceof ClientLevel client) || mc.player == null || sprites == null
+                || mc.options.particles().get() == ParticleStatus.MINIMAL
                 || !pos.closerToCenterThan(mc.player.position(), 48)
                 || !(level.getBlockEntity(pos) instanceof DemoCraftingBlockEntity table)) return;
         Path[] paths = PATHS.computeIfAbsent(table, key -> {

@@ -4,10 +4,12 @@ package io.github.andrewnovkerllos.thekerllos.demo;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
-import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.core.BlockPos;
@@ -15,14 +17,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 
 /** 只在服务端响应一次潜行右键。先在副本上结算，所有槽位与储罐均可支付后再写回。 */
 public final class RitualCrafting {
@@ -48,13 +51,13 @@ public final class RitualCrafting {
         ManaAttribute attribute = source ? ManaAttribute.MANA1 : ManaAttribute.MANA2;
         var mana = staff.getTagElement(ManaStorage.TAG_KEY);
         if (table.isBusy() || !table.getResult().isEmpty()) {
-            fail(player, "仪式正在进行或产物尚未取走");
+            fail(player, "busy");
             return;
         }
         if (!staff.is(TheKerllos.GRAVITY_STAFF.get()) || mana == null
                 || GravityStaffItem.modelForm(staff) != (source ? 0.5F : 1F)
                 || ManaStorage.get(mana, attribute) < STAFF_COST) {
-            fail(player, source ? "需要至少 5 mB 本源魔力的引力法杖" : "需要至少 5 mB 虚无魔力的引力法杖");
+            fail(player, source ? "need_source_staff" : "need_void_staff");
             return;
         }
         if (source) {
@@ -76,7 +79,7 @@ public final class RitualCrafting {
         var pedestals = new ArrayList<VoidRitualPedestalBlockEntity>();
         if (!collect(level, pos, outer, pedestals)
                 || (source && !collect(level, pos, SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS, pedestals))) {
-            fail(player, "仪式基座未就绪");
+            fail(player, "pedestals_not_ready");
             return;
         }
         var slots = new ArrayList<ItemStack>();
@@ -88,14 +91,14 @@ public final class RitualCrafting {
         var corners = slots.subList(size + outer.length, slots.size());
         for (var recipe : recipes) {
             if (recipe.source() != source || !recipe.matches(grid, ring)) continue;
-            var drains = new ArrayList<Runnable>();
-            if (source ? !payCorners(recipe, corners) : !planTanks(level, pos, recipe.cost(), drains)) {
-                fail(player, source ? "四角基座的本源魔力不足" : "仪式阵的虚无魔力不足");
+            var plannedTanks = new LinkedHashMap<BlockPos, Integer>();
+            if (source ? !payCorners(recipe, corners) : !planTanks(level, pos, recipe.cost(), plannedTanks)) {
+                fail(player, source ? "insufficient_source" : "insufficient_void");
                 return;
             }
             var product = recipe.assemble(slots.subList(0, size + outer.length));
             if (product.isEmpty()) {
-                fail(player, "产物无法容纳全部魔力");
+                fail(player, "output_mana_overflow");
                 return;
             }
             var inputs = new ArrayList<ItemStack>();
@@ -114,7 +117,7 @@ public final class RitualCrafting {
                 };
                 int index = entry.getKey().index();
                 if (!target.get(index).isEmpty()) {
-                    fail(player, "请为仪式副产物腾出位置");
+                    fail(player, "no_remainder_space");
                     return;
                 }
                 int base = switch (entry.getKey().area()) {
@@ -124,9 +127,17 @@ public final class RitualCrafting {
                 };
                 pending.put(base + index, new ItemStack(entry.getValue()));
             }
-            var ritual = table.beginRitual(product, inputs, pending);
-            ManaStorage.set(mana, attribute, ManaStorage.get(mana, attribute) - STAFF_COST);
-            drains.forEach(Runnable::run);
+            var actualDrains = executeTankDrains(level, plannedTanks);
+            var ritual = table.beginRitual(product, inputs, pending, actualDrains);
+            int remainingStaffMana = ManaStorage.get(mana, attribute) - STAFF_COST;
+            if (remainingStaffMana > 0) {
+                ManaStorage.set(mana, attribute, remainingStaffMana);
+            } else {
+                mana.remove(attribute.id());
+                if (ManaStorage.total(mana) == 0L) {
+                    ManaConservation.clearManaTag(staff);
+                }
+            }
             for (int i = 0; i < size; i++) table.getItems().setStackInSlot(i, grid.get(i));
             for (int i = 0; i < pedestals.size(); i++) {
                 pedestals.get(i).reserve(pos, ritual, slots.get(size + i));
@@ -134,7 +145,7 @@ public final class RitualCrafting {
             RitualEffects.start(level, pos);
             return;
         }
-        fail(player, "材料与仪式配方不符");
+        fail(player, "invalid_recipe");
     }
 
     enum Settlement { WAIT, CANCEL, COMPLETE }
@@ -188,7 +199,7 @@ public final class RitualCrafting {
                     }
                 }
             }
-            if (!stack.isEmpty()) Block.popResource(level, pos.above(), stack);
+            if (!stack.isEmpty()) DemoCraftingBlockEntity.spawnUnconditionalDrop(level, pos.above(), stack);
         }
         pending.clear();
     }
@@ -213,12 +224,13 @@ public final class RitualCrafting {
         return remaining == 0;
     }
 
-    private static boolean planTanks(ServerLevel level, BlockPos pos, int remaining, List<Runnable> drains) {
+    private static boolean planTanks(ServerLevel level, BlockPos pos, int remaining,
+                                     Map<BlockPos, Integer> planned) {
         for (var offset : VoidRitualArrayMultiblock.TANK_OFFSETS) {
-            var target = pos.offset(offset);
+            var target = pos.offset(offset).immutable();
             if (level.isLoaded(target) && level.getBlockEntity(target) instanceof VoidManaTankBlockEntity tank) {
                 int amount = tank.drain(remaining, IFluidHandler.FluidAction.SIMULATE).getAmount();
-                if (amount > 0) drains.add(() -> tank.drain(amount, IFluidHandler.FluidAction.EXECUTE));
+                if (amount > 0) planned.put(target, amount);
                 remaining -= amount;
                 if (remaining == 0) return true;
             }
@@ -226,7 +238,35 @@ public final class RitualCrafting {
         return remaining == 0;
     }
 
-    private static void fail(Player player, String message) {
-        player.displayClientMessage(Component.literal(message), true);
+    private static Map<BlockPos, Integer> executeTankDrains(ServerLevel level, Map<BlockPos, Integer> planned) {
+        Map<BlockPos, Integer> actual = new LinkedHashMap<>();
+        planned.forEach((tankPos, plannedAmount) -> {
+            if (plannedAmount > 0 && level.isLoaded(tankPos)
+                    && level.getBlockEntity(tankPos) instanceof VoidManaTankBlockEntity tank) {
+                int drained = tank.drain(plannedAmount, IFluidHandler.FluidAction.EXECUTE).getAmount();
+                if (drained > 0) {
+                    actual.put(tankPos, drained);
+                }
+            }
+        });
+        return actual;
+    }
+
+    /** 虚无仪式中途取消或主台被破坏时，尽量把已扣除的虚无魔力退回原柱顶储罐（原储罐不存在或已满则安全跳过）。 */
+    static void refundTanks(Level level, Map<BlockPos, Integer> drainedTanks) {
+        if (level == null || level.isClientSide || drainedTanks.isEmpty()) {
+            return;
+        }
+        drainedTanks.forEach((tankPos, amount) -> {
+            if (amount > 0 && level.isLoaded(tankPos)
+                    && level.getBlockEntity(tankPos) instanceof VoidManaTankBlockEntity tank) {
+                tank.fill(new FluidStack(ManaFluids.VOID.source.get(), amount),
+                        IFluidHandler.FluidAction.EXECUTE);
+            }
+        });
+    }
+
+    private static void fail(Player player, String key) {
+        player.displayClientMessage(Component.translatable("message.thekerllos.ritual." + key), true);
     }
 }
