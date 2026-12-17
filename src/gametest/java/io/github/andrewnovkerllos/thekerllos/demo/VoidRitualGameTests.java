@@ -52,7 +52,7 @@ public final class VoidRitualGameTests {
         table.getItems().setStackInSlot(0, new ItemStack(Items.STICK));
         // 仅测试注入，无正式虚无配方。
         var recipes = List.of(new RitualRecipe(false, false, List.of(Items.APPLE, Items.STICK),
-                List.of(Items.IRON_INGOT, Items.COAL), 100, false, Items.EMERALD,
+                List.of(Items.IRON_INGOT, Items.COAL), 100, Items.EMERALD,
                 Map.of(new RitualRecipe.Slot(RitualRecipe.Area.CORE, 4), Items.BOWL,
                         new RitualRecipe.Slot(RitualRecipe.Area.OUTER, 2), Items.GLASS_BOTTLE)));
         RitualCrafting.start(level, table, player, recipes);
@@ -63,7 +63,9 @@ public final class VoidRitualGameTests {
                 && GravityStaffItem.modelForm(staff) == 0 && a.isLocked() && a.getHeld().is(Items.COAL), "跨罐扣费，法杖归零");
         table.load(table.saveWithoutMetadata());
         helper.runAfterDelay(102, () -> {
-            helper.assertTrue(table.getResult().is(Items.EMERALD) && !a.isLocked() && a.getHeld().is(Items.GLASS_BOTTLE)
+            helper.assertTrue(table.getResult().is(Items.EMERALD)
+                    && ManaStorage.get(ManaStorage.peekItemTag(table.getResult()), ManaAttribute.MANA2) == 100
+                    && !a.isLocked() && a.getHeld().is(Items.GLASS_BOTTLE)
                     && table.getItems().getStackInSlot(4).is(Items.BOWL), "重载后按指定位置留下副产物");
             helper.succeed();
         });

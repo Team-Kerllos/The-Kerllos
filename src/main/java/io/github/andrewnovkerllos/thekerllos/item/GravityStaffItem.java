@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
 import net.minecraft.server.level.ServerLevel;
@@ -56,7 +57,8 @@ public final class GravityStaffItem extends Item {
                 return false;
             }
             if (tank == null) {
-                return modelForm(staff) != 0.5F && player.getOffhandItem().is(TheKerllos.SOURCE_CRYSTAL.get());
+                return modelForm(staff) != 0.5F && player.getOffhandItem().is(TheKerllos.SOURCE_CRYSTAL.get())
+                        && SourceCarrier.available(player.getOffhandItem()) > 0;
             }
             if (modelForm(staff) == 1.0F || tank.isRemoved() || tank.getLevel() != player.level()
                     || tank.getFluid().getAmount() < CHARGE_AMOUNT) {
@@ -144,14 +146,21 @@ public final class GravityStaffItem extends Item {
             return stack;
         }
         final boolean source = charge.tank() == null;
+        int charged = CHARGE_AMOUNT;
         if (source) {
-            player.getOffhandItem().shrink(1);
+            var crystals = player.getOffhandItem();
+            var one = crystals.split(1);
+            charged = SourceCarrier.drainOne(one, CHARGE_AMOUNT);
+            if (!one.isEmpty()) {
+                if (crystals.isEmpty()) player.setItemInHand(InteractionHand.OFF_HAND, one);
+                else if (!player.getInventory().add(one)) player.drop(one, false);
+            }
         } else {
             charge.tank().drain(CHARGE_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
         }
         final CompoundTag mana = ManaStorage.itemTag(stack);
         mana.remove((source ? ManaAttribute.MANA2 : ManaAttribute.MANA1).id());
-        ManaStorage.set(mana, source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, CHARGE_AMOUNT);
+        ManaStorage.set(mana, source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, charged);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
                 SoundSource.PLAYERS, 0.65F, source ? 1.2F : 0.8F);
         return stack;

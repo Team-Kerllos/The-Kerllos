@@ -3,11 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
-import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
 import io.github.andrewnovkerllos.thekerllos.demo.RitualGrid;
 import io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -47,7 +44,7 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
     @Override public Component getTitle() { return text(source ? "source" : "void"); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return 180; }
-    @Override public int getHeight() { return source ? 126 : 156; }
+    @Override public int getHeight() { return source ? 104 : 151; }
 
     private static Component text(String name, Object... args) {
         return Component.translatable("jei.thekerllos.ritual." + name, args);
@@ -73,17 +70,7 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
             }
         }
         builder.addSlot(OUTPUT, source ? 150 : 154, source ? 44 : 61)
-                .setOutputSlotBackground().addItemStack(new ItemStack(recipe.result()));
-        int bottom = getHeight() - 19;
-        if (recipe.crystalsOnly()) {
-            builder.addSlot(INPUT, 6, bottom).setStandardSlotBackground()
-                    .addItemStack(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get(), 4));
-        }
-        ItemStack staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
-        ManaStorage.set(ManaStorage.itemTag(staff), source ? ManaAttribute.MANA1 : ManaAttribute.MANA2,
-                RitualCrafting.STAFF_COST);
-        builder.addSlot(CATALYST, 94, bottom).setStandardSlotBackground().addItemStack(staff)
-                .addRichTooltipCallback((slot, tooltip) -> tooltip.add(text("start")));
+                .setOutputSlotBackground().addItemStack(recipe.baseResult());
     }
 
     @Override
@@ -106,7 +93,5 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
         var cost = text(source ? "source_cost" : "void_cost", recipe.cost());
         graphics.drawString(font, cost, source ? center - font.width(cost) / 2 : 4,
                 source ? 76 : bottom, source ? 0x00634B : 0x252570, false);
-        if (recipe.crystalsOnly()) graphics.drawString(font, text("corners"), 27, bottom, 0x404040, false);
-        graphics.drawString(font, text("staff", RitualCrafting.STAFF_COST), 115, bottom, 0x404040, false);
     }
 }

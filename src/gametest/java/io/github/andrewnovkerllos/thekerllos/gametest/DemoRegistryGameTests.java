@@ -48,6 +48,77 @@ public final class DemoRegistryGameTests {
         runBladeRitual(helper, true);
     }
 
+    @GameTest(template = "small_arena", timeoutTicks = 140)
+    public static void sourceCarrierAndIngredientManaConservation(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建本源阵");
+        var table = DemoCraftingBlockEntity.at(level, pos);
+        var grid = table.getItems();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ritual-mana"));
+        player.setShiftKeyDown(true);
+        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA1, 5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        var ring = SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS;
+        for (int i = 0; i < ring.length; i++) {
+            var shard = new ItemStack(TheKerllos.ICE_SHARD.get());
+            if (i == 0) ManaStorage.set(ManaStorage.itemTag(shard), ManaAttribute.MANA3, 7);
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(ring[i])).setHeld(shard);
+        }
+        for (int slot : new int[]{1, 3, 5, 7}) grid.setStackInSlot(slot, new ItemStack(Items.BLUE_ICE, 2));
+        ManaStorage.set(ManaStorage.itemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1, 6);
+        var sword = new ItemStack(Items.DIAMOND_SWORD);
+        ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA2, 13);
+        ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA4, 3);
+        grid.setStackInSlot(4, sword);
+        var corners = SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS;
+        var type = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get();
+        var a = type.getBlockEntity(level, pos.offset(corners[0]));
+        var b = type.getBlockEntity(level, pos.offset(corners[1]));
+        var c = type.getBlockEntity(level, pos.offset(corners[2]));
+        var apple = new ItemStack(Items.APPLE);
+        ManaStorage.set(ManaStorage.itemTag(apple), ManaAttribute.MANA1, 40);
+        a.setHeld(apple);
+        var tool = new ItemStack(Items.IRON_PICKAXE);
+        ManaStorage.set(ManaStorage.itemTag(tool), ManaAttribute.MANA1, 30);
+        ManaStorage.set(ManaStorage.itemTag(tool), ManaAttribute.MANA2, 90);
+        b.setHeld(tool);
+        use.run();
+        helper.assertTrue(!table.isBusy() && !a.isLocked() && ItemStack.matches(a.getHeld(), apple)
+                && ItemStack.matches(b.getHeld(), tool), "异属性不能补差，预检失败不扣费");
+        var dust = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+        ManaStorage.set(ManaStorage.itemTag(dust), ManaAttribute.MANA1, 500);
+        c.setHeld(dust);
+        ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA1, Integer.MAX_VALUE);
+        use.run();
+        helper.assertTrue(!table.isBusy() && ItemStack.matches(c.getHeld(), dust), "产物溢出须在扣费前拒绝");
+        ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA1, 2);
+        use.run();
+        helper.assertTrue(table.isBusy() && ItemStack.matches(c.getHeld(), dust)
+                && grid.getStackInSlot(1).getCount() == 1
+                && ManaStorage.get(ManaStorage.peekItemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1) == 6,
+                "三座即可供魔，余料保持原值");
+        table.load(table.saveWithoutMetadata());
+        c.load(c.saveWithoutMetadata());
+        helper.runAfterDelay(102, () -> {
+            var output = ManaStorage.peekItemTag(table.getResult());
+            helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
+                    && ManaStorage.get(output, ManaAttribute.MANA1) == 108
+                    && ManaStorage.get(output, ManaAttribute.MANA2) == 13
+                    && ManaStorage.get(output, ManaAttribute.MANA3) == 7
+                    && ManaStorage.get(output, ManaAttribute.MANA4) == 3, "供魔与实际消耗的材料逐属性转入成品");
+            helper.assertTrue(a.getHeld().isEmpty() && b.getHeld().is(Items.IRON_PICKAXE)
+                    && ManaStorage.get(ManaStorage.peekItemTag(b.getHeld()), ManaAttribute.MANA1) == 0
+                    && ManaStorage.get(ManaStorage.peekItemTag(b.getHeld()), ManaAttribute.MANA2) == 90
+                    && ManaStorage.get(ManaStorage.peekItemTag(c.getHeld()), ManaAttribute.MANA1) == 470,
+                    "耗尽销毁，混合属性与余量保留");
+            helper.succeed();
+        });
+    }
+
     private static void runBladeRitual(GameTestHelper helper, boolean replace) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(7, 4, 7));
@@ -69,7 +140,7 @@ public final class DemoRegistryGameTests {
         for (int slot : new int[]{1, 3, 5, 7}) grid.setStackInSlot(slot, new ItemStack(Items.BLUE_ICE, 2));
         grid.setStackInSlot(4, new ItemStack(Items.DIAMOND_SWORD));
         use.run();
-        helper.assertTrue(!table.isBusy() && grid.getStackInSlot(4).is(Items.DIAMOND_SWORD), "缺结晶不得启动");
+        helper.assertTrue(!table.isBusy() && grid.getStackInSlot(4).is(Items.DIAMOND_SWORD), "四角供魔不足不得启动");
         for (var offset : SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS) {
             TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
                     .setHeld(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
@@ -126,11 +197,14 @@ public final class DemoRegistryGameTests {
                     helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗材料并解锁");
                 }
             }
-            helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get()), "五秒后展示冰之刃");
+            helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
+                    && ManaStorage.get(ManaStorage.peekItemTag(table.getResult()), ManaAttribute.MANA1) == 100,
+                    "五秒后展示带 100 本源魔力的冰之刃");
+            var expected = table.getResult().copy();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);
             helper.assertTrue(table.getResult().isEmpty()
-                    && player.getInventory().contains(new ItemStack(TheKerllos.KERLLOS_BLADE.get())), "潜行空手取回");
+                    && player.getInventory().contains(expected), "潜行空手取回");
             helper.succeed();
         });
     }

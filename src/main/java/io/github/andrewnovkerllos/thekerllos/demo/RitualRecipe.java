@@ -2,6 +2,8 @@
 package io.github.andrewnovkerllos.thekerllos.demo;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -13,7 +15,7 @@ import java.util.Map;
 
 /** 有序核心按界面行序写满九格，空气表示空位。无序列表只写非空位，每格取一件。 */
 public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List<Item> outer,
-                    int cost, boolean crystalsOnly, Item result, Map<Slot, Item> remainders) {
+                    int cost, Item result, Map<Slot, Item> remainders) {
     public enum Area { CORE, OUTER, CORNER }
     public record Slot(Area area, int index) {}
 
@@ -22,8 +24,37 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
             Items.AIR, Items.BLUE_ICE, Items.AIR,
             Items.BLUE_ICE, Items.DIAMOND_SWORD, Items.BLUE_ICE,
             Items.AIR, Items.BLUE_ICE, Items.AIR),
-            Collections.nCopies(12, TheKerllos.ICE_SHARD.get()), 100, true,
+            Collections.nCopies(12, TheKerllos.ICE_SHARD.get()), 100,
             TheKerllos.KERLLOS_BLADE.get(), Map.of()));
+
+    /** 基础产物也用于 JEI。供魔量只计一次，启动法杖的费用单独消耗。 */
+    public ItemStack baseResult() {
+        var stack = new ItemStack(result);
+        if (cost > 0) {
+            ManaStorage.set(ManaStorage.itemTag(stack), source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, cost);
+        }
+        return stack;
+    }
+
+    /** 每个非空槽仅消耗一件。逐属性累加，禁止截断或溢出造成魔力损失。 */
+    ItemStack assemble(List<ItemStack> materials) {
+        var stack = baseResult();
+        var output = ManaStorage.itemTag(stack);
+        for (var material : materials) {
+            if (material.isEmpty()) continue;
+            var tag = material.getTagElement(ManaStorage.TAG_KEY);
+            if (tag == null) continue;
+            for (var type : ManaAttribute.values()) {
+                int extra = ManaStorage.get(tag, type);
+                if (extra <= 0) continue;
+                long sum = (long) ManaStorage.get(output, type) + extra;
+                if (sum > Integer.MAX_VALUE) return ItemStack.EMPTY;
+                ManaStorage.set(output, type, (int) sum);
+            }
+        }
+        if (ManaStorage.itemCapped() && ManaStorage.total(output) > ManaStorage.itemMax()) return ItemStack.EMPTY;
+        return stack;
+    }
 
     boolean matches(List<ItemStack> grid, List<ItemStack> ring) {
         if (shaped) {

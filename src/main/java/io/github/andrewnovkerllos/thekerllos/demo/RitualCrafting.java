@@ -2,10 +2,10 @@
 package io.github.andrewnovkerllos.thekerllos.demo;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
-import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Block;
 
 /** 只在服务端响应一次潜行右键。先在副本上结算，所有槽位与储罐均可支付后再写回。 */
 public final class RitualCrafting {
-    public static final int STAFF_COST = 5;
+    private static final int STAFF_COST = 5;
 
     private RitualCrafting() {}
 
@@ -82,7 +82,12 @@ public final class RitualCrafting {
             if (recipe.source() != source || !recipe.matches(grid, ring)) continue;
             var drains = new ArrayList<Runnable>();
             if (source ? !payCorners(recipe, corners) : !planTanks(level, pos, recipe.cost(), drains)) {
-                fail(player, recipe.crystalsOnly() ? "请在四角基座各放一颗本源结晶" : "仪式阵魔力不足");
+                fail(player, source ? "四角基座的本源魔力不足" : "仪式阵的虚无魔力不足");
+                return;
+            }
+            var product = recipe.assemble(slots.subList(0, size + outer.length));
+            if (product.isEmpty()) {
+                fail(player, "产物无法容纳全部魔力");
                 return;
             }
             var inputs = new ArrayList<ItemStack>();
@@ -111,7 +116,7 @@ public final class RitualCrafting {
                 };
                 pending.put(base + index, new ItemStack(entry.getValue()));
             }
-            var ritual = table.beginRitual(new ItemStack(recipe.result()), inputs, pending);
+            var ritual = table.beginRitual(product, inputs, pending);
             ManaStorage.set(mana, attribute, ManaStorage.get(mana, attribute) - STAFF_COST);
             drains.forEach(Runnable::run);
             for (int i = 0; i < size; i++) table.getItems().setStackInSlot(i, grid.get(i));
@@ -190,26 +195,12 @@ public final class RitualCrafting {
         return true;
     }
 
+    /** 只修改预检副本。按四角偏移顺序抽取，达到定额后不再触碰后续物品。 */
     private static boolean payCorners(RitualRecipe recipe, List<ItemStack> corners) {
         int remaining = recipe.cost();
-        for (int i = 0; i < corners.size(); i++) {
-            var stack = corners.get(i);
-            if (stack.is(TheKerllos.SOURCE_CRYSTAL.get())) {
-                if (remaining >= SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB) {
-                    remaining -= SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB;
-                    corners.set(i, ItemStack.EMPTY);
-                }
-            } else if (recipe.crystalsOnly()) {
-                return false;
-            } else {
-                var tag = stack.getTagElement(ManaStorage.TAG_KEY);
-                if (tag == null) continue;
-                int amount = ManaStorage.get(tag, ManaAttribute.MANA1);
-                if (amount <= 0) continue;
-                int used = Math.min(amount, remaining);
-                ManaStorage.set(tag, ManaAttribute.MANA1, amount - used);
-                remaining -= used;
-            }
+        for (var stack : corners) {
+            if (remaining == 0) break;
+            remaining -= SourceCarrier.drainOne(stack, remaining);
         }
         return remaining == 0;
     }

@@ -7,6 +7,8 @@ import io.github.andrewnovkerllos.thekerllos.MysticLeafDrops;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import net.minecraft.world.item.context.UseOnContext;
@@ -570,6 +572,16 @@ public final class ItemAbilityGameTests {
                 "蓄满应消耗一颗结晶并保存本源形态");
         staff.use(level, player, InteractionHand.MAIN_HAND);
         helper.assertFalse(player.isUsingItem(), "同形态重复使用不能再次扣费");
+        var partial = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get());
+        ManaStorage.set(ManaStorage.itemTag(partial), ManaAttribute.MANA1, 9);
+        var emptyStaff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, emptyStaff);
+        player.setItemInHand(InteractionHand.OFF_HAND, partial);
+        emptyStaff.use(level, player, InteractionHand.MAIN_HAND);
+        for (int tick = 0; tick < GravityStaffItem.CHARGE_TICKS; tick++) player.doTick();
+        helper.assertTrue(player.getOffhandItem().isEmpty()
+                && ManaStorage.get(ManaStorage.peekItemTag(emptyStaff), ManaAttribute.MANA1) == 9,
+                "仪式余晶只能按实际余额充能");
         helper.succeed();
     }
 
