@@ -50,8 +50,6 @@
   "jei.thekerllos.redglow_crystallization": "Redglow Crystallization",
   "jei.thekerllos.fixed_feed": "Drop into the Source basin for %s mB per item. Stops when full.",
   "jei.thekerllos.compost_feed": "Compostables give %s mB each. A sapling on the stand reserves saplings and reagents.",
-  "jei.thekerllos.stored_mana": "Eligible items give 1 mB per point of stored Source mana. Excess mana stays on the item.",
-  "jei.thekerllos.passive_mana": "In the Overworld, the basin generates %2$s mB every %1$s seconds without items.",
   "jei.thekerllos.mix": "Fill the crystal cauldron with water. Drop in slime and dust with at least %s Source. Water converts 1:1. Full pot shown.",
   "jei.thekerllos.collect": "Use an empty bucket on the crystal cauldron when it holds %s mB of suspension.",
   "jei.thekerllos.crystallize": "Place a source against a shown block. The block stays. Only adjacent sources crystallize, one step every %s ticks.",
@@ -74,9 +72,9 @@
   "message.thekerllos.void_ritual_array.blocked": "Not enough space for Void Ritual Array: (%s, %s, %s) is occupied by %s",
   "message.thekerllos.void_ritual_array.out_of_bounds": "Not enough space for Void Ritual Array: (%s, %s, %s) is outside build bounds",
   "message.thekerllos.void_ritual_array.polished_y": "Vertical Polished Void Obsidian",
-  "message.thekerllos.void_ritual_array.slab_bottom": "Bottom Void Obsidian Slab",
-  "message.thekerllos.void_ritual_array.stairs.bottom": "Bottom %s-facing Void Obsidian Stairs",
-  "message.thekerllos.void_ritual_array.stairs.top": "Top %s-facing Void Obsidian Stairs",
+  "message.thekerllos.void_ritual_array.slab_bottom": "Bottom Void Obsidian Brick Slab",
+  "message.thekerllos.void_ritual_array.stairs.bottom": "Bottom %s-facing Void Obsidian Brick Stairs",
+  "message.thekerllos.void_ritual_array.stairs.top": "Top %s-facing Void Obsidian Brick Stairs",
   "message.thekerllos.source_ritual_array.incomplete": "Source Ritual Array incomplete: (%s, %s, %s) requires %s",
   "message.thekerllos.source_ritual_array.blocked": "Not enough space for Source Ritual Array: (%s, %s, %s) is occupied by %s",
   "message.thekerllos.source_ritual_array.out_of_bounds": "Not enough space for Source Ritual Array: (%s, %s, %s) is outside build bounds",
@@ -140,5 +138,9 @@
   "config.jade.plugin_thekerllos.basin_held_item": "Basin Held Item",
   "config.jade.plugin_thekerllos.altar_held_item": "Altar Held Item",
   "config.jade.plugin_thekerllos.pedestal_held_item": "Pedestal Held Item",
-  "config.jade.plugin_thekerllos.void_sand_name": "Void Sand Core Name"
+  "config.jade.plugin_thekerllos.void_sand_name": "Void Sand Core Name",
+  "block.thekerllos.void_obsidian_bricks": "Void Obsidian Bricks",
+  "block.thekerllos.void_obsidian_brick_stairs": "Void Obsidian Brick Stairs",
+  "block.thekerllos.void_obsidian_brick_slab": "Void Obsidian Brick Slab",
+  "block.thekerllos.void_obsidian_brick_wall": "Void Obsidian Brick Wall"
 }

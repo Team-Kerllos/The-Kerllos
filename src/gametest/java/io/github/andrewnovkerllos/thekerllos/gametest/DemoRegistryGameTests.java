@@ -518,6 +518,12 @@ public final class DemoRegistryGameTests {
         final var ingredients = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.ingredients();
         helper.assertTrue(ingredients.size() == 9,
                 "JEI ingredient summary must list 9 block types");
+        helper.assertTrue(ingredients.stream().anyMatch(s -> s.is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()) && s.getCount() == 28)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get()) && s.getCount() == 24)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get()) && s.getCount() == 24)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()) && s.getCount() == 9)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_WALL_ITEM.get()) && s.getCount() == 4),
+                "Void ritual array must use void obsidian bricks/stairs/slab/wall while retaining 28 polished pillars");
         helper.assertTrue(ingredients.stream()
                         .filter(stack -> stack.is(TheKerllos.VOID_MANA_TANK_ITEM.get()))
                         .mapToInt(net.minecraft.world.item.ItemStack::getCount)

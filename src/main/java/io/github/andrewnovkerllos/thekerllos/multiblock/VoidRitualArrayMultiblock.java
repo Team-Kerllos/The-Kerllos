@@ -35,8 +35,8 @@ import java.util.function.Supplier;
  * {@value #MIN_VOID_TANKS} 座储罐），呈完美 90° 四向旋转对称；结构内所有空气格均忽略不限制。</p>
  * <ul>
  *   <li>4 块虚无沙：严格要求已埋入虚无反应核心（{@code has_core=true}）。</li>
- *   <li>24 块虚无黑曜石楼梯：严格校验朝向（{@code facing}）与上下（{@code half}）。</li>
- *   <li>24 块虚无黑曜石台阶：严格校验下置（{@code type=bottom}）。</li>
+ *   <li>24 块虚无黑曜石砖楼梯：严格校验朝向（{@code facing}）与上下（{@code half}）。</li>
+ *   <li>24 块虚无黑曜石砖台阶：严格校验下置（{@code type=bottom}）。</li>
  *   <li>28 块磨制虚无黑曜石：严格校验竖向轴（{@code axis=y}）。</li>
  * </ul>
  */
@@ -200,13 +200,13 @@ public final class VoidRitualArrayMultiblock {
                 {-3, 3, -3}, {3, 3, -3}, {-3, 3, 3}, {3, 3, 3}
         });
 
-        // 2. 虚无黑曜石 (9 块：y=-2 四块托沙 + y=-1 五块中心底座)
-        addBlock(list, TheKerllos.VOID_OBSIDIAN, new int[][]{
+        // 2. 虚无黑曜石砖 (9 块：y=-2 四块托沙 + y=-1 五块中心底座)
+        addBlock(list, TheKerllos.VOID_OBSIDIAN_BRICKS, new int[][]{
                 {0, -2, -1}, {-1, -2, 0}, {1, -2, 0}, {0, -2, 1},
                 {-1, -1, -1}, {1, -1, -1}, {0, -1, 0}, {-1, -1, 1}, {1, -1, 1}
         });
 
-        // 3. 虚无黑曜石台阶 (24 块，严格要求 type=bottom)
+        // 3. 虚无黑曜石砖台阶 (24 块，严格要求 type=bottom)
         addBottomSlab(list, new int[][]{
                 {-2, -1, -3}, {-1, -1, -3}, {1, -1, -3}, {2, -1, -3},
                 {-3, -1, -2}, {0, -1, -2}, {3, -1, -2},
@@ -218,7 +218,7 @@ public final class VoidRitualArrayMultiblock {
                 {-1, 0, -1}, {1, 0, -1}, {-1, 0, 1}, {1, 0, 1}
         });
 
-        // 4. 虚无黑曜石楼梯 (24 块，严格要求 facing 与 half)
+        // 4. 虚无黑曜石砖楼梯 (24 块，严格要求 facing 与 half)
         addStairs(list, Direction.EAST, Half.BOTTOM, new int[][]{{-2, -1, -1}, {-2, -1, 1}});
         addStairs(list, Direction.EAST, Half.TOP, new int[][]{{-4, 2, -3}, {2, 2, -3}, {-4, 2, 3}, {2, 2, 3}});
         addStairs(list, Direction.NORTH, Half.BOTTOM, new int[][]{{-1, -1, 2}, {1, -1, 2}});
@@ -228,8 +228,8 @@ public final class VoidRitualArrayMultiblock {
         addStairs(list, Direction.WEST, Half.BOTTOM, new int[][]{{2, -1, -1}, {2, -1, 1}});
         addStairs(list, Direction.WEST, Half.TOP, new int[][]{{-2, 2, -3}, {4, 2, -3}, {-2, 2, 3}, {4, 2, 3}});
 
-        // 5. 虚无黑曜石墙 (4 根，四柱顶端 y=+4)
-        addBlock(list, TheKerllos.VOID_OBSIDIAN_WALL, new int[][]{
+        // 5. 虚无黑曜石砖墙 (4 根，四柱顶端 y=+4)
+        addBlock(list, TheKerllos.VOID_OBSIDIAN_BRICK_WALL, new int[][]{
                 {-3, 4, -3}, {3, 4, -3}, {-3, 4, 3}, {3, 4, 3}
         });
 
@@ -360,12 +360,12 @@ public final class VoidRitualArrayMultiblock {
     public static List<ItemStack> ingredients() {
         return List.of(
                 new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get(), 28),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_SLAB_ITEM.get(), 24),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_STAIRS_ITEM.get(), 24),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get(), 9),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get(), 24),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get(), 24),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(), 9),
                 new ItemStack(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get(), 8),
                 VoidSandBlockItem.createEmbeddedCoreStack(4),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_WALL_ITEM.get(), 4),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_WALL_ITEM.get(), 4),
                 new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get(), MIN_VOID_TANKS),
                 new ItemStack(DemoRegistry.DEMO_ITEM.get(), 1)
         );
@@ -395,9 +395,9 @@ public final class VoidRitualArrayMultiblock {
     private static void addBottomSlab(final List<Entry> list, final int[][] coords) {
         for (final int[] c : coords) {
             list.add(new Entry(c[0], c[1], c[2],
-                    () -> TheKerllos.VOID_OBSIDIAN_SLAB.get().defaultBlockState()
+                    () -> TheKerllos.VOID_OBSIDIAN_BRICK_SLAB.get().defaultBlockState()
                             .setValue(SlabBlock.TYPE, SlabType.BOTTOM),
-                    state -> state.is(TheKerllos.VOID_OBSIDIAN_SLAB.get())
+                    state -> state.is(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB.get())
                             && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
                     () -> Component.translatable("message.thekerllos.void_ritual_array.slab_bottom")));
         }
@@ -408,10 +408,10 @@ public final class VoidRitualArrayMultiblock {
         final String halfKey = half == Half.TOP ? "top" : "bottom";
         for (final int[] c : coords) {
             list.add(new Entry(c[0], c[1], c[2],
-                    () -> TheKerllos.VOID_OBSIDIAN_STAIRS.get().defaultBlockState()
+                    () -> TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get().defaultBlockState()
                             .setValue(StairBlock.FACING, facing)
                             .setValue(StairBlock.HALF, half),
-                    state -> state.is(TheKerllos.VOID_OBSIDIAN_STAIRS.get())
+                    state -> state.is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get())
                             && state.getValue(StairBlock.FACING) == facing
                             && state.getValue(StairBlock.HALF) == half,
                     () -> Component.translatable("message.thekerllos.void_ritual_array.stairs." + halfKey,

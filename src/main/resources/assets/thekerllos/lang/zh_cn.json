@@ -50,8 +50,6 @@
   "jei.thekerllos.redglow_crystallization": "荧红结晶",
   "jei.thekerllos.fixed_feed": "投入本源富集池，每件提供 %s mB。池满后停止消耗。",
   "jei.thekerllos.compost_feed": "将可堆肥物投入富集池，每件提供 %s mB。置物台放树苗时会保留树苗和转化试剂。",
-  "jei.thekerllos.stored_mana": "投入允许吸收的含魔物品，每点本源转化为 1 mB。池满时，物品保留剩余魔力。",
-  "jei.thekerllos.passive_mana": "在主世界放置富集池，每 %s 秒自然积累 %s mB，无需投料。",
   "jei.thekerllos.mix": "向镶晶炼药锅加水，将粘液球和至少含 %s 点本源的充能粉投入锅口。水等量转化，图示为满锅。",
   "jei.thekerllos.collect": "锅内悬浊液达到 %s mB 后，手持空桶右键镶晶炼药锅舀取。",
   "jei.thekerllos.crystallize": "在世界中让悬浊液源头与任一所示方块共面接触，触发方块保留。每 %s 刻沿相邻源头传播一格，流动液无效。",
@@ -74,9 +72,9 @@
   "message.thekerllos.void_ritual_array.blocked": "空间不足，无法放置虚无仪式阵：(%s, %s, %s) 存在已有方块「%s」",
   "message.thekerllos.void_ritual_array.out_of_bounds": "空间不足，无法放置虚无仪式阵：(%s, %s, %s) 超出世界可建造范围",
   "message.thekerllos.void_ritual_array.polished_y": "竖向磨制虚无黑曜石",
-  "message.thekerllos.void_ritual_array.slab_bottom": "下置虚无黑曜石台阶",
-  "message.thekerllos.void_ritual_array.stairs.bottom": "正置朝%s虚无黑曜石楼梯",
-  "message.thekerllos.void_ritual_array.stairs.top": "倒置朝%s虚无黑曜石楼梯",
+  "message.thekerllos.void_ritual_array.slab_bottom": "下置虚无黑曜石砖台阶",
+  "message.thekerllos.void_ritual_array.stairs.bottom": "正置朝%s虚无黑曜石砖楼梯",
+  "message.thekerllos.void_ritual_array.stairs.top": "倒置朝%s虚无黑曜石砖楼梯",
   "message.thekerllos.source_ritual_array.incomplete": "本源仪式阵未成型：(%s, %s, %s) 缺少或放错「%s」",
   "message.thekerllos.source_ritual_array.blocked": "空间不足，无法放置本源仪式阵：(%s, %s, %s) 存在已有方块「%s」",
   "message.thekerllos.source_ritual_array.out_of_bounds": "空间不足，无法放置本源仪式阵：(%s, %s, %s) 超出世界可建造范围",
@@ -140,5 +138,9 @@
   "config.jade.plugin_thekerllos.basin_held_item": "富集池承载物品",
   "config.jade.plugin_thekerllos.altar_held_item": "献祭台献祭物品",
   "config.jade.plugin_thekerllos.pedestal_held_item": "仪式基座承载物品",
-  "config.jade.plugin_thekerllos.void_sand_name": "埋核虚无沙名称"
+  "config.jade.plugin_thekerllos.void_sand_name": "埋核虚无沙名称",
+  "block.thekerllos.void_obsidian_bricks": "虚无黑曜石砖",
+  "block.thekerllos.void_obsidian_brick_stairs": "虚无黑曜石砖楼梯",
+  "block.thekerllos.void_obsidian_brick_slab": "虚无黑曜石砖台阶",
+  "block.thekerllos.void_obsidian_brick_wall": "虚无黑曜石砖墙"
 }

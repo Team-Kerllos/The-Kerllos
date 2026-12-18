@@ -7,6 +7,10 @@
     "thekerllos:void_obsidian_slab",
     "thekerllos:void_obsidian_wall",
     "thekerllos:void_ritual_pedestal",
-    "thekerllos:void_ritual_table"
+    "thekerllos:void_ritual_table",
+    "thekerllos:void_obsidian_bricks",
+    "thekerllos:void_obsidian_brick_stairs",
+    "thekerllos:void_obsidian_brick_slab",
+    "thekerllos:void_obsidian_brick_wall"
   ]
 }

@@ -365,6 +365,32 @@ public final class TheKerllos {
     public static final RegistryObject<Item> VOID_OBSIDIAN_WALL_ITEM = ITEMS.register("void_obsidian_wall",
             () -> new BlockItem(VOID_OBSIDIAN_WALL.get(), new Item.Properties()));
 
+    /** 虚无黑曜石砖及其衍生建筑方块（楼梯、台阶、墙）：沿用黑曜石硬度、抗爆与钻石镐采集条件。 */
+    public static final RegistryObject<Block> VOID_OBSIDIAN_BRICKS = BLOCKS.register("void_obsidian_bricks",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_BRICKS_ITEM = ITEMS.register("void_obsidian_bricks",
+            () -> new BlockItem(VOID_OBSIDIAN_BRICKS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> VOID_OBSIDIAN_BRICK_STAIRS = BLOCKS.register("void_obsidian_brick_stairs",
+            () -> new StairBlock(() -> VOID_OBSIDIAN_BRICKS.get().defaultBlockState(),
+                    BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_BRICK_STAIRS_ITEM = ITEMS.register("void_obsidian_brick_stairs",
+            () -> new BlockItem(VOID_OBSIDIAN_BRICK_STAIRS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> VOID_OBSIDIAN_BRICK_SLAB = BLOCKS.register("void_obsidian_brick_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_BRICK_SLAB_ITEM = ITEMS.register("void_obsidian_brick_slab",
+            () -> new BlockItem(VOID_OBSIDIAN_BRICK_SLAB.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> VOID_OBSIDIAN_BRICK_WALL = BLOCKS.register("void_obsidian_brick_wall",
+            () -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.OBSIDIAN)));
+
+    public static final RegistryObject<Item> VOID_OBSIDIAN_BRICK_WALL_ITEM = ITEMS.register("void_obsidian_brick_wall",
+            () -> new BlockItem(VOID_OBSIDIAN_BRICK_WALL.get(), new Item.Properties()));
+
     /** Void sand: behaves like vanilla sand, with a top-face core toggle powered by a void reaction core. */
     public static final RegistryObject<Block> VOID_SAND = BLOCKS.register("void_sand",
             () -> new io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock(
@@ -695,6 +721,10 @@ public final class TheKerllos {
                         output.accept(VOID_OBSIDIAN_STAIRS_ITEM.get());
                         output.accept(VOID_OBSIDIAN_SLAB_ITEM.get());
                         output.accept(VOID_OBSIDIAN_WALL_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_BRICKS_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_BRICK_SLAB_ITEM.get());
+                        output.accept(VOID_OBSIDIAN_BRICK_WALL_ITEM.get());
                         output.accept(VOID_SAND_ITEM.get());
                         output.accept(SOURCE_LOG_ITEM.get());
                         output.accept(SOURCE_WOOD_ITEM.get());

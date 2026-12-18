@@ -13,12 +13,12 @@
 | 方块 | 数量 | 状态要求 |
 | --- | --- | --- |
 | 磨制虚无黑曜石 (`thekerllos:polished_void_obsidian`) | 28 | 严格要求竖向放置（`axis=y`） |
-| 虚无黑曜石台阶 (`thekerllos:void_obsidian_slab`) | 24 | 严格要求下置（`type=bottom`） |
-| 虚无黑曜石楼梯 (`thekerllos:void_obsidian_stairs`) | 24 | 严格校验朝向（`facing`）与上下（`half`） |
-| 虚无黑曜石 (`thekerllos:void_obsidian`) | 9 | 无额外状态要求（含 `y=-2` 四块托沙底块） |
+| 虚无黑曜石砖台阶 (`thekerllos:void_obsidian_brick_slab`) | 24 | 严格要求下置（`type=bottom`） |
+| 虚无黑曜石砖楼梯 (`thekerllos:void_obsidian_brick_stairs`) | 24 | 严格校验朝向（`facing`）与上下（`half`） |
+| 虚无黑曜石砖 (`thekerllos:void_obsidian_bricks`) | 9 | 无额外状态要求（含 `y=-2` 四块托沙底块） |
 | 虚无仪式基座 (`thekerllos:void_ritual_pedestal`) | 8 | 位于外圈 8 个固定坐标，右键放物、潜行右键取物 |
 | 埋有虚无反应核心的虚无沙 (`thekerllos:void_sand`) | 4 | 严格要求已埋入核心（`has_core=true`） |
-| 虚无黑曜石墙 (`thekerllos:void_obsidian_wall`) | 4 | 位于四根角柱顶端（`y=+4`） |
+| 虚无黑曜石砖墙 (`thekerllos:void_obsidian_brick_wall`) | 4 | 位于四根角柱顶端（`y=+4`） |
 | 虚无魔力储罐 (`thekerllos:void_mana_tank`) | **1～16（可选）** | 位于四柱顶环共 16 个储罐位，**成型至少需要 1 座** |
 | 虚无仪式台 (`thekerllos:void_ritual_table`) | 1 | 中心主控方块 `(0, 0, 0)` |
 

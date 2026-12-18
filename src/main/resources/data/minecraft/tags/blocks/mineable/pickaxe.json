@@ -20,6 +20,10 @@
     "thekerllos:source_crystal_stone_brick_stairs",
     "thekerllos:source_crystal_stone_brick_slab",
     "thekerllos:source_crystal_stone_brick_wall",
-    "thekerllos:source_quartz_pillar"
+    "thekerllos:source_quartz_pillar",
+    "thekerllos:void_obsidian_bricks",
+    "thekerllos:void_obsidian_brick_stairs",
+    "thekerllos:void_obsidian_brick_slab",
+    "thekerllos:void_obsidian_brick_wall"
   ]
 }

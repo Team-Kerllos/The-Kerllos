@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "thekerllos:block/void_obsidian_bricks",
+    "base": "thekerllos:block/void_obsidian_bricks",
+    "emissive": "thekerllos:block/void_obsidian_bricks_emissive"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        16,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#base",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#base",
+          "cullface": "north"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        16,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#emissive",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#emissive",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#emissive",
+          "cullface": "north"
+        },
+        "west": {
+          "texture": "#emissive"
+        },
+        "east": {
+          "texture": "#emissive"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "thekerllos:polished_void_obsidian"
+    }
+  },
+  "result": {
+    "item": "thekerllos:void_obsidian_bricks",
+    "count": 4
+  }
+}

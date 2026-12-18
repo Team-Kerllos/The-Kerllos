@@ -441,7 +441,7 @@ public final class AltarSacrificeGameTests {
                         net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
                 "Polished void obsidian shape must match a full obsidian block");
 
-        // All seven void-obsidian-based blocks must match vanilla obsidian mining time and diamond-pickaxe tier.
+        // All void-obsidian-based blocks (including bricks & brick derivatives) must match vanilla obsidian mining time and diamond-pickaxe tier.
         final float obsidianSpeed = Blocks.OBSIDIAN.defaultBlockState().getDestroySpeed(helper.getLevel(), fullPos);
         final float obsidianResistance = Blocks.OBSIDIAN.getExplosionResistance();
         final net.minecraft.world.level.block.Block[] obsidianFamily = {
@@ -450,6 +450,10 @@ public final class AltarSacrificeGameTests {
                 TheKerllos.VOID_OBSIDIAN_STAIRS.get(),
                 TheKerllos.VOID_OBSIDIAN_SLAB.get(),
                 TheKerllos.VOID_OBSIDIAN_WALL.get(),
+                TheKerllos.VOID_OBSIDIAN_BRICKS.get(),
+                TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get(),
+                TheKerllos.VOID_OBSIDIAN_BRICK_SLAB.get(),
+                TheKerllos.VOID_OBSIDIAN_BRICK_WALL.get(),
                 TheKerllos.VOID_RITUAL_PEDESTAL.get(),
                 io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.DEMO_BLOCK.get()
         };
@@ -466,6 +470,23 @@ public final class AltarSacrificeGameTests {
             helper.assertTrue(state.is(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL),
                     block + " must require a diamond tool like vanilla obsidian");
         }
+        helper.assertTrue(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get().defaultBlockState().is(net.minecraft.tags.BlockTags.STAIRS)
+                        && TheKerllos.VOID_OBSIDIAN_BRICK_SLAB.get().defaultBlockState().is(net.minecraft.tags.BlockTags.SLABS)
+                        && TheKerllos.VOID_OBSIDIAN_BRICK_WALL.get().defaultBlockState().is(net.minecraft.tags.BlockTags.WALLS)
+                        && new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get()).is(net.minecraft.tags.ItemTags.STAIRS)
+                        && new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get()).is(net.minecraft.tags.ItemTags.SLABS)
+                        && new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_WALL_ITEM.get()).is(net.minecraft.tags.ItemTags.WALLS),
+                "Void obsidian brick stairs/slab/wall must carry block & item tags");
+        final var diamondPick = new ItemStack(Items.DIAMOND_PICKAXE);
+        final var doubledBrickSlab = TheKerllos.VOID_OBSIDIAN_BRICK_SLAB.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                        net.minecraft.world.level.block.state.properties.SlabType.DOUBLE);
+        final var brickSlabDrops = net.minecraft.world.level.block.Block.getDrops(
+                doubledBrickSlab, helper.getLevel(), slabPos, null, null, diamondPick);
+        helper.assertTrue(brickSlabDrops.size() == 1
+                        && brickSlabDrops.get(0).is(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get())
+                        && brickSlabDrops.get(0).getCount() == 2,
+                "Double void obsidian brick slab must drop 2 slabs");
         helper.succeed();
     }
 
@@ -691,6 +712,54 @@ public final class AltarSacrificeGameTests {
                                 .is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get())
                         && polishedRecipe.get().assemble(polishedGrid, registryAccess).getCount() == 4,
                 "Polished void obsidian recipe must match vanilla polished basalt (2x2 -> 4)");
+
+        // 3b. Void obsidian bricks: 2x2 polished void obsidian -> 4 bricks, plus brick stairs/slab/wall.
+        final var bricksGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 1, 3, 4}) {
+            bricksGrid.setItem(idx, new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()));
+        }
+        final var bricksRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, bricksGrid, level);
+        helper.assertTrue(bricksRecipe.isPresent()
+                        && bricksRecipe.get().assemble(bricksGrid, registryAccess).is(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get())
+                        && bricksRecipe.get().assemble(bricksGrid, registryAccess).getCount() == 4,
+                "Void obsidian bricks recipe must accept 2x2 polished void obsidian and output 4");
+
+        final var brickStairsGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 3, 4, 6, 7, 8}) {
+            brickStairsGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()));
+        }
+        final var brickStairsRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, brickStairsGrid, level);
+        helper.assertTrue(brickStairsRecipe.isPresent()
+                        && brickStairsRecipe.get().assemble(brickStairsGrid, registryAccess)
+                                .is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get())
+                        && brickStairsRecipe.get().assemble(brickStairsGrid, registryAccess).getCount() == 4,
+                "Void obsidian brick stairs recipe must output 4");
+
+        final var brickSlabGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 1, 2}) {
+            brickSlabGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()));
+        }
+        final var brickSlabRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, brickSlabGrid, level);
+        helper.assertTrue(brickSlabRecipe.isPresent()
+                        && brickSlabRecipe.get().assemble(brickSlabGrid, registryAccess)
+                                .is(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get())
+                        && brickSlabRecipe.get().assemble(brickSlabGrid, registryAccess).getCount() == 6,
+                "Void obsidian brick slab recipe must output 6");
+
+        final var brickWallGrid = new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
+        for (final int idx : new int[]{0, 1, 2, 3, 4, 5}) {
+            brickWallGrid.setItem(idx, new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()));
+        }
+        final var brickWallRecipe = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.CRAFTING, brickWallGrid, level);
+        helper.assertTrue(brickWallRecipe.isPresent()
+                        && brickWallRecipe.get().assemble(brickWallGrid, registryAccess)
+                                .is(TheKerllos.VOID_OBSIDIAN_BRICK_WALL_ITEM.get())
+                        && brickWallRecipe.get().assemble(brickWallGrid, registryAccess).getCount() == 6,
+                "Void obsidian brick wall recipe must output 6");
 
         // 4. Still no stonecutter recipes.
         final boolean hasStonecutting = recipeManager
