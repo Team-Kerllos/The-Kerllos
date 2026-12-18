@@ -5,9 +5,12 @@ import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -117,7 +120,8 @@ public final class DemoRegistryGameTests {
         var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ritual-mana"));
         player.setShiftKeyDown(true);
         var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
-        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA1, 5);
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA1, 25);
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA3, 17);
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
         Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
@@ -135,9 +139,16 @@ public final class DemoRegistryGameTests {
         grid.setStackInSlot(4, sword);
         var corners = SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS;
         var type = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get();
-        var a = type.getBlockEntity(level, pos.offset(corners[0]));
-        var b = type.getBlockEntity(level, pos.offset(corners[1]));
-        var c = type.getBlockEntity(level, pos.offset(corners[2]));
+        var excluded = type.getBlockEntity(level, pos.offset(corners[0]));
+        var spare = staff.copy();
+        ManaStorage.set(ManaStorage.itemTag(spare), ManaAttribute.MANA1, 30);
+        excluded.setHeld(spare.copy());
+        var totals = new long[4];
+        ManaConservation.addItemMana(totals, spare);
+        helper.assertTrue(java.util.Arrays.equals(totals, new long[4]), "法杖余额与附带属性均不参与材料继承");
+        var a = type.getBlockEntity(level, pos.offset(corners[1]));
+        var b = type.getBlockEntity(level, pos.offset(corners[2]));
+        var c = type.getBlockEntity(level, pos.offset(corners[3]));
         var apple = new ItemStack(Items.APPLE);
         ManaStorage.set(ManaStorage.itemTag(apple), ManaAttribute.MANA1, 40);
         a.setHeld(apple);
@@ -147,7 +158,9 @@ public final class DemoRegistryGameTests {
         b.setHeld(tool);
         use.run();
         helper.assertTrue(!table.isBusy() && !a.isLocked() && ItemStack.matches(a.getHeld(), apple)
-                && ItemStack.matches(b.getHeld(), tool), "异属性不能补差，预检失败不扣费");
+                && ItemStack.matches(b.getHeld(), tool) && ItemStack.matches(excluded.getHeld(), spare)
+                && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA1) == 25,
+                "异属性与四角法杖的 30 本源均不能补差，预检失败不扣费");
         var dust = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
         ManaStorage.set(ManaStorage.itemTag(dust), ManaAttribute.MANA1, 500);
         c.setHeld(dust);
@@ -157,6 +170,8 @@ public final class DemoRegistryGameTests {
         ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA1, 2);
         use.run();
         helper.assertTrue(table.isBusy() && ItemStack.matches(c.getHeld(), dust)
+                && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA1) == 20
+                && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA3) == 17
                 && grid.getStackInSlot(1).getCount() == 1
                 && ManaStorage.get(ManaStorage.peekItemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1) == 6,
                 "三座即可供魔，余料保持原值");
@@ -169,6 +184,16 @@ public final class DemoRegistryGameTests {
                     && ManaStorage.get(output, ManaAttribute.MANA2) == 13
                     && ManaStorage.get(output, ManaAttribute.MANA3) == 7
                     && ManaStorage.get(output, ManaAttribute.MANA4) == 3, "供魔与实际消耗的材料逐属性转入成品");
+            helper.assertTrue(ManaStorage.total(output) == 131 && ItemStack.matches(excluded.getHeld(), spare),
+                    "四角实付 100 加材料 31，启动费、两根法杖余额和余料均不计入成品");
+            var visible = ManaTooltipText.visibleAttributes(output, false);
+            var lines = ManaTooltipText.buildLines(output, false);
+            helper.assertTrue(visible.equals(java.util.List.of(ManaAttribute.MANA1, ManaAttribute.MANA2, ManaAttribute.MANA3))
+                    && lines.size() == 3 && lines.get(0).getString().equals("本源之力:108")
+                    && lines.get(1).getString().equals("虚无之力:13") && lines.get(2).getString().equals("衍构之力:7")
+                    && ManaTooltipText.visibleAttributes(output, true).size() == 4
+                    && ManaTooltipText.buildLines(output, true).get(3).getString().equals("第四态之力:3"),
+                    "冰之刃的图标与数值必须按相同顺序过滤第四态");
             helper.assertTrue(a.getHeld().isEmpty() && b.getHeld().is(Items.IRON_PICKAXE)
                     && ManaStorage.get(ManaStorage.peekItemTag(b.getHeld()), ManaAttribute.MANA1) == 0
                     && ManaStorage.get(ManaStorage.peekItemTag(b.getHeld()), ManaAttribute.MANA2) == 90
@@ -259,6 +284,8 @@ public final class DemoRegistryGameTests {
             helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
                     && ManaStorage.get(ManaStorage.peekItemTag(table.getResult()), ManaAttribute.MANA1) == 100,
                     "五秒后展示带 100 本源魔力的冰之刃");
+            helper.assertTrue(ItemStack.matches(table.getResult(), RitualRecipe.ICE_BLADE.baseResult()),
+                    "创造栏与 JEI 的冰之刃样品应与普通材料的仪式成品一致");
             var expected = table.getResult().copy();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);

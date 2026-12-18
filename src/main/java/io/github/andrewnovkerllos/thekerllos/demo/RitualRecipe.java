@@ -21,12 +21,13 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
     public record Slot(Area area, int index) {}
 
     // 首次交互时物品注册已完成。
-    public static final List<RitualRecipe> ALL = List.of(new RitualRecipe(true, true, List.of(
+    public static final RitualRecipe ICE_BLADE = new RitualRecipe(true, true, List.of(
             Items.AIR, Items.BLUE_ICE, Items.AIR,
             Items.BLUE_ICE, Items.DIAMOND_SWORD, Items.BLUE_ICE,
             Items.AIR, Items.BLUE_ICE, Items.AIR),
             Collections.nCopies(12, TheKerllos.ICE_SHARD.get()), 100,
-            TheKerllos.KERLLOS_BLADE.get(), Map.of()));
+            TheKerllos.KERLLOS_BLADE.get(), Map.of());
+    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE);
 
     /** 基础产物也用于 JEI。供魔量只计一次，启动法杖的费用单独消耗。 */
     public ItemStack baseResult() {

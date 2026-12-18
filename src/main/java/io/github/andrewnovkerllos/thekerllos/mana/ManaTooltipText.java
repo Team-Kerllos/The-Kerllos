@@ -26,25 +26,28 @@ public final class ManaTooltipText {
 
     /** Builds tooltip lines, hiding the fourth attribute when the viewer has not unlocked it. */
     public static List<Component> buildLines(final CompoundTag tag, final boolean showFourthState) {
-        final List<Component> lines = new ArrayList<>(ManaAttribute.values().length);
-        if (tag.isEmpty() || ManaStorage.total(tag) <= 0L) {
-            return lines;
-        }
-        final ManaAttribute[] attributes = ManaAttribute.values();
-        for (int i = 0; i < attributes.length; i++) {
-            if (!showFourthState && attributes[i] == ManaAttribute.MANA4) {
-                continue;
-            }
-            final int value = ManaStorage.get(tag, attributes[i]);
-            // 只列出物品实际含有的魔力：没有对应魔力的属性不显示该行。
-            if (value <= 0) {
-                continue;
-            }
-            final int color = COLORS[i];
-            lines.add(Component.literal(attributes[i].displayName() + ":" + value)
+        final var visible = visibleAttributes(tag, showFourthState);
+        if (visible.isEmpty()) return List.of();
+        final List<Component> lines = new ArrayList<>(visible.size());
+        for (final ManaAttribute attribute : visible) {
+            final int value = ManaStorage.get(tag, attribute);
+            final int color = colorOf(attribute.ordinal());
+            lines.add(Component.literal(attribute.displayName() + ":" + value)
                     .withStyle(style -> style.withColor(TextColor.fromRgb(color)).withBold(true)));
         }
         return lines;
+    }
+
+    /** 数值行和图标共用同一顺序与可见性。隐藏属性不占宽度，也不进入组件快照。 */
+    public static List<ManaAttribute> visibleAttributes(final CompoundTag tag, final boolean showFourthState) {
+        if (tag.isEmpty()) return List.of();
+        final List<ManaAttribute> visible = new ArrayList<>(COLORS.length);
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if ((attribute != ManaAttribute.MANA4 || showFourthState) && ManaStorage.get(tag, attribute) > 0) {
+                visible.add(attribute);
+            }
+        }
+        return List.copyOf(visible);
     }
 
     /** Ordered colours, exposed for tests that assert the visual contract. */

@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.mana;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -36,7 +37,8 @@ public final class SourceCarrier {
     }
 
     public static int available(final ItemStack stack) {
-        if (stack.isEmpty()) return 0;
+        // 放在四角的引力法杖也不能作为供魔载体。
+        if (stack.isEmpty() || stack.getItem() instanceof GravityStaffItem) return 0;
         final var tag = stack.getTagElement(ManaStorage.TAG_KEY);
         if (tag != null && !tag.isEmpty()) return Math.max(0, ManaStorage.get(tag, ManaAttribute.MANA1));
         return inherentSource(stack.getItem());

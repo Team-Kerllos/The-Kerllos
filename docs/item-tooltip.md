@@ -1,8 +1,18 @@
 # The Kerllos 物品自定义悬浮窗开发指南
 
-> 2026-12-18 整理，代码基线 `67fa32d`。适用于 Minecraft 1.20.1、Java 17、Forge 开发端 47.3.0 和测试端 47.4.28。本文记录本机 JAR、配置、运行日志和项目源码的研究结果。设计方案尚未实装，兼容性推断尚待实机对照。
+> 2026-12-18 整理，研究基线 `67fa32d`。适用于 Minecraft 1.20.1、Java 17、Forge 开发端 47.3.0 和测试端 47.4.28。冰之刃已实现阶段一原型，Modern UI 画面尚待实机对照。
 
-**首个原型建议只做一件事**：给本模组的一件含魔物品增加一行属性图标，保留现有数值文字，让 Forge 或 Modern UI 决定面板的位置和外观。先验证两种渲染路径都能正确排版，再考虑合并图文、添加技能说明或定制边框。
+**冰之刃原型**沿用标准组件排版。创造栏与 JEI 使用 `RitualRecipe.ICE_BLADE.baseResult()` 的普通样品，显示本源图标和 `本源之力:100`。实际成品只读结算标签，旧存档中无魔力的冰之刃不补值。图标与数值共用 `ManaTooltipText.visibleAttributes`，不会通过图标数量暴露隐藏属性。
+
+![冰之刃四系图标图集](../src/main/resources/assets/thekerllos/textures/gui/blade_mana_icons.png)
+
+在测试实例中可用以下指令单独验证排版。该物品用于对照显示，守恒验证需实际启动仪式。
+
+```mcfunction
+/give @s thekerllos:ice_blade{"thekerllos:mana":{mana1:108,mana2:13,mana3:7,mana4:3}}
+```
+
+未解锁时应看到前三枚图标和对应数值 108、13、7，知晓第四态后再显示第四枚与数值 3。对应的仪式测试在 `DemoRegistryGameTests.sourceCarrierAndIngredientManaConservation`，四角供魔 100，蓝冰和钻石剑额外带入本源 6 和 2，钻石剑另含虚无 13、第四态 3，外围冰之碎片带入衍构 7。总量为 131，主手启动费、备用法杖与堆叠余料都不计入。
 
 ## 1. 先确认现有行为
 
@@ -89,7 +99,7 @@ ForgeHooksClient 收集文字与图形 → RenderTooltipEvent.GatherComponents
 
 ### 阶段一：验证一个可撤回的图标组件
 
-建议以带显式魔力标签的冰之刃为样本。正常顺序为物品名称、原有说明与属性、属性图标行、现有魔力文字。第三方内容保持原有相对顺序，实际插入位置按可识别的本模组内容确定。若无法可靠确定位置，可在末尾追加图标行。此阶段图标行不重复打印数值。
+已采用 [BladeManaIcons](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/BladeManaIcons.java) 和内部渲染器。收集事件在标题下插入一行图标，其他组件和数值行保持原有相对顺序。每个图标 12×12，间距 2，上下各留 2 像素。
 
 | 建议职责 | 实现要点 |
 | --- | --- |
@@ -153,6 +163,6 @@ ForgeHooksClient 收集文字与图形 → RenderTooltipEvent.GatherComponents
 
 ### 后续改码的验证要求
 
-本次只新增文档。实际开发时扩展 `ManaGameTests`，覆盖可见快照与文字一致性、未知第四态过滤、显式零值、大整数及读取不修改 NBT。按[测试说明](../src/gametest/RUNNING.md)执行离线构建及 GameTest，并核对日志中的 `All N required tests passed`。客户端布局、阴影、滚动和模组叠加需单独实机验收。
+结合 `ManaGameTests` 与 `DemoRegistryGameTests` 检查可见快照与文字一致性、未知第四态过滤、显式零值、大整数及读取不修改 NBT。按[测试说明](../src/gametest/RUNNING.md)执行离线构建及 GameTest，并核对日志中的 `All N required tests passed`。客户端布局、阴影、滚动和模组叠加需单独实机验收。
 
 依赖升级后，先核对目标 JAR 中的 `GuiGraphics`、`ForgeHooksClient`、`UIManagerForge` 和 `TooltipRenderer`，再复查三个示例模组的组件尺寸与事件入口。可用 JDK 17 的 `javap -p -c` 查看调用，`javap -p -v` 查看事件优先级和注解，结合本机 SRG 映射还原方法名。Mixin 类加载日志只能证明类参与混入，不能单独证明某个方法实际执行。

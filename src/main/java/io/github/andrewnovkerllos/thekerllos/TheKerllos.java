@@ -672,7 +672,7 @@ public final class TheKerllos {
                     .icon(() -> new ItemStack(PRIMAL_BADGE.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(PRIMAL_BADGE.get());
-                        output.accept(KERLLOS_BLADE.get());
+                        output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());

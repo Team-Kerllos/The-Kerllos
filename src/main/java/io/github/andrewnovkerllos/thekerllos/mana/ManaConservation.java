@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.mana;
 
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +21,8 @@ public final class ManaConservation {
 
     /** 读取单件物品的四项实际魔力并累加到 {@code totals}（长度 4，按 {@link ManaAttribute} 顺序）。 */
     public static void addItemMana(final long[] totals, final ItemStack stack) {
-        if (stack.isEmpty()) {
+        // 引力法杖独立计费，余额及附带属性均不向下游产物转移。
+        if (stack.isEmpty() || stack.getItem() instanceof GravityStaffItem) {
             return;
         }
         final CompoundTag tag = stack.getTagElement(ManaStorage.TAG_KEY);
