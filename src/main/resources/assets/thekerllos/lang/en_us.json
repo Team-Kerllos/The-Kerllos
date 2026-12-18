@@ -5,6 +5,8 @@
   "jei.thekerllos.ritual.source_cost": "Mana Cost:%s",
   "jei.thekerllos.ritual.void_cost": "Mana Cost:%s",
   "item.thekerllos.ice_blade": "Blade of Ice",
+  "tooltip.thekerllos.ice_blade.shift": "Hold Shift to view special effects",
+  "tooltip.thekerllos.ice_blade.effect": "A basic Source weapon. Hold to fire a volley of ice bolts at your enemies.",
   "item.thekerllos.gravity_staff": "Gravity Staff",
   "item.thekerllos.ice_bolt": "Ice Bolt",
   "item.thekerllos.ice_shard": "Ice Shard",

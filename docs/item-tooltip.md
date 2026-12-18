@@ -1,10 +1,10 @@
 # The Kerllos 物品自定义悬浮窗开发指南
 
-> 2026-12-18 整理，研究基线 `67fa32d`。适用于 Minecraft 1.20.1、Java 17、Forge 开发端 47.3.0 和测试端 47.4.28。冰之刃已实现阶段一原型，Modern UI 画面尚待实机对照。
+> 2026-12-18 整理，研究基线 `67fa32d`。适用于 Minecraft 1.20.1、Java 17、Forge 开发端 47.3.0 和测试端 47.4.28。冰之刃已改为按魔力比例循环渐变的霓虹边框，Modern UI 画面尚待实机对照。
 
-**冰之刃原型**沿用标准组件排版。创造栏与 JEI 使用 `RitualRecipe.ICE_BLADE.baseResult()` 的普通样品，显示本源图标和 `本源之力:100`。实际成品只读结算标签，旧存档中无魔力的冰之刃不补值。图标与数值共用 `ManaTooltipText.visibleAttributes`，不会通过图标数量暴露隐藏属性。
+**冰之刃原型**沿用标准组件排版。创造栏与 JEI 使用 `RitualRecipe.ICE_BLADE.baseResult()` 的普通样品，显示本源色边框和 `本源之力:100`。实际成品只读结算标签，旧存档中无魔力的冰之刃不补值。边框与数值共用 `ManaTooltipText.visibleAttributes`，未解锁属性不占周长。
 
-![冰之刃四系图标图集](../src/main/resources/assets/thekerllos/textures/gui/blade_mana_icons.png)
+常态显示「按住 Shift 查看特殊效果」。按住后显示「基础本源武器，长按释放连发冰弹攻击你的敌人」，两种状态均保留原有魔力数值。
 
 在测试实例中可用以下指令单独验证排版。该物品用于对照显示，守恒验证需实际启动仪式。
 
@@ -12,7 +12,7 @@
 /give @s thekerllos:ice_blade{"thekerllos:mana":{mana1:108,mana2:13,mana3:7,mana4:3}}
 ```
 
-未解锁时应看到前三枚图标和对应数值 108、13、7，知晓第四态后再显示第四枚与数值 3。对应的仪式测试在 `DemoRegistryGameTests.sourceCarrierAndIngredientManaConservation`，四角供魔 100，蓝冰和钻石剑额外带入本源 6 和 2，钻石剑另含虚无 13、第四态 3，外围冰之碎片带入衍构 7。总量为 131，主手启动费、备用法杖与堆叠余料都不计入。
+未解锁时绿、蓝、红三段占比为 108∶13∶7，知晓第四态后加入白色，比例变为 108∶13∶7∶3。对应的仪式测试在 `DemoRegistryGameTests.sourceCarrierAndIngredientManaConservation`，四角供魔 100，蓝冰和钻石剑额外带入本源 6 和 2，钻石剑另含虚无 13、第四态 3，外围冰之碎片带入衍构 7。总量为 131，主手启动费、备用法杖与堆叠余料都不计入。
 
 ## 1. 先确认现有行为
 
@@ -24,7 +24,7 @@
 | [FourthStateTooltip](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/FourthStateTooltip.java) | 在 `LOWEST` 优先级清理未解锁玩家看到的第四态物品说明，仅留名称和两行混淆占位 | 后续收集图形组件时须再次判断。普通物品含第四属性与第四态专属物品的处理不同 |
 | [ManaGameTests](../src/gametest/java/io/github/andrewnovkerllos/thekerllos/gametest/ManaGameTests.java) | `tooltipLinesUseTheFourColours` 检查文案、颜色、加粗、可见性及大数值等 | 改图形时继续保留文字契约，另测组件数据与客户端画面 |
 
-当前文字配色依次为本源 `#22E2A2`、虚无 `#000080`、衍构 `#E33D3D`、第四态 `#FFFFFF`。HUD 的虚无数字提亮色 `#5E6FC9` 不直接套用到现有悬浮窗。提交 `67fa32d` 已回滚魔力字体发光，后续若尝试动画，建议先限定在图标内部。
+当前文字配色依次为本源 `#22E2A2`、虚无 `#000080`、衍构 `#E33D3D`、第四态 `#FFFFFF`。HUD 的虚无数字提亮色 `#5E6FC9` 不直接套用到现有悬浮窗。提交 `67fa32d` 已回滚魔力字体发光，当前动画仅作用于边框。
 
 物品没有玩家式的四属性上限。普通物品显示绝对值，不能拿玩家上限、配置限值或同一堆物品的总量凑百分比。只有具有明确容量和当前储量的装置才适合画进度条，且需区分储罐流体与物品附带魔力。参见[魔力守恒](mana-conservation.md)和[第四态保密机制](fourth-state.md)。
 
@@ -97,43 +97,16 @@ ForgeHooksClient 收集文字与图形 → RenderTooltipEvent.GatherComponents
 
 ## 4. The Kerllos 实施路线
 
-### 阶段一：验证一个可撤回的图标组件
+### 冰之刃霓虹边框与 Shift 说明
 
-已采用 [BladeManaIcons](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/BladeManaIcons.java) 和内部渲染器。收集事件在标题下插入一行图标，其他组件和数值行保持原有相对顺序。每个图标 12×12，间距 2，上下各留 2 像素。
+1. [ManaTooltip](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/ManaTooltip.java) 在文字阶段根据 Shift 状态添加提示或说明，仍由原逻辑生成加粗数值。收集组件时只处理冰之刃，保留其他模组的文字和图形。
+2. [ManaSpectrum](../src/main/java/io/github/andrewnovkerllos/thekerllos/mana/ManaSpectrum.java) 将可见正值用长整型累加，按累计值除以总量确定色段终点。交界两侧等距混色，过渡半宽最多占周长 6%，同时不超过较短相邻色段的 35%。没有可见魔力时沿用默认边框。
+3. [BladeManaFrame](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/BladeManaFrame.java) 在客户端 MOD 总线注册工厂。叠加层不占行高。Forge 总线上的 `Pre` 监听器在 `HIGHEST` 读取折行后各组件的宽高，记录边框组件之前的累计高度。由 `renderImage` 的真实坐标反推面板位置，无需取消事件或访问 Modern UI 私有接口。
+4. 边框按四条直边和四个四分之一圆弧的总长度采样，每 4.8 秒顺时针循环一周。内晕、亮芯和外晕共用同一相位。单属性以同色明暗渐变流动。底层背景、标题与滚动保留，圆角按测试实例默认半径 4 绘制。
 
-| 建议职责 | 实现要点 |
-| --- | --- |
-| 可见魔力数据 | 从 `ManaTooltipText` 提取可复用过滤逻辑，输出只含可见属性和正值的不可变快照。不要让渲染器持有整个物品 NBT |
-| `ManaTooltipComponent` | 承载快照，实现 `TooltipComponent`。共同端逻辑不引用 `Minecraft`、`Font`、`Screen` 等客户端类型 |
-| `ManaTooltipRenderer` | 在客户端实现 `ClientTooltipComponent`。四个方法使用同一组尺寸常量，绘制以回调坐标为原点 |
-| 组件注册 | 客户端 MOD 事件总线监听 `RegisterClientTooltipComponentFactoriesEvent`，将数据类型映射到渲染器 |
-| 内容收集 | 客户端 Forge 事件总线监听 `RenderTooltipEvent.GatherComponents`。从 `getTooltipElements()` 读取现有元素，保留所有第三方文字和图形 |
+### 继续验证
 
-**选择单一插入入口**：只服务一个自有物品时可以覆写 `getTooltipImage`。为多个物品共用逻辑或需要保留现有图形时，优先选 `GatherComponents`。后者的元素类型是 `Either<FormattedText, TooltipComponent>`，文字放左侧，图形放右侧。下列伪代码描述收集阶段的判定顺序。
-
-```text
-物品为空、非试点物品或本次已有本模组组件 → 返回
-读取 ClientFourthState.isKnown()
-未解锁且属于第四态专属物品 → 返回，保留原有混淆结果
-只读获取标签，按现有属性顺序过滤零值、负值及未解锁的第四属性
-没有可见属性 → 返回，不留空行、分隔线或额外高度
-以过滤后的快照创建组件，插入一个 Either.right，保留原有元素
-```
-
-例如试用 12 像素图标、2 像素间隔和上下各 2 像素留白。对非空的 n 枚图标，宽度为 `12n + 2(n − 1)`，高度为 16。只计算可见图标，隐藏属性不能改变宽度、间隔、动画或边框。图标随组件移动，无需读取鼠标绝对位置。
-
-### 阶段二：合并图文与物品说明
-
-- 若要每个属性独占一行，可按“图标、属性名、右对齐数值”布局。宽度按所有可见行的最大实际字宽计算，使用 `Font.width` 测量带样式文本。行高取图标高度与字体行高的较大值，再加间距。
-- 只在图形路径可用且能可靠识别本模组原文字行时替换这些行。不要按颜色、中文前缀或固定索引删除其他模组的行。无法确认来源时保留文字，回退到阶段一。纯文字入口、搜索和朗读仍需可读数值。
-- 为技能物品使用中文本地化键提供简要说明，Shift 展开条件、消耗与冷却。切换时保留关键数值，避免遮盖原版攻击属性、耐久、附魔及饰品信息。
-- 动画只改变绘制颜色或局部亮度，保持测量结果稳定。复用纹理和固定资源标识，避免逐帧解析标签、创建纹理或重建整套说明。局部矩阵变换成对恢复。
-
-### 阶段三：评估主题边框与跨模组推广
-
-先让 Modern UI 保留自身背景，主题色放在组件内部。默认 Forge 路径可选用 `Color` 为本模组物品配色。若要求两条路径具有完全相同的外框，需另行核实目标版本提供的接口、依赖隔离和关闭后的回退行为。首版不引入 Modern UI 强制依赖，也不全局取消 `Pre`。
-
-扩大到第三方含魔物品前，先检查该物品已有的组件。重点用新生魔艺法术卷轴验证多个图形能否并存。第三方物品专属外框不随魔力标签改变。
+对照原版与 Modern UI 的四角、Shift 换行和长面板滚动。若自绘界面绕过组件收集或测量，保留文字显示。检查其他物品边框不变，冰之刃无多余图标或空白行。测试极小份额时注意屏幕像素分辨率限制。
 
 ## 5. 验收与排错
 

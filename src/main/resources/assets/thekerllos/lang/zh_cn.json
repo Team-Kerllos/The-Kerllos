@@ -5,6 +5,8 @@
   "jei.thekerllos.ritual.source_cost": "消耗魔力:%s",
   "jei.thekerllos.ritual.void_cost": "消耗魔力:%s",
   "item.thekerllos.ice_blade": "冰之刃",
+  "tooltip.thekerllos.ice_blade.shift": "按住 Shift 查看特殊效果",
+  "tooltip.thekerllos.ice_blade.effect": "基础本源武器，长按释放连发冰弹攻击你的敌人",
   "item.thekerllos.gravity_staff": "引力法杖",
   "item.thekerllos.ice_bolt": "冰弹",
   "item.thekerllos.ice_shard": "冰之碎片",

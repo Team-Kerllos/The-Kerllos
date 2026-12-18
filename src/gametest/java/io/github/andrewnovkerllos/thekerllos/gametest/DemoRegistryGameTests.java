@@ -193,7 +193,7 @@ public final class DemoRegistryGameTests {
                     && lines.get(1).getString().equals("虚无之力:13") && lines.get(2).getString().equals("衍构之力:7")
                     && ManaTooltipText.visibleAttributes(output, true).size() == 4
                     && ManaTooltipText.buildLines(output, true).get(3).getString().equals("第四态之力:3"),
-                    "冰之刃的图标与数值必须按相同顺序过滤第四态");
+                    "冰之刃的边框与数值必须按相同顺序过滤第四态");
             helper.assertTrue(a.getHeld().isEmpty() && b.getHeld().is(Items.IRON_PICKAXE)
                     && ManaStorage.get(ManaStorage.peekItemTag(b.getHeld()), ManaAttribute.MANA1) == 0
                     && ManaStorage.get(ManaStorage.peekItemTag(b.getHeld()), ManaAttribute.MANA2) == 90

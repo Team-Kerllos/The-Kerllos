@@ -6,13 +6,18 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 保留所有物品的魔力文字，仅为含魔冰之刃追加一行图标。 */
+/** 保留所有物品的魔力文字，仅为冰之刃提供详情和流光边框。 */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class ManaTooltip {
     private ManaTooltip() {
@@ -20,25 +25,41 @@ public final class ManaTooltip {
 
     @SubscribeEvent
     public static void onItemTooltip(final ItemTooltipEvent event) {
+        if (event.getItemStack().is(TheKerllos.KERLLOS_BLADE.get())) {
+            event.getToolTip().add(Screen.hasShiftDown()
+                    ? Component.translatable("tooltip.thekerllos.ice_blade.effect").withStyle(ChatFormatting.AQUA)
+                    : Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
+        }
         event.getToolTip().addAll(ManaTooltipText.buildLines(
                 ManaStorage.peekItemTag(event.getItemStack()),
                 ClientFourthState.isKnown()));
     }
 
     @SubscribeEvent
-    public static void gatherBladeIcons(final RenderTooltipEvent.GatherComponents event) {
+    public static void gatherBladeFrame(final RenderTooltipEvent.GatherComponents event) {
         final var stack = event.getItemStack();
         if (!stack.is(TheKerllos.KERLLOS_BLADE.get())) return;
         final boolean known = ClientFourthState.isKnown();
         if (!known && FourthState.isFourthStateItem(stack)) return;
-        final var icons = ManaTooltipText.visibleAttributes(ManaStorage.peekItemTag(stack), known);
-        if (icons.isEmpty()) return;
+        final var spectrum = ManaSpectrum.from(ManaStorage.peekItemTag(stack), known);
+        if (spectrum.isEmpty()) return;
         final var elements = event.getTooltipElements();
         if (elements.isEmpty()) return;
         for (final var element : elements) {
-            if (element.right().orElse(null) instanceof BladeManaIcons) return;
+            if (element.right().orElse(null) instanceof BladeManaFrame) return;
         }
-        // 与原版物品图形一样放在标题下，不改动文字行或其他模组的组件。
-        elements.add(1, Either.right(new BladeManaIcons(icons)));
+        elements.add(Either.right(new BladeManaFrame(spectrum)));
+    }
+
+    // Modern UI 在 HIGH 接管，必须在它绘制前取得折行后的实际尺寸。
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void measureBladeFrame(final RenderTooltipEvent.Pre event) {
+        if (!event.getItemStack().is(TheKerllos.KERLLOS_BLADE.get())) return;
+        for (final var component : event.getComponents()) {
+            if (component instanceof BladeManaFrame.Renderer frame) {
+                frame.measure(event.getComponents(), event.getFont());
+                return;
+            }
+        }
     }
 }

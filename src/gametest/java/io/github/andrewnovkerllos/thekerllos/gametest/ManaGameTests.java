@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -64,6 +65,21 @@ public final class ManaGameTests {
         ManaStorage.set(hugeTag, ManaAttribute.MANA2, 1_500_000_000);
         helper.assertTrue(ManaStorage.total(hugeTag) == 3_000_000_000L,
                 "ManaStorage.total must not overflow 32-bit int");
+        var equal = ManaSpectrum.from(hugeTag, false);
+        helper.assertTrue(equal.colorAt(0.25) == 0xFF22E2A2 && equal.colorAt(0.75) == 0xFF000080,
+                "超过整数上限的总量仍应平分边框");
+        var mixed = new CompoundTag();
+        ManaStorage.set(mixed, ManaAttribute.MANA4, 100);
+        helper.assertTrue(ManaSpectrum.from(mixed, false).isEmpty(), "只有隐藏属性时不得出现边框");
+        ManaStorage.set(mixed, ManaAttribute.MANA1, 75);
+        ManaStorage.set(mixed, ManaAttribute.MANA3, 25);
+        var ring = ManaSpectrum.from(mixed, false);
+        helper.assertTrue(ring.colorAt(0.68) == 0xFF22E2A2 && ring.colorAt(0.82) == 0xFFE33D3D
+                && ring.colorAt(0.75) != ring.colorAt(0.68) && ring.colorAt(0.75) != ring.colorAt(0.82)
+                && ring.colorAt(-0.25) == ring.colorAt(0.75) && ring.colorAt(1) == ring.colorAt(0),
+                "可见魔力按三比一分配周长，交界渐变且首尾循环");
+        helper.assertTrue(ManaSpectrum.from(mixed, true).colorAt(0.75) == 0xFFFFFFFF,
+                "解锁第四态后白色应占一半周长");
         helper.assertTrue(ManaStorage.reject(hugeTag, ManaAttribute.MANA3, 1, 0, 2_000_000_000, true) != null,
                 "ManaStorage.reject must not overflow others + value");
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(hugeTag).size() == 2,

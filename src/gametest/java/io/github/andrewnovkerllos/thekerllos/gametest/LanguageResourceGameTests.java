@@ -54,6 +54,10 @@ public final class LanguageResourceGameTests {
         final String bladeKey = TheKerllos.KERLLOS_BLADE.get().getDescriptionId();
         helper.assertTrue("item.thekerllos.ice_blade".equals(bladeKey), "Ice blade translation must follow its registered ID");
         helper.assertTrue("冰之刃".equals(chinese.get(bladeKey).getAsString()), "Chinese ice blade name must be 冰之刃");
+        helper.assertTrue(chinese.get("tooltip.thekerllos.ice_blade.shift").getAsString().contains("Shift")
+                && "基础本源武器，长按释放连发冰弹攻击你的敌人".equals(
+                        chinese.get("tooltip.thekerllos.ice_blade.effect").getAsString()),
+                "冰之刃应提供 Shift 提示与展开说明");
         helper.assertFalse(chinese.has("item.thekerllos.kerllos_blade"), "Chinese language file must not retain the old blade ID");
         helper.assertFalse(english.has("item.thekerllos.kerllos_blade"), "English language file must not retain the old blade ID");
         helper.succeed();

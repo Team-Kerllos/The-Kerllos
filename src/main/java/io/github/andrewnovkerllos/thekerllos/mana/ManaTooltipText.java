@@ -38,7 +38,7 @@ public final class ManaTooltipText {
         return lines;
     }
 
-    /** 数值行和图标共用同一顺序与可见性。隐藏属性不占宽度，也不进入组件快照。 */
+    /** 数值行和边框共用同一顺序与可见性，隐藏属性不参与色带分配。 */
     public static List<ManaAttribute> visibleAttributes(final CompoundTag tag, final boolean showFourthState) {
         if (tag.isEmpty()) return List.of();
         final List<ManaAttribute> visible = new ArrayList<>(COLORS.length);
