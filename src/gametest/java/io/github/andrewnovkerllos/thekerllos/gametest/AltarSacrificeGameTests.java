@@ -9,6 +9,9 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBloc
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.entity.VoidManaBurstEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.recipe.SoulSacrificeRecipe;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -41,6 +45,85 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class AltarSacrificeGameTests {
     private AltarSacrificeGameTests() {
+    }
+
+    @GameTest(template = "medium_arena", timeoutTicks = 30)
+    public static void soulSacrificeConvertsTheNearestPedestalInASurvivalBootstrap(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final BlockPos center = helper.absolutePos(new BlockPos(4, 3, 4));
+        helper.assertTrue(VoidSacrificeCircleMultiblock.buildInWorld(level, center).success(),
+                "测试献祭法阵应能搭建");
+        helper.assertTrue(VoidSacrificeCircleMultiblock.supportsSoulSacrifice(level, center),
+                "完整的献祭法阵也可进行灵魂献祭");
+        BlockPos bootstrapSand = null;
+        for (var entry : VoidSacrificeCircleMultiblock.requiredEntries()) {
+            if (entry.previewState().get().is(TheKerllos.VOID_SAND.get())) {
+                bootstrapSand = entry.worldPos(center);
+                level.setBlockAndUpdate(bootstrapSand, Blocks.SAND.defaultBlockState());
+            }
+        }
+        final BlockPos missing = java.util.Objects.requireNonNull(bootstrapSand);
+        helper.assertTrue(VoidSacrificeCircleMultiblock.supportsSoulSacrifice(level, center)
+                        && !VoidSacrificeCircleMultiblock.isFormed(level, center)
+                        && AltarSacrificeEvents.effectiveAltarRadius(level, center) == 5.0,
+                "普通沙子应开放首批转换，但不得解锁完整法阵加成");
+
+        final var altar = (VoidSacrificeAltarBlockEntity) level.getBlockEntity(center);
+        final var offsets = VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS;
+        final BlockPos nearPos = center.offset(offsets[0]);
+        final BlockPos farPos = center.offset(offsets[3]);
+        final var near = (VoidRitualPedestalBlockEntity) level.getBlockEntity(nearPos);
+        final var far = (VoidRitualPedestalBlockEntity) level.getBlockEntity(farPos);
+        final var sand = new ItemStack(Items.SAND);
+        ManaStorage.set(ManaStorage.itemTag(sand), ManaAttribute.MANA2, 7);
+        near.setHeld(sand);
+        far.setHeld(new ItemStack(Items.SAND));
+
+        final var zombie = EntityType.ZOMBIE.create(level);
+        zombie.setPos(nearPos.getX() + 0.5, nearPos.getY() + 0.5, nearPos.getZ() + 0.5);
+        final var death = new LivingDeathEvent(zombie, level.damageSources().generic());
+        AltarSacrificeEvents.onLivingDeath(death);
+        helper.assertTrue(near.getHeld().is(Items.SAND), "主台缺核心时不得转化");
+        altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+        level.setBlockAndUpdate(missing, Blocks.DIRT.defaultBlockState());
+        AltarSacrificeEvents.onLivingDeath(death);
+        helper.assertTrue(near.getHeld().is(Items.SAND), "底座四边有错误方块时不得转化");
+        level.setBlockAndUpdate(missing, Blocks.SAND.defaultBlockState());
+        death.setCanceled(true);
+        AltarSacrificeEvents.onLivingDeath(death);
+        helper.assertTrue(near.getHeld().is(Items.SAND), "死亡事件被取消时不得转化");
+        zombie.setPos(nearPos.getX() - 4.51, nearPos.getY() + 0.5, nearPos.getZ() + 0.5);
+        AltarSacrificeEvents.onLivingDeath(new LivingDeathEvent(zombie, level.damageSources().generic()));
+        helper.assertTrue(near.getHeld().is(Items.SAND) && far.getHeld().is(Items.SAND), "超过基座五格时不得转化");
+
+        final var pig = EntityType.PIG.create(level);
+        pig.setPos(Vec3.atCenterOf(nearPos));
+        level.addFreshEntity(pig);
+        pig.kill();
+        helper.assertTrue(near.getHeld().is(Items.SAND), "普通生物死亡不得转化");
+        pig.discard();
+
+        helper.assertTrue(SoulSacrificeRecipe.PEDESTAL_RADIUS == 5, "灵魂献祭采用五格半径");
+        zombie.setPos(Vec3.atCenterOf(nearPos));
+        level.addFreshEntity(zombie);
+        zombie.kill();
+        helper.assertTrue(near.getHeld().is(TheKerllos.VOID_SAND_ITEM.get()) && near.getHeld().getCount() == 1
+                        && ManaStorage.get(ManaStorage.peekItemTag(near.getHeld()), ManaAttribute.MANA2) == 7
+                        && far.getHeld().is(Items.SAND), "两座基座均在范围内时，亡灵死亡只应转化最近的一块沙子并继承原魔力");
+        zombie.discard();
+
+        final var villager = EntityType.VILLAGER.create(level);
+        villager.setPos(Vec3.atCenterOf(farPos));
+        level.addFreshEntity(villager);
+        villager.kill();
+        helper.assertTrue(far.getHeld().is(TheKerllos.VOID_SAND_ITEM.get()) && altar.hasCore(),
+                "村民死亡应转化另一座基座上的沙子，并保留主台核心");
+        villager.discard();
+
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "soul-recipe-player"));
+        helper.assertTrue(SoulSacrificeRecipe.VOID_SAND.matchesSoul(player), "玩家属于有效献祭对象");
+        player.discard();
+        helper.succeed();
     }
 
     @GameTest(template = "medium_arena", timeoutTicks = 40)

@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 160 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
+预期：执行全部 161 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -26,6 +26,8 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 预期无输出。不要把 `src/gametest` 添加到 `sourceSets.main` 或 common run 的 sources。
 
 ## 覆盖与预期
+
+灵魂献祭测试覆盖普通沙子底座起步、完整法阵资格、核心与结构门禁、取消死亡、半径和灵魂类型过滤、最近基座单次转化以及魔力守恒。
 
 | 测试 | 实际动作与断言 |
 | --- | --- |
@@ -45,7 +47,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 160 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 161 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |
@@ -63,7 +65,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 | `EquipmentGameTests`（2） | 无 Curios 时右键透镜不消耗、不抛异常；直接穿戴尝试返回 NO_CURIOS。 |
 | `FourthStateGameTests`（4） | 玩家标记默认未标记并可在克隆时交接、空标签不匹配普通物品、同步包往返、客户端状态清空时通知监听者（换服重新隐藏）。 |
 | `VoidTankGameTests`（3） | 1000mB 只收虚无魔力与液面映射、碰撞贴合模型、损坏NBT消毒（非法流体名/超容量/外来流体）。 |
-| `AltarSacrificeGameTests`（17） | 献祭台死亡注魔与 9×9×9 边界、物理魔力脉冲阻挡/近端储罐截获/被挡锁定罐自动切无阻挡罐、两台共享储罐的在途统计、栅栏越格阻挡、同刻多死亡分流与部分溢出改道不吞魔、碰撞箱贴合模型、虚无仪式基座碰撞箱与放取/破坏掉落、虚无黑曜石系列建筑方块与统一挖掘硬度/钻石镐需求、虚无沙埋核/取核/坠落/破坏返还与抗爆 1200.0/活塞防刷核、虚无黑曜石灵魂转化合成与建筑配方、虚无献祭法阵 3×2×3 成型/0~4 可选基座/1.5 倍死亡半径/Lodestone 顶部旋涡生命周期、JEI 必选材料口径、`en_us` 补齐键及旧网络包/零速度 NBT 兜底。 |
+| `AltarSacrificeGameTests`（18） | 献祭台死亡注魔与 9×9×9 边界、物理魔力脉冲阻挡/近端储罐截获/被挡锁定罐自动切无阻挡罐、两台共享储罐的在途统计、栅栏越格阻挡、同刻多死亡分流与部分溢出改道不吞魔、碰撞箱贴合模型、虚无仪式基座碰撞箱与放取/破坏掉落、虚无黑曜石系列建筑方块与统一挖掘硬度/钻石镐需求、虚无沙埋核/取核/坠落/破坏返还与抗爆 1200.0/活塞防刷核、虚无黑曜石灵魂转化合成与建筑配方、虚无献祭法阵 3×2×3 成型/0~4 可选基座/1.5 倍死亡半径/Lodestone 顶部旋涡生命周期、JEI 必选材料口径、`en_us` 补齐键及旧网络包/零速度 NBT 兜底。 |
 | `IceBoltDamageGameTests`（2） | 同 tick 落下的两发冰弹各造成 1 点伤害（穿过受击冷却）与伤害来源验证。 |
 | `TankPersistenceGameTests`（6） | 破坏满罐魔力保留在掉落物、重新放置原样恢复、空罐物品无悬浮窗数据、使用交互仍只接受虚无魔力、损坏NBT存量报告为0、爆炸战利品表带 copy_nbt 保留魔力。 |
 | `SourceAbsorptionParticleGameTests`（2） | 本源与虚无吸收粒子参数 writeToString/fromCommand 往返及非有限坐标消毒。 |

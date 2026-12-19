@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -58,6 +59,10 @@ public final class VoidSacrificeCircleMultiblock {
             new BlockPos(1, 0, -1),
             new BlockPos(-1, 0, 1),
             new BlockPos(1, 0, 1)
+    };
+
+    private static final int[][] CORE_SAND_COORDS = {
+            {0, -1, -1}, {-1, -1, 0}, {1, -1, 0}, {0, -1, 1}
     };
 
     private static volatile List<Entry> cachedRequiredEntries;
@@ -138,9 +143,7 @@ public final class VoidSacrificeCircleMultiblock {
         });
 
         // 2. 埋有虚无反应核心的虚无沙 (4 块，严格要求 has_core=true)
-        addCoreSand(list, new int[][]{
-                {0, -1, -1}, {-1, -1, 0}, {1, -1, 0}, {0, -1, 1}
-        });
+        addCoreSand(list, CORE_SAND_COORDS);
 
         // 3. 中心主控方块：虚无献祭台 (1 座)
         addBlock(list, TheKerllos.VOID_SACRIFICE_ALTAR, new int[][]{{0, 0, 0}});
@@ -176,13 +179,37 @@ public final class VoidSacrificeCircleMultiblock {
     }
 
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
+        return matchesRequired(level, centerPos, false);
+    }
+
+    /** 首批虚无沙可用普通沙子铺在四个埋核位，仅判定灵魂献祭，不解锁完整法阵加成。 */
+    public static boolean supportsSoulSacrifice(final Level level, final BlockPos centerPos) {
+        return matchesRequired(level, centerPos, true);
+    }
+
+    private static boolean matchesRequired(final Level level, final BlockPos centerPos,
+                                           final boolean allowPlainSand) {
         for (final Entry entry : requiredEntries()) {
             final BlockPos target = entry.worldPos(centerPos);
-            if (!level.isLoaded(target) || !entry.matcher().test(level.getBlockState(target))) {
+            if (!level.isLoaded(target)) {
+                return false;
+            }
+            final BlockState state = level.getBlockState(target);
+            if (!entry.matcher().test(state)
+                    && !(allowPlainSand && state.is(Blocks.SAND) && isCoreSandSite(entry))) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean isCoreSandSite(final Entry entry) {
+        for (final int[] coords : CORE_SAND_COORDS) {
+            if (entry.dx() == coords[0] && entry.dy() == coords[1] && entry.dz() == coords[2]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 返回成型时顶部悬空 Lodestone 旋涡粒子的世界中心点（结构顶部 y+1.0 上方 6 格）。 */

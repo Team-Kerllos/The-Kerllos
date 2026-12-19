@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.recipe.SoulSacrificeRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
@@ -19,6 +20,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraftforge.fml.ModList;
+
+import java.util.List;
 
 /** 注册富集池、荧红悬浊液流程和多方块预览。 */
 @JeiPlugin
@@ -69,6 +72,7 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
                 new ManaAbsorptionCategory(gui),
+                new SoulSacrificeCategory(gui),
                 new WorldProcessCategory(gui, WorldProcessCategory.PRODUCTION, TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()),
                 new WorldProcessCategory(gui, WorldProcessCategory.PREPARATION, TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()),
                 new WorldProcessCategory(gui, WorldProcessCategory.CRYSTALLIZATION, TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get()));
@@ -79,6 +83,7 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
+        registration.addRecipes(SoulSacrificeCategory.TYPE, List.of(SoulSacrificeRecipe.values()));
         registration.addRecipes(ManaAbsorptionCategory.RECIPE_TYPE,
                 ManaAbsorptionRecipe.recipes());
         registration.addRecipes(WorldProcessCategory.PRODUCTION, WorldProcessCategory.production());
@@ -91,6 +96,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalysts(SoulSacrificeCategory.TYPE,
+                TheKerllos.VOID_SACRIFICE_ALTAR_ITEM.get(), TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get());
         registration.addRecipeCatalysts(ManaAbsorptionCategory.RECIPE_TYPE,
                 TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get());
         registration.addRecipeCatalysts(WorldProcessCategory.PRODUCTION,
