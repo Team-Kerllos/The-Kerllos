@@ -305,6 +305,61 @@ public final class ManaConservationGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void survivalRitualBlocksCraftInTheirSpecifiedPatterns(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var recipes = level.getRecipeManager();
+        final var access = level.registryAccess();
+        final var table = grid();
+        final var brick = TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get();
+        final var crystal = TheKerllos.SOURCE_CRYSTAL.get();
+        table.setItem(0, new ItemStack(Items.GOLD_INGOT));
+        table.setItem(1, new ItemStack(crystal));
+        table.setItem(2, new ItemStack(Items.GOLD_INGOT));
+        table.setItem(3, new ItemStack(brick));
+        table.setItem(4, new ItemStack(Items.ENCHANTING_TABLE));
+        table.setItem(5, new ItemStack(brick));
+        table.setItem(6, new ItemStack(Items.POLISHED_DIORITE));
+        table.setItem(7, new ItemStack(TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get()));
+        table.setItem(8, new ItemStack(Items.POLISHED_DIORITE));
+        final var tableRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, table, level).orElseThrow();
+        final var tableOutput = tableRecipe.assemble(table, access);
+        helper.assertTrue(tableOutput.is(io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.SOURCE_ITEM.get())
+                        && tableOutput.getCount() == 1 && manaOf(tableOutput, ManaAttribute.MANA1) == 325,
+                "本源仪式台应按指定九宫格产出一座并继承 325 本源");
+        table.setItem(4, new ItemStack(Items.BOOK));
+        helper.assertFalse(tableRecipe.matches(table, level), "仪式台中央必须使用附魔台");
+
+        final var pedestal = grid();
+        pedestal.setItem(0, new ItemStack(Items.GOLD_NUGGET));
+        pedestal.setItem(1, withMana(new ItemStack(crystal), 9, 3, 0, 0));
+        pedestal.setItem(2, new ItemStack(Items.GOLD_NUGGET));
+        pedestal.setItem(4, new ItemStack(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get()));
+        pedestal.setItem(6, new ItemStack(brick));
+        pedestal.setItem(7, new ItemStack(Items.POLISHED_DIORITE));
+        pedestal.setItem(8, new ItemStack(brick));
+        final var pedestalRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, pedestal, level).orElseThrow();
+        final var pedestalOutput = pedestalRecipe.assemble(pedestal, access);
+        helper.assertTrue(pedestalOutput.is(TheKerllos.SOURCE_RITUAL_PEDESTAL_ITEM.get())
+                        && pedestalOutput.getCount() == 1
+                        && manaOf(pedestalOutput, ManaAttribute.MANA1) == 309
+                        && manaOf(pedestalOutput, ManaAttribute.MANA2) == 3,
+                "本源仪式基座应消耗指定材料并按实际数值继承余晶的混合魔力");
+        pedestal.setItem(3, new ItemStack(brick));
+        helper.assertFalse(pedestalRecipe.matches(pedestal, level), "基座中排两边须留空");
+
+        final var voidBricks = grid();
+        for (final int slot : new int[]{0, 1, 3, 4}) {
+            voidBricks.setItem(slot, new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()));
+        }
+        final var voidBricksOutput = recipes.getRecipeFor(RecipeType.CRAFTING, voidBricks, level).orElseThrow()
+                .assemble(voidBricks, access);
+        helper.assertTrue(voidBricksOutput.is(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get())
+                        && voidBricksOutput.getCount() == 4,
+                "磨制虚无黑曜石 2×2 应继续产出 4 块砖");
+        helper.succeed();
+    }
+
     @GameTest(template = "tiny", timeoutTicks = 40)
     public static void craftingAndSmeltingInheritManaOrBlockIndivisible(final GameTestHelper helper) {
         final var level = helper.getLevel();

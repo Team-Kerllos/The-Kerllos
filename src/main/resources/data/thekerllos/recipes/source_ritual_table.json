@@ -1,0 +1,33 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "BEB",
+    "DSD"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "thekerllos:source_crystal"
+    },
+    "B": {
+      "item": "thekerllos:source_crystal_stone_bricks"
+    },
+    "E": {
+      "item": "minecraft:enchanting_table"
+    },
+    "D": {
+      "item": "minecraft:polished_diorite"
+    },
+    "S": {
+      "item": "thekerllos:source_chiseled_stone_bricks"
+    }
+  },
+  "result": {
+    "item": "thekerllos:source_ritual_table",
+    "count": 1
+  }
+}

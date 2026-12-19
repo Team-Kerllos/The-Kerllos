@@ -1,0 +1,30 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NCN",
+    " P ",
+    "BDB"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "C": {
+      "item": "thekerllos:source_crystal"
+    },
+    "P": {
+      "item": "thekerllos:source_quartz_pillar"
+    },
+    "B": {
+      "item": "thekerllos:source_crystal_stone_bricks"
+    },
+    "D": {
+      "item": "minecraft:polished_diorite"
+    }
+  },
+  "result": {
+    "item": "thekerllos:source_ritual_pedestal",
+    "count": 1
+  }
+}
