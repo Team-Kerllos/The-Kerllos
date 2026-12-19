@@ -46,6 +46,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
+import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
@@ -314,6 +315,22 @@ public final class TheKerllos {
             () -> BlockEntityType.Builder.of(
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity::new,
                     VOID_SACRIFICE_ALTAR.get()).build(null));
+
+    public static final RegistryObject<Block> SOURCE_REFORGING_TABLE = reforgingTable("source_reforging_table");
+    public static final RegistryObject<Block> VOID_REFORGING_TABLE = reforgingTable("void_reforging_table");
+    public static final RegistryObject<Block> CONSTRUCT_REFORGING_TABLE = reforgingTable("construct_reforging_table");
+    public static final RegistryObject<Block> FOUR_PHASE_REFORGING_TABLE = reforgingTable("four_phase_reforging_table");
+    public static final RegistryObject<BlockEntityType<ReforgingTableBlock.TableEntity>> REFORGING_TABLE_BE =
+            BLOCK_ENTITY_TYPES.register("reforging_table", () -> BlockEntityType.Builder.of(
+                    ReforgingTableBlock.TableEntity::new, SOURCE_REFORGING_TABLE.get(), VOID_REFORGING_TABLE.get(),
+                    CONSTRUCT_REFORGING_TABLE.get(), FOUR_PHASE_REFORGING_TABLE.get()).build(null));
+
+    private static RegistryObject<Block> reforgingTable(String id) {
+        RegistryObject<Block> block = BLOCKS.register(id, () -> new ReforgingTableBlock(
+                BlockBehaviour.Properties.copy(Blocks.ENCHANTING_TABLE).noOcclusion().lightLevel(state -> 8)));
+        ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
 
     /** Void ritual pedestal: holds a single hovering item above its top cap. */
     public static final RegistryObject<Block> VOID_RITUAL_PEDESTAL = BLOCKS.register("void_ritual_pedestal",
@@ -728,6 +745,10 @@ public final class TheKerllos {
                         output.accept(VOID_MANA_TANK_ITEM.get());
                         output.accept(VOID_SACRIFICE_ALTAR_ITEM.get());
                         output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
+                        output.accept(SOURCE_REFORGING_TABLE.get());
+                        output.accept(VOID_REFORGING_TABLE.get());
+                        output.accept(CONSTRUCT_REFORGING_TABLE.get());
+                        output.accept(FOUR_PHASE_REFORGING_TABLE.get());
                         output.accept(SOURCE_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(VOID_OBSIDIAN_ITEM.get());
                         output.accept(POLISHED_VOID_OBSIDIAN_ITEM.get());
@@ -923,6 +944,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
             event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
+            event.registerBlockEntityRenderer(REFORGING_TABLE_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.ReforgingTableRenderer::new);
             event.registerBlockEntityRenderer(VOID_RITUAL_PEDESTAL_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::new);
             event.registerBlockEntityRenderer(SOURCE_RITUAL_PEDESTAL_BE.get(),

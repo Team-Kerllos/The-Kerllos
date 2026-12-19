@@ -44,6 +44,30 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class DemoRegistryGameTests {
+    @GameTest(template = "compact_arena")
+    public static void reforgingTables(final GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rel = new BlockPos(2, 2, 2);
+        var pos = helper.absolutePos(rel);
+        for (var entry : java.util.List.of(TheKerllos.SOURCE_REFORGING_TABLE, TheKerllos.VOID_REFORGING_TABLE,
+                TheKerllos.CONSTRUCT_REFORGING_TABLE, TheKerllos.FOUR_PHASE_REFORGING_TABLE)) {
+            var block = entry.get();
+            helper.setBlock(rel, block);
+            var state = level.getBlockState(pos);
+            var entity = level.getBlockEntity(pos);
+            helper.assertTrue(entity != null && entity.getType() == TheKerllos.REFORGING_TABLE_BE.get()
+                    && entity.getType().isValid(state), "重铸台方块实体不匹配：" + entry.getId());
+            var boxes = state.getCollisionShape(level, pos).toAabbs();
+            helper.assertTrue(boxes.stream().noneMatch(b -> b.intersects(new AABB(0.25, 3 / 16d, 0.25, 0.75, 10 / 16d, 0.75)))
+                    && boxes.stream().anyMatch(b -> b.contains(0.5, 0.75, 0.5)), "重铸台中空或台面碰撞错误");
+            var drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, entity);
+            helper.assertTrue(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
+                    && drops.size() == 1 && drops.get(0).is(block.asItem()) && drops.get(0).getCount() == 1,
+                    "重铸台采集或掉落款式错误：" + entry.getId());
+        }
+        helper.succeed();
+    }
+
     private DemoRegistryGameTests() {
     }
 
