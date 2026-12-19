@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,6 +26,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class VoidEffectParticles {
     private static final int MARK_PARTICLE_TICKS = 5;
+    private static final int GROUND_PARTICLE_TICKS = 6;
+    private static final double GROUND_HEIGHT = 0.032;
     private static final double MARK_HEIGHT = 0.42;
 
     private VoidEffectParticles() {
@@ -38,6 +45,14 @@ public final class VoidEffectParticles {
                     var spark = new FullBrightParticle(level, x, y, z, sprites);
                     spark.burst(vx, vy, vz);
                     return spark;
+                });
+        event.registerSpriteSet(TheKerllos.ANNIHILATION_GROUND_PARTICLE.get(),
+                sprites -> (type, level, x, y, z, entityId, vy, vz) -> {
+                    if (!(level.getEntity((int) entityId) instanceof LivingEntity target)) {
+                        return null;
+                    }
+                    var sprite = sprites.get(0, 1);
+                    return sprite == null ? null : new AnnihilationGroundParticle(level, x, y, z, sprite, target);
                 });
         event.registerSpriteSet(TheKerllos.VOID_MARK_PARTICLE.get(),
                 sprites -> (type, level, x, y, z, entityId, vy, vz) ->
@@ -62,7 +77,12 @@ public final class VoidEffectParticles {
                         entity.getRandomZ(0.5), 0, 0, (VoidEffects.VOID_COLOR & 255) / 255.0);
             }
         }
-        if (shouldEmit(entity, entity.getEffect(VoidEffects.ANNIHILATION.get()))) {
+        var annihilation = entity.getEffect(VoidEffects.ANNIHILATION.get());
+        if (annihilation != null && entity.tickCount % GROUND_PARTICLE_TICKS == 0) {
+            Minecraft.getInstance().particleEngine.createParticle(TheKerllos.ANNIHILATION_GROUND_PARTICLE.get(),
+                    entity.getX(), entity.getY() + GROUND_HEIGHT, entity.getZ(), entity.getId(), 0, 0);
+        }
+        if (shouldEmit(entity, annihilation)) {
             entity.level().addParticle(TheKerllos.ANNIHILATION_PARTICLE.get(), entity.getRandomX(0.5),
                     entity.getRandomY(), entity.getRandomZ(0.5), 0, 0, 0);
         }
@@ -114,6 +134,59 @@ public final class VoidEffectParticles {
         @Override
         protected int getLightColor(float partialTick) {
             return LightTexture.FULL_BRIGHT;
+        }
+
+        @Override
+        public ParticleRenderType getRenderType() {
+            return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        }
+    }
+
+    private static final class AnnihilationGroundParticle extends TextureSheetParticle {
+        private static final float ROTATION_DEGREES_PER_TICK = 1.3F;
+        private final LivingEntity target;
+
+        private AnnihilationGroundParticle(ClientLevel level, double x, double y, double z,
+                                           TextureAtlasSprite sprite,
+                                           LivingEntity target) {
+            super(level, x, y, z);
+            this.target = target;
+            hasPhysics = false;
+            lifetime = GROUND_PARTICLE_TICKS;
+            setSprite(sprite);
+        }
+
+        @Override
+        public void tick() {
+            if (++age >= lifetime || !target.isAlive() || target.isRemoved()
+                    || !target.hasEffect(VoidEffects.ANNIHILATION.get())) {
+                remove();
+                return;
+            }
+            setPos(target.getX(), target.getY() + GROUND_HEIGHT, target.getZ());
+        }
+
+        @Override
+        public void render(VertexConsumer consumer, Camera camera, float partialTick) {
+            Vec3 view = camera.getPosition();
+            float centerX = (float) (Mth.lerp(partialTick, target.xOld, target.getX()) - view.x);
+            float centerY = (float) (Mth.lerp(partialTick, target.yOld, target.getY()) - view.y + GROUND_HEIGHT);
+            float centerZ = (float) (Mth.lerp(partialTick, target.zOld, target.getZ()) - view.z);
+            float radius = Mth.clamp(target.getBbWidth() * 0.95F, 0.72F, 2.4F);
+            float rotation = ((target.tickCount + partialTick) * ROTATION_DEGREES_PER_TICK % 360.0F)
+                    * Mth.DEG_TO_RAD;
+            float cos = Mth.cos(rotation) * radius;
+            float sin = Mth.sin(rotation) * radius;
+
+            vertex(consumer, centerX - cos + sin, centerY, centerZ + sin + cos, getU0(), getV1());
+            vertex(consumer, centerX + cos + sin, centerY, centerZ - sin + cos, getU1(), getV1());
+            vertex(consumer, centerX + cos - sin, centerY, centerZ - sin - cos, getU1(), getV0());
+            vertex(consumer, centerX - cos - sin, centerY, centerZ + sin - cos, getU0(), getV0());
+        }
+
+        private static void vertex(VertexConsumer buffer, float x, float y, float z, float u, float v) {
+            buffer.vertex(x, y, z).uv(u, v).color(1.0F, 1.0F, 1.0F, 1.0F)
+                    .uv2(LightTexture.FULL_BRIGHT).endVertex();
         }
 
         @Override
