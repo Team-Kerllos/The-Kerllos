@@ -87,10 +87,6 @@ public class VoidSacrificeAltarBlock extends BaseEntityBlock {
         }
         final ItemStack inHand = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
-            // 多方块调试工具潜行右键用于直接搭建「虚无献祭法阵」，不取走献祭台物品。
-            if (inHand.is(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get())) {
-                return InteractionResult.PASS;
-            }
             // 潜行取下：空手进背包，手上有东西则丢在脚下。
             if (altar.getHeld().isEmpty()) {
                 return InteractionResult.PASS;

@@ -132,7 +132,11 @@ public final class DemoRegistryGameTests {
             TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(ring[i])).setHeld(shard);
         }
         for (int slot : new int[]{1, 3, 5, 7}) grid.setStackInSlot(slot, new ItemStack(Items.BLUE_ICE, 2));
+        for (int slot : new int[]{0, 2, 6, 8}) {
+            grid.setStackInSlot(slot, new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), 2));
+        }
         ManaStorage.set(ManaStorage.itemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1, 6);
+        ManaStorage.set(ManaStorage.itemTag(grid.getStackInSlot(0)), ManaAttribute.MANA1, 100);
         var sword = new ItemStack(Items.DIAMOND_SWORD);
         ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA2, 13);
         ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA4, 3);
@@ -173,23 +177,25 @@ public final class DemoRegistryGameTests {
                 && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA1) == 20
                 && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA3) == 17
                 && grid.getStackInSlot(1).getCount() == 1
-                && ManaStorage.get(ManaStorage.peekItemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1) == 6,
+                && ManaStorage.get(ManaStorage.peekItemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1) == 6
+                && grid.getStackInSlot(0).getCount() == 1
+                && ManaStorage.get(ManaStorage.peekItemTag(grid.getStackInSlot(0)), ManaAttribute.MANA1) == 100,
                 "三座即可供魔，余料保持原值");
         table.load(table.saveWithoutMetadata());
         c.load(c.saveWithoutMetadata());
         helper.runAfterDelay(102, () -> {
             var output = ManaStorage.peekItemTag(table.getResult());
             helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
-                    && ManaStorage.get(output, ManaAttribute.MANA1) == 108
+                    && ManaStorage.get(output, ManaAttribute.MANA1) == 208
                     && ManaStorage.get(output, ManaAttribute.MANA2) == 13
                     && ManaStorage.get(output, ManaAttribute.MANA3) == 7
                     && ManaStorage.get(output, ManaAttribute.MANA4) == 3, "供魔与实际消耗的材料逐属性转入成品");
-            helper.assertTrue(ManaStorage.total(output) == 131 && ItemStack.matches(excluded.getHeld(), spare),
-                    "四角实付 100 加材料 31，启动费、两根法杖余额和余料均不计入成品");
+            helper.assertTrue(ManaStorage.total(output) == 231 && ItemStack.matches(excluded.getHeld(), spare),
+                    "四角实付 100 加材料 131，启动费、两根法杖余额和余料均不计入成品");
             var visible = ManaTooltipText.visibleAttributes(output, false);
             var lines = ManaTooltipText.buildLines(output, false);
             helper.assertTrue(visible.equals(java.util.List.of(ManaAttribute.MANA1, ManaAttribute.MANA2, ManaAttribute.MANA3))
-                    && lines.size() == 3 && lines.get(0).getString().equals("本源之力:108")
+                    && lines.size() == 3 && lines.get(0).getString().equals("本源之力:208")
                     && lines.get(1).getString().equals("虚无之力:13") && lines.get(2).getString().equals("衍构之力:7")
                     && ManaTooltipText.visibleAttributes(output, true).size() == 4
                     && ManaTooltipText.buildLines(output, true).get(3).getString().equals("第四态之力:3"),
@@ -222,6 +228,9 @@ public final class DemoRegistryGameTests {
                     .setHeld(new ItemStack(TheKerllos.ICE_SHARD.get()));
         }
         for (int slot : new int[]{1, 3, 5, 7}) grid.setStackInSlot(slot, new ItemStack(Items.BLUE_ICE, 2));
+        for (int slot : new int[]{0, 2, 6, 8}) {
+            grid.setStackInSlot(slot, new ItemStack(TheKerllos.FROST_STEEL_INGOT.get(), 2));
+        }
         grid.setStackInSlot(4, new ItemStack(Items.DIAMOND_SWORD));
         use.run();
         helper.assertTrue(!table.isBusy() && grid.getStackInSlot(4).is(Items.DIAMOND_SWORD), "四角供魔不足不得启动");
@@ -229,10 +238,17 @@ public final class DemoRegistryGameTests {
             TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
                     .setHeld(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
         }
-        grid.setStackInSlot(0, grid.extractItem(4, 1, false));
+        var steel = grid.extractItem(0, 2, false);
         use.run();
-        helper.assertTrue(!table.isBusy(), "剑错位不得启动");
-        grid.setStackInSlot(4, grid.extractItem(0, 1, false));
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(mana, ManaAttribute.MANA1) == 10,
+                "缺少一格冰霜钢锭时不得启动或扣费");
+        grid.setStackInSlot(0, grid.extractItem(4, 1, false));
+        grid.setStackInSlot(4, steel);
+        use.run();
+        helper.assertTrue(!table.isBusy(), "剑与冰霜钢锭互换位置不得启动");
+        final var sword = grid.extractItem(0, 1, false);
+        grid.setStackInSlot(0, grid.extractItem(4, 2, false));
+        grid.setStackInSlot(4, sword);
         ManaStorage.set(mana, ManaAttribute.MANA2, 25);
         use.run();
         helper.assertTrue(!table.isBusy() && ManaStorage.get(mana, ManaAttribute.MANA1) == 10, "虚无法杖不得启动");
@@ -242,6 +258,10 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(table.isBusy() && table.getResult().isEmpty()
                 && ManaStorage.get(mana, ManaAttribute.MANA1) == 5 && GravityStaffItem.modelForm(staff) == 0.5F
                 && grid.getStackInSlot(4).isEmpty() && grid.getStackInSlot(1).getCount() == 1, "只结算一次");
+        for (int slot : new int[]{0, 2, 6, 8}) {
+            helper.assertTrue(grid.getStackInSlot(slot).is(TheKerllos.FROST_STEEL_INGOT.get())
+                    && grid.getStackInSlot(slot).getCount() == 1, "四个核心斜角各消耗一枚冰霜钢锭");
+        }
         for (var offsets : new BlockPos[][]{SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS,
                 SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS}) {
             for (var offset : offsets) {
@@ -649,9 +669,10 @@ public final class DemoRegistryGameTests {
         final FakePlayer builder = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "multiblock-debug-test"));
         builder.setItemInHand(InteractionHand.MAIN_HAND,
-                new net.minecraft.world.item.ItemStack(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get()));
+                new net.minecraft.world.item.ItemStack(TheKerllos.CREATIVE_GRAVITY_STAFF.get()));
+        builder.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
         builder.setShiftKeyDown(true);
-        final var useResult = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+        final var useResult = builder.getMainHandItem().onItemUseFirst(
                 new net.minecraft.world.item.context.UseOnContext(
                         builder, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
@@ -925,9 +946,10 @@ public final class DemoRegistryGameTests {
         level.setBlock(blockerPos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         final FakePlayer builder = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "source-array-debug"));
         builder.setItemInHand(InteractionHand.MAIN_HAND,
-                new net.minecraft.world.item.ItemStack(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get()));
+                new net.minecraft.world.item.ItemStack(TheKerllos.CREATIVE_GRAVITY_STAFF.get()));
+        builder.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
         builder.setShiftKeyDown(true);
-        final var blockedUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+        final var blockedUse = builder.getMainHandItem().onItemUseFirst(
                 new net.minecraft.world.item.context.UseOnContext(
                         builder, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
@@ -946,7 +968,15 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(prePedestal != null, "Pre-placed source pedestal BE must exist");
         prePedestal.setHeld(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD));
 
-        final var builtUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+        builder.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        final var survivalUse = builder.getMainHandItem().onItemUseFirst(
+                new UseOnContext(builder, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
+        helper.assertTrue(survivalUse == InteractionResult.FAIL
+                        && !SourceRitualArrayMultiblock.isFormed(level, center),
+                "生存玩家持有创造引力法杖也不能搭建");
+        builder.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
+        final var builtUse = builder.getMainHandItem().onItemUseFirst(
                 new net.minecraft.world.item.context.UseOnContext(
                         builder, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));
@@ -1032,7 +1062,7 @@ public final class DemoRegistryGameTests {
         helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock
                         .canBuildInWorld(level, center),
                 "Void sacrifice circle canBuildInWorld must return false when obstructed");
-        final var circleBlockedUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
+        final var circleBlockedUse = builder.getMainHandItem().onItemUseFirst(
                 new net.minecraft.world.item.context.UseOnContext(
                         builder, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(center), net.minecraft.core.Direction.UP, center, false)));

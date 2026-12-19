@@ -63,10 +63,6 @@ public final class AltarSacrificeEvents {
                 || !event.getEntity().isShiftKeyDown()) {
             return;
         }
-        // 多方块调试工具潜行右键需直通物品 useOn 搭建结构，不强制触发取物。
-        if (event.getItemStack().is(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get())) {
-            return;
-        }
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof VoidSacrificeAltarBlockEntity altar
                 && !altar.getHeld().isEmpty()) {
             event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);

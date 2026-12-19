@@ -17,6 +17,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.GameType;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -611,6 +616,43 @@ public final class ItemAbilityGameTests {
             helper.assertTrue(placed != null && placed.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
                     == face.getAxis(), "石英柱轴向应与点击面一致 " + face);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = TINY, timeoutTicks = 20)
+    public static void creativeGravityStaffFillsTankOnlyInCreative(final GameTestHelper helper) {
+        final BlockPos relative = new BlockPos(0, 1, 0);
+        helper.setBlock(relative, TheKerllos.VOID_MANA_TANK.get());
+        final BlockPos pos = helper.absolutePos(relative);
+        final var level = helper.getLevel();
+        final var tank = (VoidManaTankBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(tank != null, "虚无储罐应有方块实体");
+        final FakePlayer player = player(helper, new Vec3(0.5, 2, 0.5));
+        final var staff = new ItemStack(TheKerllos.CREATIVE_GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        helper.assertTrue(staff.hasFoil() && !staff.isEnchanted() && staff.getRarity() == Rarity.EPIC,
+                "创造引力法杖须恒显光效并使用紫色稀有度");
+        helper.assertFalse(ForgeRegistries.ITEMS.containsKey(
+                new ResourceLocation(TheKerllos.MODID, "multiblock_debug_tool")), "旧多方块调试工具须注销");
+
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        helper.assertTrue(player.gameMode.useItemOn(player, level, staff, InteractionHand.MAIN_HAND, hit)
+                == net.minecraft.world.InteractionResult.FAIL && tank.getFluid().isEmpty(), "生存模式禁止灌魔");
+
+        player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.gameMode.useItemOn(player, level, staff, InteractionHand.MAIN_HAND, hit)
+                .consumesAction() && tank.fillRatio() == 1.0F, "创造模式右键应灌满空罐");
+        tank.drain(VoidManaTankBlockEntity.CAPACITY, IFluidHandler.FluidAction.EXECUTE);
+        final var tagged = new FluidStack(ManaFluids.VOID.source.get(), 375);
+        tagged.getOrCreateTag().putBoolean("test_marker", true);
+        tank.fill(tagged, IFluidHandler.FluidAction.EXECUTE);
+        player.gameMode.useItemOn(player, level, staff, InteractionHand.MAIN_HAND, hit);
+        player.gameMode.useItemOn(player, level, staff, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(tank.getFluid().getAmount() == 1000 && tank.getFluid().getTag().getBoolean("test_marker"),
+                "补满半罐时须保留流体标签，重复操作不得超容量");
+        helper.assertTrue(staff.getCount() == 1 && !staff.hasTag(), "灌罐不得消耗或充能法杖");
+        player.discard();
         helper.succeed();
     }
 

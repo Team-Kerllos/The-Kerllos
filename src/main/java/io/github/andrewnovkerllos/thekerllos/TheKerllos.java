@@ -50,6 +50,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinB
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
+import io.github.andrewnovkerllos.thekerllos.item.CreativeGravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.ManaDeducterItem;
@@ -213,10 +214,8 @@ public final class TheKerllos {
     public static final RegistryObject<Item> MANA_DEDUCTER = ITEMS.register("mana_deducter",
             () -> new ManaDeducterItem(new Item.Properties().stacksTo(1)));
 
-    /** Multiblock debug tool: sneak-right-click a multiblock controller to assemble it in any game mode. */
-    public static final RegistryObject<Item> MULTIBLOCK_DEBUG_TOOL = ITEMS.register("multiblock_debug_tool",
-            () -> new io.github.andrewnovkerllos.thekerllos.item.MultiblockDebugToolItem(
-                    new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> CREATIVE_GRAVITY_STAFF = ITEMS.register(
+            "creative_gravity_staff", CreativeGravityStaffItem::new);
 
     /** Source crystal: smelted from Source Wood logs and wood derivatives. */
     public static final RegistryObject<Item> SOURCE_CRYSTAL = ITEMS.register("source_crystal",
@@ -714,6 +713,7 @@ public final class TheKerllos {
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
                         output.accept(GRAVITY_STAFF.get());
+                        output.accept(CREATIVE_GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
@@ -723,7 +723,6 @@ public final class TheKerllos {
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
                         output.accept(MANA_DEDUCTER.get());
-                        output.accept(MULTIBLOCK_DEBUG_TOOL.get());
                         output.accept(VOID_REACTION_CORE.get());
                         output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());
@@ -799,6 +798,16 @@ public final class TheKerllos {
     @Mod.EventBusSubscriber(modid = MODID)
     public static final class ServerEvents {
         private ServerEvents() {
+        }
+
+        @SubscribeEvent
+        public static void onMissingMappings(final net.minecraftforge.registries.MissingMappingsEvent event) {
+            for (var mapping : event.getMappings(Registries.ITEM, MODID)) {
+                if (mapping.getKey().getPath().equals("multiblock_debug_tool")) {
+                    // 旧调试工具已删除，读取旧世界时跳过该物品。
+                    mapping.ignore();
+                }
+            }
         }
 
         @SubscribeEvent

@@ -802,14 +802,15 @@ public final class AltarSacrificeGameTests {
                         VoidManaBurstEntity.class, new AABB(altarPos).inflate(10.0d)).isEmpty(),
                 "Unformed altar must ignore a mob death at distance 7");
 
-        // 2. 通过多方块调试工具潜行右键献祭台直接搭建完整法阵，且保留台面反应核心。
+        // 2. 通过创造引力法杖潜行右键献祭台直接搭建完整法阵，且保留台面反应核心。
         final FakePlayer builder = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "circle-builder-test"));
-        builder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.MULTIBLOCK_DEBUG_TOOL.get()));
+        builder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.CREATIVE_GRAVITY_STAFF.get()));
+        builder.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
         builder.setShiftKeyDown(true);
         final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(altarPos), Direction.UP, altarPos, false);
-        final var debugUse = TheKerllos.MULTIBLOCK_DEBUG_TOOL.get().useOn(
-                new net.minecraft.world.item.context.UseOnContext(builder, InteractionHand.MAIN_HAND, hit));
+        final var debugUse = builder.gameMode.useItemOn(builder, helper.getLevel(),
+                builder.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(debugUse.consumesAction(), "Debug tool sneak-right-click on altar must build the circle");
         helper.assertTrue(altar.hasCore(), "Using debug tool on altar must preserve its held void reaction core");
         builder.discard();

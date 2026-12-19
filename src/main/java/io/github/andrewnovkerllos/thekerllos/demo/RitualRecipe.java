@@ -22,9 +22,9 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
 
     // 首次交互时物品注册已完成。
     public static final RitualRecipe ICE_BLADE = new RitualRecipe(true, true, List.of(
-            Items.AIR, Items.BLUE_ICE, Items.AIR,
+            TheKerllos.FROST_STEEL_INGOT.get(), Items.BLUE_ICE, TheKerllos.FROST_STEEL_INGOT.get(),
             Items.BLUE_ICE, Items.DIAMOND_SWORD, Items.BLUE_ICE,
-            Items.AIR, Items.BLUE_ICE, Items.AIR),
+            TheKerllos.FROST_STEEL_INGOT.get(), Items.BLUE_ICE, TheKerllos.FROST_STEEL_INGOT.get()),
             Collections.nCopies(12, TheKerllos.ICE_SHARD.get()), 100,
             TheKerllos.KERLLOS_BLADE.get(), Map.of());
     public static final List<RitualRecipe> ALL = List.of(ICE_BLADE);
