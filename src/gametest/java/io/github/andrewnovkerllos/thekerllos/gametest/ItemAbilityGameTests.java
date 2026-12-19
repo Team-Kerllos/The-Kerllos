@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops;
 import io.github.andrewnovkerllos.thekerllos.MysticLeafDrops;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
+import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
@@ -71,6 +72,70 @@ public final class ItemAbilityGameTests {
     private static final List<FreezeProbe> FREEZE_PROBES = new ArrayList<>();
 
     private ItemAbilityGameTests() {
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 190)
+    public static void voidBladeConsumesOnlyMarksWithinTenBlocks(final GameTestHelper helper) {
+        final FakePlayer caster = player(helper, new Vec3(1.5, 2, 2.5));
+        final Pig boundary = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(11.5, 2, 2.5));
+        final Pig outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(11.5, 2, 3.5));
+        final var sword = TheKerllos.VOID_BLADE.get();
+        final var stack = new ItemStack(sword);
+        caster.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        sword.hurtEnemy(stack, boundary, caster);
+        sword.hurtEnemy(stack, outside, caster);
+        helper.assertTrue(boundary.getEffect(VoidEffects.VOID_MARK.get()).getDuration() == 300,
+                "A melee hit must mark its target for 15 seconds");
+        helper.assertTrue(sword.getUseDuration(stack) == 20, "Void Blade must charge for one second");
+        sword.use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
+        caster.releaseUsingItem();
+        helper.assertTrue(!caster.getCooldowns().isOnCooldown(sword)
+                && boundary.hasEffect(VoidEffects.VOID_MARK.get()), "Early release must cancel the cast");
+        sword.finishUsingItem(stack, helper.getLevel(), caster);
+        helper.assertTrue(caster.getCooldowns().getCooldownPercent(sword, 0) == 1.0F,
+                "A successful cast must start the item cooldown");
+        final MobEffectInstance effect = boundary.getEffect(VoidEffects.ANNIHILATION.get());
+        helper.assertTrue(effect != null && effect.getDuration() == 160 && effect.getAmplifier() == 0
+                && !boundary.hasEffect(VoidEffects.VOID_MARK.get()), "Range boundary must receive Annihilation I");
+        helper.assertTrue(outside.hasEffect(VoidEffects.VOID_MARK.get())
+                && !outside.hasEffect(VoidEffects.ANNIHILATION.get()), "Sphere must exclude the diagonal beyond 10 blocks");
+        outside.discard();
+        caster.discard();
+
+        boundary.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 4));
+        boundary.setAbsorptionAmount(4);
+        final float maxHealth = boundary.getMaxHealth();
+        helper.runAfterDelay(56, () -> assertHealth(helper, boundary, maxHealth));
+        helper.runAfterDelay(63, () -> assertHealth(helper, boundary, maxHealth * 0.90F));
+        helper.runAfterDelay(123, () -> assertHealth(helper, boundary, maxHealth * 0.81F));
+        helper.runAfterDelay(170, () -> {
+            assertHealth(helper, boundary, maxHealth * 0.66F);
+            helper.assertTrue(boundary.getAbsorptionAmount() == 4,
+                    "Expiry damage must bypass resistance and preserve absorption hearts");
+            boundary.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
+    public static void annihilationLevelAndRemoval(final GameTestHelper helper) {
+        final Pig expired = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(2.5, 2, 2.5));
+        final Pig cleansed = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
+        expired.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 5, 1));
+        cleansed.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 5, 1));
+        cleansed.removeEffect(VoidEffects.ANNIHILATION.get());
+        helper.runAfterDelay(16, () -> {
+            assertHealth(helper, expired, expired.getMaxHealth() * 0.80F);
+            assertHealth(helper, cleansed, cleansed.getMaxHealth());
+            expired.discard();
+            cleansed.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void assertHealth(GameTestHelper helper, LivingEntity entity, float expected) {
+        helper.assertTrue(Math.abs(entity.getHealth() - expected) < 0.01F,
+                "Expected health " + expected + ", got " + entity.getHealth());
     }
 
     @GameTest(template = COMPACT_ARENA, timeoutTicks = 30)

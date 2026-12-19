@@ -1,4 +1,12 @@
 {
+  "effect.thekerllos.void_mark": "虚无标记",
+  "effect.thekerllos.annihilation": "湮灭",
+  "tooltip.thekerllos.void_blade.ability": "虚无吞噬 · 20 秒冷却",
+  "tooltip.thekerllos.void_blade.mark": "近战命中施加虚无标记，持续 15 秒。",
+  "tooltip.thekerllos.void_blade.cast": "长按右键 1 秒，将半径 10 格内的标记转为湮灭 I，持续 8 秒。",
+  "tooltip.thekerllos.void_blade.drain": "湮灭每 3 秒扣除当前生命值的 10%。",
+  "tooltip.thekerllos.void_blade.finish": "自然结束时造成最大生命值 15% 的真实伤害，每提升一级多 5 个百分点。",
+  "death.attack.thekerllos.annihilation": "%1$s 被虚无湮灭了",
   "jei.thekerllos.ritual.source": "本源仪式合成",
   "jei.thekerllos.ritual.void": "虚无仪式合成",
   "jei.thekerllos.ritual.unordered": "核心无序",

@@ -15,7 +15,8 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
+import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
+import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
@@ -158,9 +159,11 @@ public final class TheKerllos {
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("ice_blade",
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
+    public static final RegistryObject<SimpleParticleType> VOID_MARK_PARTICLE =
+            PARTICLES.register("void_mark", () -> new SimpleParticleType(false));
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
-            () -> new SwordItem(Tiers.DIAMOND, 7, -2.4F, new Item.Properties()));
+            VoidBladeItem::new);
     public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
 
     /**
@@ -773,6 +776,7 @@ public final class TheKerllos {
         BLOCKS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
+        VoidEffects.EFFECTS.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
         LOOT_MODIFIER_SERIALIZERS.register(modEventBus);
         TRUNK_PLACER_TYPES.register(modEventBus);
@@ -881,6 +885,7 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterParticleProviders(
                 final net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+            io.github.andrewnovkerllos.thekerllos.client.VoidMarkVisuals.registerParticles(event);
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.DomainParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);

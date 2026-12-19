@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 156 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
+预期：执行全部 158 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -29,6 +29,8 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 | 测试 | 实际动作与断言 |
 | --- | --- |
+| `voidBladeConsumesOnlyMarksWithinTenBlocks` | 检查近战标记、提前松手取消、10 格球形边界、冷却、湮灭的周期扣血和无视抗性与吸收生命的到期伤害。 |
+| `annihilationLevelAndRemoval` | 检查湮灭 II 自然结束的 20% 最大生命值伤害，提前解除时无到期伤害。 |
 | `iceBoltDisappearsOnBlockImpact` | 向石墙发射真实冰弹，由 ServerLevel 推进碰撞，三 tick 后必须销毁。 |
 | `iceBoltDisappearsOnEntityImpact` | 向无 AI 的猪发射真实冰弹，必须伤害目标、开始完全冻结并销毁冰弹。 |
 | `switchingHotbarCancelsAllOrbiters` | 连续三轮通过 Item.use 蓄力，再走实际切槽包处理路径；共生成12个环绕弹，最终全部销毁，不手调 releaseUsing。 |
@@ -43,7 +45,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 156 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 158 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |

@@ -30,6 +30,17 @@ public final class ManaTooltip {
                     ? Component.translatable("tooltip.thekerllos.ice_blade.effect").withStyle(ChatFormatting.AQUA)
                     : Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
         }
+        if (event.getItemStack().is(TheKerllos.VOID_BLADE.get())) {
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"ability", "mark", "cast", "drain", "finish"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.void_blade." + line)
+                            .withStyle(style -> style.withColor(0xADA7F7)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
         event.getToolTip().addAll(ManaTooltipText.buildLines(
                 ManaStorage.peekItemTag(event.getItemStack()),
                 ClientFourthState.isKnown()));

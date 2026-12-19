@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
 
 /**
  * Client camera feedback while charging the Kerllos Blade: a slight field-of-view
@@ -35,9 +36,15 @@ public final class BladeChargeCamera {
     @SubscribeEvent
     public static void onComputeFov(final ComputeFovModifierEvent event) {
         final var player = event.getPlayer();
-        final float progress = player.getUseItem().getItem() instanceof GravityStaffItem
-                ? Mth.clamp(player.getTicksUsingItem() / (float) GravityStaffItem.CHARGE_TICKS, 0.0F, 1.0F)
-                : KerllosBladeItem.getChargeProgress(player);
+        final var item = player.getUseItem().getItem();
+        final float progress;
+        if (item instanceof GravityStaffItem) {
+            progress = Mth.clamp(player.getTicksUsingItem() / (float) GravityStaffItem.CHARGE_TICKS, 0.0F, 1.0F);
+        } else if (item instanceof VoidBladeItem) {
+            progress = Mth.clamp(player.getTicksUsingItem() / (float) VoidBladeItem.CHARGE_TICKS, 0.0F, 1.0F);
+        } else {
+            progress = KerllosBladeItem.getChargeProgress(player);
+        }
         if (progress > 0.0f) {
             final float effectScale = Minecraft.getInstance().options.fovEffectScale().get().floatValue();
             event.setNewFovModifier(event.getNewFovModifier()
