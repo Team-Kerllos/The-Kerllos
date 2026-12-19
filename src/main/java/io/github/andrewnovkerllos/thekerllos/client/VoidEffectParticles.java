@@ -143,7 +143,10 @@ public final class VoidEffectParticles {
     }
 
     private static final class AnnihilationGroundParticle extends TextureSheetParticle {
-        private static final float ROTATION_DEGREES_PER_TICK = 1.3F;
+        private static final float ROTATION_DEGREES_PER_TICK = 1.95F;
+        private static final float VISIBLE_RADIUS = 0.8F;
+        // 32 像素贴图中旋涡横向实际占 26 像素，按透明留边补偿绘制尺寸。
+        private static final float QUAD_RADIUS = VISIBLE_RADIUS * 16.0F / 13.0F;
         private final LivingEntity target;
 
         private AnnihilationGroundParticle(ClientLevel level, double x, double y, double z,
@@ -172,11 +175,10 @@ public final class VoidEffectParticles {
             float centerX = (float) (Mth.lerp(partialTick, target.xOld, target.getX()) - view.x);
             float centerY = (float) (Mth.lerp(partialTick, target.yOld, target.getY()) - view.y + GROUND_HEIGHT);
             float centerZ = (float) (Mth.lerp(partialTick, target.zOld, target.getZ()) - view.z);
-            float radius = Mth.clamp(target.getBbWidth() * 0.95F, 0.72F, 2.4F);
             float rotation = ((target.tickCount + partialTick) * ROTATION_DEGREES_PER_TICK % 360.0F)
                     * Mth.DEG_TO_RAD;
-            float cos = Mth.cos(rotation) * radius;
-            float sin = Mth.sin(rotation) * radius;
+            float cos = Mth.cos(rotation) * QUAD_RADIUS;
+            float sin = Mth.sin(rotation) * QUAD_RADIUS;
 
             vertex(consumer, centerX - cos + sin, centerY, centerZ + sin + cos, getU0(), getV1());
             vertex(consumer, centerX + cos + sin, centerY, centerZ - sin + cos, getU1(), getV1());
