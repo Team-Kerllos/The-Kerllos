@@ -92,6 +92,10 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
             var mode = text("unordered");
             graphics.drawString(font, mode, center - font.width(mode) / 2, source ? 21 : 29, 0x404040, false);
         }
+        if (!source && !recipe.outer().isEmpty()) {
+            var outerMode = text("outer_unordered");
+            graphics.drawString(font, outerMode, getWidth() - 5 - font.width(outerMode), 8, 0x404040, false);
+        }
         var cost = text(source ? "source_cost" : "void_cost", recipe.cost());
         graphics.drawString(font, cost, source ? center - font.width(cost) / 2 : 4,
                 source ? 76 : bottom, source ? 0x00634B : 0x252570, false);

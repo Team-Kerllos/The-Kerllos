@@ -11,14 +11,18 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -32,6 +36,96 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class VoidRitualGameTests {
+    @GameTest(template = "small_arena", timeoutTicks = 140)
+    public static void voidBladeRitualUsesRealRecipeAndSeparateManaPayments(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        final var core = table.getItems();
+        for (final int slot : new int[]{0, 2, 6, 8}) {
+            core.setStackInSlot(slot, new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()));
+        }
+        core.setStackInSlot(1, new ItemStack(Items.ENDER_EYE));
+        core.setStackInSlot(3, new ItemStack(Items.ECHO_SHARD, 2));
+        core.setStackInSlot(4, new ItemStack(Items.DIAMOND_SWORD));
+        ManaStorage.set(ManaStorage.itemTag(core.getStackInSlot(4)), ManaAttribute.MANA2, 7);
+        core.setStackInSlot(5, new ItemStack(Items.ECHO_SHARD));
+        core.setStackInSlot(7, new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
+
+        final var sand = TheKerllos.VOID_SAND_ITEM.get();
+        // 故意把四块虚无沙连续摆放，偏离 JEI 的对称示范。
+        final var pedestals = new VoidRitualPedestalBlockEntity[8];
+        for (int i = 0; i < pedestals.length; i++) {
+            final var pedestalPos = pos.offset(VoidRitualArrayMultiblock.PEDESTAL_OFFSETS[i]);
+            pedestals[i] = (VoidRitualPedestalBlockEntity) level.getBlockEntity(pedestalPos);
+            pedestals[i].setHeld(new ItemStack(i < 4 ? sand : Items.ENDER_PEARL));
+        }
+        final var first = (VoidManaTankBlockEntity) level.getBlockEntity(
+                pos.offset(VoidRitualArrayMultiblock.TANK_OFFSETS[0]));
+        final var second = (VoidManaTankBlockEntity) level.getBlockEntity(
+                pos.offset(VoidRitualArrayMultiblock.TANK_OFFSETS[1]));
+        first.fill(new FluidStack(ManaFluids.VOID.source.get(), 500), IFluidHandler.FluidAction.EXECUTE);
+        second.fill(new FluidStack(ManaFluids.VOID.source.get(), 249), IFluidHandler.FluidAction.EXECUTE);
+
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "void-blade-ritual"));
+        player.setShiftKeyDown(true);
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        final var staffMana = ManaStorage.itemTag(staff);
+        ManaStorage.set(staffMana, ManaAttribute.MANA2, 10);
+        ManaStorage.set(staffMana, ManaAttribute.MANA3, 11);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        final Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+
+        use.run();
+        helper.assertTrue(!table.isBusy() && first.getFluid().getAmount() == 500
+                        && second.getFluid().getAmount() == 249 && ManaStorage.get(staffMana, ManaAttribute.MANA2) == 10,
+                "柱顶仅有 749 mB 时不得启动、扣罐或扣杖");
+        second.fill(new FluidStack(ManaFluids.VOID.source.get(), 51), IFluidHandler.FluidAction.EXECUTE);
+
+        core.setStackInSlot(5, new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()));
+        use.run();
+        helper.assertFalse(table.isBusy(), "中央右格须放回响碎片，不能放磨制虚无黑曜石");
+        core.setStackInSlot(5, new ItemStack(Items.ECHO_SHARD));
+        pedestals[7].setHeld(new ItemStack(sand));
+        use.run();
+        helper.assertTrue(!table.isBusy() && second.getFluid().getAmount() == 300,
+                "五块虚无沙和三枚末影珍珠不得启动或扣费");
+        pedestals[7].setHeld(new ItemStack(Items.ENDER_PEARL));
+        ManaStorage.set(staffMana, ManaAttribute.MANA2, 4);
+        use.run();
+        helper.assertTrue(!table.isBusy() && first.getFluid().getAmount() == 500
+                        && second.getFluid().getAmount() == 300,
+                "法杖不足 5 mB 时不得从储罐启动仪式");
+        ManaStorage.set(staffMana, ManaAttribute.MANA2, 10);
+        use.run();
+
+        helper.assertTrue(table.isBusy() && first.getFluid().isEmpty() && second.getFluid().getAmount() == 50
+                        && ManaStorage.get(staffMana, ManaAttribute.MANA2) == 5
+                        && ManaStorage.get(staffMana, ManaAttribute.MANA3) == 11
+                        && core.getStackInSlot(3).is(Items.ECHO_SHARD) && core.getStackInSlot(3).getCount() == 1,
+                "储罐应合扣 750 mB，法杖另扣 5 mB，核心同格余料须保留");
+        for (final var pedestal : pedestals) {
+            helper.assertTrue(pedestal.isLocked() && !pedestal.getHeld().isEmpty(), "结算前锁定各外圈材料");
+        }
+        helper.runAfterDelay(102, () -> {
+            final var result = table.getResult();
+            final var base = RitualRecipe.VOID_BLADE.baseResult();
+            helper.assertTrue(result.is(TheKerllos.VOID_BLADE.get()) && result.getCount() == 1
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA2) == 757
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA3) == 0
+                            && base.is(TheKerllos.VOID_BLADE.get())
+                            && ManaStorage.get(ManaStorage.peekItemTag(base), ManaAttribute.MANA2) == 750,
+                    "应产出继承材料魔力的虚无之刃，JEI 基础产物只计储罐的 750 mB");
+            for (final var pedestal : pedestals) {
+                helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "结算后消耗全部外圈材料");
+            }
+            player.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "small_arena", timeoutTicks = 140)
     public static void unorderedTankPaymentAndRemainders(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -53,7 +147,7 @@ public final class VoidRitualGameTests {
         b.setHeld(new ItemStack(Items.IRON_INGOT));
         table.getItems().setStackInSlot(8, new ItemStack(Items.APPLE));
         table.getItems().setStackInSlot(0, new ItemStack(Items.STICK));
-        // 仅测试注入，无正式虚无配方。
+        // 注入专用配方验证无序核心及副产物，不影响正式虚无之刃配方。
         var recipes = List.of(new RitualRecipe(false, false, List.of(Items.APPLE, Items.STICK),
                 List.of(Items.IRON_INGOT, Items.COAL), 100, Items.EMERALD,
                 Map.of(new RitualRecipe.Slot(RitualRecipe.Area.CORE, 4), Items.BOWL,

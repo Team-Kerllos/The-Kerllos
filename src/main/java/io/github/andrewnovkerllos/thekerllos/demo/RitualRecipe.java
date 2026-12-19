@@ -27,7 +27,17 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
             TheKerllos.FROST_STEEL_INGOT.get(), Items.BLUE_ICE, TheKerllos.FROST_STEEL_INGOT.get()),
             Collections.nCopies(12, TheKerllos.ICE_SHARD.get()), 100,
             TheKerllos.KERLLOS_BLADE.get(), Map.of());
-    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE);
+    public static final RitualRecipe VOID_BLADE = new RitualRecipe(false, true, List.of(
+            TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(), Items.ENDER_EYE, TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(),
+            Items.ECHO_SHARD, Items.DIAMOND_SWORD, Items.ECHO_SHARD,
+            TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(), TheKerllos.VOID_REACTION_CORE.get(),
+            TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()),
+            List.of(
+                    TheKerllos.VOID_SAND_ITEM.get(), Items.ENDER_PEARL, Items.ENDER_PEARL,
+                    TheKerllos.VOID_SAND_ITEM.get(), TheKerllos.VOID_SAND_ITEM.get(),
+                    Items.ENDER_PEARL, Items.ENDER_PEARL, TheKerllos.VOID_SAND_ITEM.get()),
+            750, TheKerllos.VOID_BLADE.get(), Map.of());
+    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, VOID_BLADE);
 
     /** 基础产物也用于 JEI。供魔量只计一次，启动法杖的费用单独消耗。 */
     public ItemStack baseResult() {

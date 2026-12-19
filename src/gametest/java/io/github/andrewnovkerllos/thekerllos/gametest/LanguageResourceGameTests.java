@@ -48,9 +48,13 @@ public final class LanguageResourceGameTests {
                 assertTranslation(helper, language, "message.thekerllos.ritual." + key, locale);
             }
         }
-        helper.assertTrue("消耗魔力:%s".equals(chinese.get("jei.thekerllos.ritual.source_cost").getAsString())
-                        && "消耗魔力:%s".equals(chinese.get("jei.thekerllos.ritual.void_cost").getAsString()),
-                "JEI 仪式魔力消耗文案必须为 消耗魔力:%s");
+        helper.assertTrue("消耗魔力:%s".equals(chinese.get("jei.thekerllos.ritual.source_cost").getAsString()),
+                "JEI 本源仪式应显示原有消耗魔力文案");
+        helper.assertTrue("消耗虚无魔力：%s mB".equals(chinese.get("jei.thekerllos.ritual.void_cost").getAsString())
+                        && "Void Mana Cost: %s mB".equals(english.get("jei.thekerllos.ritual.void_cost").getAsString()),
+                "JEI 虚无仪式应显示储罐消耗和 mB 单位");
+        assertTranslation(helper, chinese, "jei.thekerllos.ritual.outer_unordered", "zh_cn");
+        assertTranslation(helper, english, "jei.thekerllos.ritual.outer_unordered", "en_us");
         final String bladeKey = TheKerllos.KERLLOS_BLADE.get().getDescriptionId();
         helper.assertTrue("item.thekerllos.ice_blade".equals(bladeKey), "Ice blade translation must follow its registered ID");
         helper.assertTrue("冰之刃".equals(chinese.get(bladeKey).getAsString()), "Chinese ice blade name must be 冰之刃");
