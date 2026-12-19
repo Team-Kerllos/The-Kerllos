@@ -51,7 +51,7 @@ final class SoulSacrificeCategory implements IRecipeCategory<SoulSacrificeRecipe
 
     @Override
     public int getHeight() {
-        return 124;
+        return 77;
     }
 
     @Override
@@ -70,9 +70,6 @@ final class SoulSacrificeCategory implements IRecipeCategory<SoulSacrificeRecipe
                      final double mouseX, final double mouseY) {
         arrow.draw(graphics, (WIDTH - arrow.getWidth()) / 2, 31);
         drawCentered(graphics, recipe.soulExpectation(), 8, 0x38306E);
-        drawCentered(graphics, Component.translatable("jei.thekerllos.soul_sacrifice.trigger",
-                SoulSacrificeRecipe.PEDESTAL_RADIUS), 75, 0x404040);
-        drawCentered(graphics, Component.translatable("jei.thekerllos.soul_sacrifice.structure"), 99, 0x404040);
     }
 
     private static void drawCentered(final GuiGraphics graphics, final Component text, int y, final int color) {
