@@ -85,13 +85,13 @@ public final class VoidEffectParticles {
         }
 
         private void drift() {
-            // 与原版药水粒子有相同的向上加速度与阻力。
-            xd = random.nextGaussian() * 0.016;
-            yd = 0.025 + random.nextDouble() * 0.025;
-            zd = random.nextGaussian() * 0.016;
-            gravity = -0.1F;
+            // 保留药水粒子的上飘方向，加快湮灭火花的升腾和消散。
+            xd = random.nextGaussian() * 0.040;
+            yd = 0.070 + random.nextDouble() * 0.055;
+            zd = random.nextGaussian() * 0.040;
+            gravity = -0.22F;
             friction = 0.96F;
-            lifetime = 12 + random.nextInt(20);
+            lifetime = 10 + random.nextInt(12);
             quadSize = 0.17F;
         }
 

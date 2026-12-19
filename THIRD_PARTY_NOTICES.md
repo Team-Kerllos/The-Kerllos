@@ -19,4 +19,4 @@
 
 未来引入的每一个第三方库、代码片段、音效、图片或贴图，请在分发前在此记录其来源与适用许可。
 
-- **湮灭持续与爆裂粒子**：`src/main/resources/assets/thekerllos/textures/particle/carian_spark.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/main/images/carian_spark.png) 的 `images/carian_spark.png`。原图保留配色和透明度，运行时使用全亮度渲染。该库的 MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。
+- **湮灭持续与爆裂粒子**：`src/main/resources/assets/thekerllos/textures/particle/carian_spark.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/main/images/carian_spark.png) 的 `images/carian_spark.png`。保留原图轮廓和透明度，重映射为虚无深靛蓝外缘与亮紫核心，运行时使用全亮度渲染。该库的 MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。

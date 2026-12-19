@@ -142,7 +142,7 @@ public final class VoidEffects {
             double z = entity.getZ();
             if (entity.hurt(new DamageSource(type), amount)) {
                 level.sendParticles(TheKerllos.ANNIHILATION_BURST_PARTICLE.get(), x, y, z,
-                        26, 0.12, 0.12, 0.12, 0.19);
+                        26, 0.12, 0.12, 0.12, 0.48);
                 level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.85F, 1.10F);
             }
         } finally {
