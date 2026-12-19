@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "io.github.andrewnovkerllos.thekerllos.mixin.client",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "EntityOutlineColorMixin",
+    "MinecraftOutlineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

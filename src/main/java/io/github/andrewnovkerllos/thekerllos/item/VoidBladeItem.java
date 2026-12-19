@@ -4,6 +4,8 @@ package io.github.andrewnovkerllos.thekerllos.item;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -50,6 +52,7 @@ public final class VoidBladeItem extends SwordItem {
                             ANNIHILATION_TICKS, 0, false, false, true), player);
                 }
             }
+            level.playSound(null, player, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.9F, 1.0F);
             if (player instanceof ServerPlayer serverPlayer) {
                 DomainNetwork.flashVoidDevour(serverPlayer);
             }

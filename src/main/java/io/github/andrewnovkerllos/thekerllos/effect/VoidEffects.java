@@ -9,6 +9,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
@@ -135,7 +137,14 @@ public final class VoidEffects {
         var absorptionEffect = entity.getEffect(MobEffects.ABSORPTION);
         entity.setAbsorptionAmount(0.0F);
         try {
-            entity.hurt(new DamageSource(type), amount);
+            double x = entity.getX();
+            double y = entity.getY(0.55);
+            double z = entity.getZ();
+            if (entity.hurt(new DamageSource(type), amount)) {
+                level.sendParticles(TheKerllos.ANNIHILATION_BURST_PARTICLE.get(), x, y, z,
+                        26, 0.12, 0.12, 0.12, 0.19);
+                level.playSound(null, x, y, z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.85F, 1.10F);
+            }
         } finally {
             if (entity.isAlive() && entity.getEffect(MobEffects.ABSORPTION) == absorptionEffect) {
                 entity.setAbsorptionAmount(entity.getAbsorptionAmount() + absorption);

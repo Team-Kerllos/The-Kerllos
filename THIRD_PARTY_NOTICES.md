@@ -18,3 +18,5 @@
 - **虚无仪式台模型**：`blockbench/虚无仪式台.bbmodel` 与对应 Java 模型以原版附魔台（Minecraft）的几何为底改造，六面贴图（含顶面五角星符文、深蓝桌布金边）为本项目自绘；该几何改造仅作占位演示，Minecraft 原版资源条款见上一条 Minecraft 条目。
 
 未来引入的每一个第三方库、代码片段、音效、图片或贴图，请在分发前在此记录其来源与适用许可。
+
+- **湮灭持续与爆裂粒子**：`src/main/resources/assets/thekerllos/textures/particle/carian_spark.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/main/images/carian_spark.png) 的 `images/carian_spark.png`。原图保留配色和透明度，运行时使用全亮度渲染。该库的 MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。

@@ -161,6 +161,10 @@ public final class TheKerllos {
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
     public static final RegistryObject<SimpleParticleType> ANNIHILATION_PARTICLE =
             PARTICLES.register("annihilation", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> ANNIHILATION_BURST_PARTICLE =
+            PARTICLES.register("annihilation_burst", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> VOID_MARK_PARTICLE =
+            PARTICLES.register("void_mark", () -> new SimpleParticleType(false));
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
