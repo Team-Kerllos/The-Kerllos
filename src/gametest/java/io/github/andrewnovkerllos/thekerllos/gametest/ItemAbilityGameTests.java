@@ -26,8 +26,11 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
@@ -36,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
@@ -614,6 +618,22 @@ public final class ItemAbilityGameTests {
         }
         helper.assertTrue(tank.getFluid().getAmount() == 9 && GravityStaffItem.modelForm(staff.copy()) == 1.0F
                 && player.getOffhandItem().getCount() == 1, "虚无形态只应扣取目标储罐的 25 mB");
+        helper.succeed();
+    }
+
+    @GameTest(template = TINY, timeoutTicks = 20)
+    public static void voidBladeUsesStandardSwordAttributes(final GameTestHelper helper) {
+        final ItemStack blade = new ItemStack(TheKerllos.VOID_BLADE.get());
+        final FakePlayer player = player(helper, new Vec3(0.5, 1, 0.5));
+        final var modifiers = blade.getAttributeModifiers(EquipmentSlot.MAINHAND);
+        final double damage = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)
+                + modifiers.get(Attributes.ATTACK_DAMAGE).stream().mapToDouble(AttributeModifier::getAmount).sum();
+        final double speed = player.getAttributeBaseValue(Attributes.ATTACK_SPEED)
+                + modifiers.get(Attributes.ATTACK_SPEED).stream().mapToDouble(AttributeModifier::getAmount).sum();
+        helper.assertTrue(damage == 11.0D, "虚无之刃主手伤害应为 11");
+        helper.assertTrue(Math.abs(speed - 1.6D) < 0.0001D, "虚无之刃主手攻速应为 1.6");
+        helper.assertTrue(blade.getMaxDamage() == Items.DIAMOND_SWORD.getMaxDamage(), "耐久应与钻石剑一致");
+        helper.assertTrue(blade.is(ItemTags.SWORDS), "虚无之刃应归入原版剑标签");
         helper.succeed();
     }
 

@@ -15,6 +15,7 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
@@ -157,6 +158,9 @@ public final class TheKerllos {
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("ice_blade",
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
+    // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
+    public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
+            () -> new SwordItem(Tiers.DIAMOND, 7, -2.4F, new Item.Properties()));
     public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
 
     /**
@@ -699,6 +703,7 @@ public final class TheKerllos {
                     .displayItems((parameters, output) -> {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
+                        output.accept(VOID_BLADE.get());
                         output.accept(GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
