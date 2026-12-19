@@ -81,7 +81,7 @@ public final class AltarSacrificeEvents {
         final BlockPos deathPos = dead.blockPosition();
         final SoulSacrificeRecipe recipe = SoulSacrificeRecipe.VOID_SAND;
         final boolean compatibleSoul = recipe.matchesSoul(dead);
-        PedestalConversion nearest = null;
+        SoulCircle nearest = null;
         // Scan loaded chunks only: getBlockEntity would force-generate any unloaded chunk.
         // Max radius 7.5 spans at most the 3×3 chunks around the death position.
         final int centerX = deathPos.getX() >> 4;
@@ -100,22 +100,60 @@ public final class AltarSacrificeEvents {
                     }
                     final BlockPos altarPos = be.getBlockPos();
                     final double distSqr = altarPos.distSqr(deathPos);
-                    // 基座离主台最多水平对角一格，放宽主台预筛，再按基座中心精确判定。
-                    if (compatibleSoul && distSqr <= FORMED_RADIUS_SQR
-                            && VoidSacrificeCircleMultiblock.supportsSoulSacrifice(level, altarPos)) {
-                        nearest = nearestPedestal(level, altarPos, dead, recipe, nearest);
+                    if (distSqr > FORMED_RADIUS_SQR) {
+                        continue;
                     }
-                    if (distSqr <= BASE_RADIUS_SQR
-                            || (distSqr <= FORMED_RADIUS_SQR
-                            && VoidSacrificeCircleMultiblock.isFormed(level, altarPos))) {
+                    final boolean formed = (compatibleSoul || distSqr > BASE_RADIUS_SQR)
+                            && VoidSacrificeCircleMultiblock.isFormed(level, altarPos);
+                    if (compatibleSoul && formed) {
+                        nearest = nearestSoulCircle(level, altarPos, dead, recipe, nearest);
+                    }
+                    if (distSqr <= BASE_RADIUS_SQR || formed) {
                         sacrifice(level, altarPos, altar);
                     }
                 }
             }
         }
         if (nearest != null) {
-            nearest.pedestal().setHeld(nearest.product());
-            final BlockPos pos = nearest.pedestal().getBlockPos();
+            convertPedestals(level, nearest.pos(), recipe);
+        }
+    }
+
+    private record SoulCircle(BlockPos pos, double distanceSq) {}
+
+    @Nullable
+    private static SoulCircle nearestSoulCircle(final ServerLevel level, final BlockPos altarPos,
+                                                 final LivingEntity dead, final SoulSacrificeRecipe recipe,
+                                                 @Nullable SoulCircle nearest) {
+        final int radius = SoulSacrificeRecipe.PEDESTAL_RADIUS;
+        for (final BlockPos offset : VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS) {
+            final BlockPos pos = altarPos.offset(offset);
+            final double distanceSq = dead.distanceToSqr(pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d);
+            if (distanceSq > radius * radius || (nearest != null && (distanceSq > nearest.distanceSq()
+                    || (distanceSq == nearest.distanceSq() && altarPos.compareTo(nearest.pos()) >= 0)))) {
+                continue;
+            }
+            final VoidRitualPedestalBlockEntity pedestal = unlockedVoidPedestal(level, pos);
+            if (pedestal != null && !recipe.assemble(pedestal.getHeld()).isEmpty()) {
+                nearest = new SoulCircle(altarPos, distanceSq);
+            }
+        }
+        return nearest;
+    }
+
+    private static void convertPedestals(final ServerLevel level, final BlockPos altarPos,
+                                         final SoulSacrificeRecipe recipe) {
+        for (final BlockPos offset : VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS) {
+            final BlockPos pos = altarPos.offset(offset);
+            final VoidRitualPedestalBlockEntity pedestal = unlockedVoidPedestal(level, pos);
+            if (pedestal == null) {
+                continue;
+            }
+            final ItemStack product = recipe.assemble(pedestal.getHeld());
+            if (product.isEmpty()) {
+                continue;
+            }
+            pedestal.setHeld(product);
             final double x = pos.getX() + 0.5d;
             final double y = pos.getY() + 1.2d;
             final double z = pos.getZ() + 0.5d;
@@ -124,30 +162,14 @@ public final class AltarSacrificeEvents {
         }
     }
 
-    private record PedestalConversion(VoidRitualPedestalBlockEntity pedestal, ItemStack product, double distanceSq) {}
-
     @Nullable
-    private static PedestalConversion nearestPedestal(final ServerLevel level, final BlockPos altarPos,
-                                                       final LivingEntity dead, final SoulSacrificeRecipe recipe,
-                                                       @Nullable PedestalConversion nearest) {
-        final int radius = SoulSacrificeRecipe.PEDESTAL_RADIUS;
-        for (final BlockPos offset : VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS) {
-            final BlockPos pos = altarPos.offset(offset);
-            final double distanceSq = dead.distanceToSqr(pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d);
-            if (distanceSq > radius * radius || (nearest != null && (distanceSq > nearest.distanceSq()
-                    || (distanceSq == nearest.distanceSq() && pos.compareTo(nearest.pedestal().getBlockPos()) >= 0)))) {
-                continue;
-            }
-            if (!(blockEntityAt(level, pos) instanceof VoidRitualPedestalBlockEntity pedestal)
-                    || pedestal.getType() != TheKerllos.VOID_RITUAL_PEDESTAL_BE.get() || pedestal.isLocked()) {
-                continue;
-            }
-            final ItemStack product = recipe.assemble(pedestal.getHeld());
-            if (!product.isEmpty()) {
-                nearest = new PedestalConversion(pedestal, product, distanceSq);
-            }
+    private static VoidRitualPedestalBlockEntity unlockedVoidPedestal(final ServerLevel level, final BlockPos pos) {
+        if (blockEntityAt(level, pos) instanceof VoidRitualPedestalBlockEntity pedestal
+                && !pedestal.isRemoved() && pedestal.getType() == TheKerllos.VOID_RITUAL_PEDESTAL_BE.get()
+                && !pedestal.isLocked()) {
+            return pedestal;
         }
-        return nearest;
+        return null;
     }
 
     /** 选一座罐（优先沿用已锁定的），发射物理化虚无魔力脉冲飞向目标储罐。 */

@@ -72,7 +72,7 @@ final class SoulSacrificeCategory implements IRecipeCategory<SoulSacrificeRecipe
         drawCentered(graphics, recipe.soulExpectation(), 8, 0x38306E);
         drawCentered(graphics, Component.translatable("jei.thekerllos.soul_sacrifice.trigger",
                 SoulSacrificeRecipe.PEDESTAL_RADIUS), 75, 0x404040);
-        drawCentered(graphics, Component.translatable("jei.thekerllos.soul_sacrifice.bootstrap"), 99, 0x404040);
+        drawCentered(graphics, Component.translatable("jei.thekerllos.soul_sacrifice.structure"), 99, 0x404040);
     }
 
     private static void drawCentered(final GuiGraphics graphics, final Component text, int y, final int color) {

@@ -48,36 +48,35 @@ public final class AltarSacrificeGameTests {
     }
 
     @GameTest(template = "medium_arena", timeoutTicks = 30)
-    public static void soulSacrificeConvertsTheNearestPedestalInASurvivalBootstrap(final GameTestHelper helper) {
+    public static void soulSacrificeConvertsAllFourPedestalsInAFormedCircle(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final BlockPos center = helper.absolutePos(new BlockPos(4, 3, 4));
         helper.assertTrue(VoidSacrificeCircleMultiblock.buildInWorld(level, center).success(),
                 "测试献祭法阵应能搭建");
-        helper.assertTrue(VoidSacrificeCircleMultiblock.supportsSoulSacrifice(level, center),
-                "完整的献祭法阵也可进行灵魂献祭");
-        BlockPos bootstrapSand = null;
-        for (var entry : VoidSacrificeCircleMultiblock.requiredEntries()) {
-            if (entry.previewState().get().is(TheKerllos.VOID_SAND.get())) {
-                bootstrapSand = entry.worldPos(center);
-                level.setBlockAndUpdate(bootstrapSand, Blocks.SAND.defaultBlockState());
-            }
-        }
-        final BlockPos missing = java.util.Objects.requireNonNull(bootstrapSand);
-        helper.assertTrue(VoidSacrificeCircleMultiblock.supportsSoulSacrifice(level, center)
-                        && !VoidSacrificeCircleMultiblock.isFormed(level, center)
-                        && AltarSacrificeEvents.effectiveAltarRadius(level, center) == 5.0,
-                "普通沙子应开放首批转换，但不得解锁完整法阵加成");
+        final BlockPos obsidianPos = center.offset(1, -1, 0);
+        helper.assertTrue(level.getBlockState(obsidianPos).is(TheKerllos.VOID_OBSIDIAN.get())
+                        && VoidSacrificeCircleMultiblock.isFormed(level, center)
+                        && AltarSacrificeEvents.effectiveAltarRadius(level, center) == 7.5,
+                "虚无黑曜石侧边应组成完整献祭法阵");
+        helper.assertTrue(VoidSacrificeCircleMultiblock.ingredients().stream()
+                        .anyMatch(stack -> stack.is(TheKerllos.VOID_OBSIDIAN_ITEM.get()) && stack.getCount() == 4)
+                        && VoidSacrificeCircleMultiblock.ingredients().stream()
+                        .noneMatch(stack -> stack.is(TheKerllos.VOID_SAND_ITEM.get())),
+                "小法阵 JEI 材料应显示四块虚无黑曜石，不列虚无沙");
 
         final var altar = (VoidSacrificeAltarBlockEntity) level.getBlockEntity(center);
         final var offsets = VoidSacrificeCircleMultiblock.PEDESTAL_OFFSETS;
         final BlockPos nearPos = center.offset(offsets[0]);
         final BlockPos farPos = center.offset(offsets[3]);
+        for (final var offset : offsets) {
+            final var pedestal = (VoidRitualPedestalBlockEntity) level.getBlockEntity(center.offset(offset));
+            pedestal.setHeld(new ItemStack(Items.SAND));
+        }
         final var near = (VoidRitualPedestalBlockEntity) level.getBlockEntity(nearPos);
         final var far = (VoidRitualPedestalBlockEntity) level.getBlockEntity(farPos);
         final var sand = new ItemStack(Items.SAND);
         ManaStorage.set(ManaStorage.itemTag(sand), ManaAttribute.MANA2, 7);
         near.setHeld(sand);
-        far.setHeld(new ItemStack(Items.SAND));
 
         final var zombie = EntityType.ZOMBIE.create(level);
         zombie.setPos(nearPos.getX() + 0.5, nearPos.getY() + 0.5, nearPos.getZ() + 0.5);
@@ -85,10 +84,10 @@ public final class AltarSacrificeGameTests {
         AltarSacrificeEvents.onLivingDeath(death);
         helper.assertTrue(near.getHeld().is(Items.SAND), "主台缺核心时不得转化");
         altar.setHeld(new ItemStack(TheKerllos.VOID_REACTION_CORE.get()));
-        level.setBlockAndUpdate(missing, Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(obsidianPos, Blocks.SAND.defaultBlockState());
         AltarSacrificeEvents.onLivingDeath(death);
         helper.assertTrue(near.getHeld().is(Items.SAND), "底座四边有错误方块时不得转化");
-        level.setBlockAndUpdate(missing, Blocks.SAND.defaultBlockState());
+        level.setBlockAndUpdate(obsidianPos, TheKerllos.VOID_OBSIDIAN.get().defaultBlockState());
         death.setCanceled(true);
         AltarSacrificeEvents.onLivingDeath(death);
         helper.assertTrue(near.getHeld().is(Items.SAND), "死亡事件被取消时不得转化");
@@ -103,21 +102,29 @@ public final class AltarSacrificeGameTests {
         helper.assertTrue(near.getHeld().is(Items.SAND), "普通生物死亡不得转化");
         pig.discard();
 
-        helper.assertTrue(SoulSacrificeRecipe.PEDESTAL_RADIUS == 5, "灵魂献祭采用五格半径");
-        zombie.setPos(Vec3.atCenterOf(nearPos));
+        // 最近的基座恰好在五格边界，另外三座都在边界以外。
+        zombie.setPos(nearPos.getX() - 4.5, nearPos.getY() + 0.5, nearPos.getZ() + 0.5);
         level.addFreshEntity(zombie);
         zombie.kill();
-        helper.assertTrue(near.getHeld().is(TheKerllos.VOID_SAND_ITEM.get()) && near.getHeld().getCount() == 1
-                        && ManaStorage.get(ManaStorage.peekItemTag(near.getHeld()), ManaAttribute.MANA2) == 7
-                        && far.getHeld().is(Items.SAND), "两座基座均在范围内时，亡灵死亡只应转化最近的一块沙子并继承原魔力");
+        for (final var offset : offsets) {
+            final var pedestal = (VoidRitualPedestalBlockEntity) level.getBlockEntity(center.offset(offset));
+            helper.assertTrue(pedestal.getHeld().is(TheKerllos.VOID_SAND_ITEM.get())
+                            && pedestal.getHeld().getCount() == 1,
+                    "一次亡灵死亡应同时转化同一法阵四座基座上的沙子");
+        }
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(near.getHeld()), ManaAttribute.MANA2) == 7,
+                "批量转化应逐件继承原魔力");
         zombie.discard();
 
+        near.setHeld(new ItemStack(Items.DIAMOND));
+        far.setHeld(new ItemStack(Items.SAND));
         final var villager = EntityType.VILLAGER.create(level);
         villager.setPos(Vec3.atCenterOf(farPos));
         level.addFreshEntity(villager);
         villager.kill();
-        helper.assertTrue(far.getHeld().is(TheKerllos.VOID_SAND_ITEM.get()) && altar.hasCore(),
-                "村民死亡应转化另一座基座上的沙子，并保留主台核心");
+        helper.assertTrue(far.getHeld().is(TheKerllos.VOID_SAND_ITEM.get()) && altar.hasCore()
+                        && near.getHeld().is(Items.DIAMOND),
+                "只有沙子参与转化，其他物品与主台核心保留");
         villager.discard();
 
         final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "soul-recipe-player"));
@@ -932,7 +939,7 @@ public final class AltarSacrificeGameTests {
             helper.setBlock(airSlot, Blocks.AIR);
         }
 
-        // 5. 严格校验磨制虚无黑曜石朝向（axis=y）与埋核虚无沙（has_core=true）。
+        // 5. 严格校验磨制虚无黑曜石轴向及底部四边的普通虚无黑曜石。
         helper.setBlock(altarRel.below(), TheKerllos.POLISHED_VOID_OBSIDIAN.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
         helper.assertFalse(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
@@ -943,13 +950,12 @@ public final class AltarSacrificeGameTests {
                 "Restoring axis=y must re-form the circle");
 
         helper.setBlock(altarRel.offset(1, -1, 0), TheKerllos.VOID_SAND.get().defaultBlockState()
-                .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.FALSE));
-        helper.assertFalse(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
-                "Un-embedded void sand (has_core=false) must break formation");
-        helper.setBlock(altarRel.offset(1, -1, 0), TheKerllos.VOID_SAND.get().defaultBlockState()
                 .setValue(io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock.HAS_CORE, Boolean.TRUE));
+        helper.assertFalse(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
+                "Legacy embedded void sand must not count in the updated circle");
+        helper.setBlock(altarRel.offset(1, -1, 0), TheKerllos.VOID_OBSIDIAN.get());
         helper.assertTrue(VoidSacrificeCircleMultiblock.isFormed(helper.getLevel(), altarPos),
-                "Restoring embedded void sand must re-form the circle");
+                "Restoring void obsidian must re-form the circle");
 
         // 6. 成型后：距离 8 格（> 7.5）不触发；距离 7 格（<= 7.5）成功触发并发射物理魔力脉冲注满 50 mB。
         final Pig tooFarPig = EntityType.PIG.create(helper.getLevel());
