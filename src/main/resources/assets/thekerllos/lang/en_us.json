@@ -3,7 +3,7 @@
   "effect.thekerllos.annihilation": "Annihilation",
   "tooltip.thekerllos.void_blade.ability": "Void Devour · 20 second cooldown",
   "tooltip.thekerllos.void_blade.mark": "Melee hits apply Void Mark for 15 seconds.",
-  "tooltip.thekerllos.void_blade.cast": "Hold right-click for 1 second to turn marks within 10 blocks into Annihilation I for 8 seconds.",
+  "tooltip.thekerllos.void_blade.cast": "Right-click to turn marks within 10 blocks into Annihilation I for 8 seconds.",
   "tooltip.thekerllos.void_blade.drain": "Annihilation drains 10% of current health every 3 seconds.",
   "tooltip.thekerllos.void_blade.finish": "On expiry, deals 15% of maximum health as true damage, plus 5 percentage points per additional level.",
   "death.attack.thekerllos.annihilation": "%1$s was consumed by the void",

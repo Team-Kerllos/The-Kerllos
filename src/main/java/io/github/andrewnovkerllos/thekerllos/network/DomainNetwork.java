@@ -14,14 +14,15 @@ import java.util.function.Consumer;
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
-    // fourth-state visibility.
-    private static final String PROTOCOL = "4";
+    // fourth-state visibility, void devour flash.
+    private static final String PROTOCOL = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
     private static volatile Consumer<CurseSmokePacket> smokeReceiver = packet -> { };
     private static volatile Consumer<ManaSyncPacket> manaReceiver = packet -> { };
     private static volatile Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
+    private static volatile Runnable voidDevourFlashReceiver = () -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -52,6 +53,11 @@ public final class DomainNetwork {
                 .decoder(FourthStateSyncPacket::decode)
                 .consumerMainThread((packet, context) -> fourthStateReceiver.accept(packet))
                 .add();
+        CHANNEL.messageBuilder(VoidDevourFlashPacket.class, 4, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((packet, buffer) -> { })
+                .decoder(buffer -> VoidDevourFlashPacket.INSTANCE)
+                .consumerMainThread((packet, context) -> voidDevourFlashReceiver.run())
+                .add();
         registered = true;
     }
 
@@ -70,6 +76,20 @@ public final class DomainNetwork {
 
     public static void setFourthStateReceiver(final Consumer<FourthStateSyncPacket> receiver) {
         fourthStateReceiver = receiver;
+    }
+
+    public static void setVoidDevourFlashReceiver(Runnable receiver) {
+        voidDevourFlashReceiver = receiver;
+    }
+
+    public static void flashVoidDevour(ServerPlayer player) {
+        if (canSend(player)) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), VoidDevourFlashPacket.INSTANCE);
+        }
+    }
+
+    private enum VoidDevourFlashPacket {
+        INSTANCE
     }
 
     private static boolean canSend(final ServerPlayer player) {

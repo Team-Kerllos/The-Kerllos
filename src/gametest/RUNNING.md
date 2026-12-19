@@ -29,7 +29,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 | 测试 | 实际动作与断言 |
 | --- | --- |
-| `voidBladeConsumesOnlyMarksWithinTenBlocks` | 检查近战标记、提前松手取消、10 格球形边界、冷却、湮灭的周期扣血和无视抗性与吸收生命的到期伤害。 |
+| `voidBladeConsumesOnlyMarksWithinTenBlocks` | 检查近战标记、右键瞬发与冷却期内拦截、10 格球形边界、冷却、湮灭的周期扣血和无视抗性与吸收生命的到期伤害。 |
 | `annihilationLevelAndRemoval` | 检查湮灭 II 自然结束的 20% 最大生命值伤害，提前解除时无到期伤害。 |
 | `iceBoltDisappearsOnBlockImpact` | 向石墙发射真实冰弹，由 ServerLevel 推进碰撞，三 tick 后必须销毁。 |
 | `iceBoltDisappearsOnEntityImpact` | 向无 AI 的猪发射真实冰弹，必须伤害目标、开始完全冻结并销毁冰弹。 |

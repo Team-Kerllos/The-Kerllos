@@ -15,9 +15,11 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.living.PotionColorCalculationEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -51,8 +53,19 @@ public final class VoidEffects {
         var effect = event.getEffectInstance();
         if (effect.getEffect() == ANNIHILATION.get()) {
             entity.getPersistentData().remove(DRAIN_TICKS);
-        } else if (effect.getEffect() == VOID_MARK.get()) {
+        }
+        if (usesCustomParticles(effect.getEffect())) {
             level.getChunkSource().broadcast(entity, new ClientboundUpdateMobEffectPacket(entity.getId(), effect));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPotionColor(PotionColorCalculationEvent event) {
+        var effects = event.getEffects();
+        if (effects.stream().anyMatch(effect -> effect.isVisible() && usesCustomParticles(effect.getEffect()))) {
+            var remaining = effects.stream().filter(effect -> !usesCustomParticles(effect.getEffect())).toList();
+            event.setColor(remaining.isEmpty() ? 0 : PotionUtils.getColor(remaining));
+            event.shouldHideParticles(remaining.stream().noneMatch(effect -> effect.isVisible() && !effect.isAmbient()));
         }
     }
 
@@ -60,24 +73,34 @@ public final class VoidEffects {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer viewer
                 && event.getTarget() instanceof LivingEntity target) {
-            var mark = target.getEffect(VOID_MARK.get());
-            if (mark != null) {
-                viewer.connection.send(new ClientboundUpdateMobEffectPacket(target.getId(), mark));
-            }
+            sendTrackedEffect(viewer, target, VOID_MARK.get());
+            sendTrackedEffect(viewer, target, ANNIHILATION.get());
         }
+    }
+
+    private static void sendTrackedEffect(net.minecraft.server.level.ServerPlayer viewer,
+                                          LivingEntity target, MobEffect type) {
+        var effect = target.getEffect(type);
+        if (effect != null) {
+            viewer.connection.send(new ClientboundUpdateMobEffectPacket(target.getId(), effect));
+        }
+    }
+
+    private static boolean usesCustomParticles(MobEffect effect) {
+        return effect == VOID_MARK.get() || effect == ANNIHILATION.get();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEffectRemoved(MobEffectEvent.Remove event) {
         var entity = event.getEntity();
-        if (event.getEffect() == VOID_MARK.get() && event.getEffectInstance() != null
+        if (usesCustomParticles(event.getEffect()) && event.getEffectInstance() != null
                 && entity.level() instanceof ServerLevel level) {
-            syncMarkRemoved(entity, level);
+            syncEffectRemoved(entity, level, event.getEffect());
         }
     }
 
-    private static void syncMarkRemoved(LivingEntity entity, ServerLevel level) {
-        level.getChunkSource().broadcast(entity, new ClientboundRemoveMobEffectPacket(entity.getId(), VOID_MARK.get()));
+    private static void syncEffectRemoved(LivingEntity entity, ServerLevel level, MobEffect type) {
+        level.getChunkSource().broadcast(entity, new ClientboundRemoveMobEffectPacket(entity.getId(), type));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -87,9 +110,8 @@ public final class VoidEffects {
         if (!(entity.level() instanceof ServerLevel level) || effect == null) {
             return;
         }
-        if (effect.getEffect() == VOID_MARK.get()) {
-            syncMarkRemoved(entity, level);
-            return;
+        if (usesCustomParticles(effect.getEffect())) {
+            syncEffectRemoved(entity, level, effect.getEffect());
         }
         if (effect.getEffect() != ANNIHILATION.get() || !entity.isAlive()) {
             return;

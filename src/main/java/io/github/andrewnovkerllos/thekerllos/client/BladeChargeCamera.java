@@ -12,7 +12,6 @@ import net.minecraftforge.fml.common.Mod;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
-import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
 
 /**
  * Client camera feedback while charging the Kerllos Blade: a slight field-of-view
@@ -40,8 +39,6 @@ public final class BladeChargeCamera {
         final float progress;
         if (item instanceof GravityStaffItem) {
             progress = Mth.clamp(player.getTicksUsingItem() / (float) GravityStaffItem.CHARGE_TICKS, 0.0F, 1.0F);
-        } else if (item instanceof VoidBladeItem) {
-            progress = Mth.clamp(player.getTicksUsingItem() / (float) VoidBladeItem.CHARGE_TICKS, 0.0F, 1.0F);
         } else {
             progress = KerllosBladeItem.getChargeProgress(player);
         }

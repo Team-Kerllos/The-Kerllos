@@ -159,8 +159,8 @@ public final class TheKerllos {
      */
     public static final RegistryObject<Item> KERLLOS_BLADE = ITEMS.register("ice_blade",
             () -> new KerllosBladeItem(Tiers.IRON, 4, -2.4f, new Item.Properties()));
-    public static final RegistryObject<SimpleParticleType> VOID_MARK_PARTICLE =
-            PARTICLES.register("void_mark", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> ANNIHILATION_PARTICLE =
+            PARTICLES.register("annihilation", () -> new SimpleParticleType(false));
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
@@ -862,6 +862,7 @@ public final class TheKerllos {
             event.enqueueWork(() -> {
                 // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
                 io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
+                io.github.andrewnovkerllos.thekerllos.client.VoidDevourFlash.installReceiver();
                 io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
                         io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
                 // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
@@ -885,7 +886,7 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterParticleProviders(
                 final net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
-            io.github.andrewnovkerllos.thekerllos.client.VoidMarkVisuals.registerParticles(event);
+            io.github.andrewnovkerllos.thekerllos.client.VoidEffectParticles.registerParticles(event);
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.DomainParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);

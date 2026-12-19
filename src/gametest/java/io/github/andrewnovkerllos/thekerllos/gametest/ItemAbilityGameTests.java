@@ -86,12 +86,9 @@ public final class ItemAbilityGameTests {
         sword.hurtEnemy(stack, outside, caster);
         helper.assertTrue(boundary.getEffect(VoidEffects.VOID_MARK.get()).getDuration() == 300,
                 "A melee hit must mark its target for 15 seconds");
-        helper.assertTrue(sword.getUseDuration(stack) == 20, "Void Blade must charge for one second");
-        sword.use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
-        caster.releaseUsingItem();
-        helper.assertTrue(!caster.getCooldowns().isOnCooldown(sword)
-                && boundary.hasEffect(VoidEffects.VOID_MARK.get()), "Early release must cancel the cast");
-        sword.finishUsingItem(stack, helper.getLevel(), caster);
+        var cast = sword.use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
+        helper.assertTrue(cast.getResult().consumesAction() && !caster.isUsingItem(),
+                "Right-click must cast immediately and leave no held-use state");
         helper.assertTrue(caster.getCooldowns().getCooldownPercent(sword, 0) == 1.0F,
                 "A successful cast must start the item cooldown");
         final MobEffectInstance effect = boundary.getEffect(VoidEffects.ANNIHILATION.get());
@@ -99,6 +96,10 @@ public final class ItemAbilityGameTests {
                 && !boundary.hasEffect(VoidEffects.VOID_MARK.get()), "Range boundary must receive Annihilation I");
         helper.assertTrue(outside.hasEffect(VoidEffects.VOID_MARK.get())
                 && !outside.hasEffect(VoidEffects.ANNIHILATION.get()), "Sphere must exclude the diagonal beyond 10 blocks");
+        sword.hurtEnemy(stack, boundary, caster);
+        var repeat = sword.use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!repeat.getResult().consumesAction() && boundary.hasEffect(VoidEffects.VOID_MARK.get()),
+                "Right-click during cooldown must leave the new mark untouched");
         outside.discard();
         caster.discard();
 

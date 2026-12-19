@@ -2,20 +2,19 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 public final class VoidBladeItem extends SwordItem {
-    public static final int CHARGE_TICKS = 20;
     private static final int COOLDOWN_TICKS = 400;
     private static final int MARK_TICKS = 300;
     private static final int ANNIHILATION_TICKS = 160;
@@ -36,26 +35,11 @@ public final class VoidBladeItem extends SwordItem {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (player.getCooldowns().isOnCooldown(this)) {
-            return InteractionResultHolder.fail(player.getItemInHand(hand));
+        var stack = player.getItemInHand(hand);
+        if (!player.isAlive() || player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
         }
-        return ItemUtils.startUsingInstantly(level, player, hand);
-    }
-
-    @Override
-    public int getUseDuration(ItemStack stack) {
-        return CHARGE_TICKS;
-    }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.SPEAR;
-    }
-
-    @Override
-    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
-        if (!level.isClientSide && entity instanceof Player player && player.isAlive()
-                && !player.getCooldowns().isOnCooldown(this)) {
+        if (!level.isClientSide) {
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                     player.getBoundingBox().inflate(RADIUS),
@@ -66,7 +50,10 @@ public final class VoidBladeItem extends SwordItem {
                             ANNIHILATION_TICKS, 0, false, false, true), player);
                 }
             }
+            if (player instanceof ServerPlayer serverPlayer) {
+                DomainNetwork.flashVoidDevour(serverPlayer);
+            }
         }
-        return stack;
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }
