@@ -929,6 +929,10 @@ public final class TheKerllos {
                 // The altar's table cloth has transparent cut-outs.
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
                         net.minecraft.client.renderer.RenderType.cutout());
+                net.minecraft.client.renderer.item.ItemProperties.register(TIDAL_OATH.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "throwing"),
+                        (stack, level, entity, seed) -> entity != null && entity.isUsingItem()
+                                && entity.getUseItem() == stack ? 1.0F : 0.0F);
                 net.minecraft.client.renderer.item.ItemProperties.register(GRAVITY_STAFF.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "staff_form"),
                         (stack, level, entity, seed) -> GravityStaffItem.modelForm(stack));

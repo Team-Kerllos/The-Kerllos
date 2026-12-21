@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "thekerllos:item/tidal_oath"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [0, -90, 78],
+      "translation": [2, 2, -4],
+      "scale": [0.88, 0.88, 0.88]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, -78],
+      "translation": [2, 2, -4],
+      "scale": [0.88, 0.88, 0.88]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, -90, -135],
+      "translation": [0, -3, 0],
+      "scale": [1.1, 1.1, 1.1]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, 135],
+      "translation": [0, -3, 0],
+      "scale": [1.1, 1.1, 1.1]
+    }
+  }
+}

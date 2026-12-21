@@ -42,7 +42,9 @@ public final class TidalWave extends Projectile {
     public TidalWave(Player owner, int layers) {
         this(TheKerllos.TIDAL_WAVE.get(), owner.level());
         setOwner(owner);
+        // 生成时只取一次水平朝向。发射后的转身、俯仰和升降都不影响浪头。
         setYRot(owner.getYRot());
+        direction = Vec3.directionFromRotation(0, getYRot());
         baseY = owner.getY();
         setPos(owner.position());
         damage = 6 + 3 * layers;
@@ -83,9 +85,6 @@ public final class TidalWave extends Projectile {
             discard();
             return;
         }
-        // 从当前浪头改向，俯仰、跳跃和游泳升降都不改变浪底所在平面。
-        setYRot(caster.getYRot());
-        direction = Vec3.directionFromRotation(0, getYRot());
         Vec3 next = new Vec3(getX() + STEP * direction.x, baseY, getZ() + STEP * direction.z);
         if (!level().hasChunkAt(BlockPos.containing(next)) || !clear(position().add(0, 0.45, 0), next.add(0, 0.45, 0))) {
             discard();

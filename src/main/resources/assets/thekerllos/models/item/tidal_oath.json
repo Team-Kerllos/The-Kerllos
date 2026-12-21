@@ -2,5 +2,13 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "thekerllos:item/tidal_oath"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:throwing": 1
+      },
+      "model": "thekerllos:item/tidal_oath_throwing"
+    }
+  ]
 }
