@@ -18,6 +18,8 @@ import net.minecraft.world.item.Items;
 import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
+import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
+import io.github.andrewnovkerllos.thekerllos.item.FateCrossbowItem;
 import io.github.andrewnovkerllos.thekerllos.entity.WindField;
 import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
@@ -113,6 +115,8 @@ public final class TheKerllos {
             CRYSTAL_CLUSTER_FOLIAGE_PLACER = FOLIAGE_PLACER_TYPES.register("crystal_cluster_foliage_placer",
             () -> new net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType<>(
                     io.github.andrewnovkerllos.thekerllos.worldgen.CrystalClusterFoliagePlacer.CODEC));
+    public static final RegistryObject<SimpleParticleType> VOID_SMOKE =
+            PARTICLES.register("void_smoke", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
             PARTICLES.register("curse_smoke", () -> new SimpleParticleType(false));
 
@@ -177,6 +181,7 @@ public final class TheKerllos {
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
+    public static final RegistryObject<Item> FATE_CROSSBOW = ITEMS.register("fate_crossbow", FateCrossbowItem::new);
     public static final RegistryObject<Item> WIND_PERCH_BOW = ITEMS.register("wind_perch_bow", WindPerchBowItem::new);
     public static final RegistryObject<Item> TIDAL_OATH = ITEMS.register("tidal_oath", TidalOathItem::new);
     public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
@@ -711,6 +716,9 @@ public final class TheKerllos {
     public static final RegistryObject<Item> ICE_BOLT = ITEMS.register("ice_bolt",
             () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<EntityType<FateArrow>> FATE_ARROW = ENTITIES.register("fate_arrow",
+            () -> EntityType.Builder.<FateArrow>of(FateArrow::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(1).noSave().build("fate_arrow"));
     public static final RegistryObject<EntityType<WindField>> WIND_FIELD = ENTITIES.register("wind_field",
             () -> EntityType.Builder.<WindField>of(WindField::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(1).build("wind_field"));
@@ -750,6 +758,7 @@ public final class TheKerllos {
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
                         output.accept(TIDAL_OATH.get());
+                        output.accept(FATE_CROSSBOW.get());
                         output.accept(WIND_PERCH_BOW.get());
                         output.accept(GRAVITY_STAFF.get());
                         output.accept(CREATIVE_GRAVITY_STAFF.get());
@@ -943,6 +952,13 @@ public final class TheKerllos {
                     var player = net.minecraft.client.Minecraft.getInstance().player;
                     if (player != null) WindPerchBowItem.setCooldownEnd(player, readyAt);
                 });
+                net.minecraft.client.renderer.item.ItemProperties.register(FATE_CROSSBOW.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "stage"), (stack, level, entity, seed) -> {
+                            if (FateCrossbowItem.isCharged(stack)) return 1F;
+                            if (entity == null || entity.getUseItem() != stack) return 0F;
+                            float pull = (float) entity.getTicksUsingItem() / FateCrossbowItem.getChargeDuration(stack);
+                            return pull >= 0.85F ? 0.75F : pull >= 0.45F ? 0.5F : 0.25F;
+                        });
                 net.minecraft.client.renderer.item.ItemProperties.register(WIND_PERCH_BOW.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "pull"),
                         (stack, level, entity, seed) -> entity != null && entity.getUseItem() == stack
@@ -985,6 +1001,8 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(FATE_ARROW.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.FateArrowRenderer::new);
             event.registerEntityRenderer(WIND_FIELD.get(),
                     io.github.andrewnovkerllos.thekerllos.client.WindFieldRenderer::new);
             event.registerEntityRenderer(TIDAL_WAVE.get(),

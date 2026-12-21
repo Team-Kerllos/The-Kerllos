@@ -42,6 +42,17 @@ public final class ManaTooltip {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
+        if (event.getItemStack().is(TheKerllos.FATE_CROSSBOW.get())) {
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"load", "arrow", "cast", "damage", "kill", "hit", "miss"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.fate_crossbow." + line)
+                            .withStyle(style -> style.withColor(0xADA7F7)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
         if (event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
             Component key = ActiveSkillKey.KEY.getTranslatedKeyMessage();
             if (Screen.hasShiftDown()) {

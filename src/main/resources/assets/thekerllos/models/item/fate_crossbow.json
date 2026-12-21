@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": {
+    "layer0": "thekerllos:item/fate_crossbow"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:stage": 0.25
+      },
+      "model": "thekerllos:item/fate_crossbow_pulling_0"
+    },
+    {
+      "predicate": {
+        "thekerllos:stage": 0.5
+      },
+      "model": "thekerllos:item/fate_crossbow_pulling_1"
+    },
+    {
+      "predicate": {
+        "thekerllos:stage": 0.75
+      },
+      "model": "thekerllos:item/fate_crossbow_pulling_2"
+    },
+    {
+      "predicate": {
+        "thekerllos:stage": 1.0
+      },
+      "model": "thekerllos:item/fate_crossbow_arrow"
+    }
+  ]
+}
