@@ -125,6 +125,8 @@
   "block.thekerllos.void_reforging_table": "三相重铸台（双虚无）",
   "block.thekerllos.construct_reforging_table": "三相重铸台（双衍构）",
   "block.thekerllos.four_phase_reforging_table": "四相重铸台",
+  "gui.thekerllos.three_phase_reforging_table": "三相重铸台",
+  "gui.thekerllos.four_phase_reforging_table": "四相重铸台",
   "block.thekerllos.void_ritual_pedestal": "虚无仪式基座",
   "block.thekerllos.void_obsidian": "虚无黑曜石",
   "block.thekerllos.polished_void_obsidian": "磨制虚无黑曜石",

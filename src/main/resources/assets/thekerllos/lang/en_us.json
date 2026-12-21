@@ -125,6 +125,8 @@
   "block.thekerllos.void_reforging_table": "Three-Phase Reforging Table (Double Void)",
   "block.thekerllos.construct_reforging_table": "Three-Phase Reforging Table (Double Construct)",
   "block.thekerllos.four_phase_reforging_table": "Four-Phase Reforging Table",
+  "gui.thekerllos.three_phase_reforging_table": "Three-Phase Reforging Table",
+  "gui.thekerllos.four_phase_reforging_table": "Four-Phase Reforging Table",
   "block.thekerllos.void_ritual_pedestal": "Void Ritual Pedestal",
   "block.thekerllos.void_obsidian": "Void Obsidian",
   "block.thekerllos.polished_void_obsidian": "Polished Void Obsidian",

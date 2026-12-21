@@ -326,8 +326,11 @@ public final class TheKerllos {
                     CONSTRUCT_REFORGING_TABLE.get(), FOUR_PHASE_REFORGING_TABLE.get()).build(null));
 
     private static RegistryObject<Block> reforgingTable(String id) {
-        RegistryObject<Block> block = BLOCKS.register(id, () -> new ReforgingTableBlock(
-                BlockBehaviour.Properties.copy(Blocks.ENCHANTING_TABLE).noOcclusion().lightLevel(state -> 8)));
+        final BlockBehaviour.Properties properties = BlockBehaviour.Properties.copy(Blocks.ENCHANTING_TABLE)
+                .noOcclusion().lightLevel(state -> 8);
+        RegistryObject<Block> block = BLOCKS.register(id, () -> net.minecraftforge.fml.ModList.get().isLoaded("ldlib2")
+                ? io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge.createBlock(properties)
+                : new ReforgingTableBlock(properties));
         ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
         return block;
     }

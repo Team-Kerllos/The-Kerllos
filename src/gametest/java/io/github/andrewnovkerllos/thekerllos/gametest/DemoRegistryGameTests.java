@@ -68,6 +68,131 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void reforgingTableGuiAndState(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var rel = new BlockPos(2, 2, 2);
+        final var pos = helper.absolutePos(rel);
+        final var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "reforging-gui"));
+        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), player) {
+            @Override
+            public void send(final net.minecraft.network.protocol.Packet<?> packet) {
+                // 无客户端连接，仅验证真实服务端菜单。
+            }
+        };
+        player.setPos(Vec3.atCenterOf(pos.above()));
+        try {
+            // 四款台面差分与左右魔力属性映射必须与顶面贴图及 v3 设计一致。
+            final var expected = java.util.List.of(
+                    java.util.Map.entry(TheKerllos.SOURCE_REFORGING_TABLE,
+                            new ManaAttribute[]{ManaAttribute.MANA3, ManaAttribute.MANA2}),
+                    java.util.Map.entry(TheKerllos.VOID_REFORGING_TABLE,
+                            new ManaAttribute[]{ManaAttribute.MANA1, ManaAttribute.MANA3}),
+                    java.util.Map.entry(TheKerllos.CONSTRUCT_REFORGING_TABLE,
+                            new ManaAttribute[]{ManaAttribute.MANA2, ManaAttribute.MANA1}),
+                    java.util.Map.entry(TheKerllos.FOUR_PHASE_REFORGING_TABLE,
+                            new ManaAttribute[]{ManaAttribute.MANA4, ManaAttribute.MANA3}));
+            final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+            for (final var pair : expected) {
+                helper.setBlock(rel, pair.getKey().get());
+                final var state = level.getBlockState(pos);
+                final var table = io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity.at(level, pos);
+                helper.assertTrue(table != null, "重铸台方块实体必须存在：" + pair.getKey().getId());
+                final var variant = table.variant();
+                helper.assertTrue(variant.leftAttribute == pair.getValue()[0]
+                                && variant.rightAttribute == pair.getValue()[1],
+                        "重铸台左右魔力属性映射错误：" + pair.getKey().getId());
+                final boolean four = pair.getKey() == TheKerllos.FOUR_PHASE_REFORGING_TABLE;
+                helper.assertTrue(variant.fourPhase == four,
+                        "重铸台三相/四相标题分类错误：" + pair.getKey().getId());
+
+                final var useResult = state.use(level, player, InteractionHand.MAIN_HAND, hit);
+                final var menu = player.containerMenu;
+                helper.assertTrue(useResult.consumesAction()
+                                && io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge.isReforgingTableMenu(menu)
+                                && menu.stillValid(player)
+                                && menu.slots.size() == 39,
+                        "重铸台右键必须打开 3+36=39 槽 GUI：" + pair.getKey().getId());
+                player.closeContainer();
+            }
+
+            // 验证 4×4 按钮位掩码、左右魔力槽钳制、3 槽库存持久化、防伪造 Size 与拆毁无条件掉落。
+            helper.setBlock(rel, TheKerllos.FOUR_PHASE_REFORGING_TABLE.get());
+            final var state = level.getBlockState(pos);
+            final var table = io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity.at(level, pos);
+            helper.assertTrue(table != null, "四相重铸台实体必须存在");
+
+            helper.assertTrue(table.toggleButton(0) && table.isButtonPressed(0), "第 0 号按钮应可按下");
+            helper.assertTrue(table.toggleButton(15) && table.isButtonPressed(15), "第 15 号按钮应可按下");
+            helper.assertFalse(table.toggleButton(0) || table.isButtonPressed(0), "再次切换第 0 号按钮应抬起");
+            table.setButtonMask(0xFFFF_FFFF);
+            helper.assertTrue(table.getButtonMask() == 0xFFFF, "按钮掩码必须限制在低 16 位");
+            table.setButtonMask(0b1010_0101_0000_1111);
+
+            table.setManaCapacity(500);
+            table.setLeftMana(999);
+            table.setRightMana(-10);
+            helper.assertTrue(table.getLeftMana() == 500 && table.getRightMana() == 0, "魔力读条必须钳制在 0..容量");
+            table.setRightMana(234);
+
+            table.getItems().setStackInSlot(0, new ItemStack(Items.DIAMOND, 2));
+            table.getItems().setStackInSlot(1, new ItemStack(Items.GOLD_INGOT, 3));
+            table.getItems().setStackInSlot(2, new ItemStack(Items.EMERALD, 1));
+
+            final var saved = table.saveWithoutMetadata();
+            final var restored = new io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity(pos, state);
+            restored.load(saved);
+            helper.assertTrue(restored.getButtonMask() == 0b1010_0101_0000_1111
+                            && restored.getManaCapacity() == 500
+                            && restored.getLeftMana() == 500
+                            && restored.getRightMana() == 234
+                            && restored.getItems().getStackInSlot(0).getCount() == 2
+                            && restored.getItems().getStackInSlot(1).getCount() == 3
+                            && restored.getItems().getStackInSlot(2).getCount() == 1,
+                    "重铸台按钮、魔力槽与 3 槽物品必须完整持久化");
+
+            final var forged = new net.minecraft.nbt.CompoundTag();
+            final var forgedItems = new net.minecraft.nbt.CompoundTag();
+            forgedItems.putInt("Size", 1);
+            forged.put("Items", forgedItems);
+            restored.load(forged);
+            helper.assertTrue(restored.getItems().getSlots() == 3, "伪造 Size 不得缩减重铸台 3 槽库存");
+            restored.invalidateCaps();
+            restored.reviveCaps();
+            helper.assertTrue(restored.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).isPresent(),
+                    "reviveCaps 必须恢复重铸台物品能力");
+
+            state.use(level, player, InteractionHand.MAIN_HAND, hit);
+            final var openedMenu = player.containerMenu;
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge.isReforgingTableMenu(openedMenu)
+                    && openedMenu.stillValid(player), "重铸台菜单应保持有效");
+
+            final var dropBox = new AABB(pos).inflate(2.0D);
+            level.getEntitiesOfClass(ItemEntity.class, dropBox).forEach(ItemEntity::discard);
+            final var rule = level.getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+            final boolean prevRule = rule.get();
+            try {
+                rule.set(false, level.getServer());
+                level.removeBlock(pos, false);
+            } finally {
+                rule.set(prevRule, level.getServer());
+            }
+            helper.assertFalse(openedMenu.stillValid(player), "拆毁重铸台后旧菜单必须失效");
+            final var drops = level.getEntitiesOfClass(ItemEntity.class, dropBox);
+            helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Items.DIAMOND) && e.getItem().getCount() == 2)
+                            && drops.stream().anyMatch(e -> e.getItem().is(Items.GOLD_INGOT) && e.getItem().getCount() == 3)
+                            && drops.stream().anyMatch(e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 1),
+                    "doTileDrops=false 下拆毁重铸台必须无条件掉落 3 个槽内物品");
+            drops.forEach(ItemEntity::discard);
+        } finally {
+            player.closeContainer();
+            player.discard();
+        }
+        helper.succeed();
+    }
+
     private DemoRegistryGameTests() {
     }
 

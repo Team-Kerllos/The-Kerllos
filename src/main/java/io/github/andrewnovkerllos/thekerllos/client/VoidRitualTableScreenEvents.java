@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.client;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoGuiBridge;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraftforge.api.distmarker.Dist;
@@ -29,10 +30,14 @@ public final class VoidRitualTableScreenEvents {
         if (!ModList.get().isLoaded("ldlib2")) {
             return;
         }
-        if (event.getScreen() instanceof AbstractContainerScreen<?> containerScreen
-                && DemoGuiBridge.isRitualTableMenu(containerScreen.getMenu())) {
-            DemoGuiBridge.updatePanelFrame(net.minecraft.Util.getMillis());
-            containerScreen.renderBackground(event.getGuiGraphics());
+        if (event.getScreen() instanceof AbstractContainerScreen<?> containerScreen) {
+            final var menu = containerScreen.getMenu();
+            if (DemoGuiBridge.isRitualTableMenu(menu)) {
+                DemoGuiBridge.updatePanelFrame(net.minecraft.Util.getMillis());
+                containerScreen.renderBackground(event.getGuiGraphics());
+            } else if (ReforgingTableGuiBridge.isReforgingTableMenu(menu)) {
+                containerScreen.renderBackground(event.getGuiGraphics());
+            }
         }
     }
 }
