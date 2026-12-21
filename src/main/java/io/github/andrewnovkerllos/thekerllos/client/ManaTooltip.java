@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 
 import com.mojang.datafixers.util.Either;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
@@ -35,6 +36,19 @@ public final class ManaTooltip {
                 for (String line : new String[]{"ability", "mark", "cast", "drain", "finish"}) {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.void_blade." + line)
                             .withStyle(style -> style.withColor(0xADA7F7)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (event.getItemStack().is(TheKerllos.TIDAL_OATH.get())) {
+            event.getToolTip().add(Math.min(1, event.getToolTip().size()), Component.translatable("tooltip.thekerllos.tidal_oath.layers",
+                    TidalOathItem.layers(event.getItemStack())).withStyle(style -> style.withColor(0x22E2A2)));
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"passive", "bonus", "cast", "wave", "throw", "drop"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.tidal_oath." + line)
+                            .withStyle(style -> style.withColor(0x79EBCD)));
                 }
             } else {
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")

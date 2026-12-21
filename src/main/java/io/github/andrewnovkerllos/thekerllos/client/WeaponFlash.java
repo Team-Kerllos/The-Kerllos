@@ -14,16 +14,19 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
-public final class VoidDevourFlash {
+public final class WeaponFlash {
     private static final long DURATION_MS = 320;
-    private static final int EDGE_COLOR = 0x5050C8;
+    private static int edgeColor;
     private static long startedAt = -1;
 
-    private VoidDevourFlash() {
+    private WeaponFlash() {
     }
 
     public static void installReceiver() {
-        DomainNetwork.setVoidDevourFlashReceiver(() -> startedAt = Util.getMillis());
+        DomainNetwork.setWeaponFlashReceiver(color -> {
+            edgeColor = color;
+            startedAt = Util.getMillis();
+        });
     }
 
     @SubscribeEvent
@@ -47,9 +50,9 @@ public final class VoidDevourFlash {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         int thickness = Math.max(1, Math.min(width, height) / 6);
-        int edge = alpha << 24 | EDGE_COLOR;
-        graphics.fillGradient(0, 0, width, thickness, edge, EDGE_COLOR);
-        graphics.fillGradient(0, height - thickness, width, height, EDGE_COLOR, edge);
+        int edge = alpha << 24 | edgeColor;
+        graphics.fillGradient(0, 0, width, thickness, edge, edgeColor);
+        graphics.fillGradient(0, height - thickness, width, height, edgeColor, edge);
         drawSide(graphics, 0, height, -90.0F, height, thickness, edge);
         drawSide(graphics, width, 0, 90.0F, height, thickness, edge);
     }
@@ -60,7 +63,7 @@ public final class VoidDevourFlash {
         pose.pushPose();
         pose.translate(x, y, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(rotation));
-        graphics.fillGradient(0, 0, height, thickness, edge, EDGE_COLOR);
+        graphics.fillGradient(0, 0, height, thickness, edge, edgeColor);
         pose.popPose();
     }
 

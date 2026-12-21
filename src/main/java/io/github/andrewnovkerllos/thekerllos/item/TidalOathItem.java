@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.item;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
+import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.UUID;
+
+@Mod.EventBusSubscriber(modid = TheKerllos.MODID)
+public final class TidalOathItem extends TridentItem {
+    private static final String TICKS = "thekerllos:tide_ticks";
+    private static final String READY = "thekerllos:undertow_ready";
+    private static final UUID SPEED = UUID.fromString("b00e2e58-2248-4d77-997a-a7f34607ac13");
+    private static final UUID RESIST = UUID.fromString("02b9087d-3179-4c18-b42c-d2d32dfcda6b");
+
+    public TidalOathItem() {
+        super(new Properties().durability(250));
+    }
+
+    // 内建忠诚只参与附魔判定，不写入可见的附魔列表。
+    @Override
+    public int getEnchantmentLevel(ItemStack stack, Enchantment enchantment) {
+        if (enchantment == Enchantments.LOYALTY) return 3;
+        if (enchantment == Enchantments.RIPTIDE) return 0;
+        return super.getEnchantmentLevel(stack, enchantment);
+    }
+
+    @Override
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        return enchantment != Enchantments.LOYALTY && enchantment != Enchantments.RIPTIDE
+                && super.canApplyAtEnchantingTable(stack, enchantment);
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(this);
+    }
+
+    private static int ticks(ItemStack stack) {
+        return stack.hasTag() ? Math.max(0, Math.min(1000, stack.getTag().getInt(TICKS))) : 0;
+    }
+
+    public static int layers(ItemStack stack) {
+        return ticks(stack) / 200;
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        Player player = event.player;
+        if (event.phase != TickEvent.Phase.END || player.level().isClientSide) return;
+        ItemStack held = player.getMainHandItem();
+        if (!(held.getItem() instanceof TidalOathItem)) held = player.getOffhandItem();
+        int count = 0;
+        if (held.getItem() instanceof TidalOathItem && player.isAlive() && !player.isSpectator()) {
+            int time = ticks(held);
+            if (time < 1000 && player.isInWaterRainOrBubble()) {
+                held.getOrCreateTag().putInt(TICKS, ++time);
+            }
+            count = time / 200;
+        }
+        update(player.getAttribute(Attributes.MOVEMENT_SPEED), SPEED, count * 0.04, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        update(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), RESIST, count * 0.05, AttributeModifier.Operation.ADDITION);
+    }
+
+    private static void update(AttributeInstance attribute, UUID id, double amount, AttributeModifier.Operation operation) {
+        if (attribute == null) return;
+        AttributeModifier old = attribute.getModifier(id);
+        if (old != null && old.getAmount() == amount) return;
+        if (old != null) attribute.removeModifier(id);
+        if (amount > 0) attribute.addTransientModifier(new AttributeModifier(id, "纳潮", amount, operation));
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!player.isAlive()) return InteractionResultHolder.fail(stack);
+        if (player.isShiftKeyDown()) return super.use(level, player, hand);
+        // 只冷却逆流。原版物品冷却会在进入 use 前一并拦截潜行投掷。
+        if (!level.isClientSide) {
+            long now = level.getGameTime();
+            if (player.getPersistentData().getLong(READY) > now) return InteractionResultHolder.fail(stack);
+            TidalWave wave = new TidalWave(player, layers(stack));
+            if (!level.addFreshEntity(wave)) return InteractionResultHolder.fail(stack);
+            player.getPersistentData().putLong(READY, now + 300);
+            if (layers(stack) > 0) stack.getOrCreateTag().putInt(TICKS, ticks(stack) % 200);
+            level.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1F, 1F);
+            if (player instanceof ServerPlayer server) DomainNetwork.flashWeapon(server, 0x22E2A2);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
+        if (level.isClientSide || !(user instanceof Player player) || !player.isAlive()
+                || getUseDuration(stack) - remaining < THROW_THRESHOLD_TIME || stack.isEmpty()
+                || stack.getDamageValue() >= stack.getMaxDamage() - 1) return;
+        ItemStack thrown = stack.copy();
+        if (!player.getAbilities().instabuild) thrown.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(user.getUsedItemHand()));
+        ThrownTidalOath projectile = new ThrownTidalOath(player, thrown);
+        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, SHOOT_POWER, 1F);
+        if (!level.addFreshEntity(projectile)) return;
+        if (!player.getAbilities().instabuild) player.getInventory().removeItem(stack);
+        level.playSound(null, projectile, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1F, 1F);
+        player.awardStat(Stats.ITEM_USED.get(this));
+    }
+
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        LivingEntity victim = event.getEntity();
+        var source = event.getSource();
+        if (victim.level().isClientSide || victim instanceof Player || !(source.getEntity() instanceof Player player)) return;
+        var direct = source.getDirectEntity();
+        boolean melee = direct == player && source.is(DamageTypes.PLAYER_ATTACK)
+                && player.getMainHandItem().is(TheKerllos.TIDAL_OATH.get());
+        if ((melee || direct instanceof ThrownTidalOath || direct instanceof TidalWave)
+                && victim.getRandom().nextInt(100) == 0) {
+            event.getDrops().add(new ItemEntity(victim.level(), victim.getX(), victim.getY(), victim.getZ(),
+                    new ItemStack(Items.HEART_OF_THE_SEA)));
+        }
+    }
+}

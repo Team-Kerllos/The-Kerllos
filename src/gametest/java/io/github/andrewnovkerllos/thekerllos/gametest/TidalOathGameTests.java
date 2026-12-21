@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
+import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
+import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import java.util.ArrayList;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class TidalOathGameTests {
+    private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
+
+    private static final class Holder extends FakePlayer {
+        boolean wet;
+        final ItemStack weapon = new ItemStack(TheKerllos.TIDAL_OATH.get());
+
+        Holder(GameTestHelper helper) {
+            super(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tide-test"));
+            setPos(helper.absoluteVec(new Vec3(4.5, 2, 2.5)));
+            setYRot(0);
+            setItemInHand(HAND, weapon);
+        }
+
+        @Override public boolean isInWaterRainOrBubble() { return wet; }
+        @Override public boolean isInWaterOrBubble() { return wet; }
+
+        void advance(int ticks) {
+            var event = new TickEvent.PlayerTickEvent(TickEvent.Phase.END, this);
+            for (int i = 0; i < ticks; i++) TidalOathItem.onPlayerTick(event);
+        }
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void cumulativeTide(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        player.wet = true;
+        player.advance(199);
+        player.wet = false;
+        player.advance(250);
+        player.weapon.getItem().hurtEnemy(player.weapon, helper.spawn(EntityType.PIG, 3, 2, 3), player);
+        helper.assertTrue(TidalOathItem.layers(player.weapon) == 0, "离水与攻击不能叠层");
+        player.wet = true;
+        player.advance(1);
+        helper.assertTrue(TidalOathItem.layers(player.weapon) == 1, "累计 200 刻获得一层");
+        player.advance(1050);
+        helper.assertTrue(TidalOathItem.layers(player.weapon) == 5, "最多五层");
+        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed * 1.2) < 0.00001
+                && player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 0.25, "满层属性错误");
+        player.setItemInHand(HAND, ItemStack.EMPTY);
+        player.advance(1);
+        helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed
+                && player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 0, "换手后应移除增益");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void undertow(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        player.wet = true;
+        player.advance(1000);
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(6.5, 2, 5.5));
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60);
+        target.setHealth(60);
+        var snow = new Snowball(player.level(), player.getX(), player.getY() + 0.6, player.getZ() + 3);
+        snow.setDeltaMovement(0, 0, -1);
+        player.level().addFreshEntity(snow);
+        var fire = new BlockPos(3, 2, 5);
+        helper.setBlock(fire.below(), Blocks.NETHERRACK);
+        helper.setBlock(fire, Blocks.FIRE);
+        player.weapon.use(player.level(), player, HAND);
+        helper.assertTrue(TidalOathItem.layers(player.weapon) == 0, "应消耗全部潮汐");
+        helper.assertTrue(player.weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL,
+                "冷却期间禁止再次施法");
+        var wave = player.level().getEntitiesOfClass(TidalWave.class, player.getBoundingBox()).get(0);
+        for (int i = 0; i < 25; i++) {
+            wave.tickCount++;
+            wave.tick();
+        }
+        helper.assertTrue(target.getHealth() == 39 && target.getDeltaMovement().z > 0, "满层造成一次 21 点伤害并击退");
+        helper.assertTrue(snow.getDeltaMovement().z > 0, "反推迎面弹射物");
+        helper.assertTrue(player.getDeltaMovement().z > 0.5, "在水中前冲");
+        helper.assertTrue(helper.getBlockState(fire).isAir() && wave.isRemoved(), "应灭火且浪后移除实体");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void dryWaveAndFastProjectiles(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        var target = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(4.5, 2, 5.5));
+        var snow = new Snowball(player.level(), player.getX(), player.getY() + 0.6, player.getZ() + 5.5);
+        snow.setDeltaMovement(0, 0, -3);
+        player.level().addFreshEntity(snow);
+        player.weapon.use(player.level(), player, HAND);
+        var wave = player.level().getEntitiesOfClass(TidalWave.class, player.getBoundingBox()).get(0);
+        wave.tickCount = 6;
+        wave.tick();
+        helper.assertTrue(target.getHealth() == 4 && player.getDeltaMovement().z == 0, "零层伤害 6，陆地不前冲");
+        helper.assertTrue(snow.getDeltaMovement().z > 0, "高速迎面弹射物应在穿浪前反弹");
+        player.setShiftKeyDown(true);
+        player.weapon.use(player.level(), player, HAND);
+        helper.assertTrue(player.isUsingItem(), "逆流冷却不应影响投掷");
+        wave.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void oceanHeartDrops(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        var victim = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(4.5, 2, 5.5));
+        var attack = player.damageSources().playerAttack(player);
+        var event = new LivingDropsEvent(victim, attack, new ArrayList<>(), 0, true);
+        long seed = 0;
+        do {
+            victim.getRandom().setSeed(++seed);
+        } while (victim.getRandom().nextInt(100) != 0 && seed < 10000);
+        victim.getRandom().setSeed(seed);
+        TidalOathItem.onDrops(event);
+        helper.assertTrue(event.getDrops().size() == 1 && event.getDrops().iterator().next().getItem()
+                .is(Items.HEART_OF_THE_SEA), "命中百分之一掉落时应追加一颗海洋之心");
+        event.getDrops().clear();
+        player.setItemInHand(HAND, ItemStack.EMPTY);
+        victim.getRandom().setSeed(seed);
+        TidalOathItem.onDrops(event);
+        helper.assertTrue(event.getDrops().isEmpty(), "其他武器不应获得掉落");
+        player.setItemInHand(HAND, player.weapon);
+        var other = new Holder(helper);
+        other.getRandom().setSeed(seed);
+        TidalOathItem.onDrops(new LivingDropsEvent(other, attack, event.getDrops(), 0, true));
+        helper.assertTrue(event.getDrops().isEmpty(), "玩家不应掉落海洋之心");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void hiddenLoyalty(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        var stack = player.weapon;
+        helper.assertTrue(!stack.hasFoil() && !stack.isEnchanted() && EnchantmentHelper.getLoyalty(stack) == 3,
+                "应自带不显示的忠诚 III");
+        player.wet = true;
+        player.advance(420);
+        player.setShiftKeyDown(true);
+        stack.use(player.level(), player, HAND);
+        helper.assertTrue(player.isUsingItem(), "潜行右键应蓄力");
+        stack.releaseUsing(player.level(), player, stack.getUseDuration() - 10);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "投出应移除原物品");
+        var spear = player.level().getEntitiesOfClass(ThrownTidalOath.class, player.getBoundingBox().inflate(1)).get(0);
+        CompoundTag data = new CompoundTag();
+        spear.addAdditionalSaveData(data);
+        data.putBoolean("DealtDamage", true);
+        spear.readAdditionalSaveData(data);
+        spear.setOwner(player);
+        spear.tick();
+        helper.assertTrue(spear.isNoPhysics(), "命中后忠诚应触发返回");
+        spear.playerTouch(player);
+        var returned = player.getMainHandItem();
+        helper.assertTrue(returned.is(TheKerllos.TIDAL_OATH.get()) && returned.getDamageValue() == 1
+                && TidalOathItem.layers(returned) == 2 && spear.isRemoved(), "回收应保留潮汐并只损耗一次耐久");
+        helper.succeed();
+    }
+}

@@ -54,7 +54,7 @@ public final class VoidBladeItem extends SwordItem {
             }
             level.playSound(null, player, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.9F, 1.0F);
             if (player instanceof ServerPlayer serverPlayer) {
-                DomainNetwork.flashVoidDevour(serverPlayer);
+                DomainNetwork.flashWeapon(serverPlayer, 0x5050C8);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

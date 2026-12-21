@@ -16,6 +16,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
+import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
+import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
+import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.BlockItem;
@@ -172,6 +175,7 @@ public final class TheKerllos {
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
+    public static final RegistryObject<Item> TIDAL_OATH = ITEMS.register("tidal_oath", TidalOathItem::new);
     public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
 
     /**
@@ -704,6 +708,13 @@ public final class TheKerllos {
     public static final RegistryObject<Item> ICE_BOLT = ITEMS.register("ice_bolt",
             () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = ENTITIES.register("tidal_wave",
+            () -> EntityType.Builder.<TidalWave>of(TidalWave::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(1).noSave().build("tidal_wave"));
+    public static final RegistryObject<EntityType<ThrownTidalOath>> THROWN_TIDAL_OATH = ENTITIES.register("thrown_tidal_oath",
+            () -> EntityType.Builder.<ThrownTidalOath>of(ThrownTidalOath::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(1).build("thrown_tidal_oath"));
+
     /** Ice bolt projectile entity. */
     public static final RegistryObject<EntityType<IceBolt>> ICE_BOLT_ENTITY = ENTITIES.register("ice_bolt",
             () -> EntityType.Builder.<IceBolt>of(IceBolt::new, MobCategory.MISC)
@@ -732,6 +743,7 @@ public final class TheKerllos {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
+                        output.accept(TIDAL_OATH.get());
                         output.accept(GRAVITY_STAFF.get());
                         output.accept(CREATIVE_GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
@@ -901,7 +913,7 @@ public final class TheKerllos {
             event.enqueueWork(() -> {
                 // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
                 io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
-                io.github.andrewnovkerllos.thekerllos.client.VoidDevourFlash.installReceiver();
+                io.github.andrewnovkerllos.thekerllos.client.WeaponFlash.installReceiver();
                 io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
                         io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
                 // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
@@ -940,6 +952,10 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(TIDAL_WAVE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.TidalWaveRenderer::new);
+            event.registerEntityRenderer(THROWN_TIDAL_OATH.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.ThrownTidalOathRenderer::new);
             event.registerEntityRenderer(VOID_MANA_BURST_ENTITY.get(), NoopRenderer::new);
             event.registerBlockEntityRenderer(SOURCE_ENRICHMENT_BASIN_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
