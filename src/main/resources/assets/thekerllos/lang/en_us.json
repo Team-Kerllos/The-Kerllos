@@ -1,4 +1,13 @@
 {
+  "item.thekerllos.wind_perch_bow": "Windperch",
+  "entity.thekerllos.wind_field": "Wind Refuge",
+  "key.categories.thekerllos": "The Kerllos",
+  "key.thekerllos.active_a": "Active Skill A",
+  "tooltip.thekerllos.wind_perch_bow.speed": "Tailwind · While held, gain 20% speed for 5s every 20s.",
+  "tooltip.thekerllos.wind_perch_bow.arrow": "Every 10s, halve gravity for the next arrow. Does not stack.",
+  "tooltip.thekerllos.wind_perch_bow.cast": "Wind Refuge · Press %s for a 5-block field lasting 10s. Cooldown 30s.",
+  "tooltip.thekerllos.wind_perch_bow.capture": "Capture up to 12 snowballs, arrows, fireballs, tridents or eggs.",
+  "tooltip.thekerllos.wind_perch_bow.release": "Right-click to fire at the crosshair. Unfired shots dissolve on expiry.",
   "effect.thekerllos.void_mark": "Void Mark",
   "effect.thekerllos.annihilation": "Annihilation",
   "tooltip.thekerllos.void_blade.ability": "Void Devour · 20 second cooldown",

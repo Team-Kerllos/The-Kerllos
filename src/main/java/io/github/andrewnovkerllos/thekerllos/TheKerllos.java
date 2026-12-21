@@ -17,6 +17,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
+import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
+import io.github.andrewnovkerllos.thekerllos.entity.WindField;
 import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
@@ -175,6 +177,7 @@ public final class TheKerllos {
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
+    public static final RegistryObject<Item> WIND_PERCH_BOW = ITEMS.register("wind_perch_bow", WindPerchBowItem::new);
     public static final RegistryObject<Item> TIDAL_OATH = ITEMS.register("tidal_oath", TidalOathItem::new);
     public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
 
@@ -708,6 +711,9 @@ public final class TheKerllos {
     public static final RegistryObject<Item> ICE_BOLT = ITEMS.register("ice_bolt",
             () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<EntityType<WindField>> WIND_FIELD = ENTITIES.register("wind_field",
+            () -> EntityType.Builder.<WindField>of(WindField::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(1).build("wind_field"));
     public static final RegistryObject<EntityType<TidalWave>> TIDAL_WAVE = ENTITIES.register("tidal_wave",
             () -> EntityType.Builder.<TidalWave>of(TidalWave::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(1).noSave().build("tidal_wave"));
@@ -744,6 +750,7 @@ public final class TheKerllos {
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
                         output.accept(TIDAL_OATH.get());
+                        output.accept(WIND_PERCH_BOW.get());
                         output.accept(GRAVITY_STAFF.get());
                         output.accept(CREATIVE_GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
@@ -857,6 +864,7 @@ public final class TheKerllos {
                 PrimalBadgeItem.grantOnFirstLogin(player);
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 TidalOathItem.syncCooldown(player);
+                WindPerchBowItem.syncCooldown(player);
             }
         }
 
@@ -865,6 +873,7 @@ public final class TheKerllos {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 TidalOathItem.syncCooldown(player);
+                WindPerchBowItem.syncCooldown(player);
             }
         }
 
@@ -874,6 +883,7 @@ public final class TheKerllos {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 TidalOathItem.syncCooldown(player);
+                WindPerchBowItem.syncCooldown(player);
             }
         }
 
@@ -929,6 +939,18 @@ public final class TheKerllos {
                 // The altar's table cloth has transparent cut-outs.
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
                         net.minecraft.client.renderer.RenderType.cutout());
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setWindReceiver(readyAt -> {
+                    var player = net.minecraft.client.Minecraft.getInstance().player;
+                    if (player != null) WindPerchBowItem.setCooldownEnd(player, readyAt);
+                });
+                net.minecraft.client.renderer.item.ItemProperties.register(WIND_PERCH_BOW.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "pull"),
+                        (stack, level, entity, seed) -> entity != null && entity.getUseItem() == stack
+                                ? entity.getTicksUsingItem() / 20F : 0F);
+                net.minecraft.client.renderer.item.ItemProperties.register(WIND_PERCH_BOW.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "pulling"),
+                        (stack, level, entity, seed) -> entity != null && entity.isUsingItem()
+                                && entity.getUseItem() == stack ? 1F : 0F);
                 net.minecraft.client.renderer.item.ItemProperties.register(TIDAL_OATH.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "throwing"),
                         (stack, level, entity, seed) -> entity != null && entity.isUsingItem()
@@ -963,6 +985,8 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(WIND_FIELD.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.WindFieldRenderer::new);
             event.registerEntityRenderer(TIDAL_WAVE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.TidalWaveRenderer::new);
             event.registerEntityRenderer(THROWN_TIDAL_OATH.get(),

@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "thekerllos:item/wind_perch_bow"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:pulling": 1
+      },
+      "model": "thekerllos:item/wind_perch_bow_pulling_0"
+    },
+    {
+      "predicate": {
+        "thekerllos:pulling": 1,
+        "thekerllos:pull": 0.65
+      },
+      "model": "thekerllos:item/wind_perch_bow_pulling_1"
+    },
+    {
+      "predicate": {
+        "thekerllos:pulling": 1,
+        "thekerllos:pull": 0.9
+      },
+      "model": "thekerllos:item/wind_perch_bow_pulling_2"
+    }
+  ]
+}

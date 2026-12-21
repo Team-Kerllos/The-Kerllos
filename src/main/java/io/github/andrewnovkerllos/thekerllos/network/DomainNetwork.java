@@ -16,8 +16,8 @@ import java.util.function.LongConsumer;
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
-    // fourth-state visibility, weapon flash color, undertow deadline.
-    private static final String PROTOCOL = "7";
+    // fourth-state visibility, weapon flash color, undertow deadline, active skill A, wind deadline.
+    private static final String PROTOCOL = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
@@ -26,6 +26,7 @@ public final class DomainNetwork {
     private static volatile Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
     private static volatile IntConsumer weaponFlashReceiver = color -> { };
     private static volatile LongConsumer undertowReceiver = readyAt -> { };
+    private static volatile LongConsumer windReceiver = readyAt -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -66,6 +67,18 @@ public final class DomainNetwork {
                 .decoder(buffer -> new UndertowCooldown(buffer.readLong()))
                 .consumerMainThread((packet, context) -> undertowReceiver.accept(packet.readyAt()))
                 .add();
+        CHANNEL.messageBuilder(ActiveSkillA.class, 6, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((packet, buffer) -> { })
+                .decoder(buffer -> new ActiveSkillA())
+                .consumerMainThread((packet, context) -> {
+                    ServerPlayer sender = context.get().getSender();
+                    if (sender != null) io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem.activate(sender);
+                }).add();
+        CHANNEL.messageBuilder(WindCooldown.class, 7, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
+                .decoder(buffer -> new WindCooldown(buffer.readLong()))
+                .consumerMainThread((packet, context) -> windReceiver.accept(packet.readyAt()))
+                .add();
         registered = true;
     }
 
@@ -97,6 +110,21 @@ public final class DomainNetwork {
     }
 
     private record WeaponFlashPacket(int color) {
+    }
+
+    private record ActiveSkillA() { }
+    private record WindCooldown(long readyAt) { }
+
+    public static void activateSkillA() {
+        CHANNEL.sendToServer(new ActiveSkillA());
+    }
+
+    public static void setWindReceiver(LongConsumer receiver) {
+        windReceiver = receiver;
+    }
+
+    public static void syncWind(ServerPlayer player, long readyAt) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WindCooldown(readyAt));
     }
 
     private record UndertowCooldown(long readyAt) {

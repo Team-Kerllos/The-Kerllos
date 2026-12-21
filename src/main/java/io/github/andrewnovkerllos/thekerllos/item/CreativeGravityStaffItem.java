@@ -60,6 +60,7 @@ public final class CreativeGravityStaffItem extends GlintingItem {
                 if (cooldowns.isOnCooldown(weapon)) cooldowns.removeCooldown(weapon);
             }
             TidalOathItem.setCooldownEnd(player, 0);
+            WindPerchBowItem.setCooldownEnd(player, 0);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

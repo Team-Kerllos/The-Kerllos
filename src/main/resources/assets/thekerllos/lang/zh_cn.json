@@ -1,4 +1,13 @@
 {
+  "item.thekerllos.wind_perch_bow": "风栖弦",
+  "entity.thekerllos.wind_field": "逆风而栖",
+  "key.categories.thekerllos": "凯尔洛斯",
+  "key.thekerllos.active_a": "主动技能A键位",
+  "tooltip.thekerllos.wind_perch_bow.speed": "顺风而行 · 手持每 20 秒移速提高 20%，持续 5 秒。",
+  "tooltip.thekerllos.wind_perch_bow.arrow": "每 10 秒使下一支箭的重力减半，不叠加。",
+  "tooltip.thekerllos.wind_perch_bow.cast": "逆风而栖 · 按 %s 展开半径 5 格的风场，持续 10 秒，冷却 30 秒。",
+  "tooltip.thekerllos.wind_perch_bow.capture": "最多捕获 12 枚雪球、箭矢、火球、三叉戟或鸡蛋。",
+  "tooltip.thekerllos.wind_perch_bow.release": "右键向准星齐射。到期未发射的弹射物化作本源粒子消散。",
   "effect.thekerllos.void_mark": "虚无标记",
   "effect.thekerllos.annihilation": "湮灭",
   "tooltip.thekerllos.void_blade.ability": "虚无吞噬 · 20 秒冷却",

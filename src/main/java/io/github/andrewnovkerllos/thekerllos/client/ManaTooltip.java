@@ -42,6 +42,17 @@ public final class ManaTooltip {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
+        if (event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"speed", "arrow", "cast", "capture", "release"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.wind_perch_bow." + line,
+                            ActiveSkillKey.KEY.getTranslatedKeyMessage()).withStyle(style -> style.withColor(0x79EBCD)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
         if (event.getItemStack().is(TheKerllos.TIDAL_OATH.get())) {
             event.getToolTip().add(Math.min(1, event.getToolTip().size()), Component.translatable("tooltip.thekerllos.tidal_oath.layers",
                     TidalOathItem.layers(event.getItemStack())).withStyle(style -> style.withColor(0x22E2A2)));

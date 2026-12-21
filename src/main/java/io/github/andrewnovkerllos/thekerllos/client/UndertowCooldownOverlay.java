@@ -19,15 +19,19 @@ public final class UndertowCooldownOverlay {
 
     @SubscribeEvent
     public static void register(RegisterItemDecorationsEvent event) {
-        event.register(TheKerllos.TIDAL_OATH.get(), (graphics, font, stack, x, y) -> {
+        net.minecraftforge.client.IItemDecorator overlay = (graphics, font, stack, x, y) -> {
             Minecraft minecraft = Minecraft.getInstance();
             var player = minecraft.player;
             if (player == null) return false;
-            float progress = TidalOathItem.cooldownProgress(player, minecraft.getFrameTime());
+            float progress = stack.is(TheKerllos.WIND_PERCH_BOW.get())
+                    ? io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem.cooldownProgress(player, minecraft.getFrameTime())
+                    : TidalOathItem.cooldownProgress(player, minecraft.getFrameTime());
             if (progress <= 0) return false;
             int top = y + Mth.floor(16 * (1 - progress));
             graphics.fill(RenderType.guiOverlay(), x, top, x + 16, top + Mth.ceil(16 * progress), 0x7FFFFFFF);
             return true;
-        });
+        };
+        event.register(TheKerllos.TIDAL_OATH.get(), overlay);
+        event.register(TheKerllos.WIND_PERCH_BOW.get(), overlay);
     }
 }
