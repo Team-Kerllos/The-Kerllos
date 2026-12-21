@@ -2,7 +2,6 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
-import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -11,13 +10,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 public final class FateCrossbowItem extends CrossbowItem {
+    private static final String STAKE = "thekerllos:fate_stake";
+    private static final String CASTER = "thekerllos:fate_caster";
     private static final float LOAD = 4;
 
     public FateCrossbowItem() {
@@ -28,7 +27,7 @@ public final class FateCrossbowItem extends CrossbowItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (isCharged(stack)) {
-            if (!level.isClientSide) fire(player, stack, null, 0);
+            if (!level.isClientSide) fire(player, stack);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         if (player.getHealth() <= LOAD) {
@@ -60,33 +59,33 @@ public final class FateCrossbowItem extends CrossbowItem {
     public static void activate(ServerPlayer player, ItemStack stack) {
         if (!player.isAlive() || player.isSpectator() || !(stack.getItem() instanceof FateCrossbowItem)
                 || (stack != player.getMainHandItem() && stack != player.getOffhandItem())) return;
-        float cost = isCharged(stack) ? 0 : LOAD;
-        if (player.getHealth() <= cost) {
-            failure(player, "health");
+        if (!isCharged(stack)) {
+            failure(player, "empty");
             return;
         }
-        Vec3 eye = player.getEyePosition();
-        Vec3 end = player.pick(64, 1, false).getLocation();
-        var hit = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end,
-                player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
-                e -> e instanceof LivingEntity target && FateArrow.validTarget(player, target), 0.1F);
-        if (hit == null) {
-            failure(player, "target");
-            return;
-        }
-        fire(player, stack, (LivingEntity) hit.getEntity(), cost);
+        if (isArmed(stack, player)) return;
+        float stake = player.getHealth() / 2;
+        if (stake <= 0) return;
+        player.setHealth(player.getHealth() - stake);
+        stack.getOrCreateTag().putFloat(STAKE, stake);
+        stack.getOrCreateTag().putUUID(CASTER, player.getUUID());
+        player.level().playSound(null, player, SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1, 0.5F);
     }
 
-    private static void fire(Player player, ItemStack stack, LivingEntity target, float cost) {
-        float stake = target == null ? 0 : (player.getHealth() - cost) / 2;
-        FateArrow arrow = new FateArrow(player, target, stake);
-        if (!player.level().addFreshEntity(arrow)) return;
+    public static boolean isArmed(ItemStack stack, Player player) {
+        if (!(stack.getItem() instanceof FateCrossbowItem) || !isCharged(stack)) return false;
+        var tag = stack.getTag();
+        return tag != null && tag.hasUUID(CASTER) && player.getUUID().equals(tag.getUUID(CASTER))
+                && tag.getFloat(STAKE) > 0;
+    }
+
+    private static void fire(Player player, ItemStack stack) {
+        // 献祭随装填保存，转手后不能借用别人的生命结算。
+        float stake = isArmed(stack, player) ? stack.getTag().getFloat(STAKE) : 0;
+        if (!player.level().addFreshEntity(new FateArrow(player, stake))) return;
         setCharged(stack, false);
-        if (target != null) {
-            if (player.getUseItem() == stack) player.stopUsingItem();
-            player.setHealth(stake);
-            if (player instanceof ServerPlayer server) DomainNetwork.flashWeapon(server, 0x5050C8);
-        }
+        stack.removeTagKey(STAKE);
+        stack.removeTagKey(CASTER);
         player.level().playSound(null, player, SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1, 0.7F);
     }
 }

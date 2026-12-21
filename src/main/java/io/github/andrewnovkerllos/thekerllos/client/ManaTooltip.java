@@ -51,7 +51,7 @@ public final class ManaTooltip {
                         : new String[]{"speed", "arrow", "cast", "capture"};
                 for (String line : lines) {
                     String id = prefix + line;
-                    var description = line.equals("cast") ? Component.translatable(id, key) : Component.translatable(id);
+                    var description = !fate && line.equals("cast") ? Component.translatable(id, key) : Component.translatable(id);
                     event.getToolTip().add(description.withStyle(style -> style.withColor(fate ? 0xADA7F7 : 0x79EBCD)));
                 }
             } else {

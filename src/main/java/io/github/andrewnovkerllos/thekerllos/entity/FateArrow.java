@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,66 +20,60 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.UUID;
-
 public final class FateArrow extends AbstractArrow {
     private final IntOpenHashSet struck = new IntOpenHashSet();
-    private UUID locked;
+    private boolean killed;
     private float stake;
 
     public FateArrow(EntityType<? extends FateArrow> type, Level level) {
         super(type, level);
     }
 
-    public FateArrow(Player player, LivingEntity target, float stake) {
+    public FateArrow(Player player, float stake) {
         super(TheKerllos.FATE_ARROW.get(), player, player.level());
         pickup = Pickup.DISALLOWED;
         setPierceLevel((byte) 1);
         setShotFromCrossbow(true);
         setNoGravity(true);
         Vec3 aim = player.getLookAngle();
-        if (target != null) {
-            locked = target.getUUID();
-            this.stake = stake;
-            aim = target.getBoundingBox().getCenter().subtract(position());
-        }
+        this.stake = stake;
         shoot(aim.x, aim.y, aim.z, 3.9F, 0);
-    }
-
-    public static boolean validTarget(Player shooter, LivingEntity target) {
-        return target != shooter && target.isAlive() && target.isPickable() && !target.isSpectator()
-                && !shooter.isAlliedTo(target) && (!(target instanceof Player p) || shooter.canHarmPlayer(p));
     }
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return entity instanceof LivingEntity target && !struck.contains(entity.getId())
-                && getOwner() instanceof Player player && validTarget(player, target) && super.canHitEntity(entity);
+        return !struck.contains(entity.getId()) && getOwner() instanceof Player player
+                && entity != player && (!(entity instanceof Player p) || player.canHarmPlayer(p))
+                && super.canHitEntity(entity);
     }
 
     @Override
     protected void onHitEntity(EntityHitResult hit) {
-        LivingEntity target = (LivingEntity) hit.getEntity();
-        // 原版穿透循环会在同一刻重复查询，两端都须排除已命中的实体。
+        Entity target = hit.getEntity();
+        // 箭矢与实体接触即计入命中，无敌帧、非生物实体均不算射失。
         if (!struck.add(target.getId()) || level().isClientSide || !(getOwner() instanceof Player player)) return;
-        boolean wager = target.getUUID().equals(locked);
-        float damage = wager ? 15 + target.getMaxHealth() * 0.30F : 12;
+        float damage = stake > 0 ? 15 : 12;
+        if (stake > 0 && target instanceof LivingEntity living) damage += living.getMaxHealth() * 0.30F;
         if (!target.hurt(damageSources().arrow(this, player), damage)) return;
-        if (target.isAlive()) target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1), player);
-        if (!wager) return;
-        locked = null;
-        if (!player.isAlive()) return;
-        if (target.isAlive()) {
-            player.heal(stake / 2);
-            player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200));
-        } else {
-            player.heal(stake);
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100));
+        if (target instanceof LivingEntity living) {
+            if (!living.isAlive()) killed = true;
+            else living.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1), player);
         }
     }
 
     @Override
     protected void onHitBlock(BlockHitResult hit) {
+        if (!level().isClientSide && !isRemoved()) {
+            Vec3 pos = hit.getLocation();
+            var cloud = new AreaEffectCloud(level(), pos.x, pos.y, pos.z);
+            cloud.setRadius(2);
+            cloud.setWaitTime(0);
+            cloud.setDuration(100);
+            cloud.setParticle(TheKerllos.VOID_SMOKE.get());
+            if (getOwner() instanceof LivingEntity owner) cloud.setOwner(owner);
+            cloud.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 200, 1));
+            level().addFreshEntity(cloud);
+        }
         discard();
     }
 
@@ -87,12 +82,14 @@ public final class FateArrow extends AbstractArrow {
         Vec3 start = position();
         int before = struck.size();
         super.tick();
-        // 原版穿透循环命中实体后会清空本刻的方块命中结果，防止高速箭跨过后方薄墙。
-        if (!level().isClientSide && !isRemoved() && struck.size() != before
-                && level().clip(new ClipContext(start, position(), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.BLOCK) {
-            discard();
-            return;
+        // 原版穿透循环命中实体后会清空本刻的方块命中结果，补查后方薄墙。
+        if (!level().isClientSide && !isRemoved() && struck.size() != before) {
+            var wall = level().clip(new ClipContext(start, position(), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this));
+            if (wall.getType() == HitResult.Type.BLOCK) {
+                onHitBlock(wall);
+                return;
+            }
         }
         if (level().isClientSide) {
             Vec3 step = position().subtract(start).scale(0.2);
@@ -107,9 +104,19 @@ public final class FateArrow extends AbstractArrow {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (locked != null && !level().isClientSide && getOwner() instanceof Player player && player.isAlive()) {
-            locked = null;
-            player.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 300, 1));
+        // 穿透可能先伤后杀，飞行结束时只结算一次，任一直接击杀优先。
+        if (stake > 0 && !level().isClientSide && getOwner() instanceof Player player && player.isAlive()) {
+            float paid = stake;
+            stake = 0;
+            if (killed) {
+                player.heal(paid);
+                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400));
+            } else if (!struck.isEmpty()) {
+                player.heal(paid / 2);
+                player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200));
+            } else {
+                player.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 300, 2));
+            }
         }
         super.remove(reason);
     }
