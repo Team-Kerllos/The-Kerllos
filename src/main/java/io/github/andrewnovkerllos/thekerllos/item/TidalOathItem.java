@@ -34,12 +34,28 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class TidalOathItem extends TridentItem {
     private static final String TICKS = "thekerllos:tide_ticks";
+    private static final int COOLDOWN_TICKS = 300;
     private static final String READY = "thekerllos:undertow_ready";
     private static final UUID SPEED = UUID.fromString("b00e2e58-2248-4d77-997a-a7f34607ac13");
     private static final UUID RESIST = UUID.fromString("02b9087d-3179-4c18-b42c-d2d32dfcda6b");
 
     public TidalOathItem() {
         super(new Properties().durability(250));
+    }
+
+    public static void syncCooldown(ServerPlayer player) {
+        DomainNetwork.syncUndertow(player, player.getPersistentData().getLong(READY));
+    }
+
+    public static void setCooldownEnd(Player player, long readyAt) {
+        if (readyAt == 0) player.getPersistentData().remove(READY);
+        else player.getPersistentData().putLong(READY, readyAt);
+        if (player instanceof ServerPlayer server) syncCooldown(server);
+    }
+
+    public static float cooldownProgress(Player player, float partial) {
+        long remaining = player.getPersistentData().getLong(READY) - player.level().getGameTime();
+        return net.minecraft.util.Mth.clamp((remaining - partial) / COOLDOWN_TICKS, 0F, 1F);
     }
 
     // 内建忠诚只参与附魔判定，不写入可见的附魔列表。
@@ -106,7 +122,7 @@ public final class TidalOathItem extends TridentItem {
             if (player.getPersistentData().getLong(READY) > now) return InteractionResultHolder.fail(stack);
             TidalWave wave = new TidalWave(player, layers(stack));
             if (!level.addFreshEntity(wave)) return InteractionResultHolder.fail(stack);
-            player.getPersistentData().putLong(READY, now + 300);
+            setCooldownEnd(player, now + COOLDOWN_TICKS);
             if (layers(stack) > 0) stack.getOrCreateTag().putInt(TICKS, ticks(stack) % 200);
             level.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1F, 1F);
             if (player instanceof ServerPlayer server) DomainNetwork.flashWeapon(server, 0x22E2A2);

@@ -42,6 +42,7 @@
   "item.thekerllos.source_mana_lens.failed": "穿戴失败，请查看日志",
   "item.thekerllos.mana_deducter": "魔力扣除器",
   "item.thekerllos.creative_gravity_staff": "创造引力法杖",
+  "item.thekerllos.creative_gravity_staff.reset": "创造模式下，右键重置自身所有武器的冷却",
   "item.thekerllos.creative_gravity_staff.build": "创造模式下，潜行右键主控方块搭建对应多方块结构",
   "item.thekerllos.creative_gravity_staff.fill": "创造模式下，右键虚无魔力储罐将其填满",
   "item.thekerllos.redglow_suspension_bucket": "荧红悬浊液桶",

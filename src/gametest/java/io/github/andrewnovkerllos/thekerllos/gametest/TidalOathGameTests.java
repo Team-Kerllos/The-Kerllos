@@ -20,6 +20,7 @@ import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import java.util.ArrayList;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
@@ -182,6 +183,62 @@ public final class TidalOathGameTests {
         other.getRandom().setSeed(seed);
         TidalOathItem.onDrops(new LivingDropsEvent(other, attack, event.getDrops(), 0, true));
         helper.assertTrue(event.getDrops().isEmpty(), "玩家不应掉落海洋之心");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void cooldownOverlayAndThrow(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        var level = player.level();
+        player.weapon.use(level, player, HAND);
+        helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 1
+                && !player.getCooldowns().isOnCooldown(player.weapon.getItem()), "满遮罩不能锁住投掷");
+        TidalOathItem.setCooldownEnd(player, level.getGameTime() + 150);
+        helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 0.5F
+                && TidalOathItem.cooldownProgress(player, 0.5F) < 0.5F, "逆流遮罩应按剩余时间连续下降");
+        player.setShiftKeyDown(true);
+        player.weapon.use(level, player, HAND);
+        player.weapon.releaseUsing(level, player, player.weapon.getUseDuration() - 10);
+        var spears = level.getEntitiesOfClass(ThrownTidalOath.class, player.getBoundingBox().inflate(1));
+        helper.assertTrue(spears.size() == 1 && TidalOathItem.cooldownProgress(player, 0) == 0.5F,
+                "冷却期间能投出三叉戟且保留逆流冷却");
+        spears.get(0).discard();
+        TidalOathItem.setCooldownEnd(player, level.getGameTime());
+        helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 0, "到期后遮罩应消失");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void creativeStaffResetsOnlyOwnWeapons(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        Holder other = new Holder(helper);
+        var level = player.level();
+        var staff = new ItemStack(TheKerllos.CREATIVE_GRAVITY_STAFF.get());
+        var weapons = java.util.List.of(TheKerllos.KERLLOS_BLADE.get(), TheKerllos.VOID_BLADE.get(),
+                TheKerllos.HEART_OF_ANCIENT_PLANTS.get(), Items.BOW, Items.TRIDENT);
+        player.setItemInHand(HAND, staff);
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        weapons.forEach(item -> player.getCooldowns().addCooldown(item, 200));
+        player.getCooldowns().addCooldown(Items.ENDER_PEARL, 20);
+        other.getCooldowns().addCooldown(TheKerllos.VOID_BLADE.get(), 200);
+        TidalOathItem.setCooldownEnd(player, level.getGameTime() + 300);
+        TidalOathItem.setCooldownEnd(other, level.getGameTime() + 300);
+        helper.assertTrue(staff.use(level, player, HAND).getResult() == InteractionResult.FAIL
+                && TidalOathItem.cooldownProgress(player, 0) == 1
+                && weapons.stream().allMatch(player.getCooldowns()::isOnCooldown), "非创造玩家不能重置冷却");
+        player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        player.setShiftKeyDown(true);
+        staff.use(level, player, HAND);
+        helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 1, "搭建手势不能触发重置");
+        player.setShiftKeyDown(false);
+        staff.use(level, player, HAND);
+        helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 0
+                && weapons.stream().noneMatch(player.getCooldowns()::isOnCooldown), "应清除自身所有武器冷却");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(Items.ENDER_PEARL)
+                && other.getCooldowns().isOnCooldown(TheKerllos.VOID_BLADE.get())
+                && TidalOathItem.cooldownProgress(other, 0) == 1, "不影响非武器和其他玩家");
+        player.setItemInHand(HAND, player.weapon);
+        helper.assertTrue(player.weapon.use(level, player, HAND).getResult().consumesAction(), "重置后应能立即施放逆流");
         helper.succeed();
     }
 

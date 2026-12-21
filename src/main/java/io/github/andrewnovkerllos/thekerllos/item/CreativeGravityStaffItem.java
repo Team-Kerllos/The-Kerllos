@@ -14,23 +14,54 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** 创造模式用的多方块搭建与储罐补满工具。 */
+/** 创造模式用的多方块搭建、储罐补满与武器冷却重置工具。 */
 public final class CreativeGravityStaffItem extends GlintingItem {
     public CreativeGravityStaffItem() {
         super(new Properties().stacksTo(1).rarity(Rarity.EPIC));
+    }
+
+    // 首次使用时注册表已就绪。按武器种类清除，即使武器已投出或移出背包也能重置。
+    private static final class Weapons {
+        private static final List<Item> ITEMS = ForgeRegistries.ITEMS.getValues().stream()
+                .filter(item -> item instanceof SwordItem || item instanceof TridentItem
+                        || item instanceof ProjectileWeaponItem || item instanceof AxeItem
+                        || item instanceof HeartOfAncientPlantsItem)
+                .toList();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!player.isCreative() || !player.isAlive() || !stack.is(this)) return InteractionResultHolder.fail(stack);
+        if (player.isShiftKeyDown()) return InteractionResultHolder.pass(stack);
+        if (!level.isClientSide) {
+            var cooldowns = player.getCooldowns();
+            for (Item weapon : Weapons.ITEMS) {
+                if (cooldowns.isOnCooldown(weapon)) cooldowns.removeCooldown(weapon);
+            }
+            TidalOathItem.setCooldownEnd(player, 0);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
@@ -114,6 +145,8 @@ public final class CreativeGravityStaffItem extends GlintingItem {
     @Override
     public void appendHoverText(final ItemStack stack, @Nullable final Level level,
                                 final List<Component> tooltip, final TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.thekerllos.creative_gravity_staff.reset")
+                .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.thekerllos.creative_gravity_staff.build")
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.thekerllos.creative_gravity_staff.fill")

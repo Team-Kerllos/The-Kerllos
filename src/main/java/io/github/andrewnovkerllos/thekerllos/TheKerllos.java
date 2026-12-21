@@ -856,6 +856,7 @@ public final class TheKerllos {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 PrimalBadgeItem.grantOnFirstLogin(player);
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+                TidalOathItem.syncCooldown(player);
             }
         }
 
@@ -863,6 +864,7 @@ public final class TheKerllos {
         public static void onRespawn(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+                TidalOathItem.syncCooldown(player);
             }
         }
 
@@ -871,6 +873,7 @@ public final class TheKerllos {
                 final net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+                TidalOathItem.syncCooldown(player);
             }
         }
 
@@ -914,6 +917,10 @@ public final class TheKerllos {
                 // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
                 io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
                 io.github.andrewnovkerllos.thekerllos.client.WeaponFlash.installReceiver();
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setUndertowReceiver(readyAt -> {
+                    var player = net.minecraft.client.Minecraft.getInstance().player;
+                    if (player != null) TidalOathItem.setCooldownEnd(player, readyAt);
+                });
                 io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
                         io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
                 // The tank's glass uses binary alpha; without a cutout layer it renders opaque.

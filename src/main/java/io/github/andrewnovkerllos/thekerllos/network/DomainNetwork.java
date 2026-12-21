@@ -11,12 +11,13 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.LongConsumer;
 
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
-    // fourth-state visibility, weapon flash color.
-    private static final String PROTOCOL = "6";
+    // fourth-state visibility, weapon flash color, undertow deadline.
+    private static final String PROTOCOL = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
@@ -24,6 +25,7 @@ public final class DomainNetwork {
     private static volatile Consumer<ManaSyncPacket> manaReceiver = packet -> { };
     private static volatile Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
     private static volatile IntConsumer weaponFlashReceiver = color -> { };
+    private static volatile LongConsumer undertowReceiver = readyAt -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -59,6 +61,11 @@ public final class DomainNetwork {
                 .decoder(buffer -> new WeaponFlashPacket(buffer.readInt()))
                 .consumerMainThread((packet, context) -> weaponFlashReceiver.accept(packet.color()))
                 .add();
+        CHANNEL.messageBuilder(UndertowCooldown.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
+                .decoder(buffer -> new UndertowCooldown(buffer.readLong()))
+                .consumerMainThread((packet, context) -> undertowReceiver.accept(packet.readyAt()))
+                .add();
         registered = true;
     }
 
@@ -90,6 +97,19 @@ public final class DomainNetwork {
     }
 
     private record WeaponFlashPacket(int color) {
+    }
+
+    private record UndertowCooldown(long readyAt) {
+    }
+
+    public static void setUndertowReceiver(LongConsumer receiver) {
+        undertowReceiver = receiver;
+    }
+
+    public static void syncUndertow(ServerPlayer player, long readyAt) {
+        if (canSend(player)) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UndertowCooldown(readyAt));
+        }
     }
 
     private static boolean canSend(final ServerPlayer player) {
