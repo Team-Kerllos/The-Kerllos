@@ -117,9 +117,9 @@ public final class TidalOathItem extends TridentItem {
         if (!player.isAlive()) return InteractionResultHolder.fail(stack);
         if (player.isShiftKeyDown()) return super.use(level, player, hand);
         // 只冷却逆流。原版物品冷却会在进入 use 前一并拦截潜行投掷。
+        long now = level.getGameTime();
+        if (player.getPersistentData().getLong(READY) > now) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide) {
-            long now = level.getGameTime();
-            if (player.getPersistentData().getLong(READY) > now) return InteractionResultHolder.fail(stack);
             TidalWave wave = new TidalWave(player, layers(stack));
             if (!level.addFreshEntity(wave)) return InteractionResultHolder.fail(stack);
             setCooldownEnd(player, now + COOLDOWN_TICKS);

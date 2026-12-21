@@ -12,6 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
 public final class FateCrossbowItem extends CrossbowItem {
@@ -21,6 +23,12 @@ public final class FateCrossbowItem extends CrossbowItem {
 
     public FateCrossbowItem() {
         super(new Properties().stacksTo(1));
+    }
+
+    @Override
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        return enchantment != Enchantments.MULTISHOT && enchantment != Enchantments.PIERCING
+                && super.canApplyAtEnchantingTable(stack, enchantment);
     }
 
     @Override

@@ -100,16 +100,18 @@ public final class WindPerchGameTests {
         var p = holder(h);
         var field = activate(h, p);
         for (var type : List.of(EntityType.SNOWBALL, EntityType.ARROW, EntityType.SPECTRAL_ARROW,
-                EntityType.TRIDENT, EntityType.EGG, EntityType.FIREBALL, EntityType.SMALL_FIREBALL)) {
+                EntityType.EGG, EntityType.FIREBALL, EntityType.SMALL_FIREBALL)) {
             var projectile = spawn(field, type, 1);
             if (projectile instanceof AbstractArrow arrow) arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
         }
+        var trident = spawn(field, EntityType.TRIDENT, 1);
+        var oath = spawn(field, TheKerllos.THROWN_TIDAL_OATH.get(), 1);
         var pearl = spawn(field, EntityType.ENDER_PEARL, 1);
         var own = spawn(field, EntityType.ARROW, 1);
         own.setOwner(p);
         var outside = spawn(field, EntityType.SNOWBALL, 5.01);
         field.tick();
-        h.assertTrue(field.icon(6) > 0 && field.icon(7) == 0 && !pearl.isRemoved()
+        h.assertTrue(field.icon(5) > 0 && field.icon(6) == 0 && !pearl.isRemoved()
                 && !own.isRemoved() && !outside.isRemoved(), "白名单、自身或半径判定错误");
         own.discard();
         pearl.discard();
@@ -117,7 +119,12 @@ public final class WindPerchGameTests {
         TheKerllos.WIND_PERCH_BOW.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         var shots = h.getLevel().getEntitiesOfClass(Projectile.class, p.getBoundingBox().inflate(2),
                 shot -> shot.getOwner() == p && !(shot instanceof WindField));
-        h.assertTrue(field.isRemoved() && shots.size() == 7, "齐射数量错误");
+        h.assertTrue(field.isRemoved() && shots.size() == 6, "齐射数量错误");
+        for (var ignored : List.of(trident, oath)) {
+            h.assertTrue(!ignored.isRemoved() && ignored.getOwner() == null && ignored.getDeltaMovement().x == -0.5,
+                    "风场不得捕获、改向或接管三叉戟");
+            ignored.discard();
+        }
         for (var shot : shots) {
             h.assertTrue(shot.getDeltaMovement().z > 1, "齐射未朝准星");
             if (shot instanceof AbstractArrow arrow) {

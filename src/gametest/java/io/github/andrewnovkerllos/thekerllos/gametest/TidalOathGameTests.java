@@ -110,6 +110,27 @@ public final class TidalOathGameTests {
     }
 
     @GameTest(template = "ability_arena")
+    public static void divingProjectile(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        TidalWave wave = new TidalWave(player, 0);
+        wave.tickCount = 8;
+        var pos = player.position().add(0, 8, 2);
+        var diving = new Snowball(player.level(), pos.x, pos.y, pos.z);
+        var above = new Snowball(player.level(), pos.x + 1, pos.y, pos.z);
+        diving.setDeltaMovement(0, -2, -2);
+        above.setDeltaMovement(0, 0, -2);
+        player.level().addFreshEntity(diving);
+        player.level().addFreshEntity(above);
+        wave.tick();
+        helper.assertTrue(diving.getDeltaMovement().z > 0 && above.getDeltaMovement().z < 0,
+                "仅斜穿浪顶的雪球应被反弹");
+        diving.discard();
+        above.discard();
+        wave.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
     public static void dryWaveAndFastProjectiles(GameTestHelper helper) {
         Holder player = new Holder(helper);
         var target = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(4.5, 2, 5.5));

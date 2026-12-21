@@ -27,7 +27,10 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.WeakHashMap;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,7 +41,7 @@ public final class WindPerchBowItem extends BowItem {
     private static final String CHARGED = "thekerllos:wind_charged";
     private static final String LIGHT = "thekerllos:wind_arrow";
     private static final UUID SPEED = UUID.fromString("886b5619-0e60-42c5-ab0f-88a3ad222aae");
-    private static final Set<AbstractArrow> FLIGHT = new HashSet<>();
+    private static final Set<AbstractArrow> FLIGHT = Collections.newSetFromMap(new WeakHashMap<>());
 
     public WindPerchBowItem() {
         super(new Properties().durability(384));
@@ -94,6 +97,16 @@ public final class WindPerchBowItem extends BowItem {
     }
 
     @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (!event.getLevel().isClientSide()) FLIGHT.removeIf(arrow -> arrow.level() == event.getLevel());
+    }
+
+    @SubscribeEvent
+    public static void stop(ServerStoppedEvent event) {
+        FLIGHT.clear();
+    }
+
+    @SubscribeEvent
     public static void leave(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide && event.getEntity() instanceof AbstractArrow arrow) FLIGHT.remove(arrow);
     }
@@ -110,8 +123,15 @@ public final class WindPerchBowItem extends BowItem {
     public static void gravity(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.level.isClientSide || FLIGHT.isEmpty()) return;
         // 原版箭在阻力之后扣除 0.05，飞行刻末补回一半，不改变初速度、伤害或箭种。
-        for (AbstractArrow arrow : FLIGHT) {
-            if (arrow.level() == event.level && !arrow.isRemoved() && !arrow.isNoGravity()
+        for (var it = FLIGHT.iterator(); it.hasNext();) {
+            AbstractArrow arrow = it.next();
+            if (arrow.level() != event.level) continue;
+            // 后续监听器仍可能取消入场，此时不会收到离场事件。
+            if (arrow.isRemoved() || !arrow.isAddedToWorld()) {
+                it.remove();
+                continue;
+            }
+            if (!arrow.isNoGravity()
                     && !arrow.isNoPhysics() && arrow.tickCount > 0 && arrow.getDeltaMovement().lengthSqr() > 0) {
                 arrow.setDeltaMovement(arrow.getDeltaMovement().add(0, 0.025, 0));
                 arrow.hurtMarked = true;

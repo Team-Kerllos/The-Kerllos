@@ -18,7 +18,7 @@ import net.minecraft.world.item.Items;
 public final class WindFieldRenderer extends EntityRenderer<WindField> {
     private final ItemRenderer renderer;
     private final ItemStack[] icons = {ItemStack.EMPTY, new ItemStack(Items.SNOWBALL), new ItemStack(Items.ARROW),
-            new ItemStack(Items.SPECTRAL_ARROW), new ItemStack(Items.TRIDENT), new ItemStack(Items.EGG),
+            new ItemStack(Items.SPECTRAL_ARROW), new ItemStack(Items.EGG),
             new ItemStack(Items.FIRE_CHARGE), new ItemStack(Items.FIRE_CHARGE)};
 
     public WindFieldRenderer(EntityRendererProvider.Context context) {

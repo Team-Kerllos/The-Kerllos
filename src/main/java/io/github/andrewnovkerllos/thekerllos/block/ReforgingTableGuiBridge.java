@@ -176,8 +176,8 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         root.addChild(title);
 
         // 左右两道无刻度魔力读条槽。
-        final ManaBarView leftBar = createManaBar(root, player, LEFT_BAR_X, variant.leftBarKey, variant.leftAttribute);
-        final ManaBarView rightBar = createManaBar(root, player, RIGHT_BAR_X, variant.rightBarKey, variant.rightAttribute);
+        final ManaBarView leftBar = createManaBar(root, LEFT_BAR_X, variant.leftBarKey, variant.leftAttribute);
+        final ManaBarView rightBar = createManaBar(root, RIGHT_BAR_X, variant.rightBarKey, variant.rightAttribute);
 
         // 中央 4×4 可按方形按钮（目前留空图案层，支持独立切换、音效、同步与 NBT 持久化）。
         final Button[] buttons = new Button[TableEntity.BUTTON_COUNT];
@@ -238,6 +238,14 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         leftBar.update(barState[0], barState[2]);
         rightBar.update(barState[1], barState[2]);
 
+        // 每个查看者独立同步，解锁时即使魔力量不变也要刷新提示。
+        if (variant.leftAttribute == ManaAttribute.MANA4) {
+            root.addSyncValue(createIntSync("fourth_known", isRemote, 0,
+                    () -> FourthState.isKnown(player) ? 1 : 0, value -> {
+                        leftBar.fourthKnown = value == 1;
+                        leftBar.update(barState[0], barState[2]);
+                    }));
+        }
         root.addSyncValue(createIntSync("button_mask", isRemote, table.getButtonMask(), table::getButtonMask,
                 mask -> {
                     for (int i = 0; i < buttons.length; i++) {
@@ -298,7 +306,7 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         return sync;
     }
 
-    private static ManaBarView createManaBar(UIElement root, Player player, int x,
+    private static ManaBarView createManaBar(UIElement root, int x,
                                              String barKey, ManaAttribute attribute) {
         final UIElement container = new UIElement().layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
@@ -331,20 +339,19 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         fill.setVisible(false);
         container.addChild(fill);
         root.addChild(container);
-        return new ManaBarView(player, attribute, container, fill, bodyTex, cap);
+        return new ManaBarView(attribute, container, fill, bodyTex, cap);
     }
 
     private static final class ManaBarView {
-        private final Player player;
+        private boolean fourthKnown;
         private final ManaAttribute attribute;
         private final UIElement container;
         private final UIElement fill;
         private final SpriteTexture bodyTex;
         private final UIElement cap;
 
-        private ManaBarView(Player player, ManaAttribute attribute, UIElement container,
+        private ManaBarView(ManaAttribute attribute, UIElement container,
                             UIElement fill, SpriteTexture bodyTex, UIElement cap) {
-            this.player = player;
             this.attribute = attribute;
             this.container = container;
             this.fill = fill;
@@ -369,7 +376,7 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         }
 
         private Component buildTooltip(int current, int capacity) {
-            if (attribute == ManaAttribute.MANA4 && !FourthState.isKnown(player)) {
+            if (attribute == ManaAttribute.MANA4 && !fourthKnown) {
                 return Component.literal("???")
                         .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.WHITE)
                         .append(Component.literal(": " + current + " / " + capacity)

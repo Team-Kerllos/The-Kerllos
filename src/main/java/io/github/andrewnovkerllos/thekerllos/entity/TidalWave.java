@@ -106,8 +106,11 @@ public final class TidalWave extends Projectile {
         AABB area = new AABB(getX() - spanX, baseY, getZ() - spanZ,
                 getX() + spanX, baseY + height, getZ() + spanZ);
         Vec3 front = position().add(0, Math.min(0.6, height * 0.5), 0);
-        for (Entity target : level().getEntities(this, area.expandTowards(direction.scale(4)), e -> e != caster
-                && e.isAlive() && !e.isSpectator() && (e instanceof LivingEntity || e instanceof Projectile))) {
+        // 弹射物可能从浪顶上方斜穿。只扩展候选范围，生物仍按本刻实际浪面判断。
+        AABB candidates = area.expandTowards(direction.scale(4)).inflate(0, 4, 0);
+        for (Entity target : level().getEntities(this, candidates, e -> e != caster
+                && e.isAlive() && !e.isSpectator() && (e instanceof Projectile
+                || e instanceof LivingEntity && area.intersects(e.getBoundingBox())))) {
             if (hit.contains(target.getId()) || caster.isAlliedTo(target)
                     || target instanceof Player player && !caster.canHarmPlayer(player)
                     || !intersectsFront(target)) continue;
@@ -148,7 +151,9 @@ public final class TidalWave extends Projectile {
     // 高速弹射物可能在相邻两刻间越过整个浪头，按相对速度预测穿过浪面的交点。
     private boolean intersectsFront(Entity target) {
         double radius = target.getBbWidth() * 0.5;
-        if (inside(target.getX(), target.getZ(), radius)) return true;
+        if (inside(target.getX(), target.getZ(), radius)
+                && target.getBoundingBox().maxY > baseY
+                && target.getBoundingBox().minY < baseY + heightAt(tickCount)) return true;
         if (!(target instanceof Projectile) || target instanceof TidalWave) return false;
         Vec3 velocity = target.getDeltaMovement();
         double approach = velocity.dot(direction);
@@ -158,7 +163,7 @@ public final class TidalWave extends Projectile {
         if (time < 0 || time > 1) return false;
         Vec3 cross = target.position().add(velocity.scale(time));
         return cross.y >= getY() - radius && cross.y <= getY() + heightAt(tickCount + (float) time)
-                && inside(cross.x, cross.z, radius);
+                && inside(cross.x, cross.z, radius) && clear(target.position(), cross);
     }
 
     private boolean inside(double x, double z, double radius) {

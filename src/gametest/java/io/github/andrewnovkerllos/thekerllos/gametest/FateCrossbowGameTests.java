@@ -14,6 +14,8 @@ import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import io.github.andrewnovkerllos.thekerllos.item.FateCrossbowItem;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.enchantment.Enchantments;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
@@ -25,6 +27,18 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class FateCrossbowGameTests {
+    @GameTest(template = "ability_arena")
+    public static void weaponProtection(GameTestHelper h) {
+        var crossbow = new ItemStack(TheKerllos.FATE_CROSSBOW.get());
+        h.assertTrue(!Enchantments.MULTISHOT.canEnchant(crossbow) && !Enchantments.PIERCING.canEnchant(crossbow)
+                && Enchantments.QUICK_CHARGE.canEnchant(crossbow), "逆命之弩应拒绝无效附魔并保留快速装填");
+        for (var weapon : java.util.List.of(crossbow, new ItemStack(TheKerllos.WIND_PERCH_BOW.get()),
+                new ItemStack(TheKerllos.TIDAL_OATH.get()))) {
+            h.assertTrue(!SourceEnrichmentBasinBlockEntity.acceptsInput(weapon), "富集池误收武器 " + weapon);
+        }
+        h.succeed();
+    }
+
     private static FakePlayer shooter(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "fate-test"));
         p.setPos(h.absoluteVec(new Vec3(4.5, 3, 3.5)));

@@ -38,12 +38,13 @@ public final class WindField extends Projectile {
     public static final int LIMIT = 12;
     public static final int RADIUS = 5;
     private static final List<EntityType<?>> TYPES = List.of(EntityType.SNOWBALL, EntityType.ARROW,
-            EntityType.SPECTRAL_ARROW, EntityType.TRIDENT, EntityType.EGG, EntityType.FIREBALL, EntityType.SMALL_FIREBALL);
+            EntityType.SPECTRAL_ARROW, EntityType.EGG, EntityType.FIREBALL, EntityType.SMALL_FIREBALL);
     private static final EntityDataAccessor<Long> ICONS = SynchedEntityData.defineId(WindField.class, EntityDataSerializers.LONG);
     private static final DustParticleOptions JADE = new DustParticleOptions(new Vector3f(0.13F, 0.89F, 0.64F), 1.15F);
     private static final DustParticleOptions MINT = new DustParticleOptions(new Vector3f(0.7F, 1F, 0.93F), 0.85F);
     private ListTag stored = new ListTag();
     private int remaining = 200;
+    private ListTag legacyTridents;
 
     public WindField(EntityType<? extends WindField> type, Level level) {
         super(type, level);
@@ -73,6 +74,13 @@ public final class WindField extends Projectile {
         if (level().isClientSide) {
             particles();
             return;
+        }
+        // 旧存档中已经被捕获的三叉戟按原投掷数据放回，不交给持弓者。
+        if (legacyTridents != null) {
+            for (int i = 0; i < legacyTridents.size(); i++) {
+                EntityType.create(legacyTridents.getCompound(i), level()).ifPresent(level()::addFreshEntity);
+            }
+            legacyTridents = null;
         }
         if (!(getOwner() instanceof Player player) || !player.isAlive() || player.isSpectator()
                 || player.isRemoved() || player.level() != level()) {
@@ -190,15 +198,31 @@ public final class WindField extends Projectile {
 
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.put("Captured", stored.copy());
+        ListTag captured = stored.copy();
+        if (legacyTridents != null) captured.addAll(legacyTridents);
+        tag.put("Captured", captured);
         tag.putInt("Remaining", remaining);
-        tag.putLong("Icons", entityData.get(ICONS));
     }
 
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        stored = tag.getList("Captured", Tag.TAG_COMPOUND);
+        ListTag captured = tag.getList("Captured", Tag.TAG_COMPOUND);
+        stored = new ListTag();
+        legacyTridents = null;
+        long icons = 0;
+        // 图标序号随白名单变化，从实体类型恢复，避免旧存档的鸡蛋误显示成火球。
+        for (int i = 0; i < Math.min(captured.size(), LIMIT); i++) {
+            CompoundTag data = captured.getCompound(i);
+            var type = EntityType.byString(data.getString("id")).orElse(null);
+            if (type == EntityType.TRIDENT) {
+                if (legacyTridents == null) legacyTridents = new ListTag();
+                legacyTridents.add(data);
+            } else if (type != null && TYPES.contains(type)) {
+                icons |= (long) (TYPES.indexOf(type) + 1) << (4 * stored.size());
+                stored.add(data);
+            }
+        }
         remaining = Math.min(200, tag.getInt("Remaining"));
-        entityData.set(ICONS, tag.getLong("Icons"));
+        entityData.set(ICONS, icons);
     }
 }
