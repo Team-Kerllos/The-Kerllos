@@ -2,6 +2,10 @@
 package io.github.andrewnovkerllos.thekerllos.network;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.item.FateCrossbowItem;
+import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
@@ -72,7 +76,7 @@ public final class DomainNetwork {
                 .decoder(buffer -> new ActiveSkillA())
                 .consumerMainThread((packet, context) -> {
                     ServerPlayer sender = context.get().getSender();
-                    if (sender != null) io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem.activate(sender);
+                    if (sender != null) handleSkillA(sender);
                 }).add();
         CHANNEL.messageBuilder(WindCooldown.class, 7, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
@@ -114,6 +118,21 @@ public final class DomainNetwork {
 
     private record ActiveSkillA() { }
     private record WindCooldown(long readyAt) { }
+
+    /** 两端按相同顺序选武器，服务端只信任实际手持物。 */
+    public static ItemStack skillAWeapon(Player player) {
+        ItemStack main = player.getMainHandItem();
+        if (main.is(TheKerllos.FATE_CROSSBOW.get()) || main.is(TheKerllos.WIND_PERCH_BOW.get())) return main;
+        ItemStack off = player.getOffhandItem();
+        return off.is(TheKerllos.FATE_CROSSBOW.get()) || off.is(TheKerllos.WIND_PERCH_BOW.get())
+                ? off : ItemStack.EMPTY;
+    }
+
+    public static void handleSkillA(ServerPlayer player) {
+        ItemStack weapon = skillAWeapon(player);
+        if (weapon.is(TheKerllos.FATE_CROSSBOW.get())) FateCrossbowItem.activate(player, weapon);
+        else if (weapon.is(TheKerllos.WIND_PERCH_BOW.get())) WindPerchBowItem.activate(player);
+    }
 
     public static void activateSkillA() {
         CHANNEL.sendToServer(new ActiveSkillA());

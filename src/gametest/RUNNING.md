@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 181 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
+预期：执行全部 182 个 `thekerllos` 命名空间测试，全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -47,11 +47,11 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 181 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 182 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |
-| `FateCrossbowGameTests`（5） | 逆命之弩装填与低血量保护、穿盾穿敌与墙体阻挡、凋零、当前生命献祭、击杀、未击杀和射失结算。 |
+| `FateCrossbowGameTests`（6） | 逆命之弩主动技能 A 双持优先级、副手触发、未锁定保护、潜行普通装填、装填与低血量保护、穿盾穿敌与墙体阻挡、凋零、当前生命献祭、击杀、未击杀和射失结算。 |
 | `WindPerchGameTests`（4） | 风栖弦移速周期与换手清理、单箭重力减半、白名单与半径、齐射和火球加速度、冷却、十二枚上限与到期消散。 |
 | `TidalOathGameTests`（8） | 潮汐之誓断续计时、属性和换手清理、零层和满层伤害、水中前冲、十格宽七格高浪面与发射方向、水平高度锁定、反弹与灭火、冷却遮罩进度、冷却期间投掷、创造法杖重置权限与范围、隐藏忠诚回收和海洋之心掉落。 |
 | `ItemAbilityGameTests`（25） | 虚无之刃伤害、攻速、耐久与剑标签、 引力法杖合成、本源充能与取消、虚无储罐锁定和扣费、创造引力法杖创造权限与补满储罐、 本源富集池配方与错位反例、萤红混合粉配方和错位反例、本源建筑配方与镐掘标签、掉落和石英柱三轴放置、本源魔力透镜十字配方与错位检查、 冰弹碰撞与冻结、切槽取消、蓄满连射、古植之心领域与毒免疫穿刺、蓝冰掉冰碎片、剪刀掉魔力秘叶与时运上限、自然蜂巢掉异构蜜脾（真实 `destroyBlock`/`BlockItem.place` 全链路、`onBlockStartBreak` 拦截、`BreakEvent` 取消、`doTileDrops=false` 保护、模拟战利品查询保护、25% 概率边界、真实玩家首保与 `FakePlayer` 25% 自动化概率）、虚无反应核心/献祭台/储罐配方注册。 |

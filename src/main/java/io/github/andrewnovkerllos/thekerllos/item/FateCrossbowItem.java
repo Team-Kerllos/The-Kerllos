@@ -27,11 +27,11 @@ public final class FateCrossbowItem extends CrossbowItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (isCharged(stack) && !player.isShiftKeyDown()) {
+        if (isCharged(stack)) {
             if (!level.isClientSide) fire(player, stack, null, 0);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
-        if (!isCharged(stack) && player.getHealth() <= LOAD) {
+        if (player.getHealth() <= LOAD) {
             if (!level.isClientSide) failure(player, "health");
             return InteractionResultHolder.fail(stack);
         }
@@ -47,21 +47,27 @@ public final class FateCrossbowItem extends CrossbowItem {
     public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
         if (level.isClientSide || !(user instanceof Player player) || !player.isAlive()
                 || getUseDuration(stack) - left < getChargeDuration(stack)) return;
+        if (isCharged(stack)) return;
+        if (player.getHealth() <= LOAD) {
+            failure(player, "health");
+            return;
+        }
+        player.setHealth(player.getHealth() - LOAD);
+        setCharged(stack, true);
+        level.playSound(null, player, SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1, 0.8F);
+    }
+
+    public static void activate(ServerPlayer player, ItemStack stack) {
+        if (!player.isAlive() || player.isSpectator() || !(stack.getItem() instanceof FateCrossbowItem)
+                || (stack != player.getMainHandItem() && stack != player.getOffhandItem())) return;
         float cost = isCharged(stack) ? 0 : LOAD;
         if (player.getHealth() <= cost) {
             failure(player, "health");
             return;
         }
-        if (!player.isShiftKeyDown()) {
-            if (cost == 0) return;
-            player.setHealth(player.getHealth() - cost);
-            setCharged(stack, true);
-            level.playSound(null, player, SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1, 0.8F);
-            return;
-        }
         Vec3 eye = player.getEyePosition();
         Vec3 end = player.pick(64, 1, false).getLocation();
-        var hit = ProjectileUtil.getEntityHitResult(level, player, eye, end,
+        var hit = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end,
                 player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
                 e -> e instanceof LivingEntity target && FateArrow.validTarget(player, target), 0.1F);
         if (hit == null) {
@@ -77,6 +83,7 @@ public final class FateCrossbowItem extends CrossbowItem {
         if (!player.level().addFreshEntity(arrow)) return;
         setCharged(stack, false);
         if (target != null) {
+            if (player.getUseItem() == stack) player.stopUsingItem();
             player.setHealth(stake);
             if (player instanceof ServerPlayer server) DomainNetwork.flashWeapon(server, 0x5050C8);
         }

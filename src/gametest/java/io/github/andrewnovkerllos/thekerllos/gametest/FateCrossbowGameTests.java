@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -67,7 +68,7 @@ public final class FateCrossbowGameTests {
     public static void fateSurvival(GameTestHelper h) {
         var p = shooter(h);
         var target = h.spawn(EntityType.IRON_GOLEM, 4, 3, 6);
-        draw(p, true, 25);
+        DomainNetwork.handleSkillA(p);
         h.assertTrue(p.getHealth() == 6 && p.getMaxHealth() == 20, "应先装填再献祭当前生命的一半");
         var arrow = shot(p);
         arrow.tick();
@@ -83,7 +84,7 @@ public final class FateCrossbowGameTests {
         var p = shooter(h);
         var target = h.spawn(EntityType.VILLAGER, 4, 3, 6);
         draw(p, false, 25);
-        draw(p, true, 25);
+        DomainNetwork.handleSkillA(p);
         var arrow = shot(p);
         arrow.tick();
         arrow.discard();
@@ -100,7 +101,7 @@ public final class FateCrossbowGameTests {
         h.assertTrue(!CrossbowItem.isCharged(p.getMainHandItem()) && p.getHealth() == 4, "低血量应拒绝装填");
         p.setHealth(16);
         var target = h.spawn(EntityType.VILLAGER, 4, 3, 6);
-        draw(p, true, 25);
+        DomainNetwork.handleSkillA(p);
         var arrow = shot(p);
         target.discard();
         h.setBlock(4, 4, 5, net.minecraft.world.level.block.Blocks.STONE);
@@ -131,5 +132,30 @@ public final class FateCrossbowGameTests {
             h.assertTrue(arrow.isRemoved(), "穿盾后应被同一刻遇到的墙体阻挡");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void fateSkillKey(GameTestHelper h) {
+        var p = shooter(h);
+        var target = h.spawn(EntityType.IRON_GOLEM, 4, 3, 6);
+        var bow = p.getMainHandItem();
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(TheKerllos.WIND_PERCH_BOW.get()));
+        h.assertTrue(DomainNetwork.skillAWeapon(p) == bow, "双持应选主手");
+        draw(p, true, 25);
+        h.assertTrue(p.getHealth() == 12 && CrossbowItem.isCharged(bow), "潜行右键只应装填");
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.OFF_HAND, bow);
+        p.setShiftKeyDown(false);
+        p.setXRot(-90);
+        DomainNetwork.handleSkillA(p);
+        h.assertTrue(p.getHealth() == 12 && CrossbowItem.isCharged(bow), "未锁定不应消耗装填或生命");
+        p.setXRot(0);
+        DomainNetwork.handleSkillA(p);
+        var arrow = shot(p);
+        h.assertTrue(p.getHealth() == 6 && !CrossbowItem.isCharged(bow), "副手按键应直接发动对赌");
+        arrow.tick();
+        arrow.discard();
+        h.assertTrue(target.getHealth() == 55 && p.getHealth() == 9, "按键对赌结算错误");
+        h.succeed();
     }
 }

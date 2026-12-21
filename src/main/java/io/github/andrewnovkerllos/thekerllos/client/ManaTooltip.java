@@ -42,29 +42,22 @@ public final class ManaTooltip {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
-        if (event.getItemStack().is(TheKerllos.FATE_CROSSBOW.get())) {
-            if (Screen.hasShiftDown()) {
-                for (String line : new String[]{"load", "arrow", "cast", "damage", "kill", "hit", "miss"}) {
-                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.fate_crossbow." + line)
-                            .withStyle(style -> style.withColor(0xADA7F7)));
-                }
-            } else {
-                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
-                        .withStyle(ChatFormatting.GRAY));
-            }
-        }
-        if (event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
+        boolean fate = event.getItemStack().is(TheKerllos.FATE_CROSSBOW.get());
+        if (fate || event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
+            String prefix = fate ? "tooltip.thekerllos.fate_crossbow." : "tooltip.thekerllos.wind_perch_bow.";
             Component key = ActiveSkillKey.KEY.getTranslatedKeyMessage();
             if (Screen.hasShiftDown()) {
-                for (String line : new String[]{"speed", "arrow", "cast", "capture"}) {
-                    String id = "tooltip.thekerllos.wind_perch_bow." + line;
+                String[] lines = fate ? new String[]{"load", "arrow", "cast", "damage", "kill", "hit", "miss"}
+                        : new String[]{"speed", "arrow", "cast", "capture"};
+                for (String line : lines) {
+                    String id = prefix + line;
                     var description = line.equals("cast") ? Component.translatable(id, key) : Component.translatable(id);
-                    event.getToolTip().add(description.withStyle(style -> style.withColor(0x79EBCD)));
+                    event.getToolTip().add(description.withStyle(style -> style.withColor(fate ? 0xADA7F7 : 0x79EBCD)));
                 }
             } else {
                 event.getToolTip().add(Math.min(1, event.getToolTip().size()),
-                        Component.translatable("tooltip.thekerllos.wind_perch_bow.binding", key)
-                                .withStyle(style -> style.withColor(0x22E2A2)));
+                        Component.translatable("tooltip.thekerllos.active_a.binding", key)
+                                .withStyle(style -> style.withColor(fate ? 0xADA7F7 : 0x22E2A2)));
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
                         .withStyle(ChatFormatting.GRAY));
             }

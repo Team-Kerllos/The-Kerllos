@@ -29,7 +29,7 @@ public final class ActiveSkillKey {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft game = Minecraft.getInstance();
         while (KEY.consumeClick()) {
-            if (game.screen == null && game.player != null && game.player.isHolding(TheKerllos.WIND_PERCH_BOW.get())) {
+            if (game.screen == null && game.player != null && !DomainNetwork.skillAWeapon(game.player).isEmpty()) {
                 DomainNetwork.activateSkillA();
             }
         }
