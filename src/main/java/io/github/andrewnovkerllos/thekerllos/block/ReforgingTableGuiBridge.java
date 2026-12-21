@@ -30,8 +30,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -203,9 +201,7 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 if (serverPlayer.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) {
                     return;
                 }
-                final boolean pressed = table.toggleButton(index);
-                serverPlayer.playNotifySound(SoundEvents.UI_BUTTON_CLICK.get(), SoundSource.MASTER,
-                        0.4F, pressed ? 1.1F : 0.9F);
+                table.toggleButton(index);
             });
             applyButtonVisual(btn, table.isButtonPressed(index));
             buttons[i] = btn;
