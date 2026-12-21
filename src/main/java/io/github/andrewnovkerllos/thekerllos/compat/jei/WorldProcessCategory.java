@@ -113,18 +113,7 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
         if (!compost.isEmpty()) {
             steps.add(feed(compost, SourceEnrichmentBasinBlockEntity.COMPOSTABLE_MB, "compost_feed"));
         }
-        // 动态魔力取决于每件物品的实际数据，不能把无魔力的普通物品登记为原料。
-        steps.add(new Step(text("stored_mana"), builder -> basinOutput(builder, 1)));
-        steps.add(new Step(text("passive_mana", SourceEnrichmentBasinBlockEntity.PASSIVE_INTERVAL_TICKS / 20,
-                SourceEnrichmentBasinBlockEntity.PASSIVE_MB),
-                builder -> basinOutput(builder, SourceEnrichmentBasinBlockEntity.PASSIVE_MB)));
         return steps;
-    }
-
-    private static void basinOutput(IRecipeLayoutBuilder builder, int amount) {
-        builder.addSlot(CATALYST, PRODUCTION_INPUT_X, SLOT_Y).setStandardSlotBackground()
-                .addItemStack(new ItemStack(TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()));
-        fluidOutput(builder, PRODUCTION_OUTPUT_X, ManaFluids.SOURCE.source.get(), amount);
     }
 
     // 桶和所装流体在同一槽轮换，按任一形态都能查询用途。
