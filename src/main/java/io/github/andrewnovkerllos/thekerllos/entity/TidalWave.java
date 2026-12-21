@@ -22,11 +22,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class TidalWave extends Projectile {
-    public static final float HALF_WIDTH = 3F;
+    public static final float HALF_WIDTH = 5F;
+    private static final float MAX_HEIGHT = 7F;
+    private static final double STEP = 0.5;
+    private static final double HALF_DEPTH = 0.55;
     private static final int LIFE = 24;
     private final Set<Integer> hit = new HashSet<>();
     private Vec3 direction;
-    private Vec3 origin;
+    private double baseY = Double.NaN;
     private int damage;
     private boolean surfing;
 
@@ -40,9 +43,8 @@ public final class TidalWave extends Projectile {
         this(TheKerllos.TIDAL_WAVE.get(), owner.level());
         setOwner(owner);
         setYRot(owner.getYRot());
-        origin = owner.position();
-        direction = Vec3.directionFromRotation(0, getYRot());
-        setPos(origin);
+        baseY = owner.getY();
+        setPos(owner.position());
         damage = 6 + 3 * layers;
         surfing = owner.isInWaterOrBubble();
     }
@@ -53,12 +55,12 @@ public final class TidalWave extends Projectile {
 
     public static float heightAt(float age) {
         float phase = Mth.clamp(Math.min(age / 6F, (LIFE - age) / 7F), 0, 1);
-        return 2.5F * phase * phase * (3 - 2 * phase);
+        return MAX_HEIGHT * phase * phase * (3 - 2 * phase);
     }
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(HALF_WIDTH + 1);
+        return getBoundingBox().inflate(HALF_WIDTH + 1, 0, HALF_WIDTH + 1).expandTowards(0, MAX_HEIGHT, 0);
     }
 
     @Override
@@ -67,21 +69,24 @@ public final class TidalWave extends Projectile {
         if (level().isClientSide) {
             if (tickCount < LIFE) {
                 Vec3 forward = Vec3.directionFromRotation(0, getYRot());
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < 8; i++) {
                     double side = (random.nextDouble() * 2 - 1) * HALF_WIDTH;
                     level().addParticle(ParticleTypes.SPLASH, getX() + side * forward.z,
-                            getY() + heightAt(tickCount) * 0.9, getZ() - side * forward.x,
+                            getY() + heightAt(tickCount) * (0.97 - 0.12 * side * side / (HALF_WIDTH * HALF_WIDTH)), getZ() - side * forward.x,
                             forward.x * 0.1, 0.07, forward.z * 0.1);
                 }
             }
             return;
         }
-        if (tickCount > LIFE || origin == null || !(getOwner() instanceof Player caster)
+        if (tickCount > LIFE || Double.isNaN(baseY) || !(getOwner() instanceof Player caster)
                 || !caster.isAlive() || caster.level() != level()) {
             discard();
             return;
         }
-        Vec3 next = origin.add(direction.scale(tickCount * 0.5));
+        // 从当前浪头改向，俯仰、跳跃和游泳升降都不改变浪底所在平面。
+        setYRot(caster.getYRot());
+        direction = Vec3.directionFromRotation(0, getYRot());
+        Vec3 next = new Vec3(getX() + STEP * direction.x, baseY, getZ() + STEP * direction.z);
         if (!level().hasChunkAt(BlockPos.containing(next)) || !clear(position().add(0, 0.45, 0), next.add(0, 0.45, 0))) {
             discard();
             return;
@@ -96,15 +101,19 @@ public final class TidalWave extends Projectile {
         }
         float height = heightAt(tickCount);
         if (height < 0.1F) return;
-        AABB area = new AABB(getX() - 3.6, getY() - 0.1, getZ() - 3.6,
-                getX() + 3.6, getY() + height, getZ() + 3.6);
+        // 只扫描旋转后的浪面包围盒，避免沿坐标轴推进时遍历整片方形区域。
+        double spanX = HALF_WIDTH * Math.abs(direction.z) + HALF_DEPTH * Math.abs(direction.x);
+        double spanZ = HALF_WIDTH * Math.abs(direction.x) + HALF_DEPTH * Math.abs(direction.z);
+        AABB area = new AABB(getX() - spanX, baseY, getZ() - spanZ,
+                getX() + spanX, baseY + height, getZ() + spanZ);
+        Vec3 front = position().add(0, Math.min(0.6, height * 0.5), 0);
         for (Entity target : level().getEntities(this, area.expandTowards(direction.scale(4)), e -> e != caster
                 && e.isAlive() && !e.isSpectator() && (e instanceof LivingEntity || e instanceof Projectile))) {
             if (hit.contains(target.getId()) || caster.isAlliedTo(target)
                     || target instanceof Player player && !caster.canHarmPlayer(player)
                     || !intersectsFront(target)) continue;
             Vec3 center = target.getBoundingBox().getCenter();
-            if (!clear(origin.add(0, 0.6, 0), center)) continue;
+            if (!clear(front, center)) continue;
             if (target instanceof LivingEntity living) {
                 hit.add(target.getId());
                 if (living.hurt(damageSources().indirectMagic(this, caster), damage)) {
@@ -131,7 +140,7 @@ public final class TidalWave extends Projectile {
                 Mth.floor(area.maxX), Mth.floor(area.maxY), Mth.floor(area.maxZ))) {
             if (inside(pos.getX() + 0.5, pos.getZ() + 0.5, 0.25) && level().hasChunkAt(pos)
                     && level().getBlockState(pos).is(BlockTags.FIRE) && caster.mayInteract(level(), pos)
-                    && clear(origin.add(0, 0.6, 0), Vec3.atCenterOf(pos))) {
+                    && clear(front, Vec3.atCenterOf(pos))) {
                 level().removeBlock(pos, false);
             }
         }
@@ -146,7 +155,7 @@ public final class TidalWave extends Projectile {
         double approach = velocity.dot(direction);
         if (approach >= 0) return false;
         double distance = target.position().subtract(position()).dot(direction);
-        double time = distance / (0.5 - approach);
+        double time = distance / (STEP - approach);
         if (time < 0 || time > 1) return false;
         Vec3 cross = target.position().add(velocity.scale(time));
         return cross.y >= getY() - radius && cross.y <= getY() + heightAt(tickCount + (float) time)
@@ -156,8 +165,7 @@ public final class TidalWave extends Projectile {
     private boolean inside(double x, double z, double radius) {
         double dx = x - getX(), dz = z - getZ();
         return Math.abs(dx * direction.z - dz * direction.x) <= HALF_WIDTH + radius
-                && Math.abs(dx * direction.x + dz * direction.z) <= 0.55 + radius
-                && (x - origin.x) * direction.x + (z - origin.z) * direction.z >= 0;
+                && Math.abs(dx * direction.x + dz * direction.z) <= HALF_DEPTH + radius;
     }
 
     private boolean clear(Vec3 start, Vec3 end) {

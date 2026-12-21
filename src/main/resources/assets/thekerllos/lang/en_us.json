@@ -16,7 +16,7 @@
   "item.thekerllos.tidal_oath": "Tidal Oath",
   "entity.thekerllos.tidal_wave": "Undertow",
   "entity.thekerllos.thrown_tidal_oath": "Thrown Tidal Oath",
-  "tooltip.thekerllos.tidal_oath.layers": "Source · Tide %s / 5",
+  "tooltip.thekerllos.tidal_oath.layers": "Tide %s / 5",
   "tooltip.thekerllos.tidal_oath.passive": "Gather Tide · Gain a stack per 10 seconds held in water or rain.",
   "tooltip.thekerllos.tidal_oath.bonus": "Each adds 4% movement speed and 5% knockback resistance.",
   "tooltip.thekerllos.tidal_oath.cast": "Undertow · Right-click to spend all stacks for 6 damage + 3 per stack.",

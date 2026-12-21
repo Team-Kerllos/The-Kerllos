@@ -117,13 +117,43 @@ public final class TidalOathGameTests {
         player.level().addFreshEntity(snow);
         player.weapon.use(player.level(), player, HAND);
         var wave = player.level().getEntitiesOfClass(TidalWave.class, player.getBoundingBox()).get(0);
-        wave.tickCount = 6;
-        wave.tick();
+        for (int i = 0; i < 6; i++) {
+            wave.tickCount++;
+            wave.tick();
+        }
         helper.assertTrue(target.getHealth() == 4 && player.getDeltaMovement().z == 0, "零层伤害 6，陆地不前冲");
         helper.assertTrue(snow.getDeltaMovement().z > 0, "高速迎面弹射物应在穿浪前反弹");
         player.setShiftKeyDown(true);
         player.weapon.use(player.level(), player, HAND);
         helper.assertTrue(player.isUsingItem(), "逆流冷却不应影响投掷");
+        wave.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void waveTurnsOnLevelPlane(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        player.setXRot(-80);
+        var wave = new TidalWave(player, 0);
+        Vec3 start = player.position();
+        for (int i = 0; i < 6; i++) {
+            wave.tickCount++;
+            wave.tick();
+        }
+        helper.assertTrue(wave.position().distanceTo(start.add(0, 0, 3)) < 0.001
+                && TidalWave.heightAt(6) == 7, "仰视不抬高浪底，浪峰应升至七格");
+        player.setYRot(-90);
+        player.setXRot(80);
+        player.setPos(start.add(0, 2, 0));
+        var edge = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.0, 8.5, 10.3));
+        var outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.0, 2, 11.3));
+        var above = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.0, 9.2, 5.5));
+        wave.tickCount++;
+        wave.tick();
+        helper.assertTrue(wave.position().distanceTo(start.add(0.5, 0, 3)) < 0.001,
+                "转身后应从当前浪头水平推进，不能绕起点瞬移或跟随玩家升降");
+        helper.assertTrue(edge.getHealth() == 4 && outside.getHealth() == 10 && above.getHealth() == 10,
+                "转弯后的浪面应宽十格、高七格");
         wave.discard();
         helper.succeed();
     }
