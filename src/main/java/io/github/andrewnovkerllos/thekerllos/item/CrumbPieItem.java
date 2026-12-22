@@ -82,9 +82,9 @@ public final class CrumbPieItem extends Item {
     @Override
     public void appendHoverText(final ItemStack stack, @Nullable final Level level,
                                 final List<Component> lines, final TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.thekerllos.crumb_pie.headline")
+        lines.add(Component.translatable("tooltip.thekerllos.xie_pie.headline")
                 .withStyle(style -> style.withColor(0xFFAE42).withBold(true)));
-        lines.add(Component.translatable("tooltip.thekerllos.crumb_pie.uses", remaining(stack), stack.getMaxDamage())
+        lines.add(Component.translatable("tooltip.thekerllos.xie_pie.uses", remaining(stack), stack.getMaxDamage())
                 .withStyle(ChatFormatting.GOLD));
     }
 

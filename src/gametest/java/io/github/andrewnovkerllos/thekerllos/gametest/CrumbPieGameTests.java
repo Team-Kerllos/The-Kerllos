@@ -38,6 +38,7 @@ import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +88,11 @@ public final class CrumbPieGameTests {
         }
         final var pieRecipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
         final ItemStack pie = pieRecipe.assemble(input, level.registryAccess());
+        helper.assertTrue("thekerllos:xie_pie".equals(
+                        String.valueOf(ForgeRegistries.ITEMS.getKey(TheKerllos.CRUMB_PIE.get())))
+                        && "thekerllos:xie_pie_slice".equals(
+                        String.valueOf(ForgeRegistries.ITEMS.getKey(TheKerllos.CRUMB_PIE_SLICE.get()))),
+                "屑派与切块屑派物品注册 ID 必须为 thekerllos:xie_pie 与 thekerllos:xie_pie_slice");
         helper.assertTrue(pie.is(TheKerllos.CRUMB_PIE.get())
                         && pie.getMaxDamage() == 114
                         && CrumbPieItem.remaining(pie) == 114

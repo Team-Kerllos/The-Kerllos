@@ -214,8 +214,8 @@ public final class TheKerllos {
     public static final RegistryObject<Item> FRUIT_CRUMB = ITEMS.register("fruit_crumb",
             () -> new Item(new Item.Properties()));
     /** 屑派与切块屑派（切块屑派不可食用，仅作合成材料）。 */
-    public static final RegistryObject<Item> CRUMB_PIE = ITEMS.register("crumb_pie", CrumbPieItem::new);
-    public static final RegistryObject<Item> CRUMB_PIE_SLICE = ITEMS.register("crumb_pie_slice",
+    public static final RegistryObject<Item> CRUMB_PIE = ITEMS.register("xie_pie", CrumbPieItem::new);
+    public static final RegistryObject<Item> CRUMB_PIE_SLICE = ITEMS.register("xie_pie_slice",
             () -> new Item(new Item.Properties()));
 
     /** Mystic leaf: shearing oak leaves (5%) or spruce leaves (15%), Fortune scales the count. */
@@ -880,6 +880,10 @@ public final class TheKerllos {
                 if (mapping.getKey().getPath().equals("multiblock_debug_tool")) {
                     // 旧调试工具已删除，读取旧世界时跳过该物品。
                     mapping.ignore();
+                } else if (mapping.getKey().getPath().equals("crumb_pie")) {
+                    mapping.remap(CRUMB_PIE.get());
+                } else if (mapping.getKey().getPath().equals("crumb_pie_slice")) {
+                    mapping.remap(CRUMB_PIE_SLICE.get());
                 }
             }
         }

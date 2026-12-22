@@ -89,7 +89,7 @@ public final class ManaTooltip {
         if (event.getItemStack().is(TheKerllos.CRUMB_PIE.get())) {
             if (Screen.hasShiftDown()) {
                 for (String line : new String[]{"food", "pulse", "fragile", "repair"}) {
-                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.crumb_pie." + line)
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.xie_pie." + line)
                             .withStyle(style -> style.withColor(0x79EBCD)));
                 }
             } else {

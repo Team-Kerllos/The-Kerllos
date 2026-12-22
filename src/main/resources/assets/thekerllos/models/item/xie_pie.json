@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "thekerllos:item/crumb_pie"
+    "layer0": "thekerllos:item/xie_pie"
   }
 }
