@@ -111,11 +111,12 @@ public final class ItemAbilityGameTests {
         boundary.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 4));
         boundary.setAbsorptionAmount(4);
         final float maxHealth = boundary.getMaxHealth();
-        helper.runAfterDelay(56, () -> assertHealth(helper, boundary, maxHealth));
-        helper.runAfterDelay(63, () -> assertHealth(helper, boundary, maxHealth * 0.90F));
-        helper.runAfterDelay(123, () -> assertHealth(helper, boundary, maxHealth * 0.81F));
+        helper.runAfterDelay(26, () -> assertHealth(helper, boundary, maxHealth));
+        helper.runAfterDelay(33, () -> assertHealth(helper, boundary, maxHealth * 0.80F));
+        helper.runAfterDelay(63, () -> assertHealth(helper, boundary, maxHealth * 0.64F));
+        helper.runAfterDelay(153, () -> assertHealth(helper, boundary, maxHealth * 0.32768F));
         helper.runAfterDelay(170, () -> {
-            assertHealth(helper, boundary, maxHealth * 0.66F);
+            assertHealth(helper, boundary, maxHealth * 0.17768F);
             helper.assertTrue(boundary.getAbsorptionAmount() == 4,
                     "Expiry damage must bypass resistance and preserve absorption hearts");
             boundary.discard();

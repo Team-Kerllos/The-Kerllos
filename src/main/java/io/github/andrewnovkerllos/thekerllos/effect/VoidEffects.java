@@ -33,7 +33,7 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class VoidEffects {
     public static final int VOID_COLOR = 0x000080;
-    private static final int DRAIN_INTERVAL = 60;
+    private static final int DRAIN_INTERVAL = 30;
     private static final String DRAIN_TICKS = "thekerllos:annihilation_drain_ticks";
     private static final ResourceKey<DamageType> ANNIHILATION_DAMAGE = ResourceKey.create(
             Registries.DAMAGE_TYPE, new ResourceLocation(TheKerllos.MODID, "annihilation"));
@@ -178,7 +178,7 @@ public final class VoidEffects {
             if (elapsed >= DRAIN_INTERVAL) {
                 data.remove(DRAIN_TICKS);
                 if (!(entity instanceof Player player) || !player.getAbilities().invulnerable) {
-                    entity.setHealth(entity.getHealth() * 0.90F);
+                    entity.setHealth(entity.getHealth() * 0.80F);
                 }
             } else {
                 data.putInt(DRAIN_TICKS, elapsed);
