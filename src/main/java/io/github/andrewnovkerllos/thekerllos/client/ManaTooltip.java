@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 
 import com.mojang.datafixers.util.Either;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
@@ -75,6 +76,31 @@ public final class ManaTooltip {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.tidal_oath." + line)
                             .withStyle(style -> style.withColor(0x79EBCD)));
                 }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (event.getItemStack().is(TheKerllos.DAY_NIGHT_CYCLE.get())) {
+            int sun = DayNightCycleItem.sunLayers(event.getItemStack());
+            int moon = DayNightCycleItem.moonLayers(event.getItemStack());
+            event.getToolTip().add(Math.min(1, event.getToolTip().size()),
+                    Component.translatable("tooltip.thekerllos.day_night_cycle.sun", sun)
+                            .withStyle(style -> style.withColor(0xFCE49E))
+                            .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                            .append(Component.translatable("tooltip.thekerllos.day_night_cycle.moon", moon)
+                                    .withStyle(style -> style.withColor(0x7DAEEB))));
+            if (Screen.hasShiftDown()) {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.passive_day")
+                        .withStyle(style -> style.withColor(0xFCE49E)));
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.passive_night")
+                        .withStyle(style -> style.withColor(0x7DAEEB)));
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.passive_stack")
+                        .withStyle(style -> style.withColor(0xB6C8DC)));
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.active")
+                        .withStyle(style -> style.withColor(0x22E2A2)));
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.active_bonus")
+                        .withStyle(style -> style.withColor(0x79EBCD)));
             } else {
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
                         .withStyle(ChatFormatting.GRAY));

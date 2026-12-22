@@ -3,10 +3,12 @@ package io.github.andrewnovkerllos.thekerllos.mana;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,10 +21,16 @@ import net.minecraftforge.fml.common.Mod;
 public final class ManaRecovery {
     /** Persistent-data key holding the recovery interval in ticks. */
     public static final String RATE_KEY = "thekerllos:mana_recover";
+    /** 昼夜轮生平衡状态 +50% 本源自然恢复时的 0.5 点余量标记，确保低恢复量也能精确提升 50%。 */
+    private static final String SOURCE_HALF_CARRY_KEY = "thekerllos:source_recover_half_carry";
     /** 20 ticks per point, i.e. one point per second. */
     public static final int DEFAULT_RATE = 20;
 
     private ManaRecovery() {
+    }
+
+    public static void clearSourceHalfCarry(final Player player) {
+        player.getPersistentData().remove(SOURCE_HALF_CARRY_KEY);
     }
 
     public static int getRate(final ServerPlayer player) {
@@ -90,7 +98,15 @@ public final class ManaRecovery {
             final int cap = capacities[attribute.ordinal()];
             final int value = ManaStorage.get(peek, attribute);
             if (value < cap) {
-                final int step = recoveryAmountFor(cap);
+                int step = recoveryAmountFor(cap);
+                boolean boostedSource = attribute == ManaAttribute.MANA1 && DayNightCycleItem.isBalanced(player);
+                boolean nextCarry = false;
+                if (boostedSource && step > 0) {
+                    boolean hadCarry = player.getPersistentData().getBoolean(SOURCE_HALF_CARRY_KEY);
+                    long doubled = (long) step * 3L + (hadCarry ? 1L : 0L);
+                    step = (int) Math.min(Integer.MAX_VALUE, doubled / 2L);
+                    nextCarry = (doubled & 1L) != 0L;
+                }
                 final int gain = (int) Math.min(step, Math.min(cap - value, poolMax - currentTotal));
                 if (gain > 0) {
                     if (current == null) {
@@ -99,6 +115,13 @@ public final class ManaRecovery {
                     ManaStorage.set(current, attribute, value + gain);
                     currentTotal += gain;
                     changed = true;
+                    if (boostedSource) {
+                        if (nextCarry) {
+                            player.getPersistentData().putBoolean(SOURCE_HALF_CARRY_KEY, true);
+                        } else {
+                            player.getPersistentData().remove(SOURCE_HALF_CARRY_KEY);
+                        }
+                    }
                 }
             }
         }

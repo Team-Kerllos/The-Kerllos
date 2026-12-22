@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.network;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.FateCrossbowItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
 import net.minecraft.world.entity.player.Player;
@@ -20,8 +21,9 @@ import java.util.function.LongConsumer;
 /** Common-side channel; no net.minecraft.client class is referenced by its handler. */
 public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
-    // fourth-state visibility, weapon flash color, undertow deadline, active skill A, wind deadline, fate deadline.
-    private static final String PROTOCOL = "9";
+    // fourth-state visibility, weapon flash color, undertow deadline, active skill A, wind deadline,
+    // fate deadline, day-night slash request.
+    private static final String PROTOCOL = "10";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
@@ -89,6 +91,13 @@ public final class DomainNetwork {
                 .decoder(buffer -> new FateCooldown(buffer.readLong()))
                 .consumerMainThread((packet, context) -> fateReceiver.accept(packet.readyAt()))
                 .add();
+        CHANNEL.messageBuilder(DayNightSlashRequest.class, 9, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((packet, buffer) -> { })
+                .decoder(buffer -> new DayNightSlashRequest())
+                .consumerMainThread((packet, context) -> {
+                    ServerPlayer sender = context.get().getSender();
+                    if (sender != null) DayNightCycleItem.tryLaunchSlash(sender);
+                }).add();
         registered = true;
     }
 
@@ -123,8 +132,13 @@ public final class DomainNetwork {
     }
 
     private record ActiveSkillA() { }
+    private record DayNightSlashRequest() { }
     private record WindCooldown(long readyAt) { }
     private record FateCooldown(long readyAt) { }
+
+    public static void requestDayNightSlash() {
+        CHANNEL.sendToServer(new DayNightSlashRequest());
+    }
 
     public static void setFateReceiver(LongConsumer receiver) {
         fateReceiver = receiver;

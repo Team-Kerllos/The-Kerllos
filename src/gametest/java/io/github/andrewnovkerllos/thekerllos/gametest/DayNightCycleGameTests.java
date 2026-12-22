@@ -1,0 +1,311 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.entity.DayNightSlash;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
+import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+@GameTestHolder(TheKerllos.MODID)
+@PrefixGameTestTemplate(false)
+public final class DayNightCycleGameTests {
+    private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
+
+    private DayNightCycleGameTests() {
+    }
+
+    private static FakePlayer newHolder(GameTestHelper helper, String name) {
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+        player.setPos(helper.absoluteVec(new Vec3(4.5, 2.0, 2.5)));
+        player.setYRot(0.0F);
+        player.setXRot(0.0F);
+        player.setItemInHand(HAND, new ItemStack(TheKerllos.DAY_NIGHT_CYCLE.get()));
+        return player;
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void baseStatsAndRegistryContract(GameTestHelper helper) {
+        ItemStack stack = new ItemStack(TheKerllos.DAY_NIGHT_CYCLE.get());
+        double attackDamage = 1.0d;
+        for (AttributeModifier mod : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
+            attackDamage += mod.getAmount();
+        }
+        double attackSpeed = 4.0d;
+        for (AttributeModifier mod : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_SPEED)) {
+            attackSpeed += mod.getAmount();
+        }
+        helper.assertTrue(Math.abs(attackDamage - 8.0d) < 1.0E-4d,
+                "昼夜轮生基础伤害应为 8，实际 " + attackDamage);
+        helper.assertTrue(Math.abs(attackSpeed - 1.6d) < 1.0E-4d,
+                "昼夜轮生攻击速度应为 1.6，实际 " + attackSpeed);
+        helper.assertTrue(stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST),
+                "昼夜轮生必须在富集池黑名单内");
+        helper.assertTrue(ManaTooltipText.isManaFrameWeapon(stack),
+                "昼夜轮生应支持含魔武器霓虹边框");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 60, batch = "day_night_time")
+    public static void passiveDayNightTwilightAndPersistence(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long savedTime = level.getDayTime();
+        FakePlayer player = newHolder(helper, "dn-passive");
+        ItemStack weapon = player.getMainHandItem();
+        try {
+            // 1. 白昼（6000）：额外 5%~30% 伤害 + 每 5 次攻击叠 1 层日辉，不回血
+            level.setDayTime(6000L);
+            helper.assertTrue(DayNightCycleItem.isDay(level) && !DayNightCycleItem.isTwilight(level),
+                    "6000 应判定为白昼非晨昏");
+            var dummy = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.5));
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0d);
+            dummy.setHealth(200.0F);
+            player.setHealth(10.0F);
+            for (int i = 0; i < 5; i++) {
+                float before = dummy.getHealth();
+                dummy.invulnerableTime = 0;
+                helper.assertTrue(dummy.hurt(player.damageSources().playerAttack(player), 8.0F),
+                        "白昼第 " + (i + 1) + " 次攻击应命中");
+                float dealt = before - dummy.getHealth();
+                helper.assertTrue(dealt >= 8.0F * 1.049F && dealt <= 8.0F * 1.301F,
+                        "白昼伤害应在 8.4..10.4 区间，实际 " + dealt);
+            }
+            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.sunHits(weapon) == 0,
+                    "白昼 5 次有效攻击应获得 1 层日辉");
+            helper.assertTrue(DayNightCycleItem.moonLayers(weapon) == 0 && DayNightCycleItem.moonHits(weapon) == 0,
+                    "白昼不应积累月华");
+            helper.assertTrue(Math.abs(player.getHealth() - 10.0F) < 1.0E-4F,
+                    "白昼攻击不应触发夜晚吸血");
+
+            // 2. 夜晚（18000）：不加白昼伤，吸血造成伤害的 5%~30%，每 5 次叠 1 层月华，且保留日辉
+            level.setDayTime(18000L);
+            helper.assertTrue(!DayNightCycleItem.isDay(level) && !DayNightCycleItem.isTwilight(level),
+                    "18000 应判定为夜晚非晨昏");
+            for (int i = 0; i < 5; i++) {
+                float beforeMob = dummy.getHealth();
+                player.setHealth(10.0F);
+                dummy.invulnerableTime = 0;
+                helper.assertTrue(dummy.hurt(player.damageSources().playerAttack(player), 8.0F),
+                        "夜晚第 " + (i + 1) + " 次攻击应命中");
+                float dealt = beforeMob - dummy.getHealth();
+                float healed = player.getHealth() - 10.0F;
+                helper.assertTrue(Math.abs(dealt - 8.0F) < 1.0E-4F,
+                        "夜晚不应附加白昼增伤，实际 " + dealt);
+                helper.assertTrue(healed >= 8.0F * 0.049F && healed <= 8.0F * 0.301F,
+                        "夜晚吸血应在 0.4..2.4 区间，实际 " + healed);
+            }
+            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
+                    "夜晚 5 次攻击后应拥有 1 层月华并跨昼夜保留 1 层日辉");
+
+            // 3. 黎明与黄昏：验证 10% 概率双触发
+            level.setDayTime(23500L);
+            helper.assertTrue(DayNightCycleItem.isTwilight(level), "23500 应属于黎明晨昏时段");
+            level.setDayTime(12000L);
+            helper.assertTrue(DayNightCycleItem.isTwilight(level), "12000 应属于黄昏晨昏时段");
+            long dualSeed = 0L;
+            do {
+                player.getRandom().setSeed(++dualSeed);
+            } while (player.getRandom().nextFloat() >= DayNightCycleItem.TWILIGHT_DUAL_CHANCE && dualSeed < 10000L);
+            player.getRandom().setSeed(dualSeed);
+            player.setHealth(10.0F);
+            float beforeDual = dummy.getHealth();
+            dummy.invulnerableTime = 0;
+            dummy.hurt(player.damageSources().playerAttack(player), 8.0F);
+            float dualDealt = beforeDual - dummy.getHealth();
+            helper.assertTrue(dualDealt > 8.39F && player.getHealth() > 10.3F,
+                    "黄昏命中 10% 双触发时应同时增伤与吸血");
+            helper.assertTrue(DayNightCycleItem.sunHits(weapon) == 1 && DayNightCycleItem.moonHits(weapon) == 1,
+                    "黄昏双触发应同时积累日辉与月华");
+
+            // 4. 20 层上限验证
+            DayNightCycleItem.setLayers(weapon, 20, 20);
+            for (int i = 0; i < 10; i++) {
+                DayNightCycleItem.recordSunHit(weapon);
+                DayNightCycleItem.recordMoonHit(weapon);
+            }
+            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 20 && DayNightCycleItem.moonLayers(weapon) == 20,
+                    "日辉与月华各自上限必须锁死在 20 层");
+            dummy.discard();
+        } finally {
+            level.setDayTime(savedTime);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void activeBalanceSpeedDualEffectsAndSourceRecovery(GameTestHelper helper) {
+        FakePlayer player = newHolder(helper, "dn-active");
+        ItemStack weapon = player.getMainHandItem();
+        double baseSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+
+        // 叠层不足时拒绝施放
+        DayNightCycleItem.setLayers(weapon, 1, 0);
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL,
+                "缺少月华时应拒绝开启日月同辉");
+        helper.assertFalse(DayNightCycleItem.isBalanced(player), "失败后不应进入平衡状态");
+
+        // 拥有 2/2 层：开启消耗 1/1，立即获得 10 秒平衡与 +15% 移速，且无冷却可连续施放
+        DayNightCycleItem.setLayers(weapon, 2, 2);
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction(),
+                "拥有日辉与月华各 1 层以上应能开启日月同辉");
+        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
+                "应各自消耗 1 层日辉与月华");
+        helper.assertTrue(DayNightCycleItem.isBalanced(player)
+                && DayNightCycleItem.balanceRemainingTicks(player) == DayNightCycleItem.BALANCE_DURATION_TICKS,
+                "应立即进入 200 刻平衡状态");
+        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - baseSpeed * 1.15d) < 1.0E-5d,
+                "平衡状态移速应提高 15%");
+
+        // 无冷却验证：立刻再次右键成功消耗剩余 1/1 层
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction(),
+                "日月同辉无冷却，叠层充足时可立即再次释放");
+        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 0 && DayNightCycleItem.moonLayers(weapon) == 0,
+                "二次施放应再各消耗 1 层");
+
+        // 平衡期间攻击必同时触发白昼增伤 + 夜晚吸血 + 双计数
+        var target = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.5));
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0d);
+        target.setHealth(100.0F);
+        player.setHealth(10.0F);
+        target.hurt(player.damageSources().playerAttack(player), 8.0F);
+        float dealt = 100.0F - target.getHealth();
+        helper.assertTrue(dealt >= 8.0F * 1.049F && player.getHealth() > 10.3F,
+                "平衡期间攻击应同时触发增伤与吸血");
+        helper.assertTrue(DayNightCycleItem.sunHits(weapon) == 1 && DayNightCycleItem.moonHits(weapon) == 1,
+                "平衡期间攻击应同时积累日辉与月华");
+
+        // 本源魔力自然恢复速度提高 50%（仅限 MANA1，且低基数通过半点余量精确 +50%）
+        var cap = ManaStorage.playerMaxTag(player);
+        var cur = ManaStorage.playerTag(player);
+        ManaStorage.set(cap, ManaAttribute.MANA1, 2000); // 基础恢复 = 1 + 5 = 6，+50% = 9
+        ManaStorage.set(cap, ManaAttribute.MANA2, 2000); // 虚无不受影响，仍为 6
+        ManaStorage.set(cur, ManaAttribute.MANA1, 0);
+        ManaStorage.set(cur, ManaAttribute.MANA2, 0);
+        ManaRecovery.restoreOne(player);
+        helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA1) == 9,
+                "平衡状态下本源自然恢复应由 6 提升至 9 (+50%)，实际 " + ManaStorage.get(cur, ManaAttribute.MANA1));
+        helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA2) == 6,
+                "非本源属性自然恢复不应受日月同辉加成");
+
+        // 低基数（cap=100，基础恢复=1）：2 次恢复应精确获得 3 点（+50%）
+        ManaStorage.set(cap, ManaAttribute.MANA1, 100);
+        ManaStorage.set(cur, ManaAttribute.MANA1, 0);
+        ManaRecovery.clearSourceHalfCarry(player);
+        ManaRecovery.restoreOne(player);
+        ManaRecovery.restoreOne(player);
+        helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA1) == 3,
+                "低恢复基数下两次恢复应共得 3 点（精确 +50%），实际 " + ManaStorage.get(cur, ManaAttribute.MANA1));
+
+        // 平衡结束后，移速与本源恢复立即回归常态
+        DayNightCycleItem.setBalanceUntil(player, player.level().getGameTime());
+        DayNightCycleItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        helper.assertFalse(DayNightCycleItem.isBalanced(player), "到期后平衡状态应结束");
+        helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - baseSpeed) < 1.0E-5d,
+                "平衡结束后应移除 15% 移速增益");
+        ManaStorage.set(cap, ManaAttribute.MANA1, 2000);
+        ManaStorage.set(cur, ManaAttribute.MANA1, 0);
+        ManaRecovery.restoreOne(player);
+        helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA1) == 6,
+                "平衡结束后本源恢复应回归基础值 6");
+
+        target.discard();
+        player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void piercingDualSlashAndWallBlocking(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FakePlayer player = newHolder(helper, "dn-slash");
+        player.setPos(helper.absoluteVec(new Vec3(4.5, 2.0, 1.5)));
+        player.setYRot(0.0F);
+        player.setXRot(0.0F);
+        ItemStack weapon = player.getMainHandItem();
+
+        // 非平衡状态下不应发射剑气
+        helper.assertFalse(DayNightCycleItem.tryLaunchSlash(player), "未开启日月同辉时不应发射剑气");
+
+        DayNightCycleItem.setLayers(weapon, 1, 1);
+        weapon.use(level, player, HAND);
+
+        var mob1 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.0));
+        var mob2 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 6.5));
+        var mob3 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 9.0));
+        // 在 z=10 筑起石墙，墙后 z=11.5 放一只生物验证不穿墙
+        for (int dx = 3; dx <= 5; dx++) {
+            for (int dy = 2; dy <= 4; dy++) {
+                helper.setBlock(new BlockPos(dx, dy, 10), Blocks.STONE);
+            }
+        }
+        var behindWall = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 11.5));
+        for (var m : new net.minecraft.world.entity.LivingEntity[]{mob1, mob2, mob3, behindWall}) {
+            m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30.0d);
+            m.setHealth(30.0F);
+        }
+
+        helper.assertTrue(DayNightCycleItem.tryLaunchSlash(player), "平衡状态下应成功发射双色剑气");
+        var slashes = level.getEntitiesOfClass(DayNightSlash.class, player.getBoundingBox().inflate(3.0d));
+        helper.assertTrue(slashes.size() == 1, "应只生成一道双色剑气");
+        DayNightSlash slash = slashes.get(0);
+
+        // 验证网络包同步不破坏锁定朝向
+        var type = TheKerllos.DAY_NIGHT_SLASH.get();
+        var replica = new DayNightSlash(type, level);
+        new ServerEntity(level, slash, type.updateInterval(), type.trackDeltas(), p -> {})
+                .sendPairingData(player, packet -> {
+                    if (packet instanceof ClientboundAddEntityPacket spawn) {
+                        replica.recreateFromPacket(spawn);
+                    } else if (packet instanceof ClientboundSetEntityMotionPacket motion) {
+                        replica.lerpMotion(motion.getXa() / 8000.0, motion.getYa() / 8000.0, motion.getZa() / 8000.0);
+                    }
+                });
+        helper.assertTrue(Math.abs(replica.getYRot() - slash.getYRot()) < 0.01F,
+                "剑气速度同步后不应覆盖水平朝向");
+
+        for (int i = 0; i < DayNightSlash.LIFE + 2 && !slash.isRemoved(); i++) {
+            level.tickNonPassenger(slash);
+        }
+
+        helper.assertTrue(Math.abs(mob1.getHealth() - 22.0F) < 0.01F
+                && Math.abs(mob2.getHealth() - 22.0F) < 0.01F
+                && Math.abs(mob3.getHealth() - 22.0F) < 0.01F,
+                "双色剑气应贯穿路径上全部三只生物并各造成一次 8 点伤害");
+        helper.assertTrue(Math.abs(behindWall.getHealth() - 30.0F) < 0.01F,
+                "剑气遇石墙阻挡后应消散且不伤害墙后生物");
+        helper.assertTrue(slash.isRemoved(), "撞墙后剑气实体应移除");
+
+        mob1.discard();
+        mob2.discard();
+        mob3.discard();
+        behindWall.discard();
+        player.discard();
+        helper.succeed();
+    }
+}

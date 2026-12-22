@@ -19,9 +19,11 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
+import io.github.andrewnovkerllos.thekerllos.entity.DayNightSlash;
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
 import io.github.andrewnovkerllos.thekerllos.item.FateCrossbowItem;
 import io.github.andrewnovkerllos.thekerllos.entity.WindField;
@@ -185,6 +187,8 @@ public final class TheKerllos {
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
+    public static final RegistryObject<Item> DAY_NIGHT_CYCLE = ITEMS.register("day_night_cycle",
+            DayNightCycleItem::new);
     public static final RegistryObject<Item> FATE_CROSSBOW = ITEMS.register("fate_crossbow", FateCrossbowItem::new);
     public static final RegistryObject<Item> WIND_PERCH_BOW = ITEMS.register("wind_perch_bow", WindPerchBowItem::new);
     public static final RegistryObject<Item> TIDAL_OATH = ITEMS.register("tidal_oath", TidalOathItem::new);
@@ -744,6 +748,9 @@ public final class TheKerllos {
     public static final RegistryObject<Item> ICE_BOLT = ITEMS.register("ice_bolt",
             () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<EntityType<DayNightSlash>> DAY_NIGHT_SLASH = ENTITIES.register("day_night_slash",
+            () -> EntityType.Builder.<DayNightSlash>of(DayNightSlash::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(1).noSave().build("day_night_slash"));
     public static final RegistryObject<EntityType<FateArrow>> FATE_ARROW = ENTITIES.register("fate_arrow",
             () -> EntityType.Builder.<FateArrow>of(FateArrow::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(6).updateInterval(1).noSave().build("fate_arrow"));
@@ -785,6 +792,7 @@ public final class TheKerllos {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
+                        output.accept(DAY_NIGHT_CYCLE.get());
                         output.accept(TIDAL_OATH.get());
                         output.accept(FATE_CROSSBOW.get());
                         output.accept(WIND_PERCH_BOW.get());
@@ -1051,6 +1059,8 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(DAY_NIGHT_SLASH.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.DayNightSlashRenderer::new);
             event.registerEntityRenderer(FATE_ARROW.get(),
                     io.github.andrewnovkerllos.thekerllos.client.FateArrowRenderer::new);
             event.registerEntityRenderer(WIND_FIELD.get(),
