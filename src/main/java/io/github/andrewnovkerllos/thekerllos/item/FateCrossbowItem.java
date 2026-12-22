@@ -2,6 +2,8 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +21,9 @@ import net.minecraft.world.level.Level;
 public final class FateCrossbowItem extends CrossbowItem {
     private static final String STAKE = "thekerllos:fate_stake";
     private static final String CASTER = "thekerllos:fate_caster";
+    private static final String READY = "thekerllos:fate_ready";
+    public static final int CHARGE_TICKS = 10;
+    private static final int COOLDOWN_TICKS = 600;
     private static final float LOAD = 4;
 
     public FateCrossbowItem() {
@@ -51,9 +56,22 @@ public final class FateCrossbowItem extends CrossbowItem {
     }
 
     @Override
+    public int getUseDuration(ItemStack stack) {
+        return CHARGE_TICKS + 3;
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
+        if (!level.isClientSide && getUseDuration(stack) - remaining == CHARGE_TICKS / 5) {
+            level.playSound(null, user.getX(), user.getY(), user.getZ(),
+                    SoundEvents.CROSSBOW_QUICK_CHARGE_3, SoundSource.PLAYERS, 0.5F, 1F);
+        }
+    }
+
+    @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
         if (level.isClientSide || !(user instanceof Player player) || !player.isAlive()
-                || getUseDuration(stack) - left < getChargeDuration(stack)) return;
+                || getUseDuration(stack) - left < CHARGE_TICKS) return;
         if (isCharged(stack)) return;
         if (player.getHealth() <= LOAD) {
             failure(player, "health");
@@ -71,13 +89,28 @@ public final class FateCrossbowItem extends CrossbowItem {
             failure(player, "empty");
             return;
         }
-        if (isArmed(stack, player)) return;
+        if (isArmed(stack, player) || cooldownProgress(player, 0) > 0) return;
         float stake = player.getHealth() / 2;
         if (stake <= 0) return;
         player.setHealth(player.getHealth() - stake);
         stack.getOrCreateTag().putFloat(STAKE, stake);
         stack.getOrCreateTag().putUUID(CASTER, player.getUUID());
+        setCooldownEnd(player, player.level().getGameTime() + COOLDOWN_TICKS);
         player.level().playSound(null, player, SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1, 0.5F);
+    }
+
+    public static void syncCooldown(ServerPlayer player) {
+        DomainNetwork.syncFate(player, player.getPersistentData().getLong(READY));
+    }
+
+    public static void setCooldownEnd(Player player, long end) {
+        player.getPersistentData().putLong(READY, end);
+        if (player instanceof ServerPlayer server) syncCooldown(server);
+    }
+
+    public static float cooldownProgress(Player player, float partialTick) {
+        long remaining = player.getPersistentData().getLong(READY) - player.level().getGameTime();
+        return Mth.clamp((remaining - partialTick) / COOLDOWN_TICKS, 0F, 1F);
     }
 
     public static boolean isArmed(ItemStack stack, Player player) {

@@ -61,6 +61,7 @@ public final class CreativeGravityStaffItem extends GlintingItem {
             }
             TidalOathItem.setCooldownEnd(player, 0);
             WindPerchBowItem.setCooldownEnd(player, 0);
+            FateCrossbowItem.setCooldownEnd(player, 0);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

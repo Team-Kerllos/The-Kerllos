@@ -64,9 +64,9 @@ public final class FateCrossbowGameTests {
         var p = shooter(h);
         var a = h.spawn(EntityType.VILLAGER, 4, 3, 5);
         var b = h.spawn(EntityType.VILLAGER, 4, 3, 7);
-        draw(p, false, 5);
+        draw(p, false, 9);
         h.assertTrue(p.getHealth() == 16 && !CrossbowItem.isCharged(p.getMainHandItem()), "未蓄满不应扣费");
-        draw(p, false, 25);
+        draw(p, false, 10);
         h.assertTrue(p.getHealth() == 12 && CrossbowItem.isCharged(p.getMainHandItem()), "无箭装填失败");
         p.getMainHandItem().use(p.level(), p, InteractionHand.MAIN_HAND);
         var arrow = shot(p);
@@ -81,7 +81,7 @@ public final class FateCrossbowGameTests {
     }
 
     private static void empower(FakePlayer p) {
-        draw(p, false, 25);
+        draw(p, false, 10);
         DomainNetwork.handleSkillA(p);
     }
 
@@ -113,8 +113,8 @@ public final class FateCrossbowGameTests {
         var arrow = fire(p);
         arrow.tick();
         arrow.discard();
-        h.assertTrue(!target.isAlive() && p.getHealth() == 12 && p.getEffect(MobEffects.ABSORPTION).getDuration() == 400
-                && p.getEffect(MobEffects.ABSORPTION).getAmplifier() == 0
+        h.assertTrue(!target.isAlive() && p.getHealth() == 12 && p.getEffect(MobEffects.REGENERATION).getDuration() == 100
+                && p.getEffect(MobEffects.REGENERATION).getAmplifier() == 2
                 && !p.hasEffect(MobEffects.BLINDNESS), "击杀应返还全部献祭，不退装填费");
         h.succeed();
     }
@@ -123,7 +123,7 @@ public final class FateCrossbowGameTests {
     public static void fateMiss(GameTestHelper h) {
         var p = shooter(h);
         p.setHealth(4);
-        draw(p, false, 25);
+        draw(p, false, 10);
         h.assertTrue(!CrossbowItem.isCharged(p.getMainHandItem()) && p.getHealth() == 4, "低血量应拒绝装填");
         p.setHealth(16);
         var target = h.spawn(EntityType.VILLAGER, 4, 3, 6);
@@ -150,7 +150,7 @@ public final class FateCrossbowGameTests {
         h.setBlock(4, 4, 6, net.minecraft.world.level.block.Blocks.STONE);
         h.runAfterDelay(7, () -> {
             h.assertTrue(guard.isBlocking(), "测试目标尚未举盾");
-            draw(p, false, 25);
+            draw(p, false, 10);
             p.getMainHandItem().use(p.level(), p, InteractionHand.MAIN_HAND);
             var arrow = shot(p);
             arrow.tick();
@@ -169,7 +169,7 @@ public final class FateCrossbowGameTests {
         h.assertTrue(DomainNetwork.skillAWeapon(p) == bow, "双持应选主手");
         DomainNetwork.handleSkillA(p);
         h.assertTrue(p.getHealth() == 16 && !CrossbowItem.isCharged(bow), "空弩不能发动技能");
-        draw(p, true, 25);
+        draw(p, true, 10);
         h.assertTrue(p.getHealth() == 12 && CrossbowItem.isCharged(bow), "潜行右键只应装填");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         p.setItemInHand(InteractionHand.OFF_HAND, bow);
@@ -188,6 +188,18 @@ public final class FateCrossbowGameTests {
         arrow.tick();
         arrow.discard();
         h.assertTrue(target.getHealth() == 55 && p.getHealth() == 9, "应按发射时的方向飞行");
+        h.assertTrue(FateCrossbowItem.cooldownProgress(p, 0) == 1F
+                && FateCrossbowItem.cooldownProgress(p, 300) == 0.5F
+                && FateCrossbowItem.cooldownProgress(p, 600) == 0F, "冷却应为六百刻");
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.FATE_CROSSBOW.get()));
+        draw(p, false, 10);
+        var second = p.getMainHandItem();
+        DomainNetwork.handleSkillA(p);
+        h.assertTrue(p.getHealth() == 5 && CrossbowItem.isCharged(second)
+                && !FateCrossbowItem.isArmed(second, p), "冷却中更换弩也不能强化，但可正常装填");
+        fire(p).discard();
+        h.assertTrue(!CrossbowItem.isCharged(second) && p.getHealth() == 5, "冷却中仍可射普通箭");
         h.succeed();
     }
 
@@ -212,21 +224,23 @@ public final class FateCrossbowGameTests {
         var p = shooter(h);
         var target = h.spawn(EntityType.IRON_GOLEM, 5, 3, 6);
         h.setBlock(4, 4, 6, net.minecraft.world.level.block.Blocks.STONE);
-        draw(p, false, 25);
+        draw(p, false, 10);
         var arrow = fire(p);
         arrow.tick();
         var clouds = p.level().getEntitiesOfClass(AreaEffectCloud.class, p.getBoundingBox().inflate(5),
                 cloud -> cloud.getOwner() == p);
         h.assertTrue(clouds.size() == 1, "落点应生成一团虚无雾");
         var cloud = clouds.get(0);
+        h.assertTrue(cloud.getRadius() == 1 && cloud.getDuration() == 60, "雾团范围或持续时间不正确");
+        target.setPos(cloud.getX() + 0.75, cloud.getY(), cloud.getZ());
         for (int i = 0; i < 5; i++) h.getLevel().tickNonPassenger(cloud);
         var effect = target.getEffect(VoidEffects.ANNIHILATION.get());
         h.assertTrue(effect != null && effect.getDuration() == 200 && effect.getAmplifier() == 1,
                 "接触雾团应获得湮灭Ⅱ十秒");
-        for (int i = 5; i < 99; i++) h.getLevel().tickNonPassenger(cloud);
+        for (int i = 5; i < 59; i++) h.getLevel().tickNonPassenger(cloud);
         h.assertTrue(!cloud.isRemoved(), "雾团提前消散");
         h.getLevel().tickNonPassenger(cloud);
-        h.assertTrue(cloud.isRemoved(), "五秒后雾团应消散");
+        h.assertTrue(cloud.isRemoved(), "三秒后雾团应消散");
         h.succeed();
     }
 

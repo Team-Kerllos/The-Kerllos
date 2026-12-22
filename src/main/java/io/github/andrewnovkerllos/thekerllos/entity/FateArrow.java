@@ -66,9 +66,9 @@ public final class FateArrow extends AbstractArrow {
         if (!level().isClientSide && !isRemoved()) {
             Vec3 pos = hit.getLocation();
             var cloud = new AreaEffectCloud(level(), pos.x, pos.y, pos.z);
-            cloud.setRadius(2);
+            cloud.setRadius(1);
             cloud.setWaitTime(0);
-            cloud.setDuration(100);
+            cloud.setDuration(60);
             cloud.setParticle(TheKerllos.VOID_SMOKE.get());
             if (getOwner() instanceof LivingEntity owner) cloud.setOwner(owner);
             cloud.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 200, 1));
@@ -110,7 +110,7 @@ public final class FateArrow extends AbstractArrow {
             stake = 0;
             if (killed) {
                 player.heal(paid);
-                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400));
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 2));
             } else if (!struck.isEmpty()) {
                 player.heal(paid / 2);
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200));

@@ -874,6 +874,7 @@ public final class TheKerllos {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
+                FateCrossbowItem.syncCooldown(player);
             }
         }
 
@@ -883,6 +884,7 @@ public final class TheKerllos {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
+                FateCrossbowItem.syncCooldown(player);
             }
         }
 
@@ -893,6 +895,7 @@ public final class TheKerllos {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
+                FateCrossbowItem.syncCooldown(player);
             }
         }
 
@@ -952,11 +955,15 @@ public final class TheKerllos {
                     var player = net.minecraft.client.Minecraft.getInstance().player;
                     if (player != null) WindPerchBowItem.setCooldownEnd(player, readyAt);
                 });
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setFateReceiver(readyAt -> {
+                    var player = net.minecraft.client.Minecraft.getInstance().player;
+                    if (player != null) FateCrossbowItem.setCooldownEnd(player, readyAt);
+                });
                 net.minecraft.client.renderer.item.ItemProperties.register(FATE_CROSSBOW.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "stage"), (stack, level, entity, seed) -> {
                             if (FateCrossbowItem.isCharged(stack)) return 1F;
                             if (entity == null || entity.getUseItem() != stack) return 0F;
-                            float pull = (float) entity.getTicksUsingItem() / FateCrossbowItem.getChargeDuration(stack);
+                            float pull = (float) entity.getTicksUsingItem() / FateCrossbowItem.CHARGE_TICKS;
                             return pull >= 0.85F ? 0.75F : pull >= 0.45F ? 0.5F : 0.25F;
                         });
                 net.minecraft.client.renderer.item.ItemProperties.register(WIND_PERCH_BOW.get(),
