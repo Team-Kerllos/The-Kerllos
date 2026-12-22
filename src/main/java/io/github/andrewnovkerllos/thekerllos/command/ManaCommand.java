@@ -697,8 +697,7 @@ public final class ManaCommand {
     private static int recoverShow(final CommandSourceStack source, final ServerPlayer player) {
         final int rate = ManaRecovery.getRate(player);
         final int base = TheKerllosConfig.MANA_RECOVERY_BASE.get();
-        final String pct = String.format(java.util.Locale.ROOT, "%.1f%%",
-                TheKerllosConfig.MANA_RECOVERY_PERCENT.get() * 100.0d);
+        final String pct = formatPercent(TheKerllosConfig.MANA_RECOVERY_PERCENT.get());
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复：每 "
                 + rate + " tick 触发一次（每次保底 " + base + " + 上限 " + pct + "）"), false);
         return 1;
@@ -711,11 +710,17 @@ public final class ManaCommand {
         final int ticks = IntegerArgumentType.getInteger(context, "ticks");
         ManaRecovery.setRate(player, ticks);
         final int base = TheKerllosConfig.MANA_RECOVERY_BASE.get();
-        final String pct = String.format(java.util.Locale.ROOT, "%.1f%%",
-                TheKerllosConfig.MANA_RECOVERY_PERCENT.get() * 100.0d);
+        final String pct = formatPercent(TheKerllosConfig.MANA_RECOVERY_PERCENT.get());
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复已设为每 "
                 + ticks + " tick 触发一次（每次保底 " + base + " + 上限 " + pct + "）"), true);
         return 1;
+    }
+
+    private static String formatPercent(final double ratio) {
+        final java.math.BigDecimal scaled = java.math.BigDecimal.valueOf(ratio)
+                .multiply(java.math.BigDecimal.valueOf(100))
+                .stripTrailingZeros();
+        return scaled.toPlainString() + "%";
     }
 
     // ---------------------------------------------------------------- fourth state

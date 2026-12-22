@@ -65,8 +65,8 @@ equipmentManaCostMultiplier = 1.0
 talentAffinityDiscount = 0.2
 itemManaCostHalfSaturation = 1000
 itemManaCostMaxDiscount = 0.3
-manaRecoveryBase = 4
-manaRecoveryPercent = 0.01
+manaRecoveryBase = 1
+manaRecoveryPercent = 0.0025
 ```
 
 改动后重启服务端生效。`/mana rules` 会直接打印当前生效的上下限。
@@ -126,7 +126,7 @@ manaRecoveryPercent = 0.01
 /mana recover set <tick> [玩家]   设置恢复间隔（1~72000，默认 20 = 每秒 1 次）
 ```
 
-每次触发时，有效上限大于 0 的各属性分别恢复「基础保底（默认 4）+ 该系有效上限的 1%」，不超过各自有效上限与总上限。
+每次触发时，有效上限大于 0 的各属性分别恢复「基础保底（默认 1）+ 该系有效上限的 0.25%」，不超过各自有效上限与总上限。
 
 ```
 /mana recover

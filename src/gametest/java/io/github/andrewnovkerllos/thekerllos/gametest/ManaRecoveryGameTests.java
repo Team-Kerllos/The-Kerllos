@@ -31,25 +31,25 @@ public final class ManaRecoveryGameTests {
         final FakePlayer player = newPlayer(helper, "recovery");
         final CompoundTag current = ManaStorage.playerTag(player);
         final CompoundTag capacity = ManaStorage.playerMaxTag(player);
-        ManaStorage.set(capacity, ManaAttribute.MANA1, 500);
-        ManaStorage.set(capacity, ManaAttribute.MANA2, 3);
+        ManaStorage.set(capacity, ManaAttribute.MANA1, 2000);
+        ManaStorage.set(capacity, ManaAttribute.MANA2, 1);
         ManaStorage.set(capacity, ManaAttribute.MANA3, 0);
-        ManaStorage.set(capacity, ManaAttribute.MANA4, 200);
+        ManaStorage.set(capacity, ManaAttribute.MANA4, 800);
 
         helper.assertTrue(ManaRecovery.restoreOne(player), "Recovery must report a change");
-        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == 9,
-                "mana1 (cap 500) gains base 4 + 1% (5) = 9");
-        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA2) == 3,
-                "mana2 (cap 3) must clamp to its capacity");
+        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == 6,
+                "mana1 (cap 2000) gains base 1 + 0.25% (5) = 6");
+        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA2) == 1,
+                "mana2 (cap 1) must clamp to its capacity");
         helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA3) == 0,
                 "mana3 is capped at 0 and must not grow");
-        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA4) == 6,
-                "mana4 (cap 200) gains base 4 + 1% (2) = 6");
+        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA4) == 3,
+                "mana4 (cap 800) gains base 1 + 0.25% (2) = 3");
 
         ManaRecovery.restoreOne(player);
-        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == 18,
-                "Second recovery must add another 9 points to mana1");
-        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA2) == 3,
+        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == 12,
+                "Second recovery must add another 6 points to mana1");
+        helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA2) == 1,
                 "mana2 must stop at its capacity");
 
         player.discard();

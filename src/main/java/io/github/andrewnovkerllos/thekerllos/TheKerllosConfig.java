@@ -68,12 +68,12 @@ public final class TheKerllosConfig {
             .defineInRange("itemManaCostMaxDiscount", 0.3d, 0.0d, 0.9d);
 
     public static final ForgeConfigSpec.IntValue MANA_RECOVERY_BASE = BUILDER
-            .comment("每次自然恢复时，有效上限大于 0 的各属性固定保底恢复点数（默认 4）。")
-            .defineInRange("manaRecoveryBase", 4, 0, 10000);
+            .comment("每次自然恢复时，有效上限大于 0 的各属性固定保底恢复点数（默认 1）。")
+            .defineInRange("manaRecoveryBase", 1, 0, 10000);
 
     public static final ForgeConfigSpec.DoubleValue MANA_RECOVERY_PERCENT = BUILDER
-            .comment("每次自然恢复时，按各属性有效上限附加的恢复比例（默认 0.01，即 1%）。")
-            .defineInRange("manaRecoveryPercent", 0.01d, 0.0d, 1.0d);
+            .comment("每次自然恢复时，按各属性有效上限附加的恢复比例（默认 0.0025，即 0.25%）。")
+            .defineInRange("manaRecoveryPercent", 0.0025d, 0.0d, 1.0d);
 
     /** 客户端 HUD 配置：只影响本地显示，不会发给服务器。 */
     private static final ForgeConfigSpec.Builder CLIENT_BUILDER = new ForgeConfigSpec.Builder();
