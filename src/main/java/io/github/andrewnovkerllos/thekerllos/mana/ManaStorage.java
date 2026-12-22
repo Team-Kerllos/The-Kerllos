@@ -87,9 +87,15 @@ public final class ManaStorage {
         tag.putInt(attribute.id(), value);
     }
 
-    /** Capacity of one attribute for a player; items have no capacity and report {@code Integer.MAX_VALUE}. */
-    public static int capacityOf(final Player player, final ManaAttribute attribute) {
+    /** Base persistent capacity of one attribute for a player, excluding worn equipment bonuses. */
+    public static int baseCapacityOf(final Player player, final ManaAttribute attribute) {
         return get(peekPlayerMaxTag(player), attribute);
+    }
+
+    /** Effective capacity of one attribute for a player (base capacity + worn fixed equipment bonus). */
+    public static int capacityOf(final Player player, final ManaAttribute attribute) {
+        return io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService
+                .effectiveCapacityOf(player, attribute);
     }
 
     /**
@@ -108,18 +114,29 @@ public final class ManaStorage {
     }
 
     /**
-     * Current mana may never sit above its capacity, so lowering max mana trims the pool.
-     * Call this after every capacity change.
+     * Current mana may never sit above its effective capacity, so lowering max mana or removing
+     * capacity-boosting equipment trims the pool without dirtying untouched players.
      */
-    public static void clampToCapacity(final Player player) {
-        final CompoundTag current = playerTag(player);
-        final CompoundTag capacity = peekPlayerMaxTag(player);
+    public static boolean clampToCapacity(final Player player) {
+        final CompoundTag peek = peekPlayerTag(player);
+        if (peek.isEmpty()) {
+            return false;
+        }
+        final int[] capacities = io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService
+                .effectiveCapacities(player);
+        CompoundTag current = null;
+        boolean trimmed = false;
         for (final ManaAttribute attribute : ManaAttribute.values()) {
-            final int cap = get(capacity, attribute);
-            if (get(current, attribute) > cap) {
+            final int cap = capacities[attribute.ordinal()];
+            if (get(peek, attribute) > cap) {
+                if (current == null) {
+                    current = playerTag(player);
+                }
                 set(current, attribute, cap);
+                trimmed = true;
             }
         }
+        return trimmed;
     }
 
     public static long total(final CompoundTag tag) {

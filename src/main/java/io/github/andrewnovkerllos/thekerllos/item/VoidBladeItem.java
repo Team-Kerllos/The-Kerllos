@@ -2,6 +2,8 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,6 +17,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.Level;
+
+import java.util.List;
 
 public final class VoidBladeItem extends SwordItem {
     private static final int COOLDOWN_TICKS = 400;
@@ -42,11 +46,19 @@ public final class VoidBladeItem extends SwordItem {
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide) {
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+            final List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
                     player.getBoundingBox().inflate(RADIUS),
                     candidate -> candidate.isAlive() && candidate.distanceToSqr(player) <= RADIUS * RADIUS
-                            && candidate.hasEffect(VoidEffects.VOID_MARK.get()))) {
+                            && candidate.hasEffect(VoidEffects.VOID_MARK.get()));
+            if (targets.isEmpty()) {
+                EquipmentManaService.notifyFailure(player, "message.thekerllos.void_blade.no_target");
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.VOID_BLADE)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            for (final LivingEntity target : targets) {
                 if (target.removeEffect(VoidEffects.VOID_MARK.get())) {
                     target.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(),
                             ANNIHILATION_TICKS, 0, false, false, true), player);

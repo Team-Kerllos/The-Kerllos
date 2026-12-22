@@ -34,9 +34,9 @@ public final class TheKerllosConfig {
             .defineInRange("playerMin", 0, 0, Integer.MAX_VALUE);
 
     public static final ForgeConfigSpec.IntValue PLAYER_MANA_MAX = BUILDER
-            .comment("玩家四项 Mana 之「总和」的上限（默认 1000）。",
-                    "单项可以很高，但四项加起来不能超过这个值。")
-            .defineInRange("playerMax", 1000, 1, Integer.MAX_VALUE);
+            .comment("玩家四项 Mana 之「总和」的上限（默认 20000）。",
+                    "基础上限与穿戴装备固定上限之和不能超过这个值，溢出部分直接抹除。")
+            .defineInRange("playerMax", 20000, 1, Integer.MAX_VALUE);
 
     public static final ForgeConfigSpec.IntValue ITEM_MANA_MIN = BUILDER
             .comment("物品单个 Mana 变量允许的最小值。")
@@ -46,6 +46,34 @@ public final class TheKerllosConfig {
             .comment("物品四项 Mana 之「总和」的上限。",
                     "负数表示无上限（默认 -1），改成 0 或正数即可限制物品。")
             .defineInRange("itemMax", -1, -1, Integer.MAX_VALUE);
+
+    public static final ForgeConfigSpec.BooleanValue EQUIPMENT_MANA_COST_ENABLED = BUILDER
+            .comment("是否启用装备主动技能的魔力消耗（默认 true）。")
+            .define("equipmentManaCostEnabled", true);
+
+    public static final ForgeConfigSpec.DoubleValue EQUIPMENT_MANA_COST_MULTIPLIER = BUILDER
+            .comment("装备技能魔力消耗的全局倍率（默认 1.0；设为 0 表示免耗）。")
+            .defineInRange("equipmentManaCostMultiplier", 1.0d, 0.0d, 10.0d);
+
+    public static final ForgeConfigSpec.DoubleValue TALENT_AFFINITY_DISCOUNT = BUILDER
+            .comment("装备与玩家天赋同系时的魔力消耗减免比例（默认 0.2，即八折）。")
+            .defineInRange("talentAffinityDiscount", 0.2d, 0.0d, 0.9d);
+
+    public static final ForgeConfigSpec.IntValue ITEM_MANA_COST_HALF_SATURATION = BUILDER
+            .comment("物品自身同系魔力降低蓝耗曲线的半饱和点（默认 1000）。")
+            .defineInRange("itemManaCostHalfSaturation", 1000, 1, 1_000_000);
+
+    public static final ForgeConfigSpec.DoubleValue ITEM_MANA_COST_MAX_DISCOUNT = BUILDER
+            .comment("物品自身同系魔力可提供的最大蓝耗减免比例（默认 0.3，即最多省三成）。")
+            .defineInRange("itemManaCostMaxDiscount", 0.3d, 0.0d, 0.9d);
+
+    public static final ForgeConfigSpec.IntValue MANA_RECOVERY_BASE = BUILDER
+            .comment("每次自然恢复时，有效上限大于 0 的各属性固定保底恢复点数（默认 4）。")
+            .defineInRange("manaRecoveryBase", 4, 0, 10000);
+
+    public static final ForgeConfigSpec.DoubleValue MANA_RECOVERY_PERCENT = BUILDER
+            .comment("每次自然恢复时，按各属性有效上限附加的恢复比例（默认 0.01，即 1%）。")
+            .defineInRange("manaRecoveryPercent", 0.01d, 0.0d, 1.0d);
 
     /** 客户端 HUD 配置：只影响本地显示，不会发给服务器。 */
     private static final ForgeConfigSpec.Builder CLIENT_BUILDER = new ForgeConfigSpec.Builder();

@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.CurseSmokeManager;
 import io.github.andrewnovkerllos.thekerllos.DomainExpansionManager;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -44,6 +46,9 @@ public class HeartOfAncientPlantsItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (level instanceof ServerLevel serverLevel) {
+            if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.HEART_OF_ANCIENT_PLANTS)) {
+                return InteractionResultHolder.fail(stack);
+            }
             unfoldDomain(serverLevel, player);
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         }

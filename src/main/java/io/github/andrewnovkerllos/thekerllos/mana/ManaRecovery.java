@@ -2,6 +2,8 @@
 package io.github.andrewnovkerllos.thekerllos.mana;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,8 +12,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 自然恢复：玩家每隔 {@link #getRate} 个 tick 恢复 1 点魔力，四个属性各自恢复、且不超过各自的上限。
- * 恢复速率按玩家保存在持久化数据里，默认 {@link #DEFAULT_RATE}（20 tick = 1 秒 1 点）。
+ * 自然恢复：玩家每隔 {@link #getRate} 个 tick 触发一次恢复，有效上限大于 0 的各属性分别恢复
+ * 「基础保底 + 有效上限百分比」，且不超过各自有效上限与全局总上限。
+ * 恢复间隔按玩家保存在持久化数据里，默认 {@link #DEFAULT_RATE}（20 tick = 1 秒 1 次）。
  */
 public final class ManaRecovery {
     /** Persistent-data key holding the recovery interval in ticks. */
@@ -46,15 +49,30 @@ public final class ManaRecovery {
         }
     }
 
+    /** 计算单属性单次自然恢复的点数：有效上限 <= 0 时返回 0，否则为基础保底 + 向下取整的上限比例。 */
+    public static int recoveryAmountFor(final int effectiveCapacity) {
+        if (effectiveCapacity <= 0) {
+            return 0;
+        }
+        final int base = Math.max(0, TheKerllosConfig.MANA_RECOVERY_BASE.get());
+        final double percent = Math.max(0.0d, TheKerllosConfig.MANA_RECOVERY_PERCENT.get());
+        final long raw = (long) base + (long) Math.floor(effectiveCapacity * percent);
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, raw));
+    }
+
     /**
-     * Restores one point to each of the four attributes, clamped to that attribute's capacity
-     * and the global {@code playerMax} sum cap.
+     * Restores each attribute with positive effective capacity by {@link #recoveryAmountFor(int)},
+     * clamped to that attribute's effective capacity and the global {@code playerMax} sum cap.
      *
-     * @return true when at least one attribute actually gained a point
+     * @return true when at least one attribute actually gained mana
      */
     public static boolean restoreOne(final ServerPlayer player) {
-        final CompoundTag capacity = ManaStorage.peekPlayerMaxTag(player);
-        if (capacity.isEmpty() || ManaStorage.total(capacity) <= 0L) {
+        final int[] capacities = EquipmentManaBonusService.effectiveCapacities(player);
+        long totalCap = 0L;
+        for (final int cap : capacities) {
+            totalCap += Math.max(0, cap);
+        }
+        if (totalCap <= 0L) {
             return false;
         }
         final CompoundTag peek = ManaStorage.peekPlayerTag(player);
@@ -69,15 +87,19 @@ public final class ManaRecovery {
             if (currentTotal >= poolMax) {
                 break;
             }
-            final int cap = ManaStorage.get(capacity, attribute);
+            final int cap = capacities[attribute.ordinal()];
             final int value = ManaStorage.get(peek, attribute);
             if (value < cap) {
-                if (current == null) {
-                    current = ManaStorage.playerTag(player);
+                final int step = recoveryAmountFor(cap);
+                final int gain = (int) Math.min(step, Math.min(cap - value, poolMax - currentTotal));
+                if (gain > 0) {
+                    if (current == null) {
+                        current = ManaStorage.playerTag(player);
+                    }
+                    ManaStorage.set(current, attribute, value + gain);
+                    currentTotal += gain;
+                    changed = true;
                 }
-                ManaStorage.set(current, attribute, value + 1);
-                currentTotal++;
-                changed = true;
             }
         }
         return changed;
@@ -109,8 +131,11 @@ public final class ManaRecovery {
                     || !player.isAlive()) {
                 return;
             }
+            if (player.tickCount > 0 && player.tickCount % 10 == 0) {
+                ManaStorage.clampToCapacity(player);
+            }
             final int rate = getRate(player);
-            if (player.tickCount % rate != 0) {
+            if (player.tickCount <= 0 || player.tickCount % rate != 0) {
                 return;
             }
             restoreOne(player);

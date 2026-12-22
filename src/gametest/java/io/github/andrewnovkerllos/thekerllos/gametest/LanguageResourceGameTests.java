@@ -47,6 +47,14 @@ public final class LanguageResourceGameTests {
                     "invalid_recipe"}) {
                 assertTranslation(helper, language, "message.thekerllos.ritual." + key, locale);
             }
+            for (String key : new String[]{"mana.thekerllos.mana1", "mana.thekerllos.mana2",
+                    "mana.thekerllos.mana3", "mana.thekerllos.mana4",
+                    "message.thekerllos.mana.insufficient", "message.thekerllos.mana.insufficient_hidden",
+                    "message.thekerllos.void_blade.no_target",
+                    "tooltip.thekerllos.mana_cost", "tooltip.thekerllos.mana_cost_hidden",
+                    "tooltip.thekerllos.equip_max_mana", "tooltip.thekerllos.heart_of_ancient_plants.effect"}) {
+                assertTranslation(helper, language, key, locale);
+            }
         }
         helper.assertTrue("消耗魔力:%s".equals(chinese.get("jei.thekerllos.ritual.source_cost").getAsString()),
                 "JEI 本源仪式应显示原有消耗魔力文案");

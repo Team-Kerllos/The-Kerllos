@@ -25,7 +25,7 @@
 | `mana3` | 衍构之力 | 拆解重组、以科技自动化收集的一派 |
 | `mana4` | 第四态之力 | 制衡者消逝后的异常状态 |
 
-数值都是非负整数。玩家的四项总和受配置上限约束（默认 1000）；物品默认没有总和上限。
+数值都是非负整数。玩家的四项总和受配置上限约束（默认 20000）；物品默认没有总和上限。
 
 ## 权限
 
@@ -51,13 +51,22 @@ viewPermissionLevel = 0
 playerMin = 0
 
 # 玩家四项之「总和」上限。
-playerMax = 1000
+playerMax = 20000
 
 # 物品单个变量允许的最小值。
 itemMin = 0
 
 # 物品四项之「总和」上限；负数表示无上限。
 itemMax = -1
+
+# 装备魔力消耗与自然恢复配置（详见 docs/equipment-mana.md）
+equipmentManaCostEnabled = true
+equipmentManaCostMultiplier = 1.0
+talentAffinityDiscount = 0.2
+itemManaCostHalfSaturation = 1000
+itemManaCostMaxDiscount = 0.3
+manaRecoveryBase = 4
+manaRecoveryPercent = 0.01
 ```
 
 改动后重启服务端生效。`/mana rules` 会直接打印当前生效的上下限。
@@ -90,7 +99,7 @@ itemMax = -1
 
 ## 上限指令
 
-每项魔力有独立上限（`maxmana1-4`），当前值永远不超过上限；调低上限会同步裁剪当前值。
+每项魔力有独立基础上限（`maxmana1-4`），可再叠加穿戴型增容装备的固定上限（四项总和不超过 `playerMax`，溢出直接抹除）。当前值永远不超过有效上限；调低上限或脱下增容装备会同步裁剪当前值。
 
 ```
 /mana max                                查看自己的四项上限
@@ -112,11 +121,12 @@ itemMax = -1
 ## 恢复指令
 
 ```
-/mana recover                  查看自己的自然恢复间隔（tick）
-/mana recover set <tick> [玩家]   设置恢复间隔（1~72000，默认 20 = 每秒 1 点）
+/mana recover                     查看自己的自然恢复间隔（tick）
+/mana recover <玩家>              查看指定玩家的自然恢复间隔
+/mana recover set <tick> [玩家]   设置恢复间隔（1~72000，默认 20 = 每秒 1 次）
 ```
 
-四项魔力各自按间隔恢复 1 点，且不超过各自上限。
+每次触发时，有效上限大于 0 的各属性分别恢复「基础保底（默认 4）+ 该系有效上限的 1%」，不超过各自有效上限与总上限。
 
 ```
 /mana recover
@@ -175,7 +185,7 @@ itemMax = -1
 
 ## 天赋指令
 
-天赋来自原初徽章：使用后三项魔力值被覆写为互不相等、总和恰为 200 的一组值，最高的一项决定天赋方向。
+天赋来自原初徽章：使用后三项魔力上限被覆写为互不相等、每项保底 100、总和恰为 1000 的一组值，最高的一项决定天赋方向。
 
 天赋存取值：
 

@@ -2,6 +2,8 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
@@ -92,6 +94,7 @@ public final class FateCrossbowItem extends CrossbowItem {
         if (isArmed(stack, player) || cooldownProgress(player, 0) > 0) return;
         float stake = player.getHealth() / 2;
         if (stake <= 0) return;
+        if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.FATE_CROSSBOW)) return;
         player.setHealth(player.getHealth() - stake);
         stack.getOrCreateTag().putFloat(STAKE, stake);
         stack.getOrCreateTag().putUUID(CASTER, player.getUUID());

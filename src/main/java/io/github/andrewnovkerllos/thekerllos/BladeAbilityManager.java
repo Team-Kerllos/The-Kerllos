@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos;
 
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -140,6 +142,14 @@ public final class BladeAbilityManager {
     }
 
     private static void launch(final Cast cast, final long now) {
+        if (!EquipmentManaService.tryConsume(cast.player, cast.stack, EquipmentManaRegistry.ICE_BLADE)) {
+            cast.charging = false;
+            cast.remaining = 0;
+            cast.discardBolts();
+            cast.player.stopUsingItem();
+            cast.stack = ItemStack.EMPTY;
+            return;
+        }
         // Commit before stopUsingItem: its Forge callback must not cancel a completed charge.
         cast.charging = false;
         final Vec3 look = cast.player.getViewVector(1.0f);

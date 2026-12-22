@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.WindField;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -160,8 +162,15 @@ public final class WindPerchBowItem extends BowItem {
     public static void activate(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || !player.isHolding(TheKerllos.WIND_PERCH_BOW.get())
                 || cooldownProgress(player, 0) > 0 || active(player) != null) return;
+        ItemStack bow = player.getMainHandItem().is(TheKerllos.WIND_PERCH_BOW.get())
+                ? player.getMainHandItem() : player.getOffhandItem();
+        if (!EquipmentManaService.canAfford(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW)) {
+            EquipmentManaService.notifyIfInsufficient(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW);
+            return;
+        }
         ServerLevel level = player.serverLevel();
         if (!level.addFreshEntity(new WindField(player))) return;
+        EquipmentManaService.tryConsume(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW);
         if (player.getUseItem().is(TheKerllos.WIND_PERCH_BOW.get())) player.stopUsingItem();
         setCooldownEnd(player, level.getGameTime() + 600);
         DomainNetwork.flashWeapon(player, 0x22E2A2);

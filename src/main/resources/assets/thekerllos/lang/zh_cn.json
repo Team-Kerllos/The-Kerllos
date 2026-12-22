@@ -192,5 +192,16 @@
   "block.thekerllos.void_obsidian_bricks": "虚无黑曜石砖",
   "block.thekerllos.void_obsidian_brick_stairs": "虚无黑曜石砖楼梯",
   "block.thekerllos.void_obsidian_brick_slab": "虚无黑曜石砖台阶",
-  "block.thekerllos.void_obsidian_brick_wall": "虚无黑曜石砖墙"
+  "block.thekerllos.void_obsidian_brick_wall": "虚无黑曜石砖墙",
+  "mana.thekerllos.mana1": "本源之力",
+  "mana.thekerllos.mana2": "虚无之力",
+  "mana.thekerllos.mana3": "衍构之力",
+  "mana.thekerllos.mana4": "第四态之力",
+  "message.thekerllos.mana.insufficient": "%s不足，需要 %s 点",
+  "message.thekerllos.mana.insufficient_hidden": "§k???§r 魔力不足",
+  "message.thekerllos.void_blade.no_target": "附近没有被虚无标记的目标",
+  "tooltip.thekerllos.mana_cost": "魔力消耗：%s %s",
+  "tooltip.thekerllos.mana_cost_hidden": "魔力消耗：§k???§r",
+  "tooltip.thekerllos.equip_max_mana": "佩戴上限：%s +%s",
+  "tooltip.thekerllos.heart_of_ancient_plants.effect": "右键展开半径 20 格的古植领域，持续 15 秒并催熟范围内作物。"
 }

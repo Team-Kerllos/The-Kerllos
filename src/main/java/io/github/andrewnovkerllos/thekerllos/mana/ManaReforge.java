@@ -15,7 +15,9 @@ import net.minecraft.world.level.Level;
  */
 public final class ManaReforge {
     /** Fixed budget shared by the three natures; mana4 is never touched. */
-    public static final int REFORGE_TOTAL = 200;
+    public static final int REFORGE_TOTAL = 1000;
+    /** Minimum guaranteed base capacity for each of mana1..3 on badge reforge. */
+    public static final int REFORGE_MIN = 100;
     /** Radius of the punishment blast when the badge cannot take effect. */
     public static final float FAILURE_EXPLOSION_RADIUS = 4.0f;
     private static final String TALENT_KEY = "thekerllos:talent";
@@ -98,18 +100,18 @@ public final class ManaReforge {
             return false;
         }
         final CompoundTag tag = ManaStorage.playerMaxTag(player);
-        final long minimum = ManaStorage.playerMin();
+        final long floor = Math.max(REFORGE_MIN, ManaStorage.playerMin());
         final long poolMax = ManaStorage.playerMax();
         final long fourth = Math.max(0L, ManaStorage.get(tag, ManaAttribute.MANA4));
 
-        final long budget = (long) REFORGE_TOTAL - minimum * 3L;
+        final long budget = (long) REFORGE_TOTAL - floor * 3L;
         if (budget < 3L || budget > Integer.MAX_VALUE || fourth + REFORGE_TOTAL > poolMax
-                || minimum + budget > Integer.MAX_VALUE) {
+                || floor + budget > Integer.MAX_VALUE) {
             detonate(player);
             return false;
         }
 
-        final ManaTalent talent = applyRoll(tag, rollDistinct(player.getRandom(), (int) budget), (int) minimum);
+        final ManaTalent talent = applyRoll(tag, rollDistinct(player.getRandom(), (int) budget), (int) floor);
         setTalent(player, talent);
         // First use also tops the current pool up to the freshly rolled capacities.
         final CompoundTag current = ManaStorage.playerTag(player);

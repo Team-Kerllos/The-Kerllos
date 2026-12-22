@@ -6,6 +6,8 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
 import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -44,6 +46,8 @@ public final class TidalOathGameTests {
             setPos(helper.absoluteVec(new Vec3(4.5, 2, 2.5)));
             setYRot(0);
             setItemInHand(HAND, weapon);
+            ManaStorage.set(ManaStorage.playerMaxTag(this), ManaAttribute.MANA1, 1000);
+            ManaStorage.set(ManaStorage.playerTag(this), ManaAttribute.MANA1, 1000);
         }
 
         @Override public boolean isInWaterRainOrBubble() { return wet; }

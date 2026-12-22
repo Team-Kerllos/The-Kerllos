@@ -5,6 +5,8 @@ import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.WindField;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
@@ -32,6 +34,8 @@ public final class WindPerchGameTests {
         p.setPos(h.absoluteVec(new Vec3(4.5, 3, 4.5)));
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.WIND_PERCH_BOW.get()));
         p.setYRot(0);
+        ManaStorage.set(ManaStorage.playerMaxTag(p), ManaAttribute.MANA1, 1000);
+        ManaStorage.set(ManaStorage.playerTag(p), ManaAttribute.MANA1, 1000);
         return p;
     }
 

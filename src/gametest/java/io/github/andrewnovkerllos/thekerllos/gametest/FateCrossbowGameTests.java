@@ -5,6 +5,8 @@ import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -45,6 +47,8 @@ public final class FateCrossbowGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.FATE_CROSSBOW.get()));
         p.setYRot(0);
         p.setHealth(16);
+        ManaStorage.set(ManaStorage.playerMaxTag(p), ManaAttribute.MANA2, 1000);
+        ManaStorage.set(ManaStorage.playerTag(p), ManaAttribute.MANA2, 1000);
         return p;
     }
 

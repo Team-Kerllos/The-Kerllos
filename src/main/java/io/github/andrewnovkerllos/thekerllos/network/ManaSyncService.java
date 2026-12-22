@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.network;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,12 +68,19 @@ public final class ManaSyncService {
                 caps[0], caps[1], caps[2], caps[3]);
     }
 
-    /** Reads either the current pool or the capacity pool, masking MANA4 until unlocked. */
+    /** Reads either the current pool or the effective capacity pool, masking MANA4 until unlocked. */
     private static int[] snapshot(final ServerPlayer player, final boolean capacity,
                                   final boolean showFourth) {
         // Both sides are read-only peeks: a snapshot must never create (and dirty) persistent
         // tags for players who have never touched mana.
-        final CompoundTag tag = capacity ? ManaStorage.peekPlayerMaxTag(player) : ManaStorage.peekPlayerTag(player);
+        if (capacity) {
+            final int[] effective = EquipmentManaBonusService.effectiveCapacities(player);
+            if (!showFourth) {
+                effective[ManaAttribute.MANA4.ordinal()] = 0;
+            }
+            return effective;
+        }
+        final CompoundTag tag = ManaStorage.peekPlayerTag(player);
         final int[] values = new int[ManaAttribute.values().length];
         for (final ManaAttribute attribute : ManaAttribute.values()) {
             if (!showFourth && attribute == ManaAttribute.MANA4) {

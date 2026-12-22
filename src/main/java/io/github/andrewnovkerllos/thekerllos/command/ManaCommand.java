@@ -16,6 +16,7 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
 import io.github.andrewnovkerllos.thekerllos.network.FourthStateSyncService;
 import io.github.andrewnovkerllos.thekerllos.network.ManaSyncService;
 import net.minecraft.commands.CommandSourceStack;
@@ -177,17 +178,20 @@ public final class ManaCommand {
 
     private static int show(final CommandSourceStack source, final ServerPlayer player) {
         final CompoundTag tag = ManaStorage.peekPlayerTag(player);
-        final CompoundTag maxTag = ManaStorage.peekPlayerMaxTag(player);
+        final int[] effective = EquipmentManaBonusService.effectiveCapacities(player);
+        final int[] bonuses = EquipmentManaBonusService.appliedBonuses(player);
         final boolean showFourth = canSeeFourthState(source);
         final long currentTotal = showFourth ? ManaStorage.total(tag)
                 : ManaStorage.totalExcept(tag, ManaAttribute.MANA4);
-        final long maxTotal = showFourth ? ManaStorage.total(maxTag)
-                : ManaStorage.totalExcept(maxTag, ManaAttribute.MANA4);
+        final long maxTotal = sumArray(effective, showFourth);
+        final long bonusTotal = sumArray(bonuses, showFourth);
         final ManaTalent talent = ManaTalent.byId(ManaReforge.getTalent(player));
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值："
                 + describe(tag, showFourth) + "（总 " + currentTotal + " / " + ManaStorage.playerMax() + "）"), false);
+        final String bonusNote = bonusTotal > 0L ? "，含装备加成 " + describe(bonuses, showFourth) : "";
         source.sendSuccess(() -> Component.literal("上限："
-                + describe(maxTag, showFourth) + "（总 " + maxTotal + " / " + ManaStorage.playerMax() + "）"), false);
+                + describe(effective, showFourth) + "（总 " + maxTotal + " / " + ManaStorage.playerMax()
+                + bonusNote + "）"), false);
         if (talent != ManaTalent.NONE) {
             source.sendSuccess(() -> Component.literal("天赋：").append(talent.coloredName()), false);
         }
@@ -381,12 +385,15 @@ public final class ManaCommand {
     }
 
     private static int maxShow(final CommandSourceStack source, final ServerPlayer player) {
-        final CompoundTag tag = ManaStorage.peekPlayerMaxTag(player);
+        final int[] effective = EquipmentManaBonusService.effectiveCapacities(player);
+        final int[] bonuses = EquipmentManaBonusService.appliedBonuses(player);
         final boolean showFourth = canSeeFourthState(source);
-        final long total = showFourth ? ManaStorage.total(tag)
-                : ManaStorage.totalExcept(tag, ManaAttribute.MANA4);
+        final long total = sumArray(effective, showFourth);
+        final long bonusTotal = sumArray(bonuses, showFourth);
+        final String bonusNote = bonusTotal > 0L ? "，含装备加成 " + describe(bonuses, showFourth) : "";
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力值上限："
-                + describe(tag, showFourth) + "（总 " + total + " / " + ManaStorage.playerMax() + "）"), false);
+                + describe(effective, showFourth) + "（总 " + total + " / " + ManaStorage.playerMax()
+                + bonusNote + "）"), false);
         return 1;
     }
 
@@ -689,8 +696,11 @@ public final class ManaCommand {
 
     private static int recoverShow(final CommandSourceStack source, final ServerPlayer player) {
         final int rate = ManaRecovery.getRate(player);
+        final int base = TheKerllosConfig.MANA_RECOVERY_BASE.get();
+        final String pct = String.format(java.util.Locale.ROOT, "%.1f%%",
+                TheKerllosConfig.MANA_RECOVERY_PERCENT.get() * 100.0d);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复：每 "
-                + rate + " tick 恢复 1 点（约每秒 " + String.format(java.util.Locale.ROOT, "%.2f", 20.0d / rate) + " 点）"), false);
+                + rate + " tick 触发一次（每次保底 " + base + " + 上限 " + pct + "）"), false);
         return 1;
     }
 
@@ -700,8 +710,11 @@ public final class ManaCommand {
         final ServerPlayer player = self ? source.getPlayerOrException() : EntityArgument.getPlayer(context, "target");
         final int ticks = IntegerArgumentType.getInteger(context, "ticks");
         ManaRecovery.setRate(player, ticks);
+        final int base = TheKerllosConfig.MANA_RECOVERY_BASE.get();
+        final String pct = String.format(java.util.Locale.ROOT, "%.1f%%",
+                TheKerllosConfig.MANA_RECOVERY_PERCENT.get() * 100.0d);
         source.sendSuccess(() -> Component.literal(player.getGameProfile().getName() + " 的魔力恢复已设为每 "
-                + ticks + " tick 恢复 1 点（约每秒 " + String.format(java.util.Locale.ROOT, "%.2f", 20.0d / ticks) + " 点）"), true);
+                + ticks + " tick 触发一次（每次保底 " + base + " + 上限 " + pct + "）"), true);
         return 1;
     }
 
@@ -824,6 +837,31 @@ public final class ManaCommand {
             builder.append(attribute.id().substring(4)).append('=').append(ManaStorage.get(tag, attribute));
         }
         return builder.toString();
+    }
+
+    private static String describe(final int[] values, final boolean showFourth) {
+        final StringBuilder builder = new StringBuilder();
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (!showFourth && attribute == ManaAttribute.MANA4) {
+                continue;
+            }
+            if (builder.length() > 0) {
+                builder.append(" / ");
+            }
+            builder.append(attribute.id().substring(4)).append('=').append(values[attribute.ordinal()]);
+        }
+        return builder.toString();
+    }
+
+    private static long sumArray(final int[] values, final boolean showFourth) {
+        long sum = 0L;
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            if (!showFourth && attribute == ManaAttribute.MANA4) {
+                continue;
+            }
+            sum += Math.max(0L, values[attribute.ordinal()]);
+        }
+        return sum;
     }
 
     /** Resolves mainhand / offhand / hotbar.N / container.N to the live inventory stack. */

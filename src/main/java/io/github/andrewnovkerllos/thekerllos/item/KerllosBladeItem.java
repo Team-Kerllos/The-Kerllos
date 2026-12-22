@@ -2,6 +2,8 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.BladeAbilityManager;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -53,6 +55,11 @@ public class KerllosBladeItem extends SwordItem {
                                                  final InteractionHand hand) {
         final ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (player instanceof ServerPlayer serverPlayer
+                && !EquipmentManaService.canAfford(serverPlayer, stack, EquipmentManaRegistry.ICE_BLADE)) {
+            EquipmentManaService.notifyIfInsufficient(serverPlayer, stack, EquipmentManaRegistry.ICE_BLADE);
             return InteractionResultHolder.fail(stack);
         }
         final InteractionResultHolder<ItemStack> result = ItemUtils.startUsingInstantly(level, player, hand);

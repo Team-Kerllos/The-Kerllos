@@ -66,6 +66,9 @@ public final class TalentGameTests {
         final int m3 = ManaStorage.get(capacity, ManaAttribute.MANA3);
         helper.assertTrue(m1 + m2 + m3 == ManaReforge.REFORGE_TOTAL,
                 "The three capacities must add up to the reforge budget");
+        helper.assertTrue(m1 >= ManaReforge.REFORGE_MIN && m2 >= ManaReforge.REFORGE_MIN
+                        && m3 >= ManaReforge.REFORGE_MIN,
+                "Each reforged capacity must respect the 100-point floor");
         helper.assertTrue(m1 != m2 && m2 != m3 && m1 != m3,
                 "The three capacities must be distinct");
         helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == m1,

@@ -4,6 +4,8 @@ package io.github.andrewnovkerllos.thekerllos.item;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
 import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -120,8 +122,13 @@ public final class TidalOathItem extends TridentItem {
         long now = level.getGameTime();
         if (player.getPersistentData().getLong(READY) > now) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide) {
+            if (!EquipmentManaService.canAfford(player, stack, EquipmentManaRegistry.TIDAL_OATH)) {
+                EquipmentManaService.notifyIfInsufficient(player, stack, EquipmentManaRegistry.TIDAL_OATH);
+                return InteractionResultHolder.fail(stack);
+            }
             TidalWave wave = new TidalWave(player, layers(stack));
             if (!level.addFreshEntity(wave)) return InteractionResultHolder.fail(stack);
+            EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.TIDAL_OATH);
             setCooldownEnd(player, now + COOLDOWN_TICKS);
             if (layers(stack) > 0) stack.getOrCreateTag().putInt(TICKS, ticks(stack) % 200);
             level.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1F, 1F);

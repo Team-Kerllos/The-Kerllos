@@ -1006,6 +1006,11 @@ public final class ItemAbilityGameTests {
         final Vec3 pos = helper.absoluteVec(relative);
         player.setPos(pos.x, pos.y, pos.z);
         player.setNoGravity(true);
+        // 能力功能测试默认预置充足本源与虚无魔力；魔力不足拦截由 EquipmentManaGameTests 专项覆盖。
+        ManaStorage.set(ManaStorage.playerMaxTag(player), ManaAttribute.MANA1, 1000);
+        ManaStorage.set(ManaStorage.playerMaxTag(player), ManaAttribute.MANA2, 1000);
+        ManaStorage.set(ManaStorage.playerTag(player), ManaAttribute.MANA1, 1000);
+        ManaStorage.set(ManaStorage.playerTag(player), ManaAttribute.MANA2, 1000);
         return player;
     }
 

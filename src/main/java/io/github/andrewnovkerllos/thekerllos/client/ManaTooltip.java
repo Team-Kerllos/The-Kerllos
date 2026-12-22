@@ -5,9 +5,13 @@ import com.mojang.datafixers.util.Either;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -75,9 +79,55 @@ public final class ManaTooltip {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
+        if (event.getItemStack().is(TheKerllos.HEART_OF_ANCIENT_PLANTS.get())) {
+            event.getToolTip().add(Screen.hasShiftDown()
+                    ? Component.translatable("tooltip.thekerllos.heart_of_ancient_plants.effect")
+                            .withStyle(style -> style.withColor(0x79EBCD))
+                    : Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
+        }
+        if (Screen.hasShiftDown()) {
+            EquipmentManaRegistry.costOf(event.getItemStack()).ifPresent(cost -> {
+                final int effective = EquipmentManaService.computeEffectiveCost(null, event.getItemStack(), cost);
+                if (effective <= 0) {
+                    return;
+                }
+                if (cost.attribute() == ManaAttribute.MANA4 && !ClientFourthState.isKnown()) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.mana_cost_hidden")
+                            .withStyle(ChatFormatting.GRAY));
+                    return;
+                }
+                final int color = readableColor(cost.attribute());
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.mana_cost",
+                                Component.translatable("mana.thekerllos." + cost.attribute().id()), effective)
+                        .withStyle(style -> style.withColor(color)));
+            });
+        }
+        final int[] fixedBonus = EquipmentManaBonusService.fixedBonusOf(event.getItemStack().getItem());
+        if (fixedBonus != null) {
+            final boolean known = ClientFourthState.isKnown();
+            for (final ManaAttribute attr : ManaAttribute.values()) {
+                final int bonus = fixedBonus[attr.ordinal()];
+                if (bonus <= 0 || (attr == ManaAttribute.MANA4 && !known)) {
+                    continue;
+                }
+                final int color = readableColor(attr);
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.equip_max_mana",
+                                Component.translatable("mana.thekerllos." + attr.id()), bonus)
+                        .withStyle(style -> style.withColor(color)));
+            }
+        }
         event.getToolTip().addAll(ManaTooltipText.buildLines(
                 ManaStorage.peekItemTag(event.getItemStack()),
                 ClientFourthState.isKnown()));
+    }
+
+    private static int readableColor(final ManaAttribute attribute) {
+        return switch (attribute) {
+            case MANA1 -> 0x22E2A2;
+            case MANA2 -> 0xADA7F7;
+            case MANA3 -> 0xE33D3D;
+            case MANA4 -> 0xFFFFFF;
+        };
     }
 
     @SubscribeEvent

@@ -12,6 +12,9 @@ import org.slf4j.Logger;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -74,6 +77,45 @@ public final class CuriosCompat {
             LOGGER.warn("Curios lookup failed; the Kerllos curio slot will be ignored", throwable);
         }
         return ItemStack.EMPTY;
+    }
+
+    /** Collects every non-empty ItemStack equipped in any Curios slot; empty when Curios is absent. */
+    public static List<ItemStack> collectAllEquipped(final Player player) {
+        if (failed || !ModList.get().isLoaded("curios")) {
+            return Collections.emptyList();
+        }
+        try {
+            final Handles api = ensureReflection();
+            final Object lazy = api.getInventory().invoke(null, player);
+            final Object resolved = api.resolve().invoke(lazy);
+            if (!(resolved instanceof Optional<?> optional) || optional.isEmpty()) {
+                return Collections.emptyList();
+            }
+            final Object handler = optional.get();
+            final Object curios = api.getCurios().invoke(handler);
+            if (!(curios instanceof Map<?, ?> map) || map.isEmpty()) {
+                return Collections.emptyList();
+            }
+            final List<ItemStack> result = new ArrayList<>();
+            for (final Object stacksHandler : map.values()) {
+                if (stacksHandler == null) {
+                    continue;
+                }
+                final Object stacks = api.getStacks().invoke(stacksHandler);
+                final int slots = (int) api.getSlots().invoke(stacks);
+                for (int i = 0; i < slots; i++) {
+                    final Object stack = api.getStackInSlot().invoke(stacks, i);
+                    if (stack instanceof ItemStack item && !item.isEmpty()) {
+                        result.add(item);
+                    }
+                }
+            }
+            return result;
+        } catch (final Throwable throwable) {
+            failed = true;
+            LOGGER.warn("Curios lookup failed; Curios slots will be ignored", throwable);
+            return Collections.emptyList();
+        }
     }
 
     /** Outcome of a right-click equip attempt into the Kerllos curio slot. */
