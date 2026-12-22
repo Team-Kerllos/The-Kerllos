@@ -7,6 +7,7 @@ import io.github.andrewnovkerllos.thekerllos.compat.CuriosCompat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaBarLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -55,10 +56,10 @@ public final class ManaHudOverlay {
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_construct_pale.png"),
             new ResourceLocation(TheKerllos.MODID, "textures/gui/mana_fill_equilibrium_pale.png"),
     };
-    private static final int WIDTH = 142;
-    private static final int HEIGHT = 32;
-    private static final int BAR_X = 7;
-    private static final int BAR_Y = 17;
+    private static final int WIDTH = 136;
+    private static final int HEIGHT = 18;
+    private static final int BAR_X = 4;
+    private static final int BAR_Y = 5;
     private static final int BAR_WIDTH = 128;
     private static final int BAR_HEIGHT = 8;
     private static final int FRAMES = 12;
@@ -114,48 +115,41 @@ public final class ManaHudOverlay {
         final int[] capacities = ClientManaState.capacities();
         final boolean showFourth = ClientFourthState.isKnown();
         final int count = showFourth ? values.length : ManaAttribute.MANA4.ordinal();
-        long totalCapacity = 0L;
-        for (int i = 0; i < count; i++) {
-            totalCapacity += Math.max(0L, capacities[i]);
-        }
+        final ManaBarLayout.Result layout = ManaBarLayout.compute(values, capacities, count, BAR_WIDTH);
 
         final int frame = (player.tickCount / 2) % FRAMES;
-        // Locked pale opacity; the unfilled capacity keeps the same sand texture but stays static.
+        // Locked pale opacity for the unified depleted region on the right side.
         final float paleAlpha = 0.15F;
 
-        // Draw panel, flowing-sand capacity bars, and lens theme border without constant numeric overlays.
+        // Draw panel, tightly packed left-aligned flowing-sand bars, unified right-side gap, and lens border.
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         graphics.blit(PANEL, x, y, WIDTH, HEIGHT, 0.0F, 0.0F, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
-        if (totalCapacity > 0L) {
-            int previous = 0;
-            long cumulative = 0L;
-            for (int i = 0; i < count; i++) {
-                final int capacity = Math.max(0, capacities[i]);
-                cumulative += capacity;
-                final int end = (int) Math.round(BAR_WIDTH * (cumulative / (double) totalCapacity));
-                final int segment = end - previous;
-                if (segment > 0) {
-                    // Pale sand for the whole capacity, then the solid flowing-sand fill for current mana.
-                    graphics.setColor(1.0F, 1.0F, 1.0F, paleAlpha);
-                    graphics.blit(PALE_FILLS[i], x + BAR_X + previous, y + BAR_Y, segment, BAR_HEIGHT,
-                            0.0F, (float) (frame * BAR_HEIGHT), segment, BAR_HEIGHT,
-                            BAR_WIDTH, FRAMES * BAR_HEIGHT);
-                    graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    final int value = Math.max(0, values[i]);
-                    final int filled = capacity <= 0 ? 0
-                            : Math.round(segment * Math.min(1.0F, value / (float) capacity));
-                    if (filled > 0) {
-                        graphics.blit(FILLS[i], x + BAR_X + previous, y + BAR_Y, filled, BAR_HEIGHT,
-                                0.0F, (float) (frame * BAR_HEIGHT), filled, BAR_HEIGHT,
-                                BAR_WIDTH, FRAMES * BAR_HEIGHT);
-                    }
-                }
-                previous = end;
+        // Pass 1: all solid attribute bars packed contiguously from the left edge (zero internal gaps).
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        for (final ManaBarLayout.Segment seg : layout.filled()) {
+            if (seg.width() > 0) {
+                graphics.blit(FILLS[seg.attributeIndex()], x + BAR_X + seg.start(), y + BAR_Y,
+                        seg.width(), BAR_HEIGHT,
+                        (float) seg.start(), (float) (frame * BAR_HEIGHT), seg.width(), BAR_HEIGHT,
+                        BAR_WIDTH, FRAMES * BAR_HEIGHT);
             }
         }
-        // Overlay the ornate theme border differential texture strictly matching the equipped lens.
+
+        // Pass 2: unified depleted gap strictly on the right side with subtle 15% pale flowing sand.
+        graphics.setColor(1.0F, 1.0F, 1.0F, paleAlpha);
+        for (final ManaBarLayout.Segment seg : layout.missing()) {
+            if (seg.width() > 0) {
+                graphics.blit(PALE_FILLS[seg.attributeIndex()], x + BAR_X + seg.start(), y + BAR_Y,
+                        seg.width(), BAR_HEIGHT,
+                        (float) seg.start(), (float) (frame * BAR_HEIGHT), seg.width(), BAR_HEIGHT,
+                        BAR_WIDTH, FRAMES * BAR_HEIGHT);
+            }
+        }
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+        // Overlay the slim lens-themed border and filigree directly above the bar.
         final ManaAttribute borderTheme = cachedBorderTheme;
         if (borderTheme != null) {
             graphics.blit(BORDERS[borderTheme.ordinal()], x, y, WIDTH, HEIGHT,

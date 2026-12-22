@@ -12,6 +12,7 @@ import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaBarLayout;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTalent;
@@ -357,6 +358,46 @@ public final class EquipmentManaGameTests {
                         && ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2) == 50,
                 "命运对赌必须消耗 100 虚无并献祭一半当前生命");
         player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void manaHudBarLayoutKeepsColorsContiguousAndSingleSideGap(final GameTestHelper helper) {
+        final int[] caps = {500, 300, 200, 200};
+        final int[] vals = {250, 150, 200, 100};
+
+        // 1. 四系可见：全部实心色段自 x=0 起紧贴无间隙，全部空缺聚合在右侧单侧。
+        final ManaBarLayout.Result four = ManaBarLayout.compute(vals, caps, 4, 128);
+        int cursor = 0;
+        for (final ManaBarLayout.Segment seg : four.filled()) {
+            helper.assertTrue(seg.start() == cursor && seg.width() > 0,
+                    "实心四色段必须紧密相邻，不得出现内部缝隙");
+            cursor = seg.end();
+        }
+        helper.assertTrue(cursor == four.filledEnd() && four.filledEnd() > 0 && four.filledEnd() < 128,
+                "部分消耗后实心总长应落在 (0, 128) 内");
+        int missingCursor = four.filledEnd();
+        for (final ManaBarLayout.Segment seg : four.missing()) {
+            helper.assertTrue(seg.start() == missingCursor, "空缺段必须连续紧接在实心色段右侧");
+            missingCursor = seg.end();
+        }
+        helper.assertTrue(missingCursor == 128, "实心段加右侧单侧空缺必须精确填满 128px");
+
+        // 2. 未解锁第四态（count=3）：不计入第四态容量与实心段。
+        final ManaBarLayout.Result three = ManaBarLayout.compute(vals, caps, 3, 128);
+        helper.assertTrue(three.filled().length == 3 && three.missing().length == 3,
+                "隐藏第四态时只排布前三项");
+        helper.assertTrue(three.filled()[2].end() == three.filledEnd()
+                        && three.missing()[0].start() == three.filledEnd()
+                        && three.missing()[2].end() == 128,
+                "前三项排布同样必须左侧紧贴、右侧单侧留空");
+
+        // 3. 满蓝与空蓝边界。
+        final ManaBarLayout.Result full = ManaBarLayout.compute(caps, caps, 4, 128);
+        helper.assertTrue(full.filledEnd() == 128, "满魔力时右侧空缺应为 0");
+        final ManaBarLayout.Result empty = ManaBarLayout.compute(new int[]{0, 0, 0, 0}, caps, 4, 128);
+        helper.assertTrue(empty.filledEnd() == 0 && empty.missing()[3].end() == 128,
+                "零魔力时应整条为空缺");
         helper.succeed();
     }
 }
