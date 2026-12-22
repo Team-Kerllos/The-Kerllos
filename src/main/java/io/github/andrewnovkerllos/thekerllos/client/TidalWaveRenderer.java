@@ -30,7 +30,7 @@ public final class TidalWaveRenderer extends EntityRenderer<TidalWave> {
         float height = TidalWave.heightAt(age);
         if (height <= 0) return;
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, wave.yRotO, wave.getYRot())));
+        pose.mulPose(Axis.YP.rotationDegrees(-wave.getYRot()));
         var out = buffers.getBuffer(RenderType.entityTranslucent(TEXTURE));
         for (int i = 0; i < 24; i++) {
             for (int row = 0; row < HEIGHT.length - 1; row++) {

@@ -12,6 +12,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
@@ -153,6 +156,37 @@ public final class TidalOathGameTests {
         player.weapon.use(player.level(), player, HAND);
         helper.assertTrue(player.isUsingItem(), "逆流冷却不应影响投掷");
         wave.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena")
+    public static void waveHeadingSurvivesSpawnSync(GameTestHelper helper) {
+        Holder player = new Holder(helper);
+        var level = helper.getLevel();
+        var type = TheKerllos.TIDAL_WAVE.get();
+        for (int yaw : new int[]{-90, 90, -45, 135, 0, 180}) {
+            player.setYRot(yaw);
+            player.setXRot(85);
+            var wave = new TidalWave(player, 0);
+            var replica = new TidalWave(type, level);
+            // 按真实跟踪顺序处理生成和速度同步，覆盖首次客户端刻之前的朝向变化。
+            new ServerEntity(level, wave, type.updateInterval(), type.trackDeltas(), packet -> {})
+                    .sendPairingData(player, packet -> {
+                        if (packet instanceof ClientboundAddEntityPacket spawn) {
+                            replica.recreateFromPacket(spawn);
+                        } else if (packet instanceof ClientboundSetEntityMotionPacket motion) {
+                            replica.lerpMotion(motion.getXa() / 8000.0, motion.getYa() / 8000.0, motion.getZa() / 8000.0);
+                        }
+                    });
+            player.setYRot(yaw + 90);
+            level.tickNonPassenger(wave);
+            double angle = Math.toRadians(yaw);
+            Vec3 expected = new Vec3(-Math.sin(angle), 0, Math.cos(angle));
+            helper.assertTrue(wave.position().distanceTo(player.position().add(expected.scale(0.5))) < 0.001,
+                    "浪头实际位移偏离发射方向，角度 " + yaw);
+            helper.assertTrue(Vec3.directionFromRotation(0, replica.getYRot()).distanceTo(expected) < 0.001,
+                    "速度同步后浪花显示方向偏离实际位移，角度 " + yaw + "，收到 " + replica.getYRot());
+        }
         helper.succeed();
     }
 

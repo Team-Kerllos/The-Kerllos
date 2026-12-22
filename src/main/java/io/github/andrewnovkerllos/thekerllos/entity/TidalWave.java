@@ -55,6 +55,12 @@ public final class TidalWave extends Projectile {
     protected void defineSynchedData() {
     }
 
+    @Override
+    public void lerpMotion(double x, double y, double z) {
+        // 浪头靠位置同步推进，初始速度为零。原版弹射物按速度反推朝向会覆盖生成包中的水平角。
+        setDeltaMovement(x, y, z);
+    }
+
     public static float heightAt(float age) {
         float phase = Mth.clamp(Math.min(age / 6F, (LIFE - age) / 7F), 0, 1);
         return MAX_HEIGHT * phase * phase * (3 - 2 * phase);
