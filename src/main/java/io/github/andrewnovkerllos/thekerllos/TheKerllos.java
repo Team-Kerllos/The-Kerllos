@@ -10,6 +10,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import io.github.andrewnovkerllos.thekerllos.item.BraveFruitItem;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
@@ -200,6 +202,14 @@ public final class TheKerllos {
 
     /** Frost steel ingot: alloyed from iron with 100 mB source mana in the enrichment basin. */
     public static final RegistryObject<Item> FROST_STEEL_INGOT = ITEMS.register("frost_steel_ingot",
+            () -> new Item(new Item.Properties()));
+
+    /** 勇敢果实、果瓣与果屑。 */
+    public static final RegistryObject<Item> BRAVE_FRUIT = ITEMS.register("brave_fruit", BraveFruitItem::new);
+    public static final RegistryObject<Item> BRAVE_FRUIT_SLICE = ITEMS.register("brave_fruit_slice",
+            () -> new Item(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(6).saturationMod(0.5F).build())));
+    public static final RegistryObject<Item> FRUIT_CRUMB = ITEMS.register("fruit_crumb",
             () -> new Item(new Item.Properties()));
 
     /** Mystic leaf: shearing oak leaves (5%) or spruce leaves (15%), Fortune scales the count. */
@@ -766,6 +776,9 @@ public final class TheKerllos {
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
+                        output.accept(BRAVE_FRUIT.get());
+                        output.accept(BRAVE_FRUIT_SLICE.get());
+                        output.accept(FRUIT_CRUMB.get());
                         output.accept(REDGLOW_MIXED_DUST.get());
                         output.accept(SourceEnrichmentBasinBlockEntity.createChargedDust());
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());

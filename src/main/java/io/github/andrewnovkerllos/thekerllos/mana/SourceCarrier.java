@@ -19,6 +19,9 @@ public final class SourceCarrier {
 
     /** 普通物品（无显式 {@code thekerllos:mana} 标签）自带的固有本源值。 */
     public static int inherentSource(final Item item) {
+        if (item == TheKerllos.BRAVE_FRUIT.get()) {
+            return 2 * SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB;
+        }
         if (item == TheKerllos.SOURCE_CRYSTAL.get()) {
             return SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB;
         }

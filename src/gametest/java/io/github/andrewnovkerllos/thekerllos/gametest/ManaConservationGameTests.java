@@ -2,6 +2,12 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.github.andrewnovkerllos.thekerllos.item.BraveFruitItem;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.TooltipFlag;
+import java.util.ArrayList;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
@@ -51,6 +57,75 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class ManaConservationGameTests {
     private ManaConservationGameTests() {
+    }
+
+    @GameTest(template = "tiny")
+    public static void braveFruitRecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var input = grid();
+        var crystal = TheKerllos.SOURCE_CRYSTAL.get();
+        var items = List.of(Items.OAK_LOG, Items.BIRCH_LOG, Items.DARK_OAK_LOG,
+                Items.JUNGLE_LOG, Items.APPLE, Items.ACACIA_LOG, crystal, Items.SPRUCE_LOG, crystal);
+        for (int i = 0; i < items.size(); i++) input.setItem(i, new ItemStack(items.get(i)));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
+        ItemStack fruit = recipe.assemble(input, level.registryAccess());
+        helper.assertTrue(fruit.is(TheKerllos.BRAVE_FRUIT.get()) && SourceCarrier.available(fruit) == 50
+                && fruit.getMaxStackSize() == 1 && BraveFruitItem.remaining(fruit) == 100, "果实默认值错误");
+        var lines = new ArrayList<Component>();
+        fruit.getItem().appendHoverText(fruit, level, lines, TooltipFlag.Default.NORMAL);
+        helper.assertTrue(lines.stream().anyMatch(line -> line.getString().equals("本源之力:50")), "缺少固有本源提示");
+        input.setItem(6, withMana(new ItemStack(crystal), 7, 0, 0, 0));
+        fruit = recipe.assemble(input, level.registryAccess());
+        helper.assertTrue(SourceCarrier.available(fruit) == 32, "未按结晶余额继承");
+        lines.clear();
+        fruit.getItem().appendHoverText(fruit, level, lines, TooltipFlag.Default.NORMAL);
+        helper.assertTrue(lines.stream().noneMatch(line -> line.getString().startsWith("本源之力")),
+                "显式魔力应只由公共悬浮窗展示");
+        helper.succeed();
+    }
+
+    @GameTest(template = "medium_arena")
+    public static void braveFruitEating(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "fruit-test"));
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 2, 2));
+        player.setPos(Vec3.atBottomCenterOf(origin));
+        var near = helper.spawn(EntityType.CREEPER, 8, 2, 2);
+        var far = helper.spawn(EntityType.CREEPER, 8, 2, 5);
+        var cow = helper.spawn(EntityType.COW, 3, 2, 3);
+        for (var pos : List.of(origin.south(6), origin.south(6).east(3))) {
+            level.setBlockAndUpdate(pos.below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(pos, Blocks.WHEAT.defaultBlockState());
+        }
+        var food = player.getFoodData();
+        food.setFoodLevel(4);
+        food.setSaturation(0);
+        ItemStack fruit = new ItemStack(TheKerllos.BRAVE_FRUIT.get());
+        fruit = fruit.finishUsingItem(level, player);
+        helper.assertTrue(food.getFoodLevel() == 9 && food.getSaturationLevel() == 4, "果实恢复量错误");
+        var resistance = player.getEffect(MobEffects.DAMAGE_RESISTANCE);
+        var poison = near.getEffect(MobEffects.POISON);
+        helper.assertTrue(resistance != null && resistance.getDuration() == 200 && resistance.getAmplifier() == 1,
+                "抗性时长或等级错误");
+        helper.assertTrue(poison != null && poison.getDuration() == 100 && poison.getAmplifier() == 1
+                && !far.hasEffect(MobEffects.POISON) && !cow.hasEffect(MobEffects.POISON), "中毒范围或效果错误");
+        helper.assertTrue(((net.minecraft.world.level.block.CropBlock) Blocks.WHEAT).isMaxAge(level.getBlockState(origin.south(6)))
+                && !((net.minecraft.world.level.block.CropBlock) Blocks.WHEAT).isMaxAge(level.getBlockState(origin.south(6).east(3))), "催熟范围错误");
+        fruit = ItemStack.of(fruit.save(new CompoundTag()));
+        helper.assertTrue(BraveFruitItem.remaining(fruit) == 99, "重载丢失次数");
+        fruit.getOrCreateTag().putInt("thekerllos:eaten", 98);
+        fruit = fruit.finishUsingItem(level, player);
+        helper.assertTrue(fruit.is(TheKerllos.BRAVE_FRUIT.get()) && BraveFruitItem.remaining(fruit) == 1, "提前分瓣");
+        var slices = fruit.finishUsingItem(level, player);
+        helper.assertTrue(slices.is(TheKerllos.BRAVE_FRUIT_SLICE.get()) && slices.getCount() == 3
+                && SourceCarrier.available(slices) == 0, "分瓣数量或魔力错误");
+        player.removeAllEffects();
+        food.setFoodLevel(4);
+        food.setSaturation(0);
+        slices = slices.finishUsingItem(level, player);
+        helper.assertTrue(slices.getCount() == 2 && food.getFoodLevel() == 10 && food.getSaturationLevel() == 6
+                && player.getActiveEffects().isEmpty(), "果瓣应只提供食物恢复");
+        helper.succeed();
     }
 
     private static CraftingContainer grid() {

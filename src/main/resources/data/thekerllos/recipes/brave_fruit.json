@@ -1,0 +1,16 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": ["OBD", "JPA", "CSC"],
+  "key": {
+    "O": { "item": "minecraft:oak_log" },
+    "B": { "item": "minecraft:birch_log" },
+    "D": { "item": "minecraft:dark_oak_log" },
+    "J": { "item": "minecraft:jungle_log" },
+    "P": { "item": "minecraft:apple" },
+    "A": { "item": "minecraft:acacia_log" },
+    "C": { "item": "thekerllos:source_crystal" },
+    "S": { "item": "minecraft:spruce_log" }
+  },
+  "result": { "item": "thekerllos:brave_fruit" }
+}

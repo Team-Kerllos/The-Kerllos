@@ -135,23 +135,27 @@ public class HeartOfAncientPlantsItem extends Item {
                         for (int y = minY; y <= maxY; y++) {
                             pos.set(x, y, z);
                             final BlockState state = chunk.getBlockState(pos);
-                            if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
-                                final BlockPos targetPos = pos.immutable();
-                                if (!level.mayInteract(caster, targetPos)
-                                        || !net.minecraftforge.common.ForgeHooks.onCropsGrowPre(
-                                                level, targetPos, state, true)) {
-                                    continue;
-                                }
-                                final BlockState grown = state.hasProperty(CropBlock.AGE)
-                                        ? state.setValue(CropBlock.AGE, crop.getMaxAge())
-                                        : crop.getStateForAge(crop.getMaxAge());
-                                level.setBlock(targetPos, grown, Block.UPDATE_ALL);
-                                net.minecraftforge.common.ForgeHooks.onCropsGrowPost(level, targetPos, state);
-                            }
+                            matureCrop(level, caster, pos, state);
                         }
                     }
                 }
             }
+        }
+    }
+
+    static void matureCrop(final ServerLevel level, final Player caster, final BlockPos pos, final BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
+            final BlockPos targetPos = pos.immutable();
+            if (!level.mayInteract(caster, targetPos)
+                    || !net.minecraftforge.common.ForgeHooks.onCropsGrowPre(
+                            level, targetPos, state, true)) {
+                return;
+            }
+            final BlockState grown = state.hasProperty(CropBlock.AGE)
+                    ? state.setValue(CropBlock.AGE, crop.getMaxAge())
+                    : crop.getStateForAge(crop.getMaxAge());
+            level.setBlock(targetPos, grown, Block.UPDATE_ALL);
+            net.minecraftforge.common.ForgeHooks.onCropsGrowPost(level, targetPos, state);
         }
     }
 }
