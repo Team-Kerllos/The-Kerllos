@@ -206,6 +206,18 @@ public final class TheKerllos {
     public static final RegistryObject<Item> FROST_STEEL_INGOT = ITEMS.register("frost_steel_ingot",
             () -> new Item(new Item.Properties()));
 
+    /** 屑派绘制的五种锭。 */
+    public static final RegistryObject<Item> SOUL_FLAME_INGOT = ITEMS.register("soul_flame_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> MOLTEN_GOLD_INGOT = ITEMS.register("molten_gold_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> DIORITE_ALLOY_INGOT = ITEMS.register("diorite_alloy_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VITALITY_INGOT = ITEMS.register("vitality_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FROST_CRYSTAL_INGOT = ITEMS.register("frost_crystal_ingot",
+            () -> new Item(new Item.Properties()));
+
     /** 勇敢果实、果瓣与果屑。 */
     public static final RegistryObject<Item> BRAVE_FRUIT = ITEMS.register("brave_fruit", BraveFruitItem::new);
     public static final RegistryObject<Item> BRAVE_FRUIT_SLICE = ITEMS.register("brave_fruit_slice",
@@ -781,6 +793,11 @@ public final class TheKerllos {
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());
                         output.accept(ICE_SHARD.get());
                         output.accept(FROST_STEEL_INGOT.get());
+                        output.accept(SOUL_FLAME_INGOT.get());
+                        output.accept(MOLTEN_GOLD_INGOT.get());
+                        output.accept(DIORITE_ALLOY_INGOT.get());
+                        output.accept(VITALITY_INGOT.get());
+                        output.accept(FROST_CRYSTAL_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
                         output.accept(BRAVE_FRUIT.get());
                         output.accept(BRAVE_FRUIT_SLICE.get());
