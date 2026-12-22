@@ -49,7 +49,7 @@ public final class BraveFruitItem extends Item {
         if (ManaStorage.peekItemTag(stack).isEmpty()) {
             CompoundTag inherent = new CompoundTag();
             ManaStorage.set(inherent, ManaAttribute.MANA1, SourceCarrier.available(stack));
-            lines.addAll(ManaTooltipText.buildLines(inherent));
+            lines.addAll(ManaTooltipText.buildAnimatedLines(inherent, false, net.minecraft.Util.getMillis()));
         }
     }
 

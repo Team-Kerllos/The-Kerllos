@@ -31,8 +31,9 @@ import java.util.Set;
 public final class DayNightSlash extends Projectile {
     public static final float HALF_WIDTH = 1.45F;
     public static final float DAMAGE = 8.0F;
-    public static final double STEP = 1.35d;
-    public static final int LIFE = 14;
+    public static final double RANGE = 6.0d;
+    public static final int LIFE = 5;
+    public static final double STEP = RANGE / LIFE;
 
     private static final EntityDataAccessor<Float> DATA_ROLL =
             SynchedEntityData.defineId(DayNightSlash.class, EntityDataSerializers.FLOAT);
@@ -66,7 +67,8 @@ public final class DayNightSlash extends Projectile {
         entityData.set(DATA_PITCH, pitch);
         entityData.set(DATA_ROLL, rollDegrees);
         direction = Vec3.directionFromRotation(pitch, yaw).normalize();
-        Vec3 start = owner.getEyePosition().add(direction.scale(0.85d)).subtract(0.0d, 0.25d, 0.0d);
+        // 从眼位起算全程，首段也参与方块碰撞，不跳过贴身玻璃板。
+        Vec3 start = owner.getEyePosition();
         setPos(start);
     }
 
@@ -152,6 +154,7 @@ public final class DayNightSlash extends Projectile {
             return;
         }
         setPos(next);
+        if (tickCount >= LIFE) discard();
     }
 
     private void pierceEntities(Player caster, Vec3 start, Vec3 end, Vec3 forward) {

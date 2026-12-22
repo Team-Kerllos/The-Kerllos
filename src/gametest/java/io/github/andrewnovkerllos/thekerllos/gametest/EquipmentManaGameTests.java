@@ -20,6 +20,7 @@ import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusSe
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaScaling;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
+import io.github.andrewnovkerllos.thekerllos.network.ManaSyncPacket;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -128,6 +129,33 @@ public final class EquipmentManaGameTests {
         } finally {
             EquipmentManaBonusService.unregisterFixedBonus(Items.DIAMOND_CHESTPLATE);
             player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 20)
+    public static void costFloorAndSnapshot(final GameTestHelper helper) {
+        for (int cost : new int[]{80, 150}) {
+            helper.assertFalse(EquipmentManaService.canPay(cost + 9, cost, 10), "扣后低于下限不能施法");
+            helper.assertTrue(EquipmentManaService.canPay(cost + 10, cost, 10), "恰好留足下限应允许施法");
+        }
+        helper.assertTrue(EquipmentManaService.canPay(0, 0, 10), "免耗不受下限影响");
+        var rules = new EquipmentManaService.CostRules(1, ManaTalent.SOURCE, 0.2, 0.3, 1000);
+        var packet = new ManaSyncPacket(
+                20, 0, 0, 0, 200, 0, 0, 0, rules, 12345L);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            ManaSyncPacket.encode(packet, buf);
+            var client = ManaSyncPacket.decode(buf);
+            var sword = new ItemStack(TheKerllos.DAY_NIGHT_CYCLE.get());
+            helper.assertTrue(client.equals(packet) && buf.readableBytes() == 0
+                    && client.costs().cost(sword, EquipmentManaRegistry.DAY_NIGHT_CYCLE) == 120,
+                    "客户端必须同步服务端天赋折扣和截止时间");
+            ManaStorage.set(ManaStorage.itemTag(sword), ManaAttribute.MANA1, 1000);
+            helper.assertTrue(client.costs().cost(sword, EquipmentManaRegistry.DAY_NIGHT_CYCLE) == 102,
+                    "天赋与物品折扣应叠乘");
+        } finally {
+            buf.release();
         }
         helper.succeed();
     }

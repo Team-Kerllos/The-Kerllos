@@ -47,6 +47,8 @@ public final class DayNightCycleGameTests {
         player.setYRot(0.0F);
         player.setXRot(0.0F);
         player.setItemInHand(HAND, new ItemStack(TheKerllos.DAY_NIGHT_CYCLE.get()));
+        ManaStorage.set(ManaStorage.playerMaxTag(player), ManaAttribute.MANA1, 500);
+        ManaStorage.set(ManaStorage.playerTag(player), ManaAttribute.MANA1, 300);
         return player;
     }
 
@@ -65,6 +67,10 @@ public final class DayNightCycleGameTests {
                 "昼夜轮生基础伤害应为 8，实际 " + attackDamage);
         helper.assertTrue(Math.abs(attackSpeed - 1.6d) < 1.0E-4d,
                 "昼夜轮生攻击速度应为 1.6，实际 " + attackSpeed);
+        helper.assertTrue(stack.is(net.minecraft.tags.ItemTags.SWORDS)
+                && new ItemStack(TheKerllos.KERLLOS_BLADE.get()).is(net.minecraft.tags.ItemTags.SWORDS)
+                && new ItemStack(TheKerllos.VOID_BLADE.get()).is(net.minecraft.tags.ItemTags.SWORDS),
+                "三把剑都要进入原版剑标签");
         helper.assertTrue(stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST),
                 "昼夜轮生必须在富集池黑名单内");
         helper.assertTrue(ManaTooltipText.isManaFrameWeapon(stack),
@@ -171,8 +177,14 @@ public final class DayNightCycleGameTests {
                 "缺少月华时应拒绝开启日月同辉");
         helper.assertFalse(DayNightCycleItem.isBalanced(player), "失败后不应进入平衡状态");
 
-        // 拥有 2/2 层：开启消耗 1/1，立即获得 10 秒平衡与 +15% 移速，且无冷却可连续施放
+        var mana = ManaStorage.playerTag(player);
+        helper.assertTrue(ManaStorage.get(mana, ManaAttribute.MANA1) == 300, "缺层不能扣魔");
         DayNightCycleItem.setLayers(weapon, 2, 2);
+        ManaStorage.set(mana, ManaAttribute.MANA1, 149);
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL
+                && DayNightCycleItem.sunLayers(weapon) == 2 && DayNightCycleItem.moonLayers(weapon) == 2
+                && !DayNightCycleItem.isBalanced(player), "本源不足不消耗层数");
+        ManaStorage.set(mana, ManaAttribute.MANA1, 300);
         helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction(),
                 "拥有日辉与月华各 1 层以上应能开启日月同辉");
         helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
@@ -183,11 +195,12 @@ public final class DayNightCycleGameTests {
         helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - baseSpeed * 1.15d) < 1.0E-5d,
                 "平衡状态移速应提高 15%");
 
-        // 无冷却验证：立刻再次右键成功消耗剩余 1/1 层
-        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction(),
-                "日月同辉无冷却，叠层充足时可立即再次释放");
-        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 0 && DayNightCycleItem.moonLayers(weapon) == 0,
-                "二次施放应再各消耗 1 层");
+        long until = DayNightCycleItem.balanceUntil(player);
+        helper.assertTrue(ManaStorage.get(mana, ManaAttribute.MANA1) == 150
+                && weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL
+                && DayNightCycleItem.balanceUntil(player) == until && ManaStorage.get(mana, ManaAttribute.MANA1) == 150
+                && DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
+                "平衡期间不可重启、续时或重复扣费");
 
         // 平衡期间攻击必同时触发白昼增伤 + 夜晚吸血 + 双计数
         var target = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.5));
@@ -200,6 +213,12 @@ public final class DayNightCycleGameTests {
                 "平衡期间攻击应同时触发增伤与吸血");
         helper.assertTrue(DayNightCycleItem.sunHits(weapon) == 1 && DayNightCycleItem.moonHits(weapon) == 1,
                 "平衡期间攻击应同时积累日辉与月华");
+
+        var weak = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(5.5, 2, 4.5));
+        weak.setHealth(1);
+        player.setHealth(5);
+        weak.hurt(player.damageSources().playerAttack(player), 10);
+        helper.assertTrue(player.getHealth() >= 5.5F, "过量伤害也应计入吸血");
 
         // 本源魔力自然恢复速度提高 50%（仅限 MANA1，且低基数通过半点余量精确 +50%）
         var cap = ManaStorage.playerMaxTag(player);
@@ -235,8 +254,33 @@ public final class DayNightCycleGameTests {
         helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA1) == 6,
                 "平衡结束后本源恢复应回归基础值 6");
 
+        ManaStorage.set(cur, ManaAttribute.MANA1, 150);
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction()
+                && ManaStorage.get(cur, ManaAttribute.MANA1) == 0, "平衡结束后可立即消耗 150 本源再次启动");
         target.discard();
         player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    public static void slashRangeAndThinWall(GameTestHelper helper) {
+        var p = newHolder(helper, "dn-range");
+        var near = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2, 8.3));
+        var far = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2, 9.5));
+        var shot = new DayNightSlash(p, 18);
+        Vec3 start = shot.position();
+        for (int i = 0; i < DayNightSlash.LIFE; i++) helper.getLevel().tickNonPassenger(shot);
+        helper.assertTrue(shot.isRemoved() && Math.abs(start.distanceTo(shot.position()) - 6) < 0.001
+                && near.getHealth() == 2 && far.getHealth() == 10, "射程须从玩家起算六格");
+        // 玻璃板中面位于 z=3.5，与起点相距 0.5 格。
+        p.setPos(helper.absoluteVec(new Vec3(4.5, 2, 3)));
+        helper.setBlock(new BlockPos(4, 3, 3), Blocks.GLASS_PANE);
+        var blocked = new DayNightSlash(p, 18);
+        helper.getLevel().tickNonPassenger(blocked);
+        helper.assertTrue(blocked.isRemoved(), "剑气首段不得穿过贴身玻璃板");
+        near.discard();
+        far.discard();
+        p.discard();
         helper.succeed();
     }
 
@@ -255,16 +299,16 @@ public final class DayNightCycleGameTests {
         DayNightCycleItem.setLayers(weapon, 1, 1);
         weapon.use(level, player, HAND);
 
-        var mob1 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.0));
-        var mob2 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 6.5));
-        var mob3 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 9.0));
-        // 在 z=10 筑起石墙，墙后 z=11.5 放一只生物验证不穿墙
+        var mob1 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 2.8));
+        var mob2 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.1));
+        var mob3 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 5.4));
+        // 在 z=6 筑起石墙，墙后 z=7.3 放一只生物验证不穿墙
         for (int dx = 3; dx <= 5; dx++) {
             for (int dy = 2; dy <= 4; dy++) {
-                helper.setBlock(new BlockPos(dx, dy, 10), Blocks.STONE);
+                helper.setBlock(new BlockPos(dx, dy, 6), Blocks.STONE);
             }
         }
-        var behindWall = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 11.5));
+        var behindWall = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 7.3));
         for (var m : new net.minecraft.world.entity.LivingEntity[]{mob1, mob2, mob3, behindWall}) {
             m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30.0d);
             m.setHealth(30.0F);
@@ -277,16 +321,22 @@ public final class DayNightCycleGameTests {
 
         // 验证网络包同步不破坏锁定朝向
         var type = TheKerllos.DAY_NIGHT_SLASH.get();
+        player.setYRot(63);
+        player.setXRot(-24);
+        var angled = new DayNightSlash(player, -18);
         var replica = new DayNightSlash(type, level);
-        new ServerEntity(level, slash, type.updateInterval(), type.trackDeltas(), p -> {})
+        new ServerEntity(level, angled, type.updateInterval(), type.trackDeltas(), p -> {})
                 .sendPairingData(player, packet -> {
                     if (packet instanceof ClientboundAddEntityPacket spawn) {
                         replica.recreateFromPacket(spawn);
+                    } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket data) {
+                        replica.getEntityData().assignValues(data.packedItems());
                     } else if (packet instanceof ClientboundSetEntityMotionPacket motion) {
                         replica.lerpMotion(motion.getXa() / 8000.0, motion.getYa() / 8000.0, motion.getZa() / 8000.0);
                     }
                 });
-        helper.assertTrue(Math.abs(replica.getYRot() - slash.getYRot()) < 0.01F,
+        helper.assertTrue(Math.abs(replica.getYRot() - 63) < 1.5F
+                        && replica.slashYaw() == 63 && replica.slashPitch() == -24 && replica.slashRoll() == -18,
                 "剑气速度同步后不应覆盖水平朝向");
 
         for (int i = 0; i < DayNightSlash.LIFE + 2 && !slash.isRemoved(); i++) {

@@ -16,7 +16,8 @@ public final class DayNightClientEvents {
 
     @SubscribeEvent
     public static void onLeftClickEmpty(PlayerInteractEvent.LeftClickEmpty event) {
-        if (event.getItemStack().is(TheKerllos.DAY_NIGHT_CYCLE.get())) {
+        if (io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem.isBalanced(event.getEntity())
+                && event.getItemStack().is(TheKerllos.DAY_NIGHT_CYCLE.get())) {
             DomainNetwork.requestDayNightSlash();
         }
     }

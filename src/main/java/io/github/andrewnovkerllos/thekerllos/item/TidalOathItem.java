@@ -128,7 +128,10 @@ public final class TidalOathItem extends TridentItem {
             }
             TidalWave wave = new TidalWave(player, layers(stack));
             if (!level.addFreshEntity(wave)) return InteractionResultHolder.fail(stack);
-            EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.TIDAL_OATH);
+            if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.TIDAL_OATH)) {
+                wave.discard();
+                return InteractionResultHolder.fail(stack);
+            }
             setCooldownEnd(player, now + COOLDOWN_TICKS);
             if (layers(stack) > 0) stack.getOrCreateTag().putInt(TICKS, ticks(stack) % 200);
             level.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1F, 1F);

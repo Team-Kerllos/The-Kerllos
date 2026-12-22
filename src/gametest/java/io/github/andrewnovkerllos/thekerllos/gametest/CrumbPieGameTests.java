@@ -281,6 +281,14 @@ public final class CrumbPieGameTests {
                             && manyCrumbs.getMaterialCost() == 3,
                     "铁砧修满 80 损毁应仅消耗 3 个果屑并修至满耐久");
 
+            pie.setDamageValue(113);
+            pie.setRepairCost(39);
+            var costly = new AnvilUpdateEvent(pie, new ItemStack(TheKerllos.FRUIT_CRUMB.get(), 4), "新名字", 0, player);
+            MinecraftForge.EVENT_BUS.post(costly);
+            helper.assertTrue(costly.getCost() == 39 && costly.getMaterialCost() == 4
+                    && !costly.getOutput().isEmpty() && costly.getOutput().getBaseRepairCost() == 34
+                    && costly.getOutput().getDamageValue() == 0, "旧高惩罚屑派修满并改名不应超过 39 级");
+
             // 满耐久时不触发修补。
             final AnvilUpdateEvent fullPie = new AnvilUpdateEvent(
                     new ItemStack(TheKerllos.CRUMB_PIE.get()), new ItemStack(TheKerllos.FRUIT_CRUMB.get(), 2), "", 0, player);

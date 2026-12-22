@@ -23,7 +23,7 @@ public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
     // fourth-state visibility, weapon flash color, undertow deadline, active skill A, wind deadline,
     // fate deadline, day-night slash request.
-    private static final String PROTOCOL = "10";
+    private static final String PROTOCOL = "11";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };

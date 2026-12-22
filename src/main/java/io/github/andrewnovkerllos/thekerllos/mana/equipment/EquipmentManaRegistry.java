@@ -12,6 +12,7 @@ import java.util.Optional;
  * 集中声明本模组已实装装备的主动技能魔力消耗基准，供服务端扣费与客户端悬浮窗共用。
  */
 public final class EquipmentManaRegistry {
+    public static final ManaCost DAY_NIGHT_CYCLE = new ManaCost(ManaAttribute.MANA1, 150);
     public static final ManaCost ICE_BLADE = new ManaCost(ManaAttribute.MANA1, 50);
     public static final ManaCost TIDAL_OATH = new ManaCost(ManaAttribute.MANA1, 80);
     public static final ManaCost WIND_PERCH_BOW = new ManaCost(ManaAttribute.MANA1, 150);
@@ -32,6 +33,7 @@ public final class EquipmentManaRegistry {
     }
 
     public static Optional<ManaCost> costOf(final Item item) {
+        if (item == TheKerllos.DAY_NIGHT_CYCLE.get()) return Optional.of(DAY_NIGHT_CYCLE);
         if (item == TheKerllos.KERLLOS_BLADE.get()) {
             return Optional.of(ICE_BLADE);
         }

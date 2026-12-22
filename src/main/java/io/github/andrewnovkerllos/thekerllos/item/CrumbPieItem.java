@@ -158,7 +158,9 @@ public final class CrumbPieItem extends Item {
         }
         final ItemStack output = left.copy();
         output.setDamageValue(Math.max(0, damage - used * REPAIR_PER_CRUMB));
-        int cost = Math.max(1, used) + left.getBaseRepairCost();
+        // 最多四枚果屑加一次改名，为旧物品的高惩罚也留出五级空间。
+        int prior = net.minecraft.util.Mth.clamp(left.getBaseRepairCost(), 0, 34);
+        int cost = used + prior;
         final String name = event.getName();
         if (name != null && !name.isBlank() && !name.equals(left.getHoverName().getString())) {
             output.setHoverName(Component.literal(name));
@@ -167,7 +169,7 @@ public final class CrumbPieItem extends Item {
             output.resetHoverName();
             cost += 1;
         }
-        output.setRepairCost(Math.min(39, left.getBaseRepairCost() * 2 + 1));
+        output.setRepairCost(Math.min(34, prior * 2 + 1));
         event.setOutput(output);
         event.setMaterialCost(used);
         event.setCost(cost);

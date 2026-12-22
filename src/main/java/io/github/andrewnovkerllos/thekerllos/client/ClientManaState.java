@@ -8,10 +8,17 @@ public final class ClientManaState {
     private static final int[] VALUES = new int[4];
     private static final int[] CAPACITIES = new int[4];
 
+    private static ManaSyncPacket snapshot;
+
+    public static ManaSyncPacket snapshot() {
+        return snapshot;
+    }
+
     private ClientManaState() {
     }
 
     public static void update(final ManaSyncPacket packet) {
+        snapshot = packet;
         VALUES[0] = packet.mana1();
         VALUES[1] = packet.mana2();
         VALUES[2] = packet.mana3();
@@ -32,6 +39,7 @@ public final class ClientManaState {
 
     /** Called when leaving a world so stale numbers are not shown on the next one. */
     public static void clear() {
+        snapshot = null;
         for (int i = 0; i < VALUES.length; i++) {
             VALUES[i] = 0;
             CAPACITIES[i] = 0;

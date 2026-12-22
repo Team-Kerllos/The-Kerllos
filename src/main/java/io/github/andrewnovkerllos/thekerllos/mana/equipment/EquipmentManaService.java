@@ -25,30 +25,34 @@ public final class EquipmentManaService {
     private EquipmentManaService() {
     }
 
-    /**
-     * 计算指定玩家使用该物品施放技能的实际魔力消耗（服务端可纳入玩家天赋折扣，客户端展示可传 null）。
-     */
-    public static int computeEffectiveCost(@Nullable final Player player, final ItemStack stack,
-                                           final ManaCost baseCost) {
-        if (!TheKerllosConfig.EQUIPMENT_MANA_COST_ENABLED.get() || baseCost.baseAmount() <= 0) {
-            return 0;
-        }
-        if (player != null && player.getAbilities().instabuild) {
-            return 0;
-        }
-        final double globalMultiplier = TheKerllosConfig.EQUIPMENT_MANA_COST_MULTIPLIER.get();
-        if (globalMultiplier <= 0.0d) {
-            return 0;
-        }
-        double cost = baseCost.baseAmount() * globalMultiplier;
-        if (player instanceof ServerPlayer serverPlayer) {
-            final ManaTalent talent = ManaTalent.byId(ManaReforge.getTalent(serverPlayer));
-            if (talent != ManaTalent.NONE && talent == ManaTalent.byAttribute(baseCost.attribute())) {
-                cost *= Math.max(0.0d, 1.0d - TheKerllosConfig.TALENT_AFFINITY_DISCOUNT.get());
+    /** 服务端与悬浮窗共用同一组参数，避免客户端猜测天赋和服主配置。 */
+    public record CostRules(double multiplier, ManaTalent talent, double affinity, double maximum, int half) {
+        public int cost(ItemStack stack, ManaCost base) {
+            if (multiplier <= 0 || base.baseAmount() <= 0) return 0;
+            double amount = base.baseAmount() * multiplier;
+            if (talent != ManaTalent.NONE && talent == ManaTalent.byAttribute(base.attribute())) {
+                amount *= Math.max(0, 1 - affinity);
             }
+            amount *= EquipmentManaScaling.costMultiplier(stack, base.attribute(), maximum, half);
+            return Math.max(1, (int) Math.floor(amount));
         }
-        cost *= EquipmentManaScaling.costMultiplier(stack, baseCost.attribute());
-        return Math.max(1, (int) Math.floor(cost));
+    }
+
+    public static CostRules rulesFor(@Nullable Player player) {
+        boolean free = !TheKerllosConfig.EQUIPMENT_MANA_COST_ENABLED.get()
+                || (player != null && player.getAbilities().instabuild);
+        return new CostRules(free ? 0 : TheKerllosConfig.EQUIPMENT_MANA_COST_MULTIPLIER.get(),
+                player instanceof ServerPlayer server ? ManaTalent.byId(ManaReforge.getTalent(server)) : ManaTalent.NONE,
+                TheKerllosConfig.TALENT_AFFINITY_DISCOUNT.get(), TheKerllosConfig.ITEM_MANA_COST_MAX_DISCOUNT.get(),
+                TheKerllosConfig.ITEM_MANA_COST_HALF_SATURATION.get());
+    }
+
+    public static int computeEffectiveCost(@Nullable Player player, ItemStack stack, ManaCost baseCost) {
+        return rulesFor(player).cost(stack, baseCost);
+    }
+
+    public static boolean canPay(int available, int required, int floor) {
+        return required <= 0 || (long) available - required >= Math.max(0, floor);
     }
 
     /** 只读检查玩家当前魔力是否足够支付本次技能，绝不修改玩家或物品 NBT。 */
@@ -59,7 +63,7 @@ public final class EquipmentManaService {
         }
         final int available = Math.max(0,
                 ManaStorage.get(ManaStorage.peekPlayerTag(player), baseCost.attribute()));
-        return available >= required;
+        return canPay(available, required, ManaStorage.playerMin());
     }
 
     /** 若玩家魔力不足，发送动作栏提示并播放柔和低音（用于蓄力起手预检失败）。 */
@@ -70,7 +74,7 @@ public final class EquipmentManaService {
         }
         final int available = Math.max(0,
                 ManaStorage.get(ManaStorage.peekPlayerTag(player), baseCost.attribute()));
-        if (available < required) {
+        if (!canPay(available, required, ManaStorage.playerMin())) {
             notifyInsufficient(player, baseCost.attribute(), required);
         }
     }
@@ -100,14 +104,7 @@ public final class EquipmentManaService {
         }
         final ManaAttribute attribute = baseCost.attribute();
         final int available = Math.max(0, ManaStorage.get(ManaStorage.peekPlayerTag(player), attribute));
-        if (available < required) {
-            if (notifyOnFailure) {
-                notifyInsufficient(player, attribute, required);
-            }
-            return false;
-        }
-        final int floor = ManaStorage.playerMin();
-        if (available - required < floor) {
+        if (!canPay(available, required, ManaStorage.playerMin())) {
             if (notifyOnFailure) {
                 notifyInsufficient(player, attribute, required);
             }

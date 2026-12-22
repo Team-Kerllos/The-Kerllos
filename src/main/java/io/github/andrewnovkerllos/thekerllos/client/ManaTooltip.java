@@ -12,7 +12,6 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
-import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
@@ -99,6 +98,8 @@ public final class ManaTooltip {
                         .withStyle(style -> style.withColor(0xB6C8DC)));
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.active")
                         .withStyle(style -> style.withColor(0x22E2A2)));
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.slash")
+                        .withStyle(style -> style.withColor(0xB6C8DC)));
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.active_bonus")
                         .withStyle(style -> style.withColor(0x79EBCD)));
             } else {
@@ -125,8 +126,11 @@ public final class ManaTooltip {
         }
         if (Screen.hasShiftDown()) {
             EquipmentManaRegistry.costOf(event.getItemStack()).ifPresent(cost -> {
-                final int effective = EquipmentManaService.computeEffectiveCost(null, event.getItemStack(), cost);
+                final var snapshot = ClientManaState.snapshot();
+                if (snapshot == null) return;
+                final int effective = snapshot.costs().cost(event.getItemStack(), cost);
                 if (effective <= 0) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.mana_free").withStyle(ChatFormatting.GRAY));
                     return;
                 }
                 if (cost.attribute() == ManaAttribute.MANA4 && !ClientFourthState.isKnown()) {

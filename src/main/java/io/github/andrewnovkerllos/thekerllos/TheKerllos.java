@@ -995,7 +995,11 @@ public final class TheKerllos {
                     if (player != null) TidalOathItem.setCooldownEnd(player, readyAt);
                 });
                 io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
-                        io.github.andrewnovkerllos.thekerllos.client.ClientManaState::update);
+                        packet -> {
+                            io.github.andrewnovkerllos.thekerllos.client.ClientManaState.update(packet);
+                            var player = net.minecraft.client.Minecraft.getInstance().player;
+                            if (player != null) DayNightCycleItem.setBalanceUntil(player, packet.balanceUntil());
+                        });
                 // The tank's glass uses binary alpha; without a cutout layer it renders opaque.
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_MANA_TANK.get(),
                         net.minecraft.client.renderer.RenderType.cutout());

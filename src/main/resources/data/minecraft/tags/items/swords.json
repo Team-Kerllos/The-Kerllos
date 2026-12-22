@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "thekerllos:ice_blade",
+    "thekerllos:day_night_cycle",
     "thekerllos:void_blade"
   ]
 }

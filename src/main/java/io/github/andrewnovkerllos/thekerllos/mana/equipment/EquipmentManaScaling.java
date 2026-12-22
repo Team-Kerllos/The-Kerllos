@@ -39,16 +39,14 @@ public final class EquipmentManaScaling {
      * 采用平滑饱和曲线：{@code 1 - maxDiscount * itemMana / (itemMana + halfSaturation)}。
      */
     public static double costMultiplier(final ItemStack stack, final ManaAttribute attribute) {
-        final int itemMana = readItemMana(stack, attribute);
-        if (itemMana <= 0) {
-            return 1.0d;
-        }
-        final double maxDiscount = Math.max(0.0d, Math.min(0.9d,
-                TheKerllosConfig.ITEM_MANA_COST_MAX_DISCOUNT.get()));
-        if (maxDiscount <= 0.0d) {
-            return 1.0d;
-        }
-        final int halfSaturation = Math.max(1, TheKerllosConfig.ITEM_MANA_COST_HALF_SATURATION.get());
+        return costMultiplier(stack, attribute, TheKerllosConfig.ITEM_MANA_COST_MAX_DISCOUNT.get(),
+                TheKerllosConfig.ITEM_MANA_COST_HALF_SATURATION.get());
+    }
+
+    static double costMultiplier(ItemStack stack, ManaAttribute attribute, double maximum, int half) {
+        int itemMana = readItemMana(stack, attribute);
+        double maxDiscount = Math.max(0.0d, Math.min(0.9d, maximum));
+        int halfSaturation = Math.max(1, half);
         final double discount = maxDiscount * (itemMana / (double) ((long) itemMana + halfSaturation));
         return Math.max(0.0d, 1.0d - discount);
     }

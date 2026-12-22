@@ -5,6 +5,8 @@ import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,7 +67,7 @@ public final class ManaSyncService {
         final int[] values = snapshot(player, false, showFourth);
         final int[] caps = snapshot(player, true, showFourth);
         return new ManaSyncPacket(values[0], values[1], values[2], values[3],
-                caps[0], caps[1], caps[2], caps[3]);
+                caps[0], caps[1], caps[2], caps[3], EquipmentManaService.rulesFor(player), DayNightCycleItem.balanceUntil(player));
     }
 
     /** Reads either the current pool or the effective capacity pool, masking MANA4 until unlocked. */

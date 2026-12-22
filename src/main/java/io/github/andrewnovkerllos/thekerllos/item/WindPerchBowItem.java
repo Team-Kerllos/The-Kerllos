@@ -169,8 +169,12 @@ public final class WindPerchBowItem extends BowItem {
             return;
         }
         ServerLevel level = player.serverLevel();
-        if (!level.addFreshEntity(new WindField(player))) return;
-        EquipmentManaService.tryConsume(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW);
+        WindField field = new WindField(player);
+        if (!level.addFreshEntity(field)) return;
+        if (!EquipmentManaService.tryConsume(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW)) {
+            field.discard();
+            return;
+        }
         if (player.getUseItem().is(TheKerllos.WIND_PERCH_BOW.get())) player.stopUsingItem();
         setCooldownEnd(player, level.getGameTime() + 600);
         DomainNetwork.flashWeapon(player, 0x22E2A2);

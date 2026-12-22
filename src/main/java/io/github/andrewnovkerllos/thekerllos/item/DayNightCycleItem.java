@@ -6,6 +6,8 @@ import io.github.andrewnovkerllos.thekerllos.entity.DayNightSlash;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
+import io.github.andrewnovkerllos.thekerllos.network.ManaSyncService;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -47,8 +49,8 @@ import java.util.UUID;
  * 5%~30% 生命并积累月华；黎明与黄昏有 10% 概率同时触发双效。日辉与月华跨昼夜独立储存，每 5 次有效攻击
  * 获得 1 层，各自最多储存 20 层。</p>
  *
- * <p>主动「日月同辉」：右键消耗 1 层日辉与 1 层月华进入 10 秒平衡状态（无冷却）：同时获得昼夜强化、
- * 15% 移动速度增益、本源魔力自然恢复速度提高 50%，且每次攻击释放一道贯穿敌人的双色剑气。</p>
+ * <p>主动「日月同辉」：右键消耗 150 本源及日辉、月华各一层，进入不可刷新的 10 秒平衡状态：同时获得昼夜强化、
+ * 15% 移动速度增益、本源魔力自然恢复速度提高 50%，且攻击释放射程 6 格的贯穿剑气，间隔至少 8 刻。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DayNightCycleItem extends SwordItem {
@@ -161,6 +163,10 @@ public final class DayNightCycleItem extends SwordItem {
         return timeOfDay >= 23000L || timeOfDay < 1000L || (timeOfDay >= 11000L && timeOfDay < 13000L);
     }
 
+    public static long balanceUntil(Player player) {
+        return player.getPersistentData().getLong(TAG_BALANCE_UNTIL);
+    }
+
     public static boolean isBalanced(Player player) {
         if (!player.isAlive() || player.isSpectator()) return false;
         return player.getPersistentData().getLong(TAG_BALANCE_UNTIL) > player.level().getGameTime();
@@ -174,11 +180,11 @@ public final class DayNightCycleItem extends SwordItem {
     public static void setBalanceUntil(Player player, long untilTick) {
         if (untilTick <= player.level().getGameTime()) {
             player.getPersistentData().remove(TAG_BALANCE_UNTIL);
-            ManaRecovery.clearSourceHalfCarry(player);
+            if (!player.level().isClientSide) ManaRecovery.clearSourceHalfCarry(player);
         } else {
             player.getPersistentData().putLong(TAG_BALANCE_UNTIL, untilTick);
         }
-        syncSpeedModifier(player);
+        if (!player.level().isClientSide) syncSpeedModifier(player);
     }
 
     @Override
@@ -187,11 +193,15 @@ public final class DayNightCycleItem extends SwordItem {
         if (!player.isAlive() || player.isSpectator()) {
             return InteractionResultHolder.fail(stack);
         }
+        if (isBalanced(player)) return InteractionResultHolder.fail(stack);
+        int sun = sunLayers(stack);
+        int moon = moonLayers(stack);
+        if (sun < 1 || moon < 1) {
+            if (!level.isClientSide) EquipmentManaService.notifyFailure(player, "message.thekerllos.day_night_cycle.no_layers");
+            return InteractionResultHolder.fail(stack);
+        }
         if (!level.isClientSide) {
-            int sun = sunLayers(stack);
-            int moon = moonLayers(stack);
-            if (sun < 1 || moon < 1) {
-                EquipmentManaService.notifyFailure(player, "message.thekerllos.day_night_cycle.no_layers");
+            if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.DAY_NIGHT_CYCLE)) {
                 return InteractionResultHolder.fail(stack);
             }
             setLayers(stack, sun - 1, moon - 1);
@@ -202,6 +212,7 @@ public final class DayNightCycleItem extends SwordItem {
                 spawnActivationRing(serverLevel, player);
             }
             if (player instanceof ServerPlayer serverPlayer) {
+                ManaSyncService.sendIfChanged(serverPlayer);
                 DomainNetwork.flashWeapon(serverPlayer, 0x22E2A2);
             }
         }
@@ -298,6 +309,7 @@ public final class DayNightCycleItem extends SwordItem {
         }
         if (pending.moon()) {
             float leachRatio = MIN_RATIO + player.getRandom().nextFloat() * (MAX_RATIO - MIN_RATIO);
+            // 过量伤害也计入吸血，不以目标剩余生命封顶。
             float healAmount = event.getAmount() * leachRatio;
             if (healAmount > 0.0F && player.isAlive()) {
                 player.heal(healAmount);
