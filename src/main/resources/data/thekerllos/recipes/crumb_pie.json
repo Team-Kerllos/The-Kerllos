@@ -1,0 +1,13 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": ["BSB", "CBC", "ANA"],
+  "key": {
+    "B": { "item": "thekerllos:brave_fruit_slice" },
+    "S": { "item": "minecraft:sugar" },
+    "C": { "item": "thekerllos:fruit_crumb" },
+    "A": { "item": "minecraft:apple" },
+    "N": { "item": "minecraft:nether_star" }
+  },
+  "result": { "item": "thekerllos:crumb_pie" }
+}

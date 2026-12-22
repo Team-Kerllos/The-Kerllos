@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import io.github.andrewnovkerllos.thekerllos.item.BraveFruitItem;
+import io.github.andrewnovkerllos.thekerllos.item.CrumbPieItem;
+import io.github.andrewnovkerllos.thekerllos.effect.CrumbEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BucketItem;
@@ -210,6 +212,10 @@ public final class TheKerllos {
             () -> new Item(new Item.Properties().food(new FoodProperties.Builder()
                     .nutrition(6).saturationMod(0.5F).build())));
     public static final RegistryObject<Item> FRUIT_CRUMB = ITEMS.register("fruit_crumb",
+            () -> new Item(new Item.Properties()));
+    /** 屑派与切块屑派（切块屑派不可食用，仅作合成材料）。 */
+    public static final RegistryObject<Item> CRUMB_PIE = ITEMS.register("crumb_pie", CrumbPieItem::new);
+    public static final RegistryObject<Item> CRUMB_PIE_SLICE = ITEMS.register("crumb_pie_slice",
             () -> new Item(new Item.Properties()));
 
     /** Mystic leaf: shearing oak leaves (5%) or spruce leaves (15%), Fortune scales the count. */
@@ -779,6 +785,8 @@ public final class TheKerllos {
                         output.accept(BRAVE_FRUIT.get());
                         output.accept(BRAVE_FRUIT_SLICE.get());
                         output.accept(FRUIT_CRUMB.get());
+                        output.accept(CRUMB_PIE.get());
+                        output.accept(CRUMB_PIE_SLICE.get());
                         output.accept(REDGLOW_MIXED_DUST.get());
                         output.accept(SourceEnrichmentBasinBlockEntity.createChargedDust());
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
@@ -847,6 +855,7 @@ public final class TheKerllos {
         BLOCK_ENTITY_TYPES.register(modEventBus);
         PARTICLES.register(modEventBus);
         VoidEffects.EFFECTS.register(modEventBus);
+        CrumbEffects.EFFECTS.register(modEventBus);
         RECIPE_SERIALIZERS.register(modEventBus);
         LOOT_MODIFIER_SERIALIZERS.register(modEventBus);
         TRUNK_PLACER_TYPES.register(modEventBus);

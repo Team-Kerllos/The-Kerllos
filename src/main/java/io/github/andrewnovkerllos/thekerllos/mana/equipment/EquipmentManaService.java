@@ -81,6 +81,19 @@ public final class EquipmentManaService {
      * @return true 表示消耗成功（含创造模式/配置免耗），false 表示魔力不足并已向施法者反馈
      */
     public static boolean tryConsume(final Player player, final ItemStack stack, final ManaCost baseCost) {
+        return tryConsumeInternal(player, stack, baseCost, true);
+    }
+
+    /**
+     * 静默原子化校验并扣除玩家对应属性的魔力：魔力不足时仅返回 false，不推送动作栏错误提示。
+     * 适用于屑派这类魔力不足时仍可正常食用、仅降级跳过主动特效的道具。
+     */
+    public static boolean tryConsumeSilent(final Player player, final ItemStack stack, final ManaCost baseCost) {
+        return tryConsumeInternal(player, stack, baseCost, false);
+    }
+
+    private static boolean tryConsumeInternal(final Player player, final ItemStack stack,
+                                              final ManaCost baseCost, final boolean notifyOnFailure) {
         final int required = computeEffectiveCost(player, stack, baseCost);
         if (required <= 0) {
             return true;
@@ -88,12 +101,16 @@ public final class EquipmentManaService {
         final ManaAttribute attribute = baseCost.attribute();
         final int available = Math.max(0, ManaStorage.get(ManaStorage.peekPlayerTag(player), attribute));
         if (available < required) {
-            notifyInsufficient(player, attribute, required);
+            if (notifyOnFailure) {
+                notifyInsufficient(player, attribute, required);
+            }
             return false;
         }
         final int floor = ManaStorage.playerMin();
         if (available - required < floor) {
-            notifyInsufficient(player, attribute, required);
+            if (notifyOnFailure) {
+                notifyInsufficient(player, attribute, required);
+            }
             return false;
         }
         ManaStorage.set(ManaStorage.playerTag(player), attribute, available - required);

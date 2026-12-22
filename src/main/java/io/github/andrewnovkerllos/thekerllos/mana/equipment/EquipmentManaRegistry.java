@@ -18,6 +18,7 @@ public final class EquipmentManaRegistry {
     public static final ManaCost HEART_OF_ANCIENT_PLANTS = new ManaCost(ManaAttribute.MANA1, 250);
     public static final ManaCost VOID_BLADE = new ManaCost(ManaAttribute.MANA2, 150);
     public static final ManaCost FATE_CROSSBOW = new ManaCost(ManaAttribute.MANA2, 100);
+    public static final ManaCost CRUMB_PIE = new ManaCost(ManaAttribute.MANA1, 50);
 
     private EquipmentManaRegistry() {
     }
@@ -48,6 +49,9 @@ public final class EquipmentManaRegistry {
         }
         if (item == TheKerllos.FATE_CROSSBOW.get()) {
             return Optional.of(FATE_CROSSBOW);
+        }
+        if (item == TheKerllos.CRUMB_PIE.get()) {
+            return Optional.of(CRUMB_PIE);
         }
         return Optional.empty();
     }

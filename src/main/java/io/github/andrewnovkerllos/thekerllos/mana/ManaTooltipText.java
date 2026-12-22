@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.mana;
 
+import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,8 +24,24 @@ import java.util.List;
 public final class ManaTooltipText {
     /** Jade green, navy blue, red and white, matching the four attributes in order. */
     private static final int[] COLORS = {0x22E2A2, 0x000080, 0xE33D3D, 0xFFFFFF};
+    /** Highlight shimmer peaks used by animated mana tooltip text. */
+    private static final int[] SHIMMER_COLORS = {0xB8FFF0, 0x5E6FC9, 0xFFA2A2, 0xB8E2FF};
+    private static final long SHIMMER_PERIOD_MS = 2600L;
 
     private ManaTooltipText() {
+    }
+
+    /** 判断物品是否属于应启用魔力值动态流光边框的武器类别。 */
+    public static boolean isManaFrameWeapon(final ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        final Item item = stack.getItem();
+        return item instanceof SwordItem
+                || item instanceof AxeItem
+                || item instanceof TridentItem
+                || item instanceof ProjectileWeaponItem
+                || item instanceof HeartOfAncientPlantsItem;
     }
 
     /** Empty when the stack carries no mana, so ordinary items stay clean. */
@@ -34,6 +59,37 @@ public final class ManaTooltipText {
             final int color = colorOf(attribute.ordinal());
             lines.add(Component.literal(attribute.displayName() + ":" + value)
                     .withStyle(style -> style.withColor(TextColor.fromRgb(color)).withBold(true)));
+        }
+        return lines;
+    }
+
+    /**
+     * 按毫秒时间戳生成逐字符流光渐变的动态魔力值文本行。
+     * 纯标准 Component 渲染，兼容原版与 Modern UI，且保留加粗与属性主色契约。
+     */
+    public static List<Component> buildAnimatedLines(final CompoundTag tag, final boolean showFourthState,
+                                                     final long millis) {
+        final var visible = visibleAttributes(tag, showFourthState);
+        if (visible.isEmpty()) return List.of();
+        final double phase = (Math.floorMod(millis, SHIMMER_PERIOD_MS)) / (double) SHIMMER_PERIOD_MS;
+        final List<Component> lines = new ArrayList<>(visible.size());
+        for (int row = 0; row < visible.size(); row++) {
+            final ManaAttribute attribute = visible.get(row);
+            final String text = attribute.displayName() + ":" + ManaStorage.get(tag, attribute);
+            final int base = 0xFF000000 | colorOf(attribute.ordinal());
+            final int peak = 0xFF000000 | SHIMMER_COLORS[attribute.ordinal()];
+            final MutableComponent line = Component.empty();
+            final int length = text.length();
+            for (int i = 0; i < length; i++) {
+                final double pos = (i / (double) Math.max(1, length)) * 0.65 - phase + row * 0.14;
+                final double wave = 0.5 + 0.5 * Math.cos(2.0 * Math.PI * pos);
+                final float blend = (float) (wave * wave * wave * wave);
+                final int rgb = FastColor.ARGB32.lerp(blend, base, peak) & 0xFFFFFF;
+                final String glyph = String.valueOf(text.charAt(i));
+                line.append(Component.literal(glyph)
+                        .withStyle(style -> style.withColor(TextColor.fromRgb(rgb)).withBold(true)));
+            }
+            lines.add(line);
         }
         return lines;
     }

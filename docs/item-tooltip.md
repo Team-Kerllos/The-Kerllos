@@ -1,6 +1,6 @@
 # The Kerllos 物品自定义悬浮窗开发指南
 
-> 2026-12-18 整理，研究基线 `67fa32d`。适用于 Minecraft 1.20.1、Java 17、Forge 开发端 47.3.0 和测试端 47.4.28。冰之刃已改为按魔力比例循环渐变的霓虹边框，Modern UI 画面尚待实机对照。
+> 2026-12-22 更新。适用于 Minecraft 1.20.1、Java 17、Forge 开发端 47.3.0 和测试端 47.4.28。魔力值动态 tooltip 已全面推广：**所有携带可见魔力的物品**的魔力数值行使用纯标准组件逐字符流光渐变，**所有携带可见魔力的武器**均自动启用按魔力比例循环渐变的霓虹边框（`BladeManaFrame`）。
 
 **冰之刃原型**沿用标准组件排版。创造栏与 JEI 使用 `RitualRecipe.ICE_BLADE.baseResult()` 的普通样品，显示本源色边框和 `本源之力:100`。实际成品只读结算标签，旧存档中无魔力的冰之刃不补值。边框与数值共用 `ManaTooltipText.visibleAttributes`，未解锁属性不占周长。
 
@@ -97,9 +97,9 @@ ForgeHooksClient 收集文字与图形 → RenderTooltipEvent.GatherComponents
 
 ## 4. The Kerllos 实施路线
 
-### 冰之刃霓虹边框与 Shift 说明
+### 全含魔武器霓虹边框与动态魔力数值行
 
-1. [ManaTooltip](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/ManaTooltip.java) 在文字阶段根据 Shift 状态添加提示或说明，仍由原逻辑生成加粗数值。收集组件时只处理冰之刃，保留其他模组的文字和图形。
+1. [ManaTooltip](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/ManaTooltip.java) 在文字阶段根据 Shift 状态添加提示或说明，并调用 `ManaTooltipText.buildAnimatedLines` 为所有含魔物品渲染逐字符流光加粗魔力数值行（纯标准 `Component` 渲染，兼容 Modern UI，且保留 `ManaTooltipText.buildLines` 的静态测试契约）。收集组件时通过 `ManaTooltipText.isManaFrameWeapon` 覆盖**所有携带可见魔力的武器**（含剑、斧、三叉戟、弓弩及古植之心等），保留其他模组的文字和图形。
 2. [ManaSpectrum](../src/main/java/io/github/andrewnovkerllos/thekerllos/mana/ManaSpectrum.java) 将可见正值用长整型累加，按累计值除以总量确定色段终点。交界两侧等距混色，过渡半宽最多占周长 6%，同时不超过较短相邻色段的 35%。没有可见魔力时沿用默认边框。
 3. [BladeManaFrame](../src/main/java/io/github/andrewnovkerllos/thekerllos/client/BladeManaFrame.java) 在客户端 MOD 总线注册工厂。叠加层不占行高。Forge 总线上的 `Pre` 监听器在 `HIGHEST` 读取折行后各组件的宽高，记录边框组件之前的累计高度。由 `renderImage` 的真实坐标反推面板位置，无需取消事件或访问 Modern UI 私有接口。
 4. 边框按四条直边和四个四分之一圆弧的总长度采样，每 4.8 秒顺时针循环一周。内晕、亮芯和外晕共用同一相位。单属性以同色明暗渐变流动。底层背景、标题与滚动保留，圆角按测试实例默认半径 4 绘制。

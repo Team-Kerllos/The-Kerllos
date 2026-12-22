@@ -13,6 +13,7 @@ import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusSe
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
@@ -22,7 +23,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 保留所有物品的魔力文字，仅为冰之刃提供详情和流光边框。 */
+/** 为含魔物品提供动态流光魔力值文字，并为所有携带魔力的武器提供按比例流动的霓虹边框。 */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class ManaTooltip {
     private ManaTooltip() {
@@ -85,6 +86,17 @@ public final class ManaTooltip {
                             .withStyle(style -> style.withColor(0x79EBCD))
                     : Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
         }
+        if (event.getItemStack().is(TheKerllos.CRUMB_PIE.get())) {
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"food", "pulse", "fragile", "repair"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.crumb_pie." + line)
+                            .withStyle(style -> style.withColor(0x79EBCD)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
         if (Screen.hasShiftDown()) {
             EquipmentManaRegistry.costOf(event.getItemStack()).ifPresent(cost -> {
                 final int effective = EquipmentManaService.computeEffectiveCost(null, event.getItemStack(), cost);
@@ -116,9 +128,10 @@ public final class ManaTooltip {
                         .withStyle(style -> style.withColor(color)));
             }
         }
-        event.getToolTip().addAll(ManaTooltipText.buildLines(
+        event.getToolTip().addAll(ManaTooltipText.buildAnimatedLines(
                 ManaStorage.peekItemTag(event.getItemStack()),
-                ClientFourthState.isKnown()));
+                ClientFourthState.isKnown(),
+                Util.getMillis()));
     }
 
     private static int readableColor(final ManaAttribute attribute) {
@@ -133,7 +146,7 @@ public final class ManaTooltip {
     @SubscribeEvent
     public static void gatherBladeFrame(final RenderTooltipEvent.GatherComponents event) {
         final var stack = event.getItemStack();
-        if (!stack.is(TheKerllos.KERLLOS_BLADE.get())) return;
+        if (!ManaTooltipText.isManaFrameWeapon(stack)) return;
         final boolean known = ClientFourthState.isKnown();
         if (!known && FourthState.isFourthStateItem(stack)) return;
         final var spectrum = ManaSpectrum.from(ManaStorage.peekItemTag(stack), known);
@@ -149,7 +162,7 @@ public final class ManaTooltip {
     // Modern UI 在 HIGH 接管，必须在它绘制前取得折行后的实际尺寸。
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void measureBladeFrame(final RenderTooltipEvent.Pre event) {
-        if (!event.getItemStack().is(TheKerllos.KERLLOS_BLADE.get())) return;
+        if (!ManaTooltipText.isManaFrameWeapon(event.getItemStack())) return;
         for (final var component : event.getComponents()) {
             if (component instanceof BladeManaFrame.Renderer frame) {
                 frame.measure(event.getComponents(), event.getFont());

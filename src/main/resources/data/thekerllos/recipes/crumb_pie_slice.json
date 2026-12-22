@@ -1,0 +1,11 @@
+{
+  "type": "thekerllos:mana_inheriting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "thekerllos:crumb_pie" }
+  ],
+  "result": {
+    "item": "thekerllos:crumb_pie_slice",
+    "count": 4
+  }
+}
