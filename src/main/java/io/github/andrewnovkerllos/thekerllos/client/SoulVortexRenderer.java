@@ -18,12 +18,14 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * 掌魂漩涡客户端渲染器：在脚下渲染半径 10 格的双层反向旋转虚无法阵，
- * 并在法阵正中心上方 5 格处渲染随蓄力脉动增强的虚无魂核光晕。
+ * 掌魂漩涡客户端渲染器：在脚下渲染半径 15 格的「深渊裂瞳 · 噬魂裂隙阵」主法阵与
+ * 中心镂空的反向旋转镰轮符文环，并在正中心上方 5 格处渲染随蓄力脉动增强的虚无魂核光晕。
  */
 public final class SoulVortexRenderer extends EntityRenderer<SoulVortexEntity> {
     private static final ResourceLocation SIGIL_TEX =
-            new ResourceLocation(TheKerllos.MODID, "textures/particle/void_ritual_array_sigil_particle.png");
+            new ResourceLocation(TheKerllos.MODID, "textures/effect/soul_vortex_sigil.png");
+    private static final ResourceLocation RING_TEX =
+            new ResourceLocation(TheKerllos.MODID, "textures/effect/soul_vortex_ring.png");
     private static final ResourceLocation CORE_TEX =
             new ResourceLocation(TheKerllos.MODID, "textures/particle/void_absorption_particle.png");
 
@@ -35,28 +37,28 @@ public final class SoulVortexRenderer extends EntityRenderer<SoulVortexEntity> {
     public void render(final SoulVortexEntity vortex, final float yaw, final float partialTick,
                        final PoseStack pose, final MultiBufferSource buffers, final int packedLight) {
         final float age = vortex.tickCount + partialTick;
-        final float expand = Mth.clamp(age / 10.0F, 0.08F, 1.0F);
+        final float expand = Mth.clamp(age / 12.0F, 0.08F, 1.0F);
         final float progress = Mth.clamp(age / (float) SoulVortexEntity.DURATION_TICKS, 0.0F, 1.0F);
         final float fade = Mth.clamp(age / 6.0F, 0.0F, 1.0F);
-        final float pulse = 0.85F + 0.15F * Mth.sin(age * 0.35F);
+        final float pulse = 0.88F + 0.12F * Mth.sin(age * 0.35F);
 
+        // 1. 地面主法阵（深渊裂瞳 · 噬魂裂隙阵，半径 15 格，按贴图原色全亮渲染，慢速顺时针旋转）
         final VertexConsumer sigilBuffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(SIGIL_TEX));
-
-        // 1. 地面主法阵（半径 10 格，顺时针旋转，深靛虚无色）
         pose.pushPose();
         pose.translate(0.0D, 0.05D, 0.0D);
-        pose.mulPose(Axis.YP.rotationDegrees(-age * 2.2F));
+        pose.mulPose(Axis.YP.rotationDegrees(-age * 1.6F));
         final float mainRadius = (float) SoulVortexEntity.RADIUS * expand;
-        drawHorizontalQuad(pose, sigilBuffer, mainRadius, 0.22F, 0.26F, 0.86F, 0.82F * fade);
+        drawHorizontalQuad(pose, sigilBuffer, mainRadius, 1.0F, 1.0F, 1.0F, 0.94F * fade);
         pose.popPose();
 
-        // 2. 地面内层反向旋转符文环（亮紫虚无辉光，临近引爆前更亮）
+        // 2. 内圈反向旋转镂空镰轮符文环（中心裂瞳区域镂空不遮挡，临近引爆前更亮更急）
+        final VertexConsumer ringBuffer = buffers.getBuffer(RenderType.entityTranslucentEmissive(RING_TEX));
         pose.pushPose();
         pose.translate(0.0D, 0.09D, 0.0D);
-        pose.mulPose(Axis.YP.rotationDegrees(age * 3.6F));
-        final float innerRadius = (float) SoulVortexEntity.RADIUS * 0.72F * expand;
-        drawHorizontalQuad(pose, sigilBuffer, innerRadius,
-                0.56F + 0.16F * progress, 0.54F + 0.24F * progress, 0.98F, 0.65F * fade * pulse);
+        pose.mulPose(Axis.YP.rotationDegrees(age * 3.1F));
+        final float innerRadius = (float) SoulVortexEntity.RADIUS * 0.78F * expand;
+        drawHorizontalQuad(pose, ringBuffer, innerRadius,
+                0.86F + 0.14F * progress, 0.84F + 0.16F * progress, 1.0F, 0.62F * fade * pulse);
         pose.popPose();
 
         // 3. 正中心上方 5 格处的虚无魂核聚能光晕（朝向相机公告板）
@@ -65,8 +67,8 @@ public final class SoulVortexRenderer extends EntityRenderer<SoulVortexEntity> {
         pose.translate(0.0D, SoulVortexEntity.LIFT_HEIGHT, 0.0D);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         pose.mulPose(Axis.ZP.rotationDegrees(age * 6.0F));
-        final float coreSize = (0.85F + 0.95F * progress) * pulse;
-        drawBillboardQuad(pose, coreBuffer, coreSize, 0.58F, 0.84F, 1.0F, 0.88F * fade);
+        final float coreSize = (0.95F + 1.05F * progress) * pulse;
+        drawBillboardQuad(pose, coreBuffer, coreSize, 0.58F, 0.84F, 1.0F, 0.90F * fade);
         pose.popPose();
     }
 

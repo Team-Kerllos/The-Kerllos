@@ -184,9 +184,9 @@ public final class ReaperGameTests {
         }
     }
 
-    @GameTest(template = "medium_arena", timeoutTicks = 130)
+    @GameTest(template = "tree_arena", timeoutTicks = 130)
     public static void soulVortexPullsOnlyLivingAndDetonatesAtFiveSeconds(final GameTestHelper helper) {
-        final FakePlayer caster = newPlayer(helper, "vortex-caster", new Vec3(4.5, 2, 4.5));
+        final FakePlayer caster = newPlayer(helper, "vortex-caster", new Vec3(6.5, 2, 15.5));
         final ItemStack reaper = new ItemStack(TheKerllos.REAPER.get());
         caster.setItemInHand(InteractionHand.MAIN_HAND, reaper);
         caster.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -194,10 +194,11 @@ public final class ReaperGameTests {
         // 背包放 20 枚魂晶：结束结算无条件施加 3 秒失明与 10 秒湮灭 III，且不扣除魂晶。
         caster.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 20));
 
-        // 铁傀儡（100 HP）用于检验精准 30 点魔法伤害与持续漩涡抬升；普通牛检验多目标击杀；掉落物检验非生物实体不被吸引。
-        final IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(7.5, 2, 4.5));
-        final Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(2.5, 2, 4.5));
-        final Vec3 itemAbs = helper.absoluteVec(new Vec3(6.5, 2, 4.5));
+        // 铁傀儡置于半径 14 格处检验 15 格半径内牵引与 50 伤；对照傀儡置于 17 格处检验范围外不受影响；掉落物检验非生物实体不被吸引。
+        final IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(20.5, 2, 15.5));
+        final IronGolem outside = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(23.5, 2, 15.5));
+        final Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(3.5, 2, 15.5));
+        final Vec3 itemAbs = helper.absoluteVec(new Vec3(10.5, 2, 15.5));
         final ItemEntity dropped = new ItemEntity(helper.getLevel(), itemAbs.x, itemAbs.y, itemAbs.z,
                 new ItemStack(Items.COBBLESTONE));
         dropped.setDeltaMovement(Vec3.ZERO);
@@ -223,7 +224,9 @@ public final class ReaperGameTests {
         helper.runAfterDelay(105, () -> {
             final float golemDamage = golemStartHp - golem.getHealth();
             helper.assertTrue(Math.abs(golemDamage - 50.0F) < 0.5F,
-                    "5 秒爆炸应对被吸引生物造成 50 点魔法伤害，实际 " + golemDamage);
+                    "5 秒爆炸应对 15 格内被吸引生物造成 50 点魔法伤害，实际 " + golemDamage);
+            helper.assertTrue(Math.abs(outside.getHealth() - 100.0F) < 0.1F,
+                    "15 格范围外生物不得受到掌魂漩涡爆炸伤害");
             helper.assertFalse(cow.isAlive(), "10 HP 的牛在 50 点爆炸伤害后应死亡");
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(SoulVortexEntity.class,
                     caster.getBoundingBox().inflate(6)).isEmpty(), "爆炸结束后掌魂漩涡实体应已销毁");
@@ -234,6 +237,7 @@ public final class ReaperGameTests {
             helper.assertTrue(caster.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) >= 20,
                     "无条件结算不应扣除施法者原有虚无魂晶");
             golem.discard();
+            outside.discard();
             cow.discard();
             dropped.discard();
             caster.discard();

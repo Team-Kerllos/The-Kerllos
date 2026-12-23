@@ -39,14 +39,14 @@ import java.util.UUID;
 /**
  * 掌魂漩涡：收割者主动技能展开的 5 秒虚无法阵实体。
  *
- * <p>在脚下展开半径 10 格的法阵，5 秒内将范围内除施法者外的所有生物以漩涡牵引至
+ * <p>在脚下展开半径 15 格的法阵，5 秒内将范围内除施法者外的所有生物以漩涡牵引至
  * 法阵正中心上方 5 格处；中心升起超高密度湮灭虚无发光螺旋粒子，聚集点周围生成三层
  * 随机倾角、半径各不相同的环绕发光粒子轨道；5 秒结束时产生虚无魔力爆炸造成 50 点魔法伤害，
  * 并直接无条件赋予施法者 3 秒失明与 10 秒湮灭 Ⅲ。</p>
  */
 public final class SoulVortexEntity extends Projectile {
     public static final int DURATION_TICKS = 100;
-    public static final double RADIUS = 10.0D;
+    public static final double RADIUS = 15.0D;
     public static final double LIFT_HEIGHT = 5.0D;
     public static final float EXPLOSION_DAMAGE = 50.0F;
     public static final int PENALTY_ANNIHILATION_TICKS = 200;

@@ -7,7 +7,7 @@
   "message.thekerllos.reaper.offhand_occupied": "Your offhand must be empty to cast Soul Vortex",
   "tooltip.thekerllos.reaper.two_handed": "Two-Handed · Hides offhand items while held; offhand must be empty to cast.",
   "tooltip.thekerllos.reaper.passive": "Soul Harvest · 10% chance on non-player kill to clear all drops and grant 1 Void Soul Crystal.",
-  "tooltip.thekerllos.reaper.cast": "Soul Vortex · Right-click to unfold a 10-block void circle for 5s. Cooldown 30s.",
+  "tooltip.thekerllos.reaper.cast": "Soul Vortex · Right-click to unfold a 15-block void circle for 5s. Cooldown 30s.",
   "tooltip.thekerllos.reaper.pull": "Pulls all other living creatures in a swirling vortex to 5 blocks above the center.",
   "tooltip.thekerllos.reaper.explode": "Detonates after 5s for 50 magic damage to all captured creatures.",
   "tooltip.thekerllos.reaper.toll": "Unconditionally inflicts Blindness (3s) and Annihilation III (10s) on the caster upon detonation.",
