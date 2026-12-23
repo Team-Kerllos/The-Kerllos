@@ -22,6 +22,9 @@ import net.minecraft.world.item.Items;
 import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
 import io.github.andrewnovkerllos.thekerllos.item.UsurperItem;
+import io.github.andrewnovkerllos.thekerllos.item.ReaperItem;
+import io.github.andrewnovkerllos.thekerllos.item.VoidSoulCrystalItem;
+import io.github.andrewnovkerllos.thekerllos.entity.SoulVortexEntity;
 import io.github.andrewnovkerllos.thekerllos.entity.UsurperOrb;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
@@ -192,6 +195,12 @@ public final class TheKerllos {
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
     public static final RegistryObject<Item> USURPER = ITEMS.register("usurper", UsurperItem::new);
+    public static final RegistryObject<Item> REAPER = ITEMS.register("reaper", ReaperItem::new);
+    public static final RegistryObject<Item> VOID_SOUL_CRYSTAL = ITEMS.register("void_soul_crystal",
+            VoidSoulCrystalItem::new);
+    public static final RegistryObject<EntityType<SoulVortexEntity>> SOUL_VORTEX = ENTITIES.register("soul_vortex",
+            () -> EntityType.Builder.<SoulVortexEntity>of(SoulVortexEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(12).updateInterval(1).build("soul_vortex"));
     public static final RegistryObject<Item> USURPER_ORB = ITEMS.register("usurper_orb",
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<EntityType<UsurperOrb>> USURPER_ORB_ENTITY = ENTITIES.register("usurper_orb",
@@ -803,6 +812,7 @@ public final class TheKerllos {
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
                         output.accept(USURPER.get());
+                        output.accept(REAPER.get());
                         output.accept(DAY_NIGHT_CYCLE.get());
                         output.accept(TIDAL_OATH.get());
                         output.accept(FATE_CROSSBOW.get());
@@ -868,6 +878,7 @@ public final class TheKerllos {
                         output.accept(SOURCE_CHISELED_STONE_BRICKS_ITEM.get());
                         output.accept(SOURCE_QUARTZ_PILLAR_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
+                        output.accept(VOID_SOUL_CRYSTAL.get());
                         output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
@@ -1088,6 +1099,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.FateArrowRenderer::new);
             event.registerEntityRenderer(WIND_FIELD.get(),
                     io.github.andrewnovkerllos.thekerllos.client.WindFieldRenderer::new);
+            event.registerEntityRenderer(SOUL_VORTEX.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.SoulVortexRenderer::new);
             event.registerEntityRenderer(TIDAL_WAVE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.TidalWaveRenderer::new);
             event.registerEntityRenderer(THROWN_TIDAL_OATH.get(),

@@ -60,6 +60,17 @@ public final class ManaTooltip {
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
             }
         }
+        if (event.getItemStack().is(TheKerllos.REAPER.get())) {
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"two_handed", "passive", "cast", "pull", "explode", "toll"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.reaper." + line)
+                            .withStyle(style -> style.withColor(0xADA7F7)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
         boolean fate = event.getItemStack().is(TheKerllos.FATE_CROSSBOW.get());
         if (fate || event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
             String prefix = fate ? "tooltip.thekerllos.fate_crossbow." : "tooltip.thekerllos.wind_perch_bow.";
