@@ -234,7 +234,7 @@ public final class EquipmentManaGameTests {
     }
 
     @GameTest(template = "ability_arena", timeoutTicks = 20)
-    public static void tidalOathFixed80AndCreativeFree(final GameTestHelper helper) {
+    public static void tidalOathFixed80AndCreativeSpendsMana(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "tide-mana", new Vec3(4.5, 2, 2.5));
         final ItemStack oath = new ItemStack(TheKerllos.TIDAL_OATH.get());
         oath.getOrCreateTag().putInt("thekerllos:tide_ticks", 1000);
@@ -264,12 +264,19 @@ public final class EquipmentManaGameTests {
         helper.getLevel().getEntitiesOfClass(TidalWave.class, player.getBoundingBox().inflate(4))
                 .forEach(TidalWave::discard);
 
-        // 创造模式 0 蓝可正常释放。
+        // 创造模式同样正常校验并扣除魔力：0 蓝拒绝释放，满蓝扣除 80 点且同步规则保持正常倍率。
         TidalOathItem.setCooldownEnd(player, 0);
         setPlayerMana(player, ManaAttribute.MANA1, 500, 0);
         player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        helper.assertTrue(EquipmentManaService.rulesFor(player).multiplier() > 0,
+                "创造模式下同步的耗魔规则倍率必须保持正常而非清零");
+        helper.assertFalse(oath.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
+                "创造模式 0 蓝时也必须拒绝释放逆流");
+        setPlayerMana(player, ManaAttribute.MANA1, 500, 200);
         helper.assertTrue(oath.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
-                "创造模式应免除魔力消耗");
+                "创造模式魔力充足时应正常释放逆流");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA1) == 120,
+                "创造模式释放逆流后也必须正常扣除 80 点本源");
         helper.getLevel().getEntitiesOfClass(TidalWave.class, player.getBoundingBox().inflate(4))
                 .forEach(TidalWave::discard);
         player.discard();

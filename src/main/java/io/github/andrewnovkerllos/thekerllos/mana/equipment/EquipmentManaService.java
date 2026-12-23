@@ -39,8 +39,7 @@ public final class EquipmentManaService {
     }
 
     public static CostRules rulesFor(@Nullable Player player) {
-        boolean free = !TheKerllosConfig.EQUIPMENT_MANA_COST_ENABLED.get()
-                || (player != null && player.getAbilities().instabuild);
+        boolean free = !TheKerllosConfig.EQUIPMENT_MANA_COST_ENABLED.get();
         return new CostRules(free ? 0 : TheKerllosConfig.EQUIPMENT_MANA_COST_MULTIPLIER.get(),
                 player instanceof ServerPlayer server ? ManaTalent.byId(ManaReforge.getTalent(server)) : ManaTalent.NONE,
                 TheKerllosConfig.TALENT_AFFINITY_DISCOUNT.get(), TheKerllosConfig.ITEM_MANA_COST_MAX_DISCOUNT.get(),
@@ -82,7 +81,7 @@ public final class EquipmentManaService {
     /**
      * 原子化校验并扣除玩家对应属性的魔力。
      *
-     * @return true 表示消耗成功（含创造模式/配置免耗），false 表示魔力不足并已向施法者反馈
+     * @return true 表示消耗成功（含配置免耗），false 表示魔力不足并已向施法者反馈
      */
     public static boolean tryConsume(final Player player, final ItemStack stack, final ManaCost baseCost) {
         return tryConsumeInternal(player, stack, baseCost, true);
