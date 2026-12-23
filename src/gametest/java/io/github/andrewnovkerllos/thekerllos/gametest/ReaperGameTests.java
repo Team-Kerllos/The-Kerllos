@@ -58,7 +58,7 @@ public final class ReaperGameTests {
         checkReaperStatsAndRegistry(helper);
         checkVoidSoulCrystalRestoresFortyPercentCap(helper);
         checkSoulHarvestClearsDropsAndGrantsCrystal(helper);
-        checkSoulTollRoundingAndPenaltyBoundary(helper);
+        checkUnconditionalBacklash(helper);
         checkOffhandAndManaCastGuards(helper);
         helper.succeed();
     }
@@ -124,44 +124,21 @@ public final class ReaperGameTests {
         }
     }
 
-    private static void checkSoulTollRoundingAndPenaltyBoundary(final GameTestHelper helper) {
-        helper.assertTrue(SoulVortexEntity.roundSeventyFivePercent(0) == 0, "0 的 75% 应为 0");
-        helper.assertTrue(SoulVortexEntity.roundSeventyFivePercent(1) == 1, "1 的 75% 四舍五入应为 1");
-        helper.assertTrue(SoulVortexEntity.roundSeventyFivePercent(2) == 2, "2 的 75% 四舍五入应为 2");
-        helper.assertTrue(SoulVortexEntity.roundSeventyFivePercent(3) == 2, "3 的 75% 四舍五入应为 2");
-        helper.assertTrue(SoulVortexEntity.roundSeventyFivePercent(12) == 9, "12 的 75% 应为 9");
-        helper.assertTrue(SoulVortexEntity.roundSeventyFivePercent(13) == 10, "13 的 75% 四舍五入应为 10");
-
-        // 12 枚 -> 扣 9 (< 10) -> 剩余 3 枚，触发 10 秒湮灭 III 与 3 秒失明。
-        final FakePlayer p12 = newPlayer(helper, "toll-12", new Vec3(0.5, 1, 0.5));
+    private static void checkUnconditionalBacklash(final GameTestHelper helper) {
+        final FakePlayer player = newPlayer(helper, "backlash-unconditional", new Vec3(0.5, 1, 0.5));
         try {
-            p12.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 12));
-            final int removed = SoulVortexEntity.deductSoulToll(p12);
-            helper.assertTrue(removed == 9
-                            && p12.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) == 3,
-                    "12 枚魂晶应扣除 9 枚、剩 3 枚");
-            final var ann = p12.getEffect(VoidEffects.ANNIHILATION.get());
-            final var blind = p12.getEffect(MobEffects.BLINDNESS);
+            player.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 20));
+            SoulVortexEntity.applyBacklash(player);
+            final var ann = player.getEffect(VoidEffects.ANNIHILATION.get());
+            final var blind = player.getEffect(MobEffects.BLINDNESS);
             helper.assertTrue(ann != null && ann.getAmplifier() == 2 && ann.getDuration() == 200,
-                    "扣除不足 10 枚必须施加 10 秒湮灭 III");
+                    "掌魂漩涡结束必须直接无条件施加 10 秒湮灭 III");
             helper.assertTrue(blind != null && blind.getDuration() == 60,
-                    "扣除不足 10 枚必须施加 3 秒失明");
+                    "掌魂漩涡结束必须直接无条件施加 3 秒失明");
+            helper.assertTrue(player.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) == 20,
+                    "无条件反噬不应扣减背包内虚无魂晶");
         } finally {
-            p12.discard();
-        }
-
-        // 13 枚 -> 扣 10 (>= 10) -> 剩余 3 枚，不触发反噬效果。
-        final FakePlayer p13 = newPlayer(helper, "toll-13", new Vec3(0.5, 1, 0.5));
-        try {
-            p13.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 13));
-            final int removed = SoulVortexEntity.deductSoulToll(p13);
-            helper.assertTrue(removed == 10
-                            && p13.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) == 3,
-                    "13 枚魂晶四舍五入应扣除 10 枚、剩 3 枚");
-            helper.assertFalse(p13.hasEffect(VoidEffects.ANNIHILATION.get()) || p13.hasEffect(MobEffects.BLINDNESS),
-                    "扣除满 10 枚不得施加湮灭或失明反噬");
-        } finally {
-            p13.discard();
+            player.discard();
         }
     }
 
@@ -214,8 +191,8 @@ public final class ReaperGameTests {
         caster.setItemInHand(InteractionHand.MAIN_HAND, reaper);
         caster.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         setVoidMana(caster, 1000, 1000);
-        // 背包放 4 枚魂晶：结算扣除 3 枚 (< 10)，应触发反噬。
-        caster.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 4));
+        // 背包放 20 枚魂晶：结束结算无条件施加 3 秒失明与 10 秒湮灭 III，且不扣除魂晶。
+        caster.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 20));
 
         // 铁傀儡（100 HP）用于检验精准 30 点魔法伤害与持续漩涡抬升；普通牛检验多目标击杀；掉落物检验非生物实体不被吸引。
         final IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(7.5, 2, 4.5));
@@ -242,18 +219,20 @@ public final class ReaperGameTests {
                     "掌魂漩涡不得吸引非生物实体（掉落物）");
         });
 
-        // 5 秒（100 刻）后检查爆炸结算：铁傀儡受 30 点魔法伤害、牛被击杀、法阵移除、4 枚魂晶扣 3 剩 1 并触发湮灭 III 与失明。
+        // 5 秒（100 刻）后检查爆炸结算：铁傀儡受 50 点魔法伤害、牛被击杀、法阵移除、无条件触发 10 秒湮灭 III 与 3 秒失明。
         helper.runAfterDelay(105, () -> {
             final float golemDamage = golemStartHp - golem.getHealth();
-            helper.assertTrue(Math.abs(golemDamage - 30.0F) < 0.5F,
-                    "5 秒爆炸应对被吸引生物造成 30 点魔法伤害，实际 " + golemDamage);
-            helper.assertFalse(cow.isAlive(), "10 HP 的牛在 30 点爆炸伤害后应死亡");
+            helper.assertTrue(Math.abs(golemDamage - 50.0F) < 0.5F,
+                    "5 秒爆炸应对被吸引生物造成 50 点魔法伤害，实际 " + golemDamage);
+            helper.assertFalse(cow.isAlive(), "10 HP 的牛在 50 点爆炸伤害后应死亡");
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(SoulVortexEntity.class,
                     caster.getBoundingBox().inflate(6)).isEmpty(), "爆炸结束后掌魂漩涡实体应已销毁");
             final var ann = caster.getEffect(VoidEffects.ANNIHILATION.get());
             final var blind = caster.getEffect(MobEffects.BLINDNESS);
             helper.assertTrue(ann != null && ann.getAmplifier() == 2 && blind != null,
-                    "灵魂扣除不足 10 枚时爆炸后应赋予施法者湮灭 III 与失明");
+                    "爆炸结束后必须无条件赋予施法者湮灭 III 与失明");
+            helper.assertTrue(caster.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) >= 20,
+                    "无条件结算不应扣除施法者原有虚无魂晶");
             golem.discard();
             cow.discard();
             dropped.discard();

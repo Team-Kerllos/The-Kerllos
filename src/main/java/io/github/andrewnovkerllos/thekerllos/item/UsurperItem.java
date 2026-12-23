@@ -36,7 +36,8 @@ import net.minecraftforge.common.Tags;
 
 public final class UsurperItem extends Item {
     private static final String READY = "thekerllos:usurper_ready";
-    private static final double RADIUS = 2.5;
+    private static final double ORB_RADIUS = 2.5;
+    public static final double ACTIVE_RADIUS = 20.0;
     private static final ResourceKey<DamageType> MAGIC = ResourceKey.create(Registries.DAMAGE_TYPE,
             new ResourceLocation(TheKerllos.MODID, "usurper"));
 
@@ -81,9 +82,9 @@ public final class UsurperItem extends Item {
                 && directHit.hurt(source, 10) && living.isAlive()) {
             advanceMark(caster, living);
         }
-        var area = new AABB(point, point).inflate(RADIUS);
+        var area = new AABB(point, point).inflate(ORB_RADIUS);
         for (LivingEntity target : caster.level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> e != direct && eligible(caster, e) && e.distanceToSqr(point) <= RADIUS * RADIUS)) {
+                e -> e != direct && eligible(caster, e) && e.distanceToSqr(point) <= ORB_RADIUS * ORB_RADIUS)) {
             if (target.hurt(source, 10) && target.isAlive()) advanceMark(caster, target);
         }
     }
@@ -125,8 +126,8 @@ public final class UsurperItem extends Item {
     public static void activate(ServerPlayer caster, ItemStack stack) {
         if (!stack.is(TheKerllos.USURPER.get()) || !canCast(caster) || remaining(caster) > 0) return;
         var mark = VoidEffects.VOID_MARK.get();
-        var targets = caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(RADIUS),
-                e -> eligible(caster, e) && e.distanceToSqr(caster) <= RADIUS * RADIUS && e.hasEffect(mark));
+        var targets = caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(ACTIVE_RADIUS),
+                e -> eligible(caster, e) && e.distanceToSqr(caster) <= ACTIVE_RADIUS * ACTIVE_RADIUS && e.hasEffect(mark));
         if (targets.isEmpty()) {
             EquipmentManaService.notifyFailure(caster, "message.thekerllos.void_blade.no_target");
             return;

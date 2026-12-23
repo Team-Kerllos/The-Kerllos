@@ -83,7 +83,7 @@ public final class ItemAbilityGameTests {
     private ItemAbilityGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 30)
+    @GameTest(template = "tree_arena", timeoutTicks = 30)
     public static void usurperCastAndSuppress(GameTestHelper helper) {
         var caster = player(helper, new Vec3(4.5, 2, 4.5));
         var staff = TheKerllos.USURPER.get();
@@ -94,16 +94,22 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(staff.use(helper.getLevel(), caster, hand).getResult().consumesAction()
                 && !staff.use(helper.getLevel(), caster, hand).getResult().consumesAction(), "普通施法应受独立冷却限制");
         var orb = helper.getLevel().getEntitiesOfClass(UsurperOrb.class, caster.getBoundingBox().inflate(2)).get(0);
+        helper.assertTrue(Math.abs(orb.getDeltaMovement().length() - 2.4D) < 0.05D,
+                "篡位者普攻魔力弹飞行速度应提高 50% 至 2.4，实际 " + orb.getDeltaMovement().length());
         helper.setBlock(6, 2, 4, Blocks.STONE);
         orb.setPos(caster.getX(), caster.getY() + 0.5, caster.getZ());
-        orb.shoot(1, 0, 0, 1.6F, 0);
+        orb.shoot(1, 0, 0, UsurperOrb.SPEED, 0);
         var victim = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(4.5, 2, 6.3));
-        var outside = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(4.5, 2, 7.1));
+        var orbOutside = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(4.5, 2, 7.1));
+        var activeBoundary = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(24.5, 2, 4.5));
+        var activeOutside = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(24.5, 2, 5.5));
         helper.getLevel().tickNonPassenger(orb);
         helper.assertTrue(orb.isRemoved(), "撞墙后魔力弹应消失");
-        assertHealth(helper, outside, 100);
-        // 范围外对照提前置为满级，避免它在第五发刚好从三级升至四级。
-        outside.addEffect(new MobEffectInstance(VoidEffects.VOID_MARK.get(), 240, 3));
+        assertHealth(helper, orbOutside, 100);
+        orbOutside.discard();
+        // 主动技能边界内（20 格）与边界外（>20 格）分别挂标记，核验 20 格球形半径。
+        activeBoundary.addEffect(new MobEffectInstance(VoidEffects.VOID_MARK.get(), 240, 0));
+        activeOutside.addEffect(new MobEffectInstance(VoidEffects.VOID_MARK.get(), 240, 3));
         var mark = VoidEffects.VOID_MARK.get();
         for (int i = 0; i < 5; i++) {
             if (i > 0) UsurperItem.impact(caster, orb, victim.position(), victim);
@@ -147,8 +153,12 @@ public final class ItemAbilityGameTests {
         checkEffect(helper, second, CrumbEffects.STUN.get(), 80, 0);
         checkEffect(helper, second, MobEffects.MOVEMENT_SLOWDOWN, 400, 1);
         checkEffect(helper, third, CrumbEffects.CRUMB_FRAGILE.get(), 300, 1);
+        assertHealth(helper, activeBoundary, 90);
+        assertHealth(helper, activeOutside, 100);
         helper.assertTrue(!victim.hasEffect(mark) && !second.hasEffect(mark) && !third.hasEffect(mark)
-                && outside.hasEffect(mark), "只消耗半径 2.5 格内的标记");
+                && !activeBoundary.hasEffect(mark) && activeOutside.hasEffect(mark), "只消耗半径 20 格内的标记");
+        activeBoundary.discard();
+        activeOutside.discard();
         helper.assertTrue(UsurperItem.remaining(caster) == 300 && caster.getCooldowns().isOnCooldown(staff),
                 "技能 A 和普通施法冷却独立");
         second.addEffect(new MobEffectInstance(mark, 240));
@@ -166,11 +176,11 @@ public final class ItemAbilityGameTests {
                 "状态时间或等级错误：" + type.getDescriptionId());
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 20)
+    @GameTest(template = "tree_arena", timeoutTicks = 20)
     public static void voidBladeConsumesOnlyMarksWithinTenBlocks(final GameTestHelper helper) {
-        final FakePlayer caster = player(helper, new Vec3(1.5, 2, 2.5));
-        final Pig boundary = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(11.5, 2, 2.5));
-        final Pig outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(11.5, 2, 3.5));
+        final FakePlayer caster = player(helper, new Vec3(2.5, 2, 2.5));
+        final Pig boundary = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(22.5, 2, 2.5));
+        final Pig outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(22.5, 2, 3.5));
         final var sword = TheKerllos.VOID_BLADE.get();
         final var stack = new ItemStack(sword);
         caster.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -187,7 +197,7 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(effect != null && effect.getDuration() == 160 && effect.getAmplifier() == 0
                 && !boundary.hasEffect(VoidEffects.VOID_MARK.get()), "Range boundary must receive Annihilation I");
         helper.assertTrue(outside.hasEffect(VoidEffects.VOID_MARK.get())
-                && !outside.hasEffect(VoidEffects.ANNIHILATION.get()), "Sphere must exclude the diagonal beyond 10 blocks");
+                && !outside.hasEffect(VoidEffects.ANNIHILATION.get()), "Sphere must exclude the diagonal beyond 20 blocks");
         sword.hurtEnemy(stack, boundary, caster);
         var repeat = sword.use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
         helper.assertTrue(!repeat.getResult().consumesAction() && boundary.hasEffect(VoidEffects.VOID_MARK.get()),

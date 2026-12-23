@@ -30,7 +30,7 @@ import java.util.Set;
  */
 public final class DayNightSlash extends Projectile {
     public static final float HALF_WIDTH = 1.45F;
-    public static final float DAMAGE = 8.0F;
+    public static final float DAMAGE = 12.0F;
     public static final double RANGE = 12.0d;
     public static final int LIFE = 10;
     public static final double STEP = RANGE / LIFE;

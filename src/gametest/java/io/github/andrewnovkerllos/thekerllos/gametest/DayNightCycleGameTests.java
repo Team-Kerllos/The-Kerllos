@@ -273,12 +273,14 @@ public final class DayNightCycleGameTests {
         p.setYRot(-90.0F);
         p.setXRot(0.0F);
         var near = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(13.3, 2.0, 7.5));
+        near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0d);
+        near.setHealth(20.0F);
         var far = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(15.0, 2.0, 7.5));
         var shot = new DayNightSlash(p, -18.0F, true);
         Vec3 start = shot.position();
         for (int i = 0; i < DayNightSlash.LIFE; i++) helper.getLevel().tickNonPassenger(shot);
         helper.assertTrue(shot.isRemoved() && Math.abs(start.distanceTo(shot.position()) - 12.0d) < 0.001d
-                && near.getHealth() == 2.0F && far.getHealth() == 10.0F, "射程须从玩家起算十二格");
+                && near.getHealth() == 8.0F && far.getHealth() == 10.0F, "射程须从玩家起算十二格且剑气伤害为 12");
         // 玻璃板中面位于 z=3.5，与起点相距 0.5 格。
         p.setPos(helper.absoluteVec(new Vec3(4.5, 2.0, 3.0)));
         p.setYRot(0.0F);
@@ -354,10 +356,10 @@ public final class DayNightCycleGameTests {
             level.tickNonPassenger(slash);
         }
 
-        helper.assertTrue(Math.abs(mob1.getHealth() - 22.0F) < 0.01F
-                && Math.abs(mob2.getHealth() - 22.0F) < 0.01F
-                && Math.abs(mob3.getHealth() - 22.0F) < 0.01F,
-                "双色剑气应贯穿路径上全部三只生物并各造成一次 8 点伤害");
+        helper.assertTrue(Math.abs(mob1.getHealth() - 18.0F) < 0.01F
+                && Math.abs(mob2.getHealth() - 18.0F) < 0.01F
+                && Math.abs(mob3.getHealth() - 18.0F) < 0.01F,
+                "双色剑气应贯穿路径上全部三只生物并各造成一次 12 点伤害");
         helper.assertTrue(Math.abs(behindWall.getHealth() - 30.0F) < 0.01F,
                 "剑气遇石墙阻挡后应消散且不伤害墙后生物");
         helper.assertTrue(slash.isRemoved(), "撞墙后剑气实体应移除");

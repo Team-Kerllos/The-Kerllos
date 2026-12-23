@@ -13,6 +13,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 public final class UsurperOrb extends ThrowableItemProjectile {
+    public static final float SPEED = 2.4F;
+
     public UsurperOrb(EntityType<? extends UsurperOrb> type, Level level) {
         super(type, level);
     }
@@ -20,7 +22,7 @@ public final class UsurperOrb extends ThrowableItemProjectile {
     public UsurperOrb(Player player) {
         super(TheKerllos.USURPER_ORB_ENTITY.get(), player, player.level());
         var look = player.getLookAngle();
-        shoot(look.x, look.y, look.z, 1.6F, 0);
+        shoot(look.x, look.y, look.z, SPEED, 0);
     }
 
     @Override protected Item getDefaultItem() {

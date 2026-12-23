@@ -24,7 +24,7 @@ public final class VoidBladeItem extends SwordItem {
     private static final int COOLDOWN_TICKS = 400;
     private static final int MARK_TICKS = 300;
     private static final int ANNIHILATION_TICKS = 160;
-    private static final double RADIUS = 10.0;
+    public static final double RADIUS = 20.0;
 
     public VoidBladeItem() {
         super(Tiers.DIAMOND, 7, -2.4F, new Properties());
