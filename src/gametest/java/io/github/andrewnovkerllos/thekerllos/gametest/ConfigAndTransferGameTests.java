@@ -29,7 +29,13 @@ public final class ConfigAndTransferGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void boundsAuditFlagsMinAboveMax(final GameTestHelper helper) {
+    public static void configAndTransferSuite(final GameTestHelper helper) throws Exception {
+        checkBoundsAuditFlagsMinAboveMax(helper);
+        checkTransferMovesManaBetweenPlayerAndItem(helper);
+        helper.succeed();
+    }
+
+    private static void checkBoundsAuditFlagsMinAboveMax(final GameTestHelper helper) {
         helper.assertTrue(TheKerllosConfig.auditBounds(5, 4, 0, -1).size() == 1,
                 "playerMin above playerMax must be flagged");
         helper.assertTrue(TheKerllosConfig.auditBounds(0, 1000, 10, 5).size() == 1,
@@ -44,11 +50,9 @@ public final class ConfigAndTransferGameTests {
                 "4 * playerMin > playerMax must be flagged");
         helper.assertTrue(TheKerllosConfig.auditBounds(0, 1000, 30, 100).size() == 1,
                 "4 * itemMin > itemMax must be flagged");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void transferMovesManaBetweenPlayerAndItem(final GameTestHelper helper) throws Exception {
+    private static void checkTransferMovesManaBetweenPlayerAndItem(final GameTestHelper helper) throws Exception {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "transfer-test"));
         final CommandSourceStack source = player.createCommandSourceStack().withPermission(4);
@@ -112,6 +116,5 @@ public final class ConfigAndTransferGameTests {
                 "A rejected item set must leave a clean item without NBT");
 
         player.discard();
-        helper.succeed();
     }
 }

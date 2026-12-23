@@ -73,8 +73,17 @@ public final class CrumbPieGameTests {
         return player;
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void crumbPieAndSliceRecipesAndProperties(final GameTestHelper helper) {
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
+    public static void crumbPieSuite(final GameTestHelper helper) {
+        checkCrumbPieAndSliceRecipesAndProperties(helper);
+        checkCrumbPieEatingManaPulseCooldownAndExhaustion(helper);
+        checkCrumbFragileScalesDamageWithSameDamageType(helper);
+        checkCrumbPieAnvilRepairUsesExact35PerCrumb(helper);
+        checkDynamicManaTooltipCoversAllManaWeapons(helper);
+        helper.succeed();
+    }
+
+    private static void checkCrumbPieAndSliceRecipesAndProperties(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var input = grid();
         final var slice = TheKerllos.BRAVE_FRUIT_SLICE.get();
@@ -118,11 +127,9 @@ public final class CrumbPieGameTests {
                 "切块屑派必须不可食用");
         helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(sliced), ManaAttribute.MANA1) == 10,
                 "切块屑派合成应按魔力守恒均分魔力");
-        helper.succeed();
     }
 
-    @GameTest(template = "medium_arena", timeoutTicks = 40)
-    public static void crumbPieEatingManaPulseCooldownAndExhaustion(final GameTestHelper helper) {
+    private static void checkCrumbPieEatingManaPulseCooldownAndExhaustion(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final FakePlayer player = newPlayer(helper, "crumb-pie-eater", new Vec3(3.5, 2, 3.5));
         final Zombie hostile = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(5.5, 2, 3.5));
@@ -190,7 +197,6 @@ public final class CrumbPieGameTests {
             pie.setDamageValue(113);
             final ItemStack finished = pie.finishUsingItem(level, player);
             helper.assertTrue(finished.isEmpty(), "第 114 次食用后屑派应耗尽");
-            helper.succeed();
         } finally {
             hostile.discard();
             friendly.discard();
@@ -198,8 +204,7 @@ public final class CrumbPieGameTests {
         }
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 30)
-    public static void crumbFragileScalesDamageWithSameDamageType(final GameTestHelper helper) {
+    private static void checkCrumbFragileScalesDamageWithSameDamageType(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final Pig target = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(2.5, 2, 2.5));
         final List<DamageSource> seenSources = new ArrayList<>();
@@ -246,15 +251,13 @@ public final class CrumbPieGameTests {
                     "屑脆 III 应使伤害提高 35%（10 -> 13.5）");
             helper.assertTrue(seenSources.get(2).typeHolder().equals(fallSource.typeHolder()),
                     "增伤后的伤害类型必须与原摔落伤害类型一致");
-            helper.succeed();
         } finally {
             MinecraftForge.EVENT_BUS.unregister(listener);
             target.discard();
         }
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void crumbPieAnvilRepairUsesExact35PerCrumb(final GameTestHelper helper) {
+    private static void checkCrumbPieAnvilRepairUsesExact35PerCrumb(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "anvil-tester", new Vec3(0.5, 1, 0.5));
         try {
             final ItemStack pie = new ItemStack(TheKerllos.CRUMB_PIE.get());
@@ -294,14 +297,12 @@ public final class CrumbPieGameTests {
                     new ItemStack(TheKerllos.CRUMB_PIE.get()), new ItemStack(TheKerllos.FRUIT_CRUMB.get(), 2), "", 0, player);
             MinecraftForge.EVENT_BUS.post(fullPie);
             helper.assertTrue(fullPie.getOutput().isEmpty(), "满耐久屑派不应触发铁砧果屑修补");
-            helper.succeed();
         } finally {
             player.discard();
         }
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void dynamicManaTooltipCoversAllManaWeapons(final GameTestHelper helper) {
+    private static void checkDynamicManaTooltipCoversAllManaWeapons(final GameTestHelper helper) {
         // 所有带魔力的模组与原版武器均应启用动态流光边框，非武器材料不启用。
         for (final ItemStack weapon : List.of(
                 new ItemStack(TheKerllos.KERLLOS_BLADE.get()),
@@ -345,6 +346,5 @@ public final class CrumbPieGameTests {
                 "动态魔力文本所有字符均应保持加粗");
         helper.assertTrue(ManaTooltipText.buildAnimatedLines(new CompoundTag(), true, 0L).isEmpty(),
                 "无魔力物品不得生成动态魔力行");
-        helper.succeed();
     }
 }

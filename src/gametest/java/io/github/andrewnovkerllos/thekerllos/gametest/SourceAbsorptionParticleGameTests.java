@@ -18,7 +18,13 @@ public final class SourceAbsorptionParticleGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void commandStringRoundTripsThroughDeserializer(final GameTestHelper helper)
+    public static void absorptionParticleCommandSuite(final GameTestHelper helper) throws Exception {
+        checkCommandStringRoundTripsThroughDeserializer(helper);
+        checkVoidAbsorptionCommandStringRoundTrips(helper);
+        helper.succeed();
+    }
+
+    private static void checkCommandStringRoundTripsThroughDeserializer(final GameTestHelper helper)
             throws Exception {
         final SourceAbsorptionOptions original = new SourceAbsorptionOptions(12.5d, 64.25d, -3.75d);
         final String text = original.writeToString();
@@ -54,11 +60,9 @@ public final class SourceAbsorptionParticleGameTests {
                         && Double.isFinite(nonFinite.targetY())
                         && Double.isFinite(nonFinite.targetZ()),
                 "Non-finite coordinates must be sanitized");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void voidAbsorptionCommandStringRoundTrips(final GameTestHelper helper)
+    private static void checkVoidAbsorptionCommandStringRoundTrips(final GameTestHelper helper)
             throws Exception {
         final VoidAbsorptionOptions original = new VoidAbsorptionOptions(-4.25d, 70.5d, 19.75d);
         final String text = original.writeToString();
@@ -100,6 +104,5 @@ public final class SourceAbsorptionParticleGameTests {
                             && explicitReader.getRemaining().equals(" " + position),
                     "A marked scale must consume only the scale token");
         }
-        helper.succeed();
     }
 }

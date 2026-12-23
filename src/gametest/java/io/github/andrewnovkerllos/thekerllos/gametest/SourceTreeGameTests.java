@@ -48,8 +48,16 @@ public final class SourceTreeGameTests {
     private SourceTreeGameTests() {
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void sourceLogRegisteredWithPillarAxesTagsAndDrop(final GameTestHelper helper) {
+    @GameTest(template = "tiny", timeoutTicks = 40)
+    public static void sourceWoodTinySuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkSourceLogRegisteredWithPillarAxesTagsAndDrop(helper); helper.setBlock(rel, Blocks.AIR);
+        checkSourceWoodKitStrippingTagsLootAndRecipesWork(helper); helper.setBlock(rel, Blocks.AIR);
+        checkSourceCrystalSmeltingOutputsMatchWoodRatiosAndExcludesSlab(helper); helper.setBlock(rel, Blocks.AIR);
+        helper.succeed();
+    }
+
+    private static void checkSourceLogRegisteredWithPillarAxesTagsAndDrop(final GameTestHelper helper) {
         final Block block = TheKerllos.SOURCE_LOG.get();
         helper.assertTrue(block instanceof RotatedPillarBlock,
                 "source_log must be a RotatedPillarBlock");
@@ -77,7 +85,6 @@ public final class SourceTreeGameTests {
                 yState, helper.getLevel(), abs, null, null, new ItemStack(Items.IRON_AXE));
         helper.assertTrue(drops.size() == 1 && drops.get(0).is(TheKerllos.SOURCE_LOG_ITEM.get()),
                 "source_log loot table must drop itself");
-        helper.succeed();
     }
 
     @GameTest(template = "compact_arena", timeoutTicks = 20)
@@ -454,8 +461,7 @@ public final class SourceTreeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void sourceWoodKitStrippingTagsLootAndRecipesWork(final GameTestHelper helper) {
+    private static void checkSourceWoodKitStrippingTagsLootAndRecipesWork(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(0, 1, 0);
         final BlockPos abs = helper.absolutePos(rel);
 
@@ -558,11 +564,9 @@ public final class SourceTreeGameTests {
             helper.assertTrue(r.get().getResultItem(regAccess).getCount() == expectedCounts[i],
                     "Recipe " + recipeIds[i] + " must output count " + expectedCounts[i]);
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void sourceCrystalSmeltingOutputsMatchWoodRatiosAndExcludesSlab(final GameTestHelper helper) {
+    private static void checkSourceCrystalSmeltingOutputsMatchWoodRatiosAndExcludesSlab(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipes = level.getRecipeManager();
         final var regAccess = level.registryAccess();
@@ -637,6 +641,5 @@ public final class SourceTreeGameTests {
         final ItemStack smelted = furnace.getItem(2);
         helper.assertTrue(smelted.is(TheKerllos.SOURCE_CRYSTAL.get()) && smelted.getCount() == 4,
                 "Real vanilla furnace smelting 1 source_log must output 4 source_crystal, got " + smelted);
-        helper.succeed();
     }
 }

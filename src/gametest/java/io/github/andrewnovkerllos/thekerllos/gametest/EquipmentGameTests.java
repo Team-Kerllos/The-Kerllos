@@ -26,10 +26,15 @@ public final class EquipmentGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void lensRightClickWithoutCuriosKeepsStack(final GameTestHelper helper) {
+    public static void equipmentWithoutCuriosSuite(final GameTestHelper helper) {
+        checkLensRightClickWithoutCuriosKeepsStack(helper);
+        checkEquipWithoutCuriosReportsUnavailable(helper);
+        helper.succeed();
+    }
+
+    private static void checkLensRightClickWithoutCuriosKeepsStack(final GameTestHelper helper) {
         if (ModList.get().isLoaded("curios")) {
             // The equip path itself is only reachable with Curios installed; covered in game.
-            helper.succeed();
             return;
         }
         final FakePlayer player = new FakePlayer(helper.getLevel(),
@@ -43,13 +48,10 @@ public final class EquipmentGameTests {
                 "Without Curios the lens must stay in hand");
         helper.assertTrue(held.getCount() == 1, "A failed equip must not consume the lens");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void equipWithoutCuriosReportsUnavailable(final GameTestHelper helper) {
+    private static void checkEquipWithoutCuriosReportsUnavailable(final GameTestHelper helper) {
         if (ModList.get().isLoaded("curios")) {
-            helper.succeed();
             return;
         }
         final FakePlayer player = new FakePlayer(helper.getLevel(),
@@ -59,6 +61,5 @@ public final class EquipmentGameTests {
         helper.assertTrue(result == CuriosCompat.EquipResult.NO_CURIOS,
                 "Without Curios the equip attempt must report NO_CURIOS");
         player.discard();
-        helper.succeed();
     }
 }

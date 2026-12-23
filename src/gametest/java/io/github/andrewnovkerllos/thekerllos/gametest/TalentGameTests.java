@@ -23,7 +23,14 @@ public final class TalentGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void emptyingTheCapacityClearsTheTalent(final GameTestHelper helper) {
+    public static void talentPoolSuite(final GameTestHelper helper) {
+        checkEmptyingTheCapacityClearsTheTalent(helper);
+        checkZeroTalentIsNotDisturbed(helper);
+        checkReforgeRewritesCapacityNotCurrentMana(helper);
+        helper.succeed();
+    }
+
+    private static void checkEmptyingTheCapacityClearsTheTalent(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-pool"));
         final CompoundTag tag = ManaStorage.playerMaxTag(player);
 
@@ -39,21 +46,17 @@ public final class TalentGameTests {
                 "An all-zero capacity pool must clear the talent");
 
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void zeroTalentIsNotDisturbed(final GameTestHelper helper) {
+    private static void checkZeroTalentIsNotDisturbed(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-none"));
         ManaReforge.clearTalentIfPoolEmpty(player);
         helper.assertTrue(ManaReforge.getTalent(player) == ManaTalent.NONE.id(),
                 "Clearing an unset talent must be a no-op");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void reforgeRewritesCapacityNotCurrentMana(final GameTestHelper helper) {
+    private static void checkReforgeRewritesCapacityNotCurrentMana(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-roll"));
         final CompoundTag current = ManaStorage.playerTag(player);
         ManaStorage.set(current, ManaAttribute.MANA1, 77);
@@ -82,6 +85,5 @@ public final class TalentGameTests {
                 "The highest capacity must decide the talent");
 
         player.discard();
-        helper.succeed();
     }
 }

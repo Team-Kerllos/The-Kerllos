@@ -26,7 +26,15 @@ public final class FourthStateGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void flagDefaultsUnknownAndSurvivesClone(final GameTestHelper helper) {
+    public static void fourthStateSuite(final GameTestHelper helper) {
+        checkFlagDefaultsUnknownAndSurvivesClone(helper);
+        checkUnknownItemIsNotTagged(helper);
+        checkSyncPacketRoundTrips(helper);
+        checkClientStateNotifiesOnClear(helper);
+        helper.succeed();
+    }
+
+    private static void checkFlagDefaultsUnknownAndSurvivesClone(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "fourth-state-test"));
         helper.assertFalse(FourthState.isKnown(player), "A new player must not know the fourth state");
@@ -41,21 +49,17 @@ public final class FourthStateGameTests {
 
         player.discard();
         respawned.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void unknownItemIsNotTagged(final GameTestHelper helper) {
+    private static void checkUnknownItemIsNotTagged(final GameTestHelper helper) {
         helper.assertFalse(FourthState.isFourthStateItem(
                         new net.minecraft.world.item.ItemStack(TheKerllos.SOURCE_MANA_LENS.get())),
                 "The empty fourth-state tag must not match ordinary items");
         helper.assertFalse(FourthState.isFourthStateItem(net.minecraft.world.item.ItemStack.EMPTY),
                 "An empty stack is never a fourth-state item");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void syncPacketRoundTrips(final GameTestHelper helper) {
+    private static void checkSyncPacketRoundTrips(final GameTestHelper helper) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             FourthStateSyncPacket.encode(new FourthStateSyncPacket(true), buffer);
@@ -68,7 +72,6 @@ public final class FourthStateGameTests {
         } finally {
             buffer.release();
         }
-        helper.succeed();
     }
 
     /**
@@ -76,8 +79,7 @@ public final class FourthStateGameTests {
      * listeners — including the logout reset, otherwise switching to an unmarked server leaves
      * fourth-state items visible in JEI.
      */
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void clientStateNotifiesOnClear(final GameTestHelper helper) {
+    private static void checkClientStateNotifiesOnClear(final GameTestHelper helper) {
         final int[] notifications = {0};
         final Runnable listener = () -> notifications[0]++;
         io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.addListener(listener);
@@ -100,6 +102,5 @@ public final class FourthStateGameTests {
             io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.removeListener(listener);
             io.github.andrewnovkerllos.thekerllos.client.ClientFourthState.clear();
         }
-        helper.succeed();
     }
 }

@@ -23,7 +23,18 @@ public final class TankPersistenceGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void breakingAFilledTankKeepsItsMana(final GameTestHelper helper) {
+    public static void tankPersistenceSuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkBreakingAFilledTankKeepsItsMana(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkPlacingTheItemRestoresTheMana(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkEmptyTankItemHasNoTooltipData(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkTankUseKeepsAcceptingOnlyVoidMana(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkCorruptStoredManaNbtReportsZero(helper);
+        checkExplosionLootKeepsTheStoredMana(helper);
+        helper.succeed();
+    }
+
+    private static void checkBreakingAFilledTankKeepsItsMana(final GameTestHelper helper) {
         helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
                 (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
@@ -35,11 +46,9 @@ public final class TankPersistenceGameTests {
 
         helper.assertTrue(VoidManaTankItem.storedMana(drop) == 300,
                 "The dropped tank item must remember the stored 300 mB");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void placingTheItemRestoresTheMana(final GameTestHelper helper) {
+    private static void checkPlacingTheItemRestoresTheMana(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(0, 1, 0);
         helper.setBlock(rel, TheKerllos.VOID_MANA_TANK.get());
         final BlockPos abs = helper.absolutePos(rel);
@@ -57,11 +66,9 @@ public final class TankPersistenceGameTests {
                 "Loading the saved tag must restore the 300 mB");
         helper.assertTrue(fresh.getFluid().getFluid().isSame(ManaFluids.VOID.source.get()),
                 "The restored fluid must still be void mana");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void emptyTankItemHasNoTooltipData(final GameTestHelper helper) {
+    private static void checkEmptyTankItemHasNoTooltipData(final GameTestHelper helper) {
         final ItemStack empty = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
         helper.assertTrue(VoidManaTankItem.storedMana(empty) == 0,
                 "A freshly crafted tank must report 0 mB");
@@ -78,11 +85,9 @@ public final class TankPersistenceGameTests {
         tank.load(new CompoundTag());
         helper.assertTrue(tank.getFluid().isEmpty(),
                 "Loading NBT without a Tank key must clear previous fluid");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void tankUseKeepsAcceptingOnlyVoidMana(final GameTestHelper helper) {
+    private static void checkTankUseKeepsAcceptingOnlyVoidMana(final GameTestHelper helper) {
         helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
                 (VoidManaTankBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 1, 0)));
@@ -92,11 +97,9 @@ public final class TankPersistenceGameTests {
         final int voidFilled = tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 100),
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(voidFilled == 100, "Void mana must be accepted");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void corruptStoredManaNbtReportsZero(final GameTestHelper helper) {
+    private static void checkCorruptStoredManaNbtReportsZero(final GameTestHelper helper) {
         // Production shape is BlockEntityTag.Tank.{FluidName,Amount} (see saveAdditional and the
         // loot-table copy_nbt target). Build each case with that wrapper so the sanitization
         // paths in storedMana really execute.
@@ -142,11 +145,9 @@ public final class TankPersistenceGameTests {
         valid.getOrCreateTag().put("BlockEntityTag", validWrapper);
         helper.assertTrue(VoidManaTankItem.storedMana(valid) == 250,
                 "A valid void-mana tank NBT must report its 250 mB");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void explosionLootKeepsTheStoredMana(final GameTestHelper helper) {
+    private static void checkExplosionLootKeepsTheStoredMana(final GameTestHelper helper) {
         // Explosions drop through the loot table, not playerDestroy: the table must copy the
         // Tank tag into BlockEntityTag.Tank (the shulker-box pattern) or an explosion silently
         // wipes the stored fluid.
@@ -163,7 +164,6 @@ public final class TankPersistenceGameTests {
         helper.assertTrue(json.contains("\"source\": \"Tank\"")
                         && json.contains("\"target\": \"BlockEntityTag.Tank\""),
                 "copy_nbt must copy the Tank tag into BlockEntityTag.Tank");
-        helper.succeed();
     }
 
     /** 供别处引用，避免误删方块类导入。 */

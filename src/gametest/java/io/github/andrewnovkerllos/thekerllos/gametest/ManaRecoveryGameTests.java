@@ -27,7 +27,15 @@ public final class ManaRecoveryGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void recoveryGainsOnePerAttributeUpToCapacity(final GameTestHelper helper) {
+    public static void manaRecoverySuite(final GameTestHelper helper) {
+        checkRecoveryGainsOnePerAttributeUpToCapacity(helper);
+        checkLoweringCapacityTrimsCurrentMana(helper);
+        checkDeducterRemovesOneFromEachAttribute(helper);
+        checkRecoveryRateDefaultsToTwentyTicks(helper);
+        helper.succeed();
+    }
+
+    private static void checkRecoveryGainsOnePerAttributeUpToCapacity(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "recovery");
         final CompoundTag current = ManaStorage.playerTag(player);
         final CompoundTag capacity = ManaStorage.playerMaxTag(player);
@@ -53,11 +61,9 @@ public final class ManaRecoveryGameTests {
                 "mana2 must stop at its capacity");
 
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void loweringCapacityTrimsCurrentMana(final GameTestHelper helper) {
+    private static void checkLoweringCapacityTrimsCurrentMana(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "clamp");
         final CompoundTag current = ManaStorage.playerTag(player);
         final CompoundTag capacity = ManaStorage.playerMaxTag(player);
@@ -71,11 +77,9 @@ public final class ManaRecoveryGameTests {
                 "Current mana must be trimmed to the lowered capacity");
 
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void deducterRemovesOneFromEachAttribute(final GameTestHelper helper) {
+    private static void checkDeducterRemovesOneFromEachAttribute(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "deducter");
         final CompoundTag current = ManaStorage.playerTag(player);
         for (final ManaAttribute attribute : ManaAttribute.values()) {
@@ -89,11 +93,9 @@ public final class ManaRecoveryGameTests {
         }
 
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void recoveryRateDefaultsToTwentyTicks(final GameTestHelper helper) {
+    private static void checkRecoveryRateDefaultsToTwentyTicks(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "rate");
         helper.assertTrue(ManaRecovery.getRate(player) == ManaRecovery.DEFAULT_RATE,
                 "A fresh player recovers one point per 20 ticks");
@@ -115,6 +117,5 @@ public final class ManaRecoveryGameTests {
                 "restoreOne must not create an empty mana tag on untouched players");
         emptyPlayer.discard();
         player.discard();
-        helper.succeed();
     }
 }

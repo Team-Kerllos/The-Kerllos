@@ -358,8 +358,39 @@ public final class AltarSacrificeGameTests {
      * 十字臂在 y10..16。断言：整体 X/Z 被十字臂撑到 0..1（底座段收进 2/16），
      * 且不存在全高 12×12 或 10×10 的整柱——那是旧版颈部隐形墙的几何来源。
      */
+    private static void clearCompactArena(final GameTestHelper helper) {
+        final AABB box = new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(5, 6, 5))).inflate(2);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+                e -> !(e instanceof net.minecraft.world.entity.player.Player))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        for (int x = 0; x < 5; x++) {
+            for (int y = 1; y < 6; y++) {
+                for (int z = 0; z < 5; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+    }
+
     @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void altarCollisionFollowsTheModel(final GameTestHelper helper) {
+    public static void altarTinySuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkAltarCollisionFollowsTheModel(helper); helper.setBlock(rel, Blocks.AIR);
+        checkVoidObsidianCraftingTransformsSoulBlocksAndKitRecipesMatchVanilla(helper);
+        checkVoidSacrificeCircleIngredientsAndCompatGuards(helper);
+        helper.succeed();
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void altarCompactSyncSuite(final GameTestHelper helper) {
+        checkRitualPedestalCollisionAndHeldItemWorkflow(helper); clearCompactArena(helper);
+        checkVoidSandEmbedsAndReturnsVoidCoreOnUseFallAndBreak(helper); clearCompactArena(helper);
+        checkVoidSandPistonMoveDoesNotDuplicateVoidCore(helper); clearCompactArena(helper);
+        checkVoidSacrificeCircleLodestoneParticleLifecycle(helper); clearCompactArena(helper);
+        helper.succeed();
+    }
+
+    private static void checkAltarCollisionFollowsTheModel(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
         helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_SACRIFICE_ALTAR.get());
         final VoxelShape shape = helper.getBlockState(new BlockPos(0, 1, 0))
@@ -385,11 +416,9 @@ public final class AltarSacrificeGameTests {
             helper.assertFalse(fullHeight && (twelveWide || tenWide),
                     "No full-height 12x12 or 10x10 pillar may exist: the neck narrows like the model");
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 40)
-    public static void ritualPedestalCollisionAndHeldItemWorkflow(final GameTestHelper helper) {
+    private static void checkRitualPedestalCollisionAndHeldItemWorkflow(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(2, 2, 2);
         final BlockPos pos = helper.absolutePos(rel);
         for (final ItemEntity stale : helper.getLevel().getEntitiesOfClass(ItemEntity.class,
@@ -463,7 +492,6 @@ public final class AltarSacrificeGameTests {
         helper.assertTrue(popped.size() == 1, "Removing pedestal must drop the held item");
         popped.forEach(ItemEntity::discard);
         player.discard();
-        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)
@@ -580,8 +608,7 @@ public final class AltarSacrificeGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 40)
-    public static void voidSandEmbedsAndReturnsVoidCoreOnUseFallAndBreak(final GameTestHelper helper) {
+    private static void checkVoidSandEmbedsAndReturnsVoidCoreOnUseFallAndBreak(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(2, 3, 2);
         final BlockPos pos = helper.absolutePos(rel);
         final AABB scanBox = new AABB(pos).inflate(2.5d);
@@ -672,11 +699,9 @@ public final class AltarSacrificeGameTests {
                 "Void sand item with has_core=true must use block.thekerllos.void_sand.with_core");
 
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 40)
-    public static void voidSandPistonMoveDoesNotDuplicateVoidCore(final GameTestHelper helper) {
+    private static void checkVoidSandPistonMoveDoesNotDuplicateVoidCore(final GameTestHelper helper) {
         final BlockPos rel = new BlockPos(2, 3, 2);
         final BlockPos pos = helper.absolutePos(rel);
         final AABB scanBox = new AABB(pos).inflate(2.5d);
@@ -703,11 +728,9 @@ public final class AltarSacrificeGameTests {
         helper.assertTrue(afterNormalBreak.size() == 1 && afterNormalBreak.get(0).getItem().getCount() == 1,
                 "Normal removal of embedded void sand must still drop exactly 1 void reaction core");
         afterNormalBreak.forEach(ItemEntity::discard);
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void voidObsidianCraftingTransformsSoulBlocksAndKitRecipesMatchVanilla(final GameTestHelper helper) {
+    private static void checkVoidObsidianCraftingTransformsSoulBlocksAndKitRecipesMatchVanilla(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipeManager = level.getRecipeManager();
         final var registryAccess = level.registryAccess();
@@ -856,8 +879,6 @@ public final class AltarSacrificeGameTests {
                 .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING).stream()
                 .anyMatch(r -> r.getId().getNamespace().equals(TheKerllos.MODID));
         helper.assertFalse(hasStonecutting, "No stonecutter recipes should exist for void obsidian");
-
-        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 80)
@@ -982,8 +1003,7 @@ public final class AltarSacrificeGameTests {
         });
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 40)
-    public static void voidSacrificeCircleLodestoneParticleLifecycle(final GameTestHelper helper) {
+    private static void checkVoidSacrificeCircleLodestoneParticleLifecycle(final GameTestHelper helper) {
         final BlockPos altarRel = new BlockPos(2, 3, 2);
         final BlockPos altarPos = helper.absolutePos(altarRel);
         helper.setBlock(altarRel, TheKerllos.VOID_SACRIFICE_ALTAR.get());
@@ -1016,8 +1036,6 @@ public final class AltarSacrificeGameTests {
         helper.setBlock(altarRel.below(), Blocks.AIR);
         helper.assertFalse(VoidSacrificeCircleMultiblock.shouldEmitCrownParticles(helper.getLevel(), altarPos),
                 "Breaking a required multiblock piece must immediately deactivate crown particles");
-
-        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 60)
@@ -1177,8 +1195,7 @@ public final class AltarSacrificeGameTests {
         });
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void voidSacrificeCircleIngredientsAndCompatGuards(final GameTestHelper helper) {
+    private static void checkVoidSacrificeCircleIngredientsAndCompatGuards(final GameTestHelper helper) {
         // 1. 虚无献祭法阵 JEI 最低成型材料列表不含可选仪式基座（与虚无仪式阵口径一致）。
         final List<ItemStack> ingredients = VoidSacrificeCircleMultiblock.ingredients();
         helper.assertTrue(ingredients.size() == 3,
@@ -1233,7 +1250,5 @@ public final class AltarSacrificeGameTests {
             helper.fail("Failed to read en_us.json: " + e.getMessage());
             return;
         }
-
-        helper.succeed();
     }
 }

@@ -44,8 +44,15 @@ public final class WindPerchGameTests {
         for (int i = 0; i < count; i++) WindPerchBowItem.onPlayerTick(event);
     }
 
-    @GameTest(template = "ability_arena")
-    public static void windSpeed(GameTestHelper h) {
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void windPerchSyncSuite(GameTestHelper h) {
+        checkWindSpeed(h);
+        checkWindVolley(h);
+        checkWindExpiry(h);
+        h.succeed();
+    }
+
+    private static void checkWindSpeed(GameTestHelper h) {
         var p = holder(h);
         double base = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
         advance(p, 399);
@@ -59,10 +66,9 @@ public final class WindPerchGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         advance(p, 1);
         h.assertTrue(p.getAttributeValue(Attributes.MOVEMENT_SPEED) == base, "换手后移速残留");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
+    @GameTest(template = "medium_arena", timeoutTicks = 30)
     public static void windGravity(GameTestHelper h) {
         var p = holder(h);
         advance(p, 200);
@@ -99,8 +105,7 @@ public final class WindPerchGameTests {
         return shot;
     }
 
-    @GameTest(template = "ability_arena")
-    public static void windVolley(GameTestHelper h) {
+    private static void checkWindVolley(GameTestHelper h) {
         var p = holder(h);
         var field = activate(h, p);
         for (var type : List.of(EntityType.SNOWBALL, EntityType.ARROW, EntityType.SPECTRAL_ARROW,
@@ -139,11 +144,9 @@ public final class WindPerchGameTests {
         }
         WindPerchBowItem.activate(p);
         h.assertTrue(h.getLevel().getEntitiesOfClass(WindField.class, p.getBoundingBox().inflate(2)).isEmpty(), "冷却失效");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void windExpiry(GameTestHelper h) {
+    private static void checkWindExpiry(GameTestHelper h) {
         var p = holder(h);
         var field = activate(h, p);
         for (int i = 0; i < 12; i++) spawn(field, EntityType.EGG, 1);
@@ -155,6 +158,5 @@ public final class WindPerchGameTests {
         field.tick();
         h.assertTrue(field.isRemoved() && h.getLevel().getEntitiesOfClass(Projectile.class,
                 p.getBoundingBox().inflate(2)).isEmpty(), "十秒到期应消散");
-        h.succeed();
     }
 }

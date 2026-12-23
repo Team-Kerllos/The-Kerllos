@@ -79,7 +79,7 @@ public final class ItemAbilityGameTests {
     private ItemAbilityGameTests() {
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 190)
+    @GameTest(template = "small_arena", timeoutTicks = 20)
     public static void voidBladeConsumesOnlyMarksWithinTenBlocks(final GameTestHelper helper) {
         final FakePlayer caster = player(helper, new Vec3(1.5, 2, 2.5));
         final Pig boundary = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(11.5, 2, 2.5));
@@ -111,11 +111,18 @@ public final class ItemAbilityGameTests {
         boundary.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 4));
         boundary.setAbsorptionAmount(4);
         final float maxHealth = boundary.getMaxHealth();
-        helper.runAfterDelay(26, () -> assertHealth(helper, boundary, maxHealth));
-        helper.runAfterDelay(33, () -> assertHealth(helper, boundary, maxHealth * 0.80F));
-        helper.runAfterDelay(63, () -> assertHealth(helper, boundary, maxHealth * 0.64F));
-        helper.runAfterDelay(153, () -> assertHealth(helper, boundary, maxHealth * 0.32768F));
-        helper.runAfterDelay(170, () -> {
+        final ServerLevel level = helper.getLevel();
+        for (int i = 0; i < 26; i++) level.tickNonPassenger(boundary);
+        assertHealth(helper, boundary, maxHealth);
+        for (int i = 0; i < 7; i++) level.tickNonPassenger(boundary);
+        assertHealth(helper, boundary, maxHealth * 0.80F);
+        for (int i = 0; i < 30; i++) level.tickNonPassenger(boundary);
+        assertHealth(helper, boundary, maxHealth * 0.64F);
+        for (int i = 0; i < 90; i++) level.tickNonPassenger(boundary);
+        assertHealth(helper, boundary, maxHealth * 0.32768F);
+        for (int i = 0; i < 8; i++) level.tickNonPassenger(boundary);
+        // 到期伤害通过 server.tell(TickTask) 延迟到刻末结算，交给真实服务端刻执行后核对。
+        helper.runAfterDelay(2, () -> {
             assertHealth(helper, boundary, maxHealth * 0.17768F);
             helper.assertTrue(boundary.getAbsorptionAmount() == 4,
                     "Expiry damage must bypass resistance and preserve absorption hearts");
@@ -384,8 +391,34 @@ public final class ItemAbilityGameTests {
         });
     }
 
-    @GameTest(template = COMPACT_ARENA, timeoutTicks = 20)
-    public static void heartDomainPulseExemptsOnlyCasterUuidFromHostileDebuffsAndGlowing(final GameTestHelper helper) {
+    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
+    public static void abilityAndDropsCompactSyncSuite(final GameTestHelper helper) {
+        checkHeartDomainPulseExemptsOnlyCasterUuidFromHostileDebuffsAndGlowing(helper);
+        checkBlueIceYieldsIceShard(helper); helper.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
+        checkMysticLeafDropsFromShearedLeaves(helper); helper.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
+        checkGravityStaffCraftAndSourceCharge(helper);
+        checkGravityStaffRequiresContinuousTankTarget(helper); helper.setBlock(new BlockPos(2, 3, 4), Blocks.AIR);
+        helper.succeed();
+    }
+
+    @GameTest(template = TINY, timeoutTicks = 40)
+    public static void recipesAttributesAndDropsTinySuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkMysticLeafFortuneMatchesVanillaOreBounds(helper);
+        checkVoidReactionCoreRecipeIsRegistered(helper);
+        checkVoidSacrificeAltarRecipeIsRegistered(helper);
+        checkVoidManaTankRecipeIsRegistered(helper);
+        checkRedglowAndBuildingCrafting(helper);
+        checkSourceMasonryTagsLootAndPlacement(helper); helper.setBlock(rel, Blocks.AIR);
+        checkCreativeGravityStaffFillsTankOnlyInCreative(helper); helper.setBlock(rel, Blocks.AIR);
+        checkVoidBladeUsesStandardSwordAttributes(helper);
+        checkSourceManaLensRecipe(helper);
+        checkVoidRitualPedestalRecipeIsRegistered(helper);
+        checkSourceEnrichmentBasinRecipeIsRegistered(helper);
+        helper.succeed();
+    }
+
+    private static void checkHeartDomainPulseExemptsOnlyCasterUuidFromHostileDebuffsAndGlowing(final GameTestHelper helper) {
         final Vec3 center = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
         final Pig casterProxy = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(2.5, 2, 2.5));
         final Pig bystander = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 2, 2.5));
@@ -403,11 +436,9 @@ public final class ItemAbilityGameTests {
         assertEffect(helper, bystander, MobEffects.WITHER, 1, 60);
         casterProxy.discard();
         bystander.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
-    public static void blueIceYieldsIceShard(final GameTestHelper helper) {
+    private static void checkBlueIceYieldsIceShard(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
         // Survival player: the drop hook intentionally skips creative instabuild.
         player.getAbilities().instabuild = false;
@@ -426,11 +457,9 @@ public final class ItemAbilityGameTests {
             drop.discard();
         }
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = COMPACT_ARENA, timeoutTicks = 40)
-    public static void mysticLeafDropsFromShearedLeaves(final GameTestHelper helper) {
+    private static void checkMysticLeafDropsFromShearedLeaves(final GameTestHelper helper) {
         final FakePlayer player = player(helper, new Vec3(1.5, 2, 2.5));
         player.getAbilities().instabuild = false;
         final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
@@ -475,11 +504,9 @@ public final class ItemAbilityGameTests {
             drop.discard();
         }
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void mysticLeafFortuneMatchesVanillaOreBounds(final GameTestHelper helper) {
+    private static void checkMysticLeafFortuneMatchesVanillaOreBounds(final GameTestHelper helper) {
         final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(20261108L);
         int max = 0;
         for (int i = 0; i < 2000; i++) {
@@ -491,11 +518,9 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(max == 4, "Fortune III must be able to reach x4 like vanilla ores");
         helper.assertTrue(MysticLeafDrops.applyFortune(random, 1, 0) == 1,
                 "Without Fortune the drop count must stay at one");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void voidReactionCoreRecipeIsRegistered(final GameTestHelper helper) {
+    private static void checkVoidReactionCoreRecipeIsRegistered(final GameTestHelper helper) {
         final var recipe = helper.getLevel().getRecipeManager()
                 .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_reaction_core"));
         helper.assertTrue(recipe.isPresent(), "The void reaction core recipe must be loaded from data");
@@ -503,29 +528,24 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(result.is(TheKerllos.VOID_REACTION_CORE.get()),
                 "The recipe must output a void reaction core");
         helper.assertTrue(result.getCount() == 1, "The recipe must output exactly one core");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void voidSacrificeAltarRecipeIsRegistered(final GameTestHelper helper) {
+    private static void checkVoidSacrificeAltarRecipeIsRegistered(final GameTestHelper helper) {
         final var recipe = helper.getLevel().getRecipeManager()
                 .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_sacrifice_altar"));
         helper.assertTrue(recipe.isPresent(), "The void sacrifice altar recipe must be loaded from data");
         final ItemStack result = recipe.get().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(result.is(TheKerllos.VOID_SACRIFICE_ALTAR_ITEM.get()),
                 "The recipe must output a void sacrifice altar");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void voidManaTankRecipeIsRegistered(final GameTestHelper helper) {
+    private static void checkVoidManaTankRecipeIsRegistered(final GameTestHelper helper) {
         final var recipe = helper.getLevel().getRecipeManager()
                 .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "void_mana_tank"));
         helper.assertTrue(recipe.isPresent(), "The void mana tank recipe must be loaded from data");
         final ItemStack result = recipe.get().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(result.is(TheKerllos.VOID_MANA_TANK_ITEM.get()),
                 "The recipe must output a void mana tank");
-        helper.succeed();
     }
 
     private static net.minecraft.world.inventory.TransientCraftingContainer craftingGrid() {
@@ -543,8 +563,7 @@ public final class ItemAbilityGameTests {
         return new net.minecraft.world.inventory.TransientCraftingContainer(dummyMenu, 3, 3);
     }
 
-    @GameTest(template = TINY)
-    public static void redglowAndBuildingCrafting(final GameTestHelper helper) {
+    private static void checkRedglowAndBuildingCrafting(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var grid = craftingGrid();
         for (int i = 0; i < 9; i++) {
@@ -575,11 +594,9 @@ public final class ItemAbilityGameTests {
             helper.assertTrue(output.is(outputs.get(i)) && output.getCount() == (i == 0 ? 4 : 6),
                     "镶晶石砖衍生配方产物或数量有误 " + output);
         }
-        helper.succeed();
     }
 
-    @GameTest(template = TINY)
-    public static void sourceMasonryTagsLootAndPlacement(final GameTestHelper helper) {
+    private static void checkSourceMasonryTagsLootAndPlacement(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
         final var level = helper.getLevel();
         final var stairs = TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS.get();
@@ -617,11 +634,9 @@ public final class ItemAbilityGameTests {
             helper.assertTrue(placed != null && placed.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
                     == face.getAxis(), "石英柱轴向应与点击面一致 " + face);
         }
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void creativeGravityStaffFillsTankOnlyInCreative(final GameTestHelper helper) {
+    private static void checkCreativeGravityStaffFillsTankOnlyInCreative(final GameTestHelper helper) {
         final BlockPos relative = new BlockPos(0, 1, 0);
         helper.setBlock(relative, TheKerllos.VOID_MANA_TANK.get());
         final BlockPos pos = helper.absolutePos(relative);
@@ -654,11 +669,9 @@ public final class ItemAbilityGameTests {
                 "补满半罐时须保留流体标签，重复操作不得超容量");
         helper.assertTrue(staff.getCount() == 1 && !staff.hasTag(), "灌罐不得消耗或充能法杖");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = COMPACT_ARENA, timeoutTicks = 20)
-    public static void gravityStaffCraftAndSourceCharge(final GameTestHelper helper) {
+    private static void checkGravityStaffCraftAndSourceCharge(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var grid = craftingGrid();
         grid.setItem(6, new ItemStack(Items.STICK));
@@ -695,11 +708,9 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(player.getOffhandItem().isEmpty()
                 && ManaStorage.get(ManaStorage.peekItemTag(emptyStaff), ManaAttribute.MANA1) == 9,
                 "仪式余晶只能按实际余额充能");
-        helper.succeed();
     }
 
-    @GameTest(template = COMPACT_ARENA, timeoutTicks = 20)
-    public static void gravityStaffRequiresContinuousTankTarget(final GameTestHelper helper) {
+    private static void checkGravityStaffRequiresContinuousTankTarget(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final BlockPos relative = new BlockPos(2, 3, 4);
         helper.setBlock(relative, TheKerllos.VOID_MANA_TANK.get());
@@ -727,11 +738,9 @@ public final class ItemAbilityGameTests {
         }
         helper.assertTrue(tank.getFluid().getAmount() == 9 && GravityStaffItem.modelForm(staff.copy()) == 1.0F
                 && player.getOffhandItem().getCount() == 1, "虚无形态只应扣取目标储罐的 25 mB");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void voidBladeUsesStandardSwordAttributes(final GameTestHelper helper) {
+    private static void checkVoidBladeUsesStandardSwordAttributes(final GameTestHelper helper) {
         final ItemStack blade = new ItemStack(TheKerllos.VOID_BLADE.get());
         final FakePlayer player = player(helper, new Vec3(0.5, 1, 0.5));
         final var modifiers = blade.getAttributeModifiers(EquipmentSlot.MAINHAND);
@@ -743,11 +752,9 @@ public final class ItemAbilityGameTests {
         helper.assertTrue(Math.abs(speed - 1.6D) < 0.0001D, "虚无之刃主手攻速应为 1.6");
         helper.assertTrue(blade.getMaxDamage() == Items.DIAMOND_SWORD.getMaxDamage(), "耐久应与钻石剑一致");
         helper.assertTrue(blade.is(ItemTags.SWORDS), "虚无之刃应归入原版剑标签");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void sourceManaLensRecipe(final GameTestHelper helper) {
+    private static void checkSourceManaLensRecipe(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var grid = craftingGrid();
         for (final int slot : new int[]{1, 3, 5, 7}) {
@@ -761,11 +768,9 @@ public final class ItemAbilityGameTests {
                 "四颗本源结晶围绕玻璃板应合成一个本源魔力透镜");
         grid.setItem(0, grid.removeItemNoUpdate(1));
         helper.assertTrue(!recipe.matches(grid, level), "结晶移到角落后不应匹配");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void voidRitualPedestalRecipeIsRegistered(final GameTestHelper helper) {
+    private static void checkVoidRitualPedestalRecipeIsRegistered(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var grid = craftingGrid();
         grid.setItem(0, new ItemStack(net.minecraft.world.item.Items.POLISHED_ANDESITE_SLAB));
@@ -782,11 +787,9 @@ public final class ItemAbilityGameTests {
         final ItemStack result = found.get().assemble(grid, level.registryAccess());
         helper.assertTrue(result.is(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get()) && result.getCount() == 1,
                 "Void ritual pedestal recipe must output 1 void_ritual_pedestal");
-        helper.succeed();
     }
 
-    @GameTest(template = TINY, timeoutTicks = 20)
-    public static void sourceEnrichmentBasinRecipeIsRegistered(final GameTestHelper helper) {
+    private static void checkSourceEnrichmentBasinRecipeIsRegistered(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var grid = craftingGrid();
         for (final int slot : new int[]{3, 5, 6, 7, 8}) {
@@ -802,7 +805,6 @@ public final class ItemAbilityGameTests {
                 "五块磨制闪长岩、两粒金粒和一颗绿宝石应合成一座本源富集池");
         grid.setItem(1, grid.removeItemNoUpdate(4));
         helper.assertTrue(!recipe.matches(grid, level), "绿宝石必须位于中央");
-        helper.succeed();
     }
 
     @GameTest(template = COMPACT_ARENA, timeoutTicks = 60)

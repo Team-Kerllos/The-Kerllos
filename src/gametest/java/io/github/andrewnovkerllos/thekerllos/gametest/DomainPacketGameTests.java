@@ -22,7 +22,14 @@ public final class DomainPacketGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void domainPacketRoundTripsIncludingCancellation(final GameTestHelper helper) {
+    public static void domainPacketSuite(final GameTestHelper helper) {
+        checkDomainPacketRoundTripsIncludingCancellation(helper);
+        checkCurseSmokePacketRoundTripsIncludingRemoval(helper);
+        checkDomainWallParticleIsRegistered(helper);
+        helper.succeed();
+    }
+
+    private static void checkDomainPacketRoundTripsIncludingCancellation(final GameTestHelper helper) {
         final UUID id = UUID.fromString("3b68145b-261c-494b-9f25-76726564e384");
         final DomainSyncPacket active = new DomainSyncPacket(id, new ResourceLocation("minecraft", "the_nether"),
                 new Vec3(-123.25, 64.5, 987.75), (1L << 40) + 123, 300, 20.0f, 4.0f, 40);
@@ -39,11 +46,9 @@ public final class DomainPacketGameTests {
         } finally {
             buffer.release();
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void curseSmokePacketRoundTripsIncludingRemoval(final GameTestHelper helper) {
+    private static void checkCurseSmokePacketRoundTripsIncludingRemoval(final GameTestHelper helper) {
         final UUID targetUuid = UUID.fromString("97584880-986f-43ec-9956-6ec12b277bb3");
         final CurseSmokePacket marked = new CurseSmokePacket(targetUuid, 32167,
                 new ResourceLocation("minecraft", "the_nether"), (1L << 40) + 300);
@@ -58,7 +63,6 @@ public final class DomainPacketGameTests {
         } finally {
             buffer.release();
         }
-        helper.succeed();
     }
 
     private static void assertSmokePacket(final GameTestHelper helper, final CurseSmokePacket expected,
@@ -81,14 +85,12 @@ public final class DomainPacketGameTests {
         helper.assertTrue(expected.expandTicks() == actual.expandTicks(), "Expansion ticks must round-trip");
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void domainWallParticleIsRegistered(final GameTestHelper helper) {
+    private static void checkDomainWallParticleIsRegistered(final GameTestHelper helper) {
         final ResourceLocation id = new ResourceLocation(TheKerllos.MODID, "domain_wall");
         helper.assertTrue(net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES.containsKey(id),
                 "thekerllos:domain_wall particle type must be registered");
         helper.assertTrue(net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES.getValue(id)
                         instanceof net.minecraft.core.particles.SimpleParticleType,
                 "thekerllos:domain_wall must be a SimpleParticleType");
-        helper.succeed();
     }
 }

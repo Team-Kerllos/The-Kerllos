@@ -36,7 +36,7 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class VoidRitualGameTests {
-    @GameTest(template = "small_arena", timeoutTicks = 140)
+    @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void voidBladeRitualUsesRealRecipeAndSeparateManaPayments(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
@@ -109,7 +109,8 @@ public final class VoidRitualGameTests {
         for (final var pedestal : pedestals) {
             helper.assertTrue(pedestal.isLocked() && !pedestal.getHeld().isEmpty(), "结算前锁定各外圈材料");
         }
-        helper.runAfterDelay(102, () -> {
+        DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
             final var result = table.getResult();
             final var base = RitualRecipe.VOID_BLADE.baseResult();
             helper.assertTrue(result.is(TheKerllos.VOID_BLADE.get()) && result.getCount() == 1
@@ -126,7 +127,7 @@ public final class VoidRitualGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 140)
+    @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void unorderedTankPaymentAndRemainders(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(7, 4, 7));
@@ -166,7 +167,8 @@ public final class VoidRitualGameTests {
                         || RitualCrafting.shouldEmitBeam(level, pos.offset(offsets[1])),
                 "空仪式基座在仪式期间不应向主方块发射粒子");
         table.load(table.saveWithoutMetadata());
-        helper.runAfterDelay(102, () -> {
+        DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
             helper.assertTrue(table.getResult().is(Items.EMERALD)
                     && ManaStorage.get(ManaStorage.peekItemTag(table.getResult()), ManaAttribute.MANA2) == 100
                     && !a.isLocked() && a.getHeld().is(Items.GLASS_BOTTLE)
@@ -175,7 +177,7 @@ public final class VoidRitualGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 140)
+    @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void canceledVoidRitualRefundsTanksAndPreservesDrops(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(7, 4, 7));
@@ -214,7 +216,8 @@ public final class VoidRitualGameTests {
         level.setBlockAndUpdate(brokenPedPos, TheKerllos.VOID_RITUAL_PEDESTAL.get().defaultBlockState());
 
         var dropBox = new AABB(pos).inflate(2.5d);
-        helper.runAfterDelay(102, () -> {
+        DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
             helper.assertTrue(!table.isBusy() && table.getResult().isEmpty()
                             && first.getFluid().getAmount() == 40 && second.getFluid().getAmount() == 80
                             && !pedB.isLocked() && pedB.getHeld().is(Items.IRON_INGOT),

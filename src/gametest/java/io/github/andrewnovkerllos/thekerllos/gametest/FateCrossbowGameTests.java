@@ -29,8 +29,31 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class FateCrossbowGameTests {
-    @GameTest(template = "ability_arena")
-    public static void weaponProtection(GameTestHelper h) {
+    private static void clearArena(GameTestHelper h) {
+        var box = new net.minecraft.world.phys.AABB(
+                h.absolutePos(net.minecraft.core.BlockPos.ZERO),
+                h.absolutePos(new net.minecraft.core.BlockPos(9, 7, 9))).inflate(2);
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+                e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        h.setBlock(4, 4, 5, net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(4, 4, 6, net.minecraft.world.level.block.Blocks.AIR);
+    }
+
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
+    public static void fateCrossbowCombatAndSkillSuite(GameTestHelper h) {
+        checkWeaponProtection(h);
+        checkFatePierce(h); clearArena(h);
+        checkFateSurvival(h); clearArena(h);
+        checkFateKill(h); clearArena(h);
+        checkFateSkillKey(h); clearArena(h);
+        checkFatePiercingKill(h); clearArena(h);
+        checkFateNonLiving(h); clearArena(h);
+        checkFateMiss(h); clearArena(h);
+        checkFateCloud(h); clearArena(h);
+        h.succeed();
+    }
+
+    private static void checkWeaponProtection(GameTestHelper h) {
         var crossbow = new ItemStack(TheKerllos.FATE_CROSSBOW.get());
         h.assertTrue(!Enchantments.MULTISHOT.canEnchant(crossbow) && !Enchantments.PIERCING.canEnchant(crossbow)
                 && Enchantments.QUICK_CHARGE.canEnchant(crossbow), "逆命之弩应拒绝无效附魔并保留快速装填");
@@ -38,7 +61,6 @@ public final class FateCrossbowGameTests {
                 new ItemStack(TheKerllos.TIDAL_OATH.get()))) {
             h.assertTrue(!SourceEnrichmentBasinBlockEntity.acceptsInput(weapon), "富集池误收武器 " + weapon);
         }
-        h.succeed();
     }
 
     private static FakePlayer shooter(GameTestHelper h) {
@@ -63,8 +85,7 @@ public final class FateCrossbowGameTests {
                 arrow -> arrow.getOwner() == p).get(0);
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fatePierce(GameTestHelper h) {
+    private static void checkFatePierce(GameTestHelper h) {
         var p = shooter(h);
         var a = h.spawn(EntityType.VILLAGER, 4, 3, 5);
         var b = h.spawn(EntityType.VILLAGER, 4, 3, 7);
@@ -81,7 +102,6 @@ public final class FateCrossbowGameTests {
         h.assertTrue(a.getEffect(MobEffects.WITHER).getDuration() == 100
                 && b.getEffect(MobEffects.WITHER).getAmplifier() == 1, "凋零错误");
         h.assertTrue(!CrossbowItem.isCharged(p.getMainHandItem()) && p.getHealth() == 12, "重复扣费");
-        h.succeed();
     }
 
     private static void empower(FakePlayer p) {
@@ -94,8 +114,7 @@ public final class FateCrossbowGameTests {
         return shot(p);
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fateSurvival(GameTestHelper h) {
+    private static void checkFateSurvival(GameTestHelper h) {
         var p = shooter(h);
         var target = h.spawn(EntityType.IRON_GOLEM, 4, 3, 6);
         empower(p);
@@ -106,11 +125,9 @@ public final class FateCrossbowGameTests {
         h.assertTrue(target.getHealth() == 55 && target.hasEffect(MobEffects.WITHER), "对赌伤害错误");
         h.assertTrue(p.getHealth() == 9 && p.getEffect(MobEffects.BLINDNESS).getDuration() == 200
                 && !p.hasEffect(VoidEffects.ANNIHILATION.get()), "未击杀结算错误");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fateKill(GameTestHelper h) {
+    private static void checkFateKill(GameTestHelper h) {
         var p = shooter(h);
         var target = h.spawn(EntityType.VILLAGER, 4, 3, 6);
         empower(p);
@@ -120,11 +137,9 @@ public final class FateCrossbowGameTests {
         h.assertTrue(!target.isAlive() && p.getHealth() == 12 && p.getEffect(MobEffects.REGENERATION).getDuration() == 100
                 && p.getEffect(MobEffects.REGENERATION).getAmplifier() == 2
                 && !p.hasEffect(MobEffects.BLINDNESS), "击杀应返还全部献祭，不退装填费");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fateMiss(GameTestHelper h) {
+    private static void checkFateMiss(GameTestHelper h) {
         var p = shooter(h);
         p.setHealth(4);
         draw(p, false, 10);
@@ -139,10 +154,9 @@ public final class FateCrossbowGameTests {
         var effect = p.getEffect(VoidEffects.ANNIHILATION.get());
         h.assertTrue(arrow.isRemoved() && p.getHealth() == 6 && effect != null
                 && effect.getAmplifier() == 2 && effect.getDuration() == 300, "射失应施加湮灭Ⅲ十五秒");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
+    @GameTest(template = "medium_arena", timeoutTicks = 30)
     public static void fateShieldAndWall(GameTestHelper h) {
         var p = shooter(h);
         var guard = h.spawn(EntityType.VILLAGER, 4, 3, 5);
@@ -164,8 +178,7 @@ public final class FateCrossbowGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fateSkillKey(GameTestHelper h) {
+    private static void checkFateSkillKey(GameTestHelper h) {
         var p = shooter(h);
         var target = h.spawn(EntityType.IRON_GOLEM, 4, 3, 6);
         var bow = p.getMainHandItem();
@@ -204,11 +217,9 @@ public final class FateCrossbowGameTests {
                 && !FateCrossbowItem.isArmed(second, p), "冷却中更换弩也不能强化，但可正常装填");
         fire(p).discard();
         h.assertTrue(!CrossbowItem.isCharged(second) && p.getHealth() == 5, "冷却中仍可射普通箭");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fatePiercingKill(GameTestHelper h) {
+    private static void checkFatePiercingKill(GameTestHelper h) {
         var p = shooter(h);
         var first = h.spawn(EntityType.IRON_GOLEM, 4, 3, 5);
         var second = h.spawn(EntityType.VILLAGER, 4, 3, 7);
@@ -220,11 +231,9 @@ public final class FateCrossbowGameTests {
         arrow.discard();
         h.assertTrue(first.getHealth() == 55 && !second.isAlive() && p.getHealth() == 12
                 && !p.hasEffect(MobEffects.BLINDNESS), "穿透击杀应全额返还一次");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fateCloud(GameTestHelper h) {
+    private static void checkFateCloud(GameTestHelper h) {
         var p = shooter(h);
         var target = h.spawn(EntityType.IRON_GOLEM, 5, 3, 6);
         h.setBlock(4, 4, 6, net.minecraft.world.level.block.Blocks.STONE);
@@ -245,11 +254,9 @@ public final class FateCrossbowGameTests {
         h.assertTrue(!cloud.isRemoved(), "雾团提前消散");
         h.getLevel().tickNonPassenger(cloud);
         h.assertTrue(cloud.isRemoved(), "三秒后雾团应消散");
-        h.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void fateNonLiving(GameTestHelper h) {
+    private static void checkFateNonLiving(GameTestHelper h) {
         var p = shooter(h);
         var boat = EntityType.BOAT.create(p.level());
         boat.setPos(p.position().add(0, 1.35, 2));
@@ -261,6 +268,5 @@ public final class FateCrossbowGameTests {
         h.assertTrue(!p.hasEffect(VoidEffects.ANNIHILATION.get()) && p.getHealth() == 9,
                 "命中非生物实体也不应视作射失");
         boat.discard();
-        h.succeed();
     }
 }

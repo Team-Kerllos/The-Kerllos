@@ -62,8 +62,37 @@ public final class TidalOathGameTests {
         }
     }
 
-    @GameTest(template = "ability_arena")
-    public static void cumulativeTide(GameTestHelper helper) {
+    private static void clearArena(GameTestHelper helper) {
+        var box = new net.minecraft.world.phys.AABB(
+                helper.absolutePos(BlockPos.ZERO),
+                helper.absolutePos(new BlockPos(17, 12, 15))).inflate(2);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+                e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.setBlock(new BlockPos(3, 2, 5), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 1, 5), Blocks.AIR);
+    }
+
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
+    public static void tidalOathMechanicsSuite(GameTestHelper helper) {
+        checkCumulativeTide(helper); clearArena(helper);
+        checkOceanHeartDrops(helper); clearArena(helper);
+        checkCooldownOverlayAndThrow(helper); clearArena(helper);
+        checkCreativeStaffResetsOnlyOwnWeapons(helper); clearArena(helper);
+        checkHiddenLoyalty(helper); clearArena(helper);
+        helper.succeed();
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void tidalOathWavePhysicsSuite(GameTestHelper helper) {
+        checkUndertow(helper); clearArena(helper);
+        checkDivingProjectile(helper); clearArena(helper);
+        checkDryWaveAndFastProjectiles(helper); clearArena(helper);
+        checkWaveHeadingSurvivesSpawnSync(helper); clearArena(helper);
+        checkWaveKeepsLaunchHeading(helper); clearArena(helper);
+        helper.succeed();
+    }
+
+    private static void checkCumulativeTide(GameTestHelper helper) {
         Holder player = new Holder(helper);
         double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         player.wet = true;
@@ -83,11 +112,9 @@ public final class TidalOathGameTests {
         player.advance(1);
         helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed
                 && player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) == 0, "换手后应移除增益");
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void undertow(GameTestHelper helper) {
+    private static void checkUndertow(GameTestHelper helper) {
         Holder player = new Holder(helper);
         player.wet = true;
         player.advance(1000);
@@ -113,11 +140,9 @@ public final class TidalOathGameTests {
         helper.assertTrue(snow.getDeltaMovement().z > 0, "反推迎面弹射物");
         helper.assertTrue(player.getDeltaMovement().z > 0.5, "在水中前冲");
         helper.assertTrue(helper.getBlockState(fire).isAir() && wave.isRemoved(), "应灭火且浪后移除实体");
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void divingProjectile(GameTestHelper helper) {
+    private static void checkDivingProjectile(GameTestHelper helper) {
         Holder player = new Holder(helper);
         TidalWave wave = new TidalWave(player, 0);
         wave.tickCount = 8;
@@ -134,11 +159,9 @@ public final class TidalOathGameTests {
         diving.discard();
         above.discard();
         wave.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void dryWaveAndFastProjectiles(GameTestHelper helper) {
+    private static void checkDryWaveAndFastProjectiles(GameTestHelper helper) {
         Holder player = new Holder(helper);
         var target = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(4.5, 2, 5.5));
         var snow = new Snowball(player.level(), player.getX(), player.getY() + 0.6, player.getZ() + 5.5);
@@ -156,11 +179,9 @@ public final class TidalOathGameTests {
         player.weapon.use(player.level(), player, HAND);
         helper.assertTrue(player.isUsingItem(), "逆流冷却不应影响投掷");
         wave.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void waveHeadingSurvivesSpawnSync(GameTestHelper helper) {
+    private static void checkWaveHeadingSurvivesSpawnSync(GameTestHelper helper) {
         Holder player = new Holder(helper);
         var level = helper.getLevel();
         var type = TheKerllos.TIDAL_WAVE.get();
@@ -187,11 +208,9 @@ public final class TidalOathGameTests {
             helper.assertTrue(Vec3.directionFromRotation(0, replica.getYRot()).distanceTo(expected) < 0.001,
                     "速度同步后浪花显示方向偏离实际位移，角度 " + yaw + "，收到 " + replica.getYRot());
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void waveKeepsLaunchHeading(GameTestHelper helper) {
+    private static void checkWaveKeepsLaunchHeading(GameTestHelper helper) {
         Holder player = new Holder(helper);
         player.setYRot(-90);
         player.setXRot(-80);
@@ -218,11 +237,9 @@ public final class TidalOathGameTests {
         helper.assertTrue(edge.getHealth() == 4 && outside.getHealth() == 10 && above.getHealth() == 10,
                 "转身后原方向上的浪面仍应宽十格、高七格");
         wave.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void oceanHeartDrops(GameTestHelper helper) {
+    private static void checkOceanHeartDrops(GameTestHelper helper) {
         Holder player = new Holder(helper);
         var victim = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(4.5, 2, 5.5));
         var attack = player.damageSources().playerAttack(player);
@@ -245,11 +262,9 @@ public final class TidalOathGameTests {
         other.getRandom().setSeed(seed);
         TidalOathItem.onDrops(new LivingDropsEvent(other, attack, event.getDrops(), 0, true));
         helper.assertTrue(event.getDrops().isEmpty(), "玩家不应掉落海洋之心");
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void cooldownOverlayAndThrow(GameTestHelper helper) {
+    private static void checkCooldownOverlayAndThrow(GameTestHelper helper) {
         Holder player = new Holder(helper);
         var level = player.level();
         player.weapon.use(level, player, HAND);
@@ -267,11 +282,9 @@ public final class TidalOathGameTests {
         spears.get(0).discard();
         TidalOathItem.setCooldownEnd(player, level.getGameTime());
         helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 0, "到期后遮罩应消失");
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void creativeStaffResetsOnlyOwnWeapons(GameTestHelper helper) {
+    private static void checkCreativeStaffResetsOnlyOwnWeapons(GameTestHelper helper) {
         Holder player = new Holder(helper);
         Holder other = new Holder(helper);
         var level = player.level();
@@ -301,11 +314,9 @@ public final class TidalOathGameTests {
                 && TidalOathItem.cooldownProgress(other, 0) == 1, "不影响非武器和其他玩家");
         player.setItemInHand(HAND, player.weapon);
         helper.assertTrue(player.weapon.use(level, player, HAND).getResult().consumesAction(), "重置后应能立即施放逆流");
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena")
-    public static void hiddenLoyalty(GameTestHelper helper) {
+    private static void checkHiddenLoyalty(GameTestHelper helper) {
         Holder player = new Holder(helper);
         var stack = player.weapon;
         helper.assertTrue(!stack.hasFoil() && !stack.isEnchanted() && EnchantmentHelper.getLoyalty(stack) == 3,
@@ -329,6 +340,5 @@ public final class TidalOathGameTests {
         var returned = player.getMainHandItem();
         helper.assertTrue(returned.is(TheKerllos.TIDAL_OATH.get()) && returned.getDamageValue() == 1
                 && TidalOathItem.layers(returned) == 2 && spear.isRemoved(), "回收应保留潮汐并只损耗一次耐久");
-        helper.succeed();
     }
 }

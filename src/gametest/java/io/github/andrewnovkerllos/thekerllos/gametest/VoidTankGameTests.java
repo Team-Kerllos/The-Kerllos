@@ -24,7 +24,15 @@ public final class VoidTankGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void tankHoldsOneThousandMillibucketsOfVoidManaOnly(final GameTestHelper helper) {
+    public static void voidTankSuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkTankHoldsOneThousandMillibucketsOfVoidManaOnly(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkTankCollisionHugsTheModelShell(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkTankLoadSanitizesCorruptNbt(helper);
+        helper.succeed();
+    }
+
+    private static void checkTankHoldsOneThousandMillibucketsOfVoidManaOnly(final GameTestHelper helper) {
         // setBlock takes structure-relative coordinates; getBlockEntity needs the absolute
         // position, so convert the same relative offset via absolutePos.
         final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
@@ -51,11 +59,9 @@ public final class VoidTankGameTests {
         final float half = tank.fluidSurfaceY();
         helper.assertTrue(half > VoidManaTankBlockEntity.BOTTOM && half < VoidManaTankBlockEntity.TOP,
                 "The surface must sit between the base plate and the cap");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void tankCollisionHugsTheModelShell(final GameTestHelper helper) {
+    private static void checkTankCollisionHugsTheModelShell(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(0, 1, 0);
         helper.setBlock(pos, TheKerllos.VOID_MANA_TANK.get());
         final VoxelShape shape = helper.getBlockState(pos).getShape(helper.getLevel(), helper.absolutePos(pos));
@@ -68,11 +74,9 @@ public final class VoidTankGameTests {
         helper.assertTrue(shape.min(Direction.Axis.Y) == 0.0d
                         && shape.max(Direction.Axis.Y) == 15.0d / 16.0d,
                 "Collision must hug the model height on Y");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void tankLoadSanitizesCorruptNbt(final GameTestHelper helper) {
+    private static void checkTankLoadSanitizesCorruptNbt(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
         helper.setBlock(new BlockPos(0, 1, 0), TheKerllos.VOID_MANA_TANK.get());
         final VoidManaTankBlockEntity tank =
@@ -109,6 +113,5 @@ public final class VoidTankGameTests {
         tank.load(foreign);
         helper.assertTrue(tank.getFluid().isEmpty(),
                 "A foreign fluid in corrupt NBT must be rejected on load");
-        helper.succeed();
     }
 }

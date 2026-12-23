@@ -52,8 +52,15 @@ public final class DayNightCycleGameTests {
         return player;
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void baseStatsAndRegistryContract(GameTestHelper helper) {
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
+    public static void dayNightPassiveAndActiveSuite(GameTestHelper helper) {
+        checkBaseStatsAndRegistryContract(helper);
+        checkPassiveDayNightTwilightAndPersistence(helper);
+        checkActiveBalanceSpeedDualEffectsAndSourceRecovery(helper);
+        helper.succeed();
+    }
+
+    private static void checkBaseStatsAndRegistryContract(GameTestHelper helper) {
         ItemStack stack = new ItemStack(TheKerllos.DAY_NIGHT_CYCLE.get());
         double attackDamage = 1.0d;
         for (AttributeModifier mod : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
@@ -75,11 +82,9 @@ public final class DayNightCycleGameTests {
                 "昼夜轮生必须在富集池黑名单内");
         helper.assertTrue(ManaTooltipText.isManaFrameWeapon(stack),
                 "昼夜轮生应支持含魔武器霓虹边框");
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 60, batch = "day_night_time")
-    public static void passiveDayNightTwilightAndPersistence(GameTestHelper helper) {
+    private static void checkPassiveDayNightTwilightAndPersistence(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         long savedTime = level.getDayTime();
         FakePlayer player = newHolder(helper, "dn-passive");
@@ -162,11 +167,9 @@ public final class DayNightCycleGameTests {
             level.setDayTime(savedTime);
             player.discard();
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
-    public static void activeBalanceSpeedDualEffectsAndSourceRecovery(GameTestHelper helper) {
+    private static void checkActiveBalanceSpeedDualEffectsAndSourceRecovery(GameTestHelper helper) {
         FakePlayer player = newHolder(helper, "dn-active");
         ItemStack weapon = player.getMainHandItem();
         double baseSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
@@ -258,11 +261,11 @@ public final class DayNightCycleGameTests {
         helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction()
                 && ManaStorage.get(cur, ManaAttribute.MANA1) == 0, "平衡结束后可立即消耗 150 本源再次启动");
         target.discard();
+        weak.discard();
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void slashRangeAndThinWall(GameTestHelper helper) {
         var p = newHolder(helper, "dn-range");
         var near = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2, 8.3));
@@ -284,7 +287,7 @@ public final class DayNightCycleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 40)
+    @GameTest(template = "medium_arena", timeoutTicks = 40)
     public static void piercingDualSlashAndWallBlocking(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FakePlayer player = newHolder(helper, "dn-slash");

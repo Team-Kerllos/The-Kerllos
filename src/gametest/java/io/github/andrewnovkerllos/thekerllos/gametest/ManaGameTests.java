@@ -23,7 +23,20 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class ManaGameTests {
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void tooltipLinesUseTheFourColours(final GameTestHelper helper) {
+    public static void manaCoreRulesSuite(final GameTestHelper helper) {
+        checkTooltipLinesUseTheFourColours(helper);
+        checkReforgeRollsAreDistinctAndSumToTwoHundred(helper);
+        checkTalentIdsMapToTheThreeNatures(helper);
+        checkTalentPersistsPerPlayer(helper);
+        checkPoweredDustGlintsWithoutEnchantments(helper);
+        checkReforgeOverwritesInsteadOfAdding(helper);
+        checkPlayerPoolEnforcesTotalCap(helper);
+        checkItemPoolIsUncappedByDefault(helper);
+        checkConfigProvidesSaneBounds(helper);
+        helper.succeed();
+    }
+
+    private static void checkTooltipLinesUseTheFourColours(final GameTestHelper helper) {
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
         final CompoundTag tag = ManaStorage.itemTag(stack);
         ManaStorage.set(tag, ManaAttribute.MANA1, 225);
@@ -98,11 +111,9 @@ public final class ManaGameTests {
         helper.assertTrue(withoutFourthLines.size() == 1
                         && withoutFourthLines.get(0).getString().equals("本源之力:10"),
                 "Only attributes the item actually carries must get a line");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void reforgeRollsAreDistinctAndSumToTwoHundred(final GameTestHelper helper) {
+    private static void checkReforgeRollsAreDistinctAndSumToTwoHundred(final GameTestHelper helper) {
         final net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(777L);
         for (int i = 0; i < 500; i++) {
             final int[] rolled = io.github.andrewnovkerllos.thekerllos.mana.ManaReforge
@@ -114,11 +125,9 @@ public final class ManaGameTests {
             helper.assertTrue(rolled[0] >= 0 && rolled[1] >= 0 && rolled[2] >= 0,
                     "Reforged values must never be negative");
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void talentIdsMapToTheThreeNatures(final GameTestHelper helper) {
+    private static void checkTalentIdsMapToTheThreeNatures(final GameTestHelper helper) {
         final var talent = io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.class;
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(1)
                 == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.SOURCE, "talent 1 is 本源");
@@ -128,11 +137,9 @@ public final class ManaGameTests {
                 == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.CONSTRUCT, "talent 3 is 衍构");
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.byId(0)
                 == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.NONE, "talent 0 means unset");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void talentPersistsPerPlayer(final GameTestHelper helper) {
+    private static void checkTalentPersistsPerPlayer(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "talent-test"));
         final var reforge = io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.class;
         final var talent = io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.class;
@@ -148,22 +155,18 @@ public final class ManaGameTests {
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaReforge.getTalent(player) == 0,
                 "Resetting the talent must allow another badge use");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void poweredDustGlintsWithoutEnchantments(final GameTestHelper helper) {
+    private static void checkPoweredDustGlintsWithoutEnchantments(final GameTestHelper helper) {
         final ItemStack plain = new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get());
         final ItemStack powered = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
         helper.assertTrue(!plain.hasFoil(), "The plain dust must not glint");
         helper.assertTrue(powered.hasFoil(), "The powered dust must always show the glint");
         helper.assertTrue(!powered.isEnchanted(), "The glint must be cosmetic, not a real enchantment");
         helper.assertTrue(powered.getEnchantmentTags().isEmpty(), "No enchantment data may be written");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void reforgeOverwritesInsteadOfAdding(final GameTestHelper helper) {
+    private static void checkReforgeOverwritesInsteadOfAdding(final GameTestHelper helper) {
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
         final CompoundTag tag = ManaStorage.itemTag(stack);
         // Deliberately high starting values: an additive implementation would blow past the roll.
@@ -186,14 +189,12 @@ public final class ManaGameTests {
         helper.assertTrue(ManaStorage.total(tag) == 255, "Total is the roll plus the untouched mana4");
         helper.assertTrue(talent == io.github.andrewnovkerllos.thekerllos.mana.ManaTalent.VOID,
                 "The highest value (mana2 = 120) must decide the talent");
-        helper.succeed();
     }
 
     private ManaGameTests() {
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void playerPoolEnforcesTotalCap(final GameTestHelper helper) {
+    private static void checkPlayerPoolEnforcesTotalCap(final GameTestHelper helper) {
         final FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "mana-test"));
         final Vec3 origin = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
         player.setPos(origin.x, origin.y, origin.z);
@@ -217,11 +218,9 @@ public final class ManaGameTests {
                 "totalExcept must ignore the excluded attribute");
 
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void itemPoolIsUncappedByDefault(final GameTestHelper helper) {
+    private static void checkItemPoolIsUncappedByDefault(final GameTestHelper helper) {
         helper.assertTrue(!ManaStorage.itemCapped(), "Item mana must be uncapped by default");
         final ItemStack stack = new ItemStack(TheKerllos.ICE_SHARD.get());
         final CompoundTag tag = ManaStorage.itemTag(stack);
@@ -230,17 +229,14 @@ public final class ManaGameTests {
                 "Item mana must survive a read through the stored tag");
         helper.assertTrue(ManaStorage.total(ManaStorage.peekItemTag(stack)) == 12345,
                 "Item total must include uncapped values");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void configProvidesSaneBounds(final GameTestHelper helper) {
+    private static void checkConfigProvidesSaneBounds(final GameTestHelper helper) {
         helper.assertTrue(ManaStorage.playerMin() >= 0, "Player minimum must not be negative");
         helper.assertTrue(ManaStorage.playerMax() > ManaStorage.playerMin(),
                 "Player maximum must exceed the minimum");
         helper.assertTrue(TheKerllosConfig.MODIFY_PERMISSION.get() >= 0
                         && TheKerllosConfig.MODIFY_PERMISSION.get() <= 4,
                 "Modify permission level must be a valid 0-4 value");
-        helper.succeed();
     }
 }

@@ -36,7 +36,15 @@ public final class PlayerCloneGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void primalBadgeOnlyOnFirstLogin(final GameTestHelper helper) {
+    public static void playerCloneAndPrimalBadgeSuite(final GameTestHelper helper) {
+        checkPrimalBadgeOnlyOnFirstLogin(helper);
+        checkExistingPlayerGetsNoPrimalBadge(helper);
+        checkRespawnCloneCarriesAllManaKeys(helper);
+        checkRealRespawnCarriesAllManaKeys(helper);
+        helper.succeed();
+    }
+
+    private static void checkPrimalBadgeOnlyOnFirstLogin(final GameTestHelper helper) {
         final var profile = new GameProfile(UUID.randomUUID(), "badge-first");
         final var first = new FakePlayer(helper.getLevel(), profile);
         PrimalBadgeItem.grantOnFirstLogin(first);
@@ -49,22 +57,18 @@ public final class PlayerCloneGameTests {
         helper.assertTrue(returning.getInventory().isEmpty(), "失去徽章后存档重登不应补发");
         first.discard();
         returning.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void existingPlayerGetsNoPrimalBadge(final GameTestHelper helper) {
+    private static void checkExistingPlayerGetsNoPrimalBadge(final GameTestHelper helper) {
         final var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "badge-old"));
         player.getStats().setValue(player, Stats.CUSTOM.get(Stats.PLAY_TIME), 100);
         PrimalBadgeItem.grantOnFirstLogin(player);
         helper.assertTrue(player.getInventory().isEmpty(), "已有游玩记录的旧档玩家不应补领");
         player.discard();
-        helper.succeed();
     }
 
     /** Unit path: the event handler itself, with the exact Forge constructor order. */
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void respawnCloneCarriesAllManaKeys(final GameTestHelper helper) {
+    private static void checkRespawnCloneCarriesAllManaKeys(final GameTestHelper helper) {
         final FakePlayer original = new FakePlayer(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "clone-old"));
         final FakePlayer reborn = new FakePlayer(helper.getLevel(),
@@ -89,7 +93,6 @@ public final class PlayerCloneGameTests {
 
         original.discard();
         reborn.discard();
-        helper.succeed();
     }
 
     /**
@@ -97,8 +100,7 @@ public final class PlayerCloneGameTests {
      * creates the replacement player, Forge's restoreFrom fires the clone event and the whole
      * ForgeEventFactory chain runs exactly as it would after an in-game death.
      */
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void realRespawnCarriesAllManaKeys(final GameTestHelper helper) {
+    private static void checkRealRespawnCarriesAllManaKeys(final GameTestHelper helper) {
         try {
             runRealRespawn(helper);
         } catch (final Throwable throwable) {
@@ -113,7 +115,6 @@ public final class PlayerCloneGameTests {
             helper.fail("real-respawn path threw " + throwable + " @" + frames);
             return;
         }
-        helper.succeed();
     }
 
     private static void runRealRespawn(final GameTestHelper helper) {

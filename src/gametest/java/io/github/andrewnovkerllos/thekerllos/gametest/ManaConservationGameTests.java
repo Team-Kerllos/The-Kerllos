@@ -59,8 +59,38 @@ public final class ManaConservationGameTests {
     private ManaConservationGameTests() {
     }
 
-    @GameTest(template = "tiny")
-    public static void braveFruitRecipe(GameTestHelper helper) {
+    private static void clearCompactArena(final GameTestHelper helper) {
+        final AABB box = new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(5, 6, 5))).inflate(2);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+                e -> !(e instanceof net.minecraft.world.entity.player.Player))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        for (int x = 0; x < 5; x++) {
+            for (int y = 1; y < 6; y++) {
+                for (int z = 0; z < 5; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 40)
+    public static void manaConservationTinySuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkBraveFruitRecipe(helper);
+        checkSourceBuildingBlocksHoldInherentSourceAndDivideCleanly(helper);
+        checkSurvivalRitualBlocksCraftInTheirSpecifiedPatterns(helper);
+        checkCraftingAndSmeltingInheritManaOrBlockIndivisible(helper); helper.setBlock(rel, Blocks.AIR);
+        helper.succeed();
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void manaConservationCompactSuite(final GameTestHelper helper) {
+        checkCrystalCauldronPersistsManaAcrossPlaceAndBreak(helper); clearCompactArena(helper);
+        checkZeroedSourceCrystalRejectedAndBlockedRedglowPauses(helper); clearCompactArena(helper);
+        helper.succeed();
+    }
+
+    private static void checkBraveFruitRecipe(GameTestHelper helper) {
         var level = helper.getLevel();
         var input = grid();
         var crystal = TheKerllos.SOURCE_CRYSTAL.get();
@@ -81,7 +111,6 @@ public final class ManaConservationGameTests {
         fruit.getItem().appendHoverText(fruit, level, lines, TooltipFlag.Default.NORMAL);
         helper.assertTrue(lines.stream().noneMatch(line -> line.getString().startsWith("本源之力")),
                 "显式魔力应只由公共悬浮窗展示");
-        helper.succeed();
     }
 
     @GameTest(template = "medium_arena")
@@ -259,8 +288,7 @@ public final class ManaConservationGameTests {
         });
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 20)
-    public static void crystalCauldronPersistsManaAcrossPlaceAndBreak(final GameTestHelper helper) {
+    private static void checkCrystalCauldronPersistsManaAcrossPlaceAndBreak(final GameTestHelper helper) {
         final BlockPos basinRel = new BlockPos(1, 2, 2);
         final BlockPos basinPos = helper.absolutePos(basinRel);
         final var level = helper.getLevel();
@@ -314,11 +342,9 @@ public final class ManaConservationGameTests {
         helper.assertTrue(plainDrops.size() == 1 && !plainDrops.get(0).hasTag(),
                 "无魔力炼药锅挖回不应生成冗余标签");
         level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void sourceBuildingBlocksHoldInherentSourceAndDivideCleanly(final GameTestHelper helper) {
+    private static void checkSourceBuildingBlocksHoldInherentSourceAndDivideCleanly(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipes = level.getRecipeManager();
         final var access = level.registryAccess();
@@ -377,11 +403,9 @@ public final class ManaConservationGameTests {
         helper.assertTrue(plainSlabs.is(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get())
                         && plainSlabs.getCount() == 6 && !plainSlabs.hasTag(),
                 "3 块普通砖合成 6 个台阶不应写入冗余标签");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void survivalRitualBlocksCraftInTheirSpecifiedPatterns(final GameTestHelper helper) {
+    private static void checkSurvivalRitualBlocksCraftInTheirSpecifiedPatterns(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipes = level.getRecipeManager();
         final var access = level.registryAccess();
@@ -432,11 +456,9 @@ public final class ManaConservationGameTests {
         helper.assertTrue(voidBricksOutput.is(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get())
                         && voidBricksOutput.getCount() == 4,
                 "磨制虚无黑曜石 2×2 应继续产出 4 块砖");
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 40)
-    public static void craftingAndSmeltingInheritManaOrBlockIndivisible(final GameTestHelper helper) {
+    private static void checkCraftingAndSmeltingInheritManaOrBlockIndivisible(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipes = level.getRecipeManager();
         final var access = level.registryAccess();
@@ -534,7 +556,6 @@ public final class ManaConservationGameTests {
                 .orElseThrow().assemble(singleIn, access);
         helper.assertTrue(singleCrystal.getCount() == 1 && manaOf(singleCrystal, ManaAttribute.MANA1) == 32,
                 "带 7 本源的木板烧 1 颗结晶应得 32 本源");
-        helper.succeed();
     }
 
     @GameTest(template = "compact_arena", timeoutTicks = 90)
@@ -633,8 +654,7 @@ public final class ManaConservationGameTests {
         return entity;
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 20)
-    public static void zeroedSourceCrystalRejectedAndBlockedRedglowPauses(final GameTestHelper helper) {
+    private static void checkZeroedSourceCrystalRejectedAndBlockedRedglowPauses(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final BlockPos rel = new BlockPos(2, 2, 2);
         final BlockPos pos = helper.absolutePos(rel);
@@ -680,6 +700,5 @@ public final class ManaConservationGameTests {
         helper.assertTrue(basin.tryChargeRedglow(dust) == 1 && basin.getFluid().isEmpty(),
                 "腾出东侧出料口后充能萤红混合粉应正常扣费并产出");
         level.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
-        helper.succeed();
     }
 }

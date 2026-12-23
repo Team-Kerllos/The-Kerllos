@@ -44,8 +44,40 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class DemoRegistryGameTests {
-    @GameTest(template = "compact_arena")
-    public static void reforgingTables(final GameTestHelper helper) {
+    private static void clearCompactArena(final GameTestHelper helper) {
+        final AABB box = new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(5, 6, 5))).inflate(2);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+                e -> !(e instanceof net.minecraft.world.entity.player.Player))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        for (int x = 0; x < 5; x++) {
+            for (int y = 1; y < 6; y++) {
+                for (int z = 0; z < 5; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+                }
+            }
+        }
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void demoCompactTablesSuite(final GameTestHelper helper) {
+        checkReforgingTables(helper); clearCompactArena(helper);
+        checkReforgingTableGuiAndState(helper); clearCompactArena(helper);
+        checkRitualTableOffhandBypassAndNoTileDropSafety(helper); clearCompactArena(helper);
+        checkRitualTableDropsContainedItemsWhenBroken(helper); clearCompactArena(helper);
+        helper.succeed();
+    }
+
+    @GameTest(template = "tiny", timeoutTicks = 40)
+    public static void demoTinyRegistryAndRecipeSuite(final GameTestHelper helper) {
+        final BlockPos rel = new BlockPos(0, 1, 0);
+        checkSourcePedestalHoldsOneItem(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkMandatoryPrerequisitesAreLoadedAndRitualTableIsRegistered(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkRitualTableLoadClampsSizeAndSupportsReviveCaps(helper); helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
+        checkVoidRitualTableCraftingRecipeRequiresVoidObsidian(helper);
+        helper.succeed();
+    }
+
+    private static void checkReforgingTables(final GameTestHelper helper) {
         var level = helper.getLevel();
         var rel = new BlockPos(2, 2, 2);
         var pos = helper.absolutePos(rel);
@@ -65,11 +97,9 @@ public final class DemoRegistryGameTests {
                     && drops.size() == 1 && drops.get(0).is(block.asItem()) && drops.get(0).getCount() == 1,
                     "重铸台采集或掉落款式错误：" + entry.getId());
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 40)
-    public static void reforgingTableGuiAndState(final GameTestHelper helper) {
+    private static void checkReforgingTableGuiAndState(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var rel = new BlockPos(2, 2, 2);
         final var pos = helper.absolutePos(rel);
@@ -190,24 +220,22 @@ public final class DemoRegistryGameTests {
             player.closeContainer();
             player.discard();
         }
-        helper.succeed();
     }
 
     private DemoRegistryGameTests() {
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 140)
+    @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void sourceBladeRitual(final GameTestHelper helper) {
         runBladeRitual(helper, false);
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 140)
+    @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void replacedPedestalCancelsRitual(final GameTestHelper helper) {
         runBladeRitual(helper, true);
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 20)
-    public static void ritualTableOffhandBypassAndNoTileDropSafety(final GameTestHelper helper) {
+    private static void checkRitualTableOffhandBypassAndNoTileDropSafety(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final BlockPos rel = new BlockPos(2, 2, 2);
         final BlockPos pos = helper.absolutePos(rel);
@@ -256,10 +284,9 @@ public final class DemoRegistryGameTests {
                         && drops.stream().anyMatch(e -> e.getItem().is(Items.DIAMOND_SWORD)),
                 "doTileDrops=false 下拆毁仪式台必须完整掉出中央槽物品与成品");
         drops.forEach(ItemEntity::discard);
-        helper.succeed();
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 140)
+    @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void sourceCarrierAndIngredientManaConservation(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(7, 4, 7));
@@ -332,7 +359,8 @@ public final class DemoRegistryGameTests {
                 "三座即可供魔，余料保持原值");
         table.load(table.saveWithoutMetadata());
         c.load(c.saveWithoutMetadata());
-        helper.runAfterDelay(102, () -> {
+        io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
             var output = ManaStorage.peekItemTag(table.getResult());
             helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
                     && ManaStorage.get(output, ManaAttribute.MANA1) == 208
@@ -424,7 +452,8 @@ public final class DemoRegistryGameTests {
                         ? TheKerllos.ICE_SHARD.get() : TheKerllos.SOURCE_CRYSTAL.get()), "仪式期间不得取下基座材料");
             }
         }
-        helper.runAfterDelay(50, () -> {
+        io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 48);
+        helper.runAfterDelay(2, () -> {
             table.load(table.saveWithoutMetadata());
             helper.assertTrue(table.isBusy() && table.getResult().isEmpty(), "重载后应继续计时");
             if (replace) {
@@ -432,35 +461,36 @@ public final class DemoRegistryGameTests {
                 level.removeBlock(target, false);
                 level.setBlockAndUpdate(target, TheKerllos.SOURCE_RITUAL_PEDESTAL.get().defaultBlockState());
             }
-        });
-        helper.runAfterDelay(102, () -> {
-            if (replace) {
-                var corner = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level,
-                        pos.offset(SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS[0]));
-                helper.assertTrue(!table.isBusy() && table.getResult().isEmpty()
-                        && !corner.isLocked() && corner.getHeld().is(TheKerllos.SOURCE_CRYSTAL.get()),
-                        "拆换基座应取消合成，保留并解锁其余材料");
-                helper.succeed();
-                return;
-            }
-            for (var offsets : new BlockPos[][]{SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS,
-                    SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS}) {
-                for (var offset : offsets) {
-                    var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
-                    helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗材料并解锁");
+            io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 46);
+            helper.runAfterDelay(6, () -> {
+                if (replace) {
+                    var corner = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level,
+                            pos.offset(SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS[0]));
+                    helper.assertTrue(!table.isBusy() && table.getResult().isEmpty()
+                            && !corner.isLocked() && corner.getHeld().is(TheKerllos.SOURCE_CRYSTAL.get()),
+                            "拆换基座应取消合成，保留并解锁其余材料");
+                    helper.succeed();
+                    return;
                 }
-            }
-            helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
-                    && ManaStorage.get(ManaStorage.peekItemTag(table.getResult()), ManaAttribute.MANA1) == 100,
-                    "五秒后展示带 100 本源魔力的冰之刃");
-            helper.assertTrue(ItemStack.matches(table.getResult(), RitualRecipe.ICE_BLADE.baseResult()),
-                    "创造栏与 JEI 的冰之刃样品应与普通材料的仪式成品一致");
-            var expected = table.getResult().copy();
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);
-            helper.assertTrue(table.getResult().isEmpty()
-                    && player.getInventory().contains(expected), "潜行空手取回");
-            helper.succeed();
+                for (var offsets : new BlockPos[][]{SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS,
+                        SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS}) {
+                    for (var offset : offsets) {
+                        var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                        helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗材料并解锁");
+                    }
+                }
+                helper.assertTrue(table.getResult().is(TheKerllos.KERLLOS_BLADE.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(table.getResult()), ManaAttribute.MANA1) == 100,
+                        "五秒后展示带 100 本源魔力的冰之刃");
+                helper.assertTrue(ItemStack.matches(table.getResult(), RitualRecipe.ICE_BLADE.baseResult()),
+                        "创造栏与 JEI 的冰之刃样品应与普通材料的仪式成品一致");
+                var expected = table.getResult().copy();
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);
+                helper.assertTrue(table.getResult().isEmpty()
+                        && player.getInventory().contains(expected), "潜行空手取回");
+                helper.succeed();
+            });
         });
     }
 
@@ -567,8 +597,7 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void sourcePedestalHoldsOneItem(final GameTestHelper helper) {
+    private static void checkSourcePedestalHoldsOneItem(final GameTestHelper helper) {
         final BlockPos local = new BlockPos(0, 1, 0);
         final BlockPos pos = helper.absolutePos(local);
         helper.setBlock(local, TheKerllos.SOURCE_RITUAL_PEDESTAL.get());
@@ -588,11 +617,9 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(pedestal.getHeld().isEmpty() && player.getInventory().countItem(
                 net.minecraft.world.item.Items.EMERALD) == 1, "潜行取回基座物品");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void mandatoryPrerequisitesAreLoadedAndRitualTableIsRegistered(final GameTestHelper helper) {
+    private static void checkMandatoryPrerequisitesAreLoadedAndRitualTableIsRegistered(final GameTestHelper helper) {
         helper.assertTrue(ModList.get().isLoaded("ldlib2"),
                 "Mandatory prerequisite ldlib2 must be loaded");
         helper.assertTrue(ModList.get().isLoaded("lodestone"),
@@ -627,11 +654,9 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(result == InteractionResult.CONSUME,
                 "Unformed ritual table must return CONSUME and refuse to open GUI");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "compact_arena", timeoutTicks = 20)
-    public static void ritualTableDropsContainedItemsWhenBroken(final GameTestHelper helper) {
+    private static void checkRitualTableDropsContainedItemsWhenBroken(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         helper.setBlock(new BlockPos(2, 2, 2), DemoRegistry.DEMO_BLOCK.get());
         final var be = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
@@ -652,11 +677,9 @@ public final class DemoRegistryGameTests {
                         e.getItem().is(net.minecraft.world.item.Items.EMERALD) && e.getItem().getCount() == 2),
                 "Breaking the ritual table must drop slot 8 items");
         drops.forEach(net.minecraft.world.entity.Entity::discard);
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void ritualTableLoadClampsSizeAndSupportsReviveCaps(final GameTestHelper helper) {
+    private static void checkRitualTableLoadClampsSizeAndSupportsReviveCaps(final GameTestHelper helper) {
         final BlockPos pos = helper.absolutePos(new BlockPos(0, 1, 0));
         helper.setBlock(new BlockPos(0, 1, 0), DemoRegistry.DEMO_BLOCK.get());
         final var be = io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity.at(
@@ -675,7 +698,6 @@ public final class DemoRegistryGameTests {
         be.reviveCaps();
         helper.assertTrue(be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER)
                 .isPresent(), "reviveCaps must restore item handler capability");
-        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)
@@ -1020,8 +1042,7 @@ public final class DemoRegistryGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void voidRitualTableCraftingRecipeRequiresVoidObsidian(final GameTestHelper helper) {
+    private static void checkVoidRitualTableCraftingRecipeRequiresVoidObsidian(final GameTestHelper helper) {
         final var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
             @Override
             public net.minecraft.world.item.ItemStack quickMoveStack(
@@ -1066,7 +1087,6 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(manager.getRecipeFor(
                         net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
                 "Misaligned book must not match void_ritual_table");
-        helper.succeed();
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)

@@ -64,7 +64,16 @@ public final class EquipmentManaGameTests {
     }
 
     @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void globalCap20000AndBadge1000WithMin100(final GameTestHelper helper) {
+    public static void equipmentManaCoreRulesAndLayoutSuite(final GameTestHelper helper) {
+        checkGlobalCap20000AndBadge1000WithMin100(helper);
+        checkWornFixedCapIgnoresItemManaAndErasesOverflow(helper);
+        checkCostFloorAndSnapshot(helper);
+        checkItemManaIsReadOnlyVariableAndReservesSkillHook(helper);
+        checkManaHudBarLayoutKeepsColorsContiguousAndSingleSideGap(helper);
+        helper.succeed();
+    }
+
+    private static void checkGlobalCap20000AndBadge1000WithMin100(final GameTestHelper helper) {
         helper.assertTrue(ManaStorage.playerMax() == 20000, "玩家四系默认总上限必须为 20000");
         helper.assertTrue(ManaReforge.REFORGE_TOTAL == 1000 && ManaReforge.REFORGE_MIN == 100,
                 "原初徽章预算应为 1000 且单项保底 100");
@@ -80,11 +89,9 @@ public final class EquipmentManaGameTests {
             helper.assertTrue(m1 != m2 && m2 != m3 && m1 != m3, "三项上限必须互不相等");
             player.discard();
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void wornFixedCapIgnoresItemManaAndErasesOverflow(final GameTestHelper helper) {
+    private static void checkWornFixedCapIgnoresItemManaAndErasesOverflow(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "worn-cap", new Vec3(0.5, 1, 0.5));
         try {
             EquipmentManaBonusService.registerFixedBonus(Items.DIAMOND_CHESTPLATE, 19500, 600, 0, 400);
@@ -130,11 +137,9 @@ public final class EquipmentManaGameTests {
             EquipmentManaBonusService.unregisterFixedBonus(Items.DIAMOND_CHESTPLATE);
             player.discard();
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void costFloorAndSnapshot(final GameTestHelper helper) {
+    private static void checkCostFloorAndSnapshot(final GameTestHelper helper) {
         for (int cost : new int[]{80, 150}) {
             helper.assertFalse(EquipmentManaService.canPay(cost + 9, cost, 10), "扣后低于下限不能施法");
             helper.assertTrue(EquipmentManaService.canPay(cost + 10, cost, 10), "恰好留足下限应允许施法");
@@ -157,11 +162,9 @@ public final class EquipmentManaGameTests {
         } finally {
             buf.release();
         }
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void itemManaIsReadOnlyVariableAndReservesSkillHook(final GameTestHelper helper) {
+    private static void checkItemManaIsReadOnlyVariableAndReservesSkillHook(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "item-var", new Vec3(0.5, 1, 0.5));
         try {
             setPlayerMana(player, ManaAttribute.MANA1, 1000, 1000);
@@ -192,7 +195,6 @@ public final class EquipmentManaGameTests {
             EquipmentManaScaling.setSkillModifier(null);
             player.discard();
         }
-        helper.succeed();
     }
 
     @GameTest(template = "compact_arena", timeoutTicks = 60)
@@ -233,8 +235,16 @@ public final class EquipmentManaGameTests {
         });
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
-    public static void tidalOathFixed80AndCreativeSpendsMana(final GameTestHelper helper) {
+    @GameTest(template = "medium_arena", timeoutTicks = 30)
+    public static void equipmentManaWeaponChecksSuite(final GameTestHelper helper) {
+        checkTidalOathFixed80AndCreativeSpendsMana(helper);
+        checkWindPerchAndAncientPlantsManaChecks(helper);
+        checkVoidBladeRejectsNoTargetAndInsufficientMana(helper);
+        checkFateCrossbowOnlyWagerConsumesVoidMana(helper);
+        helper.succeed();
+    }
+
+    private static void checkTidalOathFixed80AndCreativeSpendsMana(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "tide-mana", new Vec3(4.5, 2, 2.5));
         final ItemStack oath = new ItemStack(TheKerllos.TIDAL_OATH.get());
         oath.getOrCreateTag().putInt("thekerllos:tide_ticks", 1000);
@@ -280,11 +290,9 @@ public final class EquipmentManaGameTests {
         helper.getLevel().getEntitiesOfClass(TidalWave.class, player.getBoundingBox().inflate(4))
                 .forEach(TidalWave::discard);
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
-    public static void windPerchAndAncientPlantsManaChecks(final GameTestHelper helper) {
+    private static void checkWindPerchAndAncientPlantsManaChecks(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "wind-plant-mana", new Vec3(4.5, 3, 4.5));
 
         // 风栖弦：不足 150 拒绝，满 150 扣除 150 且不重复扣费。
@@ -323,12 +331,12 @@ public final class EquipmentManaGameTests {
         helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA1) == 50
                         && ((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(cropPos)),
                 "古植之心必须消耗 250 本源并催熟范围内作物");
+        helper.setBlock(cropPos, Blocks.AIR);
+        helper.setBlock(cropPos.below(), Blocks.AIR);
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
-    public static void voidBladeRejectsNoTargetAndInsufficientMana(final GameTestHelper helper) {
+    private static void checkVoidBladeRejectsNoTargetAndInsufficientMana(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "void-mana", new Vec3(2.5, 2, 2.5));
         final ItemStack blade = new ItemStack(TheKerllos.VOID_BLADE.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, blade);
@@ -361,11 +369,9 @@ public final class EquipmentManaGameTests {
                 "虚无充足且有目标时应消耗 150 虚无并转化湮灭");
         target.discard();
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "ability_arena", timeoutTicks = 20)
-    public static void fateCrossbowOnlyWagerConsumesVoidMana(final GameTestHelper helper) {
+    private static void checkFateCrossbowOnlyWagerConsumesVoidMana(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "fate-mana", new Vec3(4.5, 3, 3.5));
         final ItemStack crossbow = new ItemStack(TheKerllos.FATE_CROSSBOW.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
@@ -393,11 +399,9 @@ public final class EquipmentManaGameTests {
                         && ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2) == 50,
                 "命运对赌必须消耗 100 虚无并献祭一半当前生命");
         player.discard();
-        helper.succeed();
     }
 
-    @GameTest(template = "tiny", timeoutTicks = 20)
-    public static void manaHudBarLayoutKeepsColorsContiguousAndSingleSideGap(final GameTestHelper helper) {
+    private static void checkManaHudBarLayoutKeepsColorsContiguousAndSingleSideGap(final GameTestHelper helper) {
         final int[] caps = {500, 300, 200, 200};
         final int[] vals = {250, 150, 200, 100};
 
@@ -433,6 +437,5 @@ public final class EquipmentManaGameTests {
         final ManaBarLayout.Result empty = ManaBarLayout.compute(new int[]{0, 0, 0, 0}, caps, 4, 128);
         helper.assertTrue(empty.filledEnd() == 0 && empty.missing()[3].end() == 128,
                 "零魔力时应整条为空缺");
-        helper.succeed();
     }
 }
