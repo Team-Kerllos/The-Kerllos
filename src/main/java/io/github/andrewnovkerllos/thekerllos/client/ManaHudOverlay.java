@@ -77,6 +77,16 @@ public final class ManaHudOverlay {
     @SubscribeEvent
     public static void onRegisterOverlays(final RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "mana_hud", ManaHudOverlay::render);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "usurper_cooldown", (gui, graphics, partial, width, height) -> {
+            Minecraft game = Minecraft.getInstance();
+            var player = game.player;
+            if (player == null || player.isSpectator() || game.options.hideGui) return;
+            long ticks = io.github.andrewnovkerllos.thekerllos.item.UsurperItem.remaining(player);
+            if (ticks > 0) {
+                graphics.drawCenteredString(game.font, net.minecraft.network.chat.Component.translatable(
+                        "hud.thekerllos.usurper", (ticks + 19) / 20), width / 2, height - 85, 0xB8AEFF);
+            }
+        });
         LOGGER.info("Kerllos mana HUD overlay registered");
     }
 

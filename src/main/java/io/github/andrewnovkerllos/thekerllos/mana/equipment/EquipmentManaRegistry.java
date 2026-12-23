@@ -17,6 +17,7 @@ public final class EquipmentManaRegistry {
     public static final ManaCost TIDAL_OATH = new ManaCost(ManaAttribute.MANA1, 80);
     public static final ManaCost WIND_PERCH_BOW = new ManaCost(ManaAttribute.MANA1, 150);
     public static final ManaCost HEART_OF_ANCIENT_PLANTS = new ManaCost(ManaAttribute.MANA1, 250);
+    public static final ManaCost USURPER = new ManaCost(ManaAttribute.MANA2, 150);
     public static final ManaCost VOID_BLADE = new ManaCost(ManaAttribute.MANA2, 150);
     public static final ManaCost FATE_CROSSBOW = new ManaCost(ManaAttribute.MANA2, 100);
     public static final ManaCost CRUMB_PIE = new ManaCost(ManaAttribute.MANA1, 50);
@@ -46,6 +47,7 @@ public final class EquipmentManaRegistry {
         if (item == TheKerllos.HEART_OF_ANCIENT_PLANTS.get()) {
             return Optional.of(HEART_OF_ANCIENT_PLANTS);
         }
+        if (item == TheKerllos.USURPER.get()) return Optional.of(USURPER);
         if (item == TheKerllos.VOID_BLADE.get()) {
             return Optional.of(VOID_BLADE);
         }

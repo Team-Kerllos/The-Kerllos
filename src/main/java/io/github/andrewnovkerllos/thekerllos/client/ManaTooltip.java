@@ -47,6 +47,19 @@ public final class ManaTooltip {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
+        if (event.getItemStack().is(TheKerllos.USURPER.get())) {
+            var key = ActiveSkillKey.KEY.getTranslatedKeyMessage();
+            event.getToolTip().add(Component.translatable("tooltip.thekerllos.usurper.controls", key)
+                    .withStyle(style -> style.withColor(0xADA7F7)));
+            if (Screen.hasShiftDown()) {
+                for (String line : new String[]{"shot", "mark", "second", "third", "fourth", "cast", "stun", "fragile", "bonus"}) {
+                    event.getToolTip().add(Component.translatable("tooltip.thekerllos.usurper." + line)
+                            .withStyle(style -> style.withColor(0xADA7F7)));
+                }
+            } else {
+                event.getToolTip().add(Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
+            }
+        }
         boolean fate = event.getItemStack().is(TheKerllos.FATE_CROSSBOW.get());
         if (fate || event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
             String prefix = fate ? "tooltip.thekerllos.fate_crossbow." : "tooltip.thekerllos.wind_perch_bow.";

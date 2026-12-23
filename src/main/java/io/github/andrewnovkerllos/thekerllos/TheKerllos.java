@@ -21,6 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.VoidBladeItem;
+import io.github.andrewnovkerllos.thekerllos.item.UsurperItem;
+import io.github.andrewnovkerllos.thekerllos.entity.UsurperOrb;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
 import io.github.andrewnovkerllos.thekerllos.entity.DayNightSlash;
@@ -121,6 +123,8 @@ public final class TheKerllos {
             CRYSTAL_CLUSTER_FOLIAGE_PLACER = FOLIAGE_PLACER_TYPES.register("crystal_cluster_foliage_placer",
             () -> new net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType<>(
                     io.github.andrewnovkerllos.thekerllos.worldgen.CrystalClusterFoliagePlacer.CODEC));
+    public static final RegistryObject<SimpleParticleType> USURPER_SMOKE =
+            PARTICLES.register("usurper_smoke", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> VOID_SMOKE =
             PARTICLES.register("void_smoke", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> CURSE_SMOKE =
@@ -187,6 +191,12 @@ public final class TheKerllos {
     // 玩家基础伤害 1 + 钻石工具等级加成 3 + 剑伤害 7 = 11。
     public static final RegistryObject<Item> VOID_BLADE = ITEMS.register("void_blade",
             VoidBladeItem::new);
+    public static final RegistryObject<Item> USURPER = ITEMS.register("usurper", UsurperItem::new);
+    public static final RegistryObject<Item> USURPER_ORB = ITEMS.register("usurper_orb",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<EntityType<UsurperOrb>> USURPER_ORB_ENTITY = ENTITIES.register("usurper_orb",
+            () -> EntityType.Builder.<UsurperOrb>of(UsurperOrb::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F).clientTrackingRange(6).updateInterval(1).noSave().build("usurper_orb"));
     public static final RegistryObject<Item> DAY_NIGHT_CYCLE = ITEMS.register("day_night_cycle",
             DayNightCycleItem::new);
     public static final RegistryObject<Item> FATE_CROSSBOW = ITEMS.register("fate_crossbow", FateCrossbowItem::new);
@@ -792,6 +802,7 @@ public final class TheKerllos {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
+                        output.accept(USURPER.get());
                         output.accept(DAY_NIGHT_CYCLE.get());
                         output.accept(TIDAL_OATH.get());
                         output.accept(FATE_CROSSBOW.get());
@@ -926,6 +937,7 @@ public final class TheKerllos {
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
                 FateCrossbowItem.syncCooldown(player);
+                UsurperItem.syncCooldown(player);
             }
         }
 
@@ -936,6 +948,7 @@ public final class TheKerllos {
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
                 FateCrossbowItem.syncCooldown(player);
+                UsurperItem.syncCooldown(player);
             }
         }
 
@@ -947,6 +960,7 @@ public final class TheKerllos {
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
                 FateCrossbowItem.syncCooldown(player);
+                UsurperItem.syncCooldown(player);
             }
         }
 
@@ -1014,6 +1028,10 @@ public final class TheKerllos {
                     var player = net.minecraft.client.Minecraft.getInstance().player;
                     if (player != null) FateCrossbowItem.setCooldownEnd(player, readyAt);
                 });
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setUsurperReceiver(readyAt -> {
+                    var player = net.minecraft.client.Minecraft.getInstance().player;
+                    if (player != null) UsurperItem.setCooldownEnd(player, readyAt);
+                });
                 net.minecraft.client.renderer.item.ItemProperties.register(FATE_CROSSBOW.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "stage"), (stack, level, entity, seed) -> {
                             if (FateCrossbowItem.isCharged(stack)) return 1F;
@@ -1063,6 +1081,7 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(USURPER_ORB_ENTITY.get(), ctx -> new ThrownItemRenderer<>(ctx, 1.3F, true));
             event.registerEntityRenderer(DAY_NIGHT_SLASH.get(),
                     io.github.andrewnovkerllos.thekerllos.client.DayNightSlashRenderer::new);
             event.registerEntityRenderer(FATE_ARROW.get(),

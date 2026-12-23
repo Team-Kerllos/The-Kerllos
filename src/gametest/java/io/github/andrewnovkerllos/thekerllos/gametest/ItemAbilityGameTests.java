@@ -6,6 +6,10 @@ import io.github.andrewnovkerllos.thekerllos.IsomericHoneycombDrops;
 import io.github.andrewnovkerllos.thekerllos.MysticLeafDrops;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
+import io.github.andrewnovkerllos.thekerllos.entity.UsurperOrb;
+import io.github.andrewnovkerllos.thekerllos.item.UsurperItem;
+import io.github.andrewnovkerllos.thekerllos.effect.CrumbEffects;
+import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
@@ -77,6 +81,89 @@ public final class ItemAbilityGameTests {
     private static final List<FreezeProbe> FREEZE_PROBES = new ArrayList<>();
 
     private ItemAbilityGameTests() {
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 30)
+    public static void usurperCastAndSuppress(GameTestHelper helper) {
+        var caster = player(helper, new Vec3(4.5, 2, 4.5));
+        var staff = TheKerllos.USURPER.get();
+        caster.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(staff));
+        var hand = InteractionHand.MAIN_HAND;
+        DomainNetwork.handleSkillA(caster);
+        helper.assertTrue(UsurperItem.remaining(caster) == 0, "无标记不冷却");
+        helper.assertTrue(staff.use(helper.getLevel(), caster, hand).getResult().consumesAction()
+                && !staff.use(helper.getLevel(), caster, hand).getResult().consumesAction(), "普通施法应受独立冷却限制");
+        var orb = helper.getLevel().getEntitiesOfClass(UsurperOrb.class, caster.getBoundingBox().inflate(2)).get(0);
+        helper.setBlock(6, 2, 4, Blocks.STONE);
+        orb.setPos(caster.getX(), caster.getY() + 0.5, caster.getZ());
+        orb.shoot(1, 0, 0, 1.6F, 0);
+        var victim = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(4.5, 2, 6.3));
+        var outside = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(4.5, 2, 7.1));
+        helper.getLevel().tickNonPassenger(orb);
+        helper.assertTrue(orb.isRemoved(), "撞墙后魔力弹应消失");
+        assertHealth(helper, outside, 100);
+        // 范围外对照提前置为满级，避免它在第五发刚好从三级升至四级。
+        outside.addEffect(new MobEffectInstance(VoidEffects.VOID_MARK.get(), 240, 3));
+        var mark = VoidEffects.VOID_MARK.get();
+        for (int i = 0; i < 5; i++) {
+            if (i > 0) UsurperItem.impact(caster, orb, victim.position(), victim);
+            var effect = victim.getEffect(mark);
+            helper.assertTrue(effect != null && effect.getAmplifier() == Math.min(3, i)
+                    && effect.getDuration() == 240, "标记必须逐级升至四级且每次刷新为 12 秒");
+            assertHealth(helper, victim, 90 - i * 10);
+            if (i == 1) {
+                checkEffect(helper, victim, MobEffects.MOVEMENT_SLOWDOWN, 200, 1);
+                checkEffect(helper, caster, MobEffects.MOVEMENT_SPEED, 200, 0);
+            } else if (i == 2) {
+                checkEffect(helper, victim, MobEffects.WEAKNESS, 200, 1);
+                checkEffect(helper, caster, MobEffects.DAMAGE_BOOST, 200, 0);
+            } else if (i == 3) {
+                checkEffect(helper, victim, MobEffects.WITHER, 160, 1);
+                checkEffect(helper, caster, MobEffects.ABSORPTION, 200, 1);
+                caster.removeEffect(MobEffects.ABSORPTION);
+            }
+        }
+        helper.assertTrue(!caster.hasEffect(MobEffects.ABSORPTION), "满级不得再次触发升级奖励");
+        var second = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(2, 2, 4.5));
+        var third = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(4.5, 2, 3));
+        var boss = helper.spawnWithNoFreeWill(EntityType.WITHER, new Vec3(9.5, 2, 4.5));
+        for (int i = 0; i < 4; i++) UsurperItem.impact(caster, orb, boss.position(), boss);
+        checkEffect(helper, boss, mark, 240, 3);
+        assertHealth(helper, boss, boss.getMaxHealth() - 40);
+        boss.setPos(caster.getX() + 1, caster.getY(), caster.getZ());
+        second.addEffect(new MobEffectInstance(mark, 240, 1));
+        third.addEffect(new MobEffectInstance(mark, 240, 2));
+        helper.assertTrue(ManaStorage.get(ManaStorage.playerTag(caster), ManaAttribute.MANA2) == 1000, "普攻不耗魔");
+        ManaStorage.set(ManaStorage.playerTag(caster), ManaAttribute.MANA2, 149);
+        DomainNetwork.handleSkillA(caster);
+        helper.assertTrue(victim.hasEffect(mark) && UsurperItem.remaining(caster) == 0, "魔力不足不引爆");
+        ManaStorage.set(ManaStorage.playerTag(caster), ManaAttribute.MANA2, 1000);
+        DomainNetwork.handleSkillA(caster);
+        assertHealth(helper, victim, 30);
+        assertHealth(helper, boss, boss.getMaxHealth() - 40 - 35);
+        boss.discard();
+        assertHealth(helper, second, 90);
+        assertHealth(helper, third, 90);
+        checkEffect(helper, second, CrumbEffects.STUN.get(), 80, 0);
+        checkEffect(helper, second, MobEffects.MOVEMENT_SLOWDOWN, 400, 1);
+        checkEffect(helper, third, CrumbEffects.CRUMB_FRAGILE.get(), 300, 1);
+        helper.assertTrue(!victim.hasEffect(mark) && !second.hasEffect(mark) && !third.hasEffect(mark)
+                && outside.hasEffect(mark), "只消耗半径 2.5 格内的标记");
+        helper.assertTrue(UsurperItem.remaining(caster) == 300 && caster.getCooldowns().isOnCooldown(staff),
+                "技能 A 和普通施法冷却独立");
+        second.addEffect(new MobEffectInstance(mark, 240));
+        DomainNetwork.handleSkillA(caster);
+        helper.assertTrue(second.hasEffect(mark) && ManaStorage.get(ManaStorage.playerTag(caster), ManaAttribute.MANA2) == 850,
+                "主动冷却期间不能再次消耗魔力或标记");
+        caster.discard();
+        helper.succeed();
+    }
+
+    private static void checkEffect(GameTestHelper helper, LivingEntity entity, net.minecraft.world.effect.MobEffect type,
+                                    int ticks, int amplifier) {
+        var effect = entity.getEffect(type);
+        helper.assertTrue(effect != null && effect.getDuration() == ticks && effect.getAmplifier() == amplifier,
+                "状态时间或等级错误：" + type.getDescriptionId());
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 20)

@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.FateCrossbowItem;
 import io.github.andrewnovkerllos.thekerllos.item.WindPerchBowItem;
+import io.github.andrewnovkerllos.thekerllos.item.UsurperItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
@@ -22,8 +23,8 @@ import java.util.function.LongConsumer;
 public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
     // fourth-state visibility, weapon flash color, undertow deadline, active skill A, wind deadline,
-    // fate deadline, day-night slash request.
-    private static final String PROTOCOL = "11";
+    // fate deadline, day-night slash request, 权法压制冷却截止时间。
+    private static final String PROTOCOL = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
@@ -34,6 +35,7 @@ public final class DomainNetwork {
     private static volatile LongConsumer undertowReceiver = readyAt -> { };
     private static volatile LongConsumer fateReceiver = readyAt -> { };
     private static volatile LongConsumer windReceiver = readyAt -> { };
+    private static volatile LongConsumer usurperReceiver = readyAt -> { };
     private static boolean registered;
 
     private DomainNetwork() {
@@ -98,6 +100,11 @@ public final class DomainNetwork {
                     ServerPlayer sender = context.get().getSender();
                     if (sender != null) DayNightCycleItem.tryLaunchSlash(sender);
                 }).add();
+        CHANNEL.messageBuilder(UsurperCooldown.class, 10, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
+                .decoder(buffer -> new UsurperCooldown(buffer.readLong()))
+                .consumerMainThread((packet, context) -> usurperReceiver.accept(packet.readyAt()))
+                .add();
         registered = true;
     }
 
@@ -134,6 +141,16 @@ public final class DomainNetwork {
     private record ActiveSkillA() { }
     private record DayNightSlashRequest() { }
     private record WindCooldown(long readyAt) { }
+    private record UsurperCooldown(long readyAt) { }
+
+    public static void setUsurperReceiver(LongConsumer receiver) {
+        usurperReceiver = receiver;
+    }
+
+    public static void syncUsurper(ServerPlayer player, long readyAt) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UsurperCooldown(readyAt));
+    }
+
     private record FateCooldown(long readyAt) { }
 
     public static void requestDayNightSlash() {
@@ -151,16 +168,21 @@ public final class DomainNetwork {
     /** 两端按相同顺序选武器，服务端只信任实际手持物。 */
     public static ItemStack skillAWeapon(Player player) {
         ItemStack main = player.getMainHandItem();
-        if (main.is(TheKerllos.FATE_CROSSBOW.get()) || main.is(TheKerllos.WIND_PERCH_BOW.get())) return main;
+        if (supportsSkillA(main)) return main;
         ItemStack off = player.getOffhandItem();
-        return off.is(TheKerllos.FATE_CROSSBOW.get()) || off.is(TheKerllos.WIND_PERCH_BOW.get())
-                ? off : ItemStack.EMPTY;
+        return supportsSkillA(off) ? off : ItemStack.EMPTY;
+    }
+
+    private static boolean supportsSkillA(ItemStack stack) {
+        return stack.is(TheKerllos.FATE_CROSSBOW.get()) || stack.is(TheKerllos.WIND_PERCH_BOW.get())
+                || stack.is(TheKerllos.USURPER.get());
     }
 
     public static void handleSkillA(ServerPlayer player) {
         ItemStack weapon = skillAWeapon(player);
         if (weapon.is(TheKerllos.FATE_CROSSBOW.get())) FateCrossbowItem.activate(player, weapon);
         else if (weapon.is(TheKerllos.WIND_PERCH_BOW.get())) WindPerchBowItem.activate(player);
+        else if (weapon.is(TheKerllos.USURPER.get())) UsurperItem.activate(player, weapon);
     }
 
     public static void activateSkillA() {

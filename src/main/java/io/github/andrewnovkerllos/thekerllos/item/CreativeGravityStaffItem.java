@@ -45,7 +45,7 @@ public final class CreativeGravityStaffItem extends GlintingItem {
         private static final List<Item> ITEMS = ForgeRegistries.ITEMS.getValues().stream()
                 .filter(item -> item instanceof SwordItem || item instanceof TridentItem
                         || item instanceof ProjectileWeaponItem || item instanceof AxeItem
-                        || item instanceof HeartOfAncientPlantsItem)
+                        || item instanceof HeartOfAncientPlantsItem || item instanceof UsurperItem)
                 .toList();
     }
 
@@ -62,6 +62,7 @@ public final class CreativeGravityStaffItem extends GlintingItem {
             TidalOathItem.setCooldownEnd(player, 0);
             WindPerchBowItem.setCooldownEnd(player, 0);
             FateCrossbowItem.setCooldownEnd(player, 0);
+            UsurperItem.setCooldownEnd(player, 0);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

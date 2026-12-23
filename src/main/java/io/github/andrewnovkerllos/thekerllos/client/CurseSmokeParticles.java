@@ -55,6 +55,13 @@ public final class CurseSmokeParticles {
                     puff.setLifetime(14);
                     return puff;
                 });
+        event.registerSpriteSet(TheKerllos.USURPER_SMOKE.get(), sprites ->
+                (type, level, x, y, z, vx, vy, vz) -> {
+                    var puff = new DarkSmoke(level, x, y, z, vx, vy, vz, sprites);
+                    puff.setColor(0.12F, 0.10F, 0.78F);
+                    puff.setLifetime(7);
+                    return puff;
+                });
         event.registerSpriteSet(TheKerllos.CURSE_SMOKE.get(), sprites ->
                 (type, level, x, y, z, vx, vy, vz) -> new DarkSmoke(level, x, y, z, vx, vy, vz, sprites));
     }

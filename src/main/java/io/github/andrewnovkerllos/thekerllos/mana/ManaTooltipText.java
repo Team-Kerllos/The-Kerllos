@@ -41,7 +41,8 @@ public final class ManaTooltipText {
                 || item instanceof AxeItem
                 || item instanceof TridentItem
                 || item instanceof ProjectileWeaponItem
-                || item instanceof HeartOfAncientPlantsItem;
+                || item instanceof HeartOfAncientPlantsItem
+                || item instanceof io.github.andrewnovkerllos.thekerllos.item.UsurperItem;
     }
 
     /** Empty when the stack carries no mana, so ordinary items stay clean. */
