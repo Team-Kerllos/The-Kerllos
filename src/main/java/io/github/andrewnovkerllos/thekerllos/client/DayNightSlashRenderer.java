@@ -15,13 +15,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** 渲染昼夜轮生主动状态下的淡金日辉 / 深蓝月华双色弯月剑气。 */
+/** 交替渲染昼夜轮生主动状态下的淡金日辉 / 深蓝月华深弯钩月剑气。 */
 public final class DayNightSlashRenderer extends EntityRenderer<DayNightSlash> {
-    private static final ResourceLocation TEXTURE =
-            new ResourceLocation(TheKerllos.MODID, "textures/entity/day_night_slash.png");
-    private static final int SEGMENTS = 16;
-    private static final float ARC_DEPTH = 0.85F;
-    private static final float TRAIL_LENGTH = 1.35F;
+    private static final ResourceLocation TEXTURE_SUN =
+            new ResourceLocation(TheKerllos.MODID, "textures/entity/day_night_slash_sun.png");
+    private static final ResourceLocation TEXTURE_MOON =
+            new ResourceLocation(TheKerllos.MODID, "textures/entity/day_night_slash_moon.png");
+    private static final int SEGMENTS = 20;
+    private static final float ARC_DEPTH = 1.15F;
+    private static final float TRAIL_LENGTH = 1.55F;
 
     public DayNightSlashRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -41,7 +43,7 @@ public final class DayNightSlashRenderer extends EntityRenderer<DayNightSlash> {
         pose.mulPose(Axis.XP.rotationDegrees(slash.slashPitch()));
         pose.mulPose(Axis.ZP.rotationDegrees(slash.slashRoll()));
 
-        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(TEXTURE));
+        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(slash)));
         PoseStack.Pose last = pose.last();
         int fullBright = LightTexture.FULL_BRIGHT;
 
@@ -96,6 +98,6 @@ public final class DayNightSlashRenderer extends EntityRenderer<DayNightSlash> {
 
     @Override
     public ResourceLocation getTextureLocation(DayNightSlash entity) {
-        return TEXTURE;
+        return entity.isSolar() ? TEXTURE_SUN : TEXTURE_MOON;
     }
 }

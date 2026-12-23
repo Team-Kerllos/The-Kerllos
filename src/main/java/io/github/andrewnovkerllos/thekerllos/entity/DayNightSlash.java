@@ -25,14 +25,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * 昼夜轮生主动「日月同辉」平衡状态期间攻击释放的双色贯穿剑气。
- * 沿释放瞬间的朝向高速直线推进，贯穿路径上的敌人并仅对每个目标造成一次伤害。
+ * 昼夜轮生主动「日月同辉」平衡状态期间攻击交替释放的日辉 / 月华贯穿剑气。
+ * 沿释放瞬间的朝向高速直线推进 12 格，贯穿路径上的敌人并仅对每个目标造成一次伤害。
  */
 public final class DayNightSlash extends Projectile {
     public static final float HALF_WIDTH = 1.45F;
     public static final float DAMAGE = 8.0F;
-    public static final double RANGE = 6.0d;
-    public static final int LIFE = 5;
+    public static final double RANGE = 12.0d;
+    public static final int LIFE = 10;
     public static final double STEP = RANGE / LIFE;
 
     private static final EntityDataAccessor<Float> DATA_ROLL =
@@ -41,6 +41,8 @@ public final class DayNightSlash extends Projectile {
             SynchedEntityData.defineId(DayNightSlash.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_PITCH =
             SynchedEntityData.defineId(DayNightSlash.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DATA_SOLAR =
+            SynchedEntityData.defineId(DayNightSlash.class, EntityDataSerializers.BOOLEAN);
 
     private static final DustParticleOptions SUN_DUST =
             new DustParticleOptions(new Vector3f(0.99F, 0.89F, 0.56F), 0.9F);
@@ -57,6 +59,10 @@ public final class DayNightSlash extends Projectile {
     }
 
     public DayNightSlash(Player owner, float rollDegrees) {
+        this(owner, rollDegrees, rollDegrees <= 0.0F);
+    }
+
+    public DayNightSlash(Player owner, float rollDegrees, boolean solar) {
         this(TheKerllos.DAY_NIGHT_SLASH.get(), owner.level());
         setOwner(owner);
         float yaw = owner.getYRot();
@@ -66,6 +72,7 @@ public final class DayNightSlash extends Projectile {
         entityData.set(DATA_YAW, yaw);
         entityData.set(DATA_PITCH, pitch);
         entityData.set(DATA_ROLL, rollDegrees);
+        entityData.set(DATA_SOLAR, solar);
         direction = Vec3.directionFromRotation(pitch, yaw).normalize();
         // 从眼位起算全程，首段也参与方块碰撞，不跳过贴身玻璃板。
         Vec3 start = owner.getEyePosition();
@@ -74,9 +81,10 @@ public final class DayNightSlash extends Projectile {
 
     @Override
     protected void defineSynchedData() {
-        entityData.define(DATA_ROLL, 18.0F);
+        entityData.define(DATA_ROLL, -18.0F);
         entityData.define(DATA_YAW, 0.0F);
         entityData.define(DATA_PITCH, 0.0F);
+        entityData.define(DATA_SOLAR, true);
     }
 
     @Override
@@ -97,9 +105,13 @@ public final class DayNightSlash extends Projectile {
         return entityData.get(DATA_ROLL);
     }
 
+    public boolean isSolar() {
+        return entityData.get(DATA_SOLAR);
+    }
+
     public static float alphaAt(float age) {
-        float fadeIn = Mth.clamp(age / 2.0F, 0.0F, 1.0F);
-        float fadeOut = Mth.clamp((LIFE - age) / 4.0F, 0.0F, 1.0F);
+        float fadeIn = Mth.clamp(age / 1.5F, 0.0F, 1.0F);
+        float fadeOut = Mth.clamp((LIFE - age) / 3.0F, 0.0F, 1.0F);
         return fadeIn * fadeOut;
     }
 
@@ -117,12 +129,13 @@ public final class DayNightSlash extends Projectile {
         if (level().isClientSide) {
             if (tickCount < LIFE) {
                 Vec3 right = rightAxis(forward);
-                double spread = HALF_WIDTH * 0.65d;
-                Vec3 sunPos = position().add(right.scale(-spread * (0.4d + random.nextDouble() * 0.6d)));
-                Vec3 moonPos = position().add(right.scale(spread * (0.4d + random.nextDouble() * 0.6d)));
-                level().addParticle(SUN_DUST, sunPos.x, sunPos.y, sunPos.z,
+                double spread = HALF_WIDTH * 0.72d;
+                DustParticleOptions dust = isSolar() ? SUN_DUST : MOON_DUST;
+                Vec3 leftPos = position().add(right.scale(-spread * (0.35d + random.nextDouble() * 0.65d)));
+                Vec3 rightPos = position().add(right.scale(spread * (0.35d + random.nextDouble() * 0.65d)));
+                level().addParticle(dust, leftPos.x, leftPos.y, leftPos.z,
                         -forward.x * 0.04, 0.01, -forward.z * 0.04);
-                level().addParticle(MOON_DUST, moonPos.x, moonPos.y, moonPos.z,
+                level().addParticle(dust, rightPos.x, rightPos.y, rightPos.z,
                         -forward.x * 0.04, 0.01, -forward.z * 0.04);
             }
             return;
@@ -145,10 +158,9 @@ public final class DayNightSlash extends Projectile {
 
         if (blockHit.getType() != HitResult.Type.MISS) {
             if (level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(SUN_DUST, travelEnd.x, travelEnd.y, travelEnd.z,
-                        5, 0.2, 0.2, 0.2, 0.04);
-                serverLevel.sendParticles(MOON_DUST, travelEnd.x, travelEnd.y, travelEnd.z,
-                        5, 0.2, 0.2, 0.2, 0.04);
+                DustParticleOptions dust = isSolar() ? SUN_DUST : MOON_DUST;
+                serverLevel.sendParticles(dust, travelEnd.x, travelEnd.y, travelEnd.z,
+                        8, 0.22, 0.22, 0.22, 0.04);
             }
             discard();
             return;

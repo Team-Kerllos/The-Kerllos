@@ -193,8 +193,8 @@ public final class DayNightCycleGameTests {
         helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
                 "应各自消耗 1 层日辉与月华");
         helper.assertTrue(DayNightCycleItem.isBalanced(player)
-                && DayNightCycleItem.balanceRemainingTicks(player) == DayNightCycleItem.BALANCE_DURATION_TICKS,
-                "应立即进入 200 刻平衡状态");
+                && DayNightCycleItem.balanceRemainingTicks(player) == 120L,
+                "应立即进入 120 刻（6 秒）平衡状态");
         helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - baseSpeed * 1.15d) < 1.0E-5d,
                 "平衡状态移速应提高 15%");
 
@@ -268,17 +268,22 @@ public final class DayNightCycleGameTests {
     @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void slashRangeAndThinWall(GameTestHelper helper) {
         var p = newHolder(helper, "dn-range");
-        var near = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2, 8.3));
-        var far = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2, 9.5));
-        var shot = new DayNightSlash(p, 18);
+        // small_arena 尺寸 17x9x15：沿 +X（yaw=-90）方向测试精确 12 格射程
+        p.setPos(helper.absoluteVec(new Vec3(1.5, 2.0, 7.5)));
+        p.setYRot(-90.0F);
+        p.setXRot(0.0F);
+        var near = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(13.3, 2.0, 7.5));
+        var far = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(15.0, 2.0, 7.5));
+        var shot = new DayNightSlash(p, -18.0F, true);
         Vec3 start = shot.position();
         for (int i = 0; i < DayNightSlash.LIFE; i++) helper.getLevel().tickNonPassenger(shot);
-        helper.assertTrue(shot.isRemoved() && Math.abs(start.distanceTo(shot.position()) - 6) < 0.001
-                && near.getHealth() == 2 && far.getHealth() == 10, "射程须从玩家起算六格");
+        helper.assertTrue(shot.isRemoved() && Math.abs(start.distanceTo(shot.position()) - 12.0d) < 0.001d
+                && near.getHealth() == 2.0F && far.getHealth() == 10.0F, "射程须从玩家起算十二格");
         // 玻璃板中面位于 z=3.5，与起点相距 0.5 格。
-        p.setPos(helper.absoluteVec(new Vec3(4.5, 2, 3)));
+        p.setPos(helper.absoluteVec(new Vec3(4.5, 2.0, 3.0)));
+        p.setYRot(0.0F);
         helper.setBlock(new BlockPos(4, 3, 3), Blocks.GLASS_PANE);
-        var blocked = new DayNightSlash(p, 18);
+        var blocked = new DayNightSlash(p, 18.0F, false);
         helper.getLevel().tickNonPassenger(blocked);
         helper.assertTrue(blocked.isRemoved(), "剑气首段不得穿过贴身玻璃板");
         near.discard();
@@ -317,16 +322,18 @@ public final class DayNightCycleGameTests {
             m.setHealth(30.0F);
         }
 
-        helper.assertTrue(DayNightCycleItem.tryLaunchSlash(player), "平衡状态下应成功发射双色剑气");
+        helper.assertTrue(DayNightCycleItem.tryLaunchSlash(player), "平衡状态下应成功发射首道日辉剑气");
         var slashes = level.getEntitiesOfClass(DayNightSlash.class, player.getBoundingBox().inflate(3.0d));
-        helper.assertTrue(slashes.size() == 1, "应只生成一道双色剑气");
+        helper.assertTrue(slashes.size() == 1, "应只生成一道剑气");
         DayNightSlash slash = slashes.get(0);
+        helper.assertTrue(slash.isSolar() && slash.slashRoll() == -18.0F,
+                "首道剑气应为日辉剑气 (-18°)");
 
-        // 验证网络包同步不破坏锁定朝向
+        // 验证网络包同步不破坏锁定朝向与日辉/月华属性
         var type = TheKerllos.DAY_NIGHT_SLASH.get();
         player.setYRot(63);
         player.setXRot(-24);
-        var angled = new DayNightSlash(player, -18);
+        var angled = new DayNightSlash(player, 18, false);
         var replica = new DayNightSlash(type, level);
         new ServerEntity(level, angled, type.updateInterval(), type.trackDeltas(), p -> {})
                 .sendPairingData(player, packet -> {
@@ -339,8 +346,9 @@ public final class DayNightCycleGameTests {
                     }
                 });
         helper.assertTrue(Math.abs(replica.getYRot() - 63) < 1.5F
-                        && replica.slashYaw() == 63 && replica.slashPitch() == -24 && replica.slashRoll() == -18,
-                "剑气速度同步后不应覆盖水平朝向");
+                        && replica.slashYaw() == 63 && replica.slashPitch() == -24
+                        && replica.slashRoll() == 18 && !replica.isSolar(),
+                "剑气速度同步后不应覆盖水平朝向，并应正确同步月华属性");
 
         for (int i = 0; i < DayNightSlash.LIFE + 2 && !slash.isRemoved(); i++) {
             level.tickNonPassenger(slash);
@@ -358,7 +366,17 @@ public final class DayNightCycleGameTests {
         mob2.discard();
         mob3.discard();
         behindWall.discard();
-        player.discard();
-        helper.succeed();
+        // 8 刻间隔后再次挥剑，验证第二刀交替斩出月华剑气 (+18°)
+        player.setYRot(0.0F);
+        player.setXRot(0.0F);
+        helper.runAfterDelay(DayNightCycleItem.SLASH_INTERVAL_TICKS, () -> {
+            helper.assertTrue(DayNightCycleItem.tryLaunchSlash(player), "间隔 8 刻后应能斩出第二道剑气");
+            var second = level.getEntitiesOfClass(DayNightSlash.class, player.getBoundingBox().inflate(3.0d));
+            helper.assertTrue(second.size() == 1 && !second.get(0).isSolar() && second.get(0).slashRoll() == 18.0F,
+                    "第二道剑气应交替为月华剑气 (+18°)");
+            second.forEach(net.minecraft.world.entity.Entity::discard);
+            player.discard();
+            helper.succeed();
+        });
     }
 }

@@ -49,14 +49,14 @@ import java.util.UUID;
  * 5%~30% 生命并积累月华；黎明与黄昏有 10% 概率同时触发双效。日辉与月华跨昼夜独立储存，每 5 次有效攻击
  * 获得 1 层，各自最多储存 20 层。</p>
  *
- * <p>主动「日月同辉」：右键消耗 150 本源及日辉、月华各一层，进入不可刷新的 10 秒平衡状态：同时获得昼夜强化、
- * 15% 移动速度增益、本源魔力自然恢复速度提高 50%，且攻击释放射程 6 格的贯穿剑气，间隔至少 8 刻。</p>
+ * <p>主动「日月同辉」：右键消耗 150 本源及日辉、月华各一层，进入不可刷新的 6 秒平衡状态：同时获得昼夜强化、
+ * 15% 移动速度增益、本源魔力自然恢复速度提高 50%，且攻击交替释放射程 12 格的日辉与月华贯穿剑气，间隔至少 8 刻。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DayNightCycleItem extends SwordItem {
     public static final int HITS_PER_LAYER = 5;
     public static final int MAX_LAYERS = 20;
-    public static final int BALANCE_DURATION_TICKS = 200;
+    public static final int BALANCE_DURATION_TICKS = 120;
     public static final double BALANCE_SPEED_BONUS = 0.15d;
     public static final float MIN_RATIO = 0.05F;
     public static final float MAX_RATIO = 0.30F;
@@ -229,10 +229,10 @@ public final class DayNightCycleItem extends SwordItem {
         if (last != null && now - last < SLASH_INTERVAL_TICKS) return false;
         LAST_SLASH_TICK.put(player.getUUID(), now);
 
-        boolean flip = !player.getPersistentData().getBoolean(TAG_SLASH_PARITY);
-        player.getPersistentData().putBoolean(TAG_SLASH_PARITY, flip);
-        float roll = flip ? 18.0F : -18.0F;
-        DayNightSlash slash = new DayNightSlash(player, roll);
+        boolean solar = !player.getPersistentData().getBoolean(TAG_SLASH_PARITY);
+        player.getPersistentData().putBoolean(TAG_SLASH_PARITY, solar);
+        float roll = solar ? -18.0F : 18.0F;
+        DayNightSlash slash = new DayNightSlash(player, roll, solar);
         if (!level.addFreshEntity(slash)) return false;
         level.playSound(null, player, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 1.25F);
         return true;
