@@ -118,7 +118,20 @@ public final class VoidRitualGameTests {
                             && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA3) == 0
                             && base.is(TheKerllos.VOID_BLADE.get())
                             && ManaStorage.get(ManaStorage.peekItemTag(base), ManaAttribute.MANA2) == 750,
-                    "应产出继承材料魔力的虚无之刃，JEI 基础产物只计储罐的 750 mB");
+                    "应产出继承材料魔力的虚无之刃，JEI 基础产物只计储罐的 750");
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.isManaFrameWeapon(base)
+                            && !io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum.from(
+                                    ManaStorage.peekItemTag(base), false).isEmpty()
+                            && !io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildAnimatedLines(
+                                    ManaStorage.peekItemTag(base), false, 0L).isEmpty(),
+                    "虚无之刃标准产物应触发流光边框与魔力值提示");
+            final var tab = TheKerllos.KERLLOS_TAB.get();
+            tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                    level.enabledFeatures(), true, level.registryAccess()));
+            final boolean hasManaVoidBlade = tab.getDisplayItems().stream()
+                    .anyMatch(stack -> stack.is(TheKerllos.VOID_BLADE.get())
+                            && ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA2) == 750);
+            helper.assertTrue(hasManaVoidBlade, "创造栏中的虚无之刃应携带 750 点虚无魔力以显示提示与光效");
             for (final var pedestal : pedestals) {
                 helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "结算后消耗全部外圈材料");
             }

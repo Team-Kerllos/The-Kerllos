@@ -821,7 +821,7 @@ public final class TheKerllos {
                     .displayItems((parameters, output) -> {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(RitualRecipe.ICE_BLADE.baseResult());
-                        output.accept(VOID_BLADE.get());
+                        output.accept(RitualRecipe.VOID_BLADE.baseResult());
                         output.accept(USURPER.get());
                         output.accept(REAPER.get());
                         output.accept(RitualRecipe.DAY_NIGHT_CYCLE.baseResult());
