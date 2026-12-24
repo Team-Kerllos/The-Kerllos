@@ -632,10 +632,15 @@ public final class BasinGameTests {
                         && saplings.items().get(0).test(new ItemStack(Items.OAK_SAPLING))
                         && saplings.items().get(1).test(new ItemStack(TheKerllos.ICE_SHARD.get())),
                 "JEI 树苗催化槽应保留本源树苗，消耗槽必须排除它");
-        helper.assertTrue(recipes.size() == 7 && recipes.stream().flatMap(r -> r.items().stream())
+        helper.assertTrue(recipes.stream().anyMatch(r -> r.catalyst().test(new ItemStack(Items.SPONGE))
+                        && r.items().size() == 1 && r.items().get(0).test(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()))
+                        && r.mana().getAmount() == 500 && ItemStack.matches(r.outputs().get(0),
+                        SourceEnrichmentBasinBlockEntity.createTidalCrystal())),
+                "JEI 应显示海绵催化、本源结晶投入和整池消耗");
+        helper.assertTrue(recipes.size() == 8 && recipes.stream().flatMap(r -> r.items().stream())
                         .allMatch(i -> !i.isEmpty() && java.util.Arrays.stream(i.getItems())
                                 .allMatch(SourceEnrichmentBasinBlockEntity::acceptsInput)),
-                "默认七项配方均有可投入的原料");
+                "默认八项配方均有可投入的原料");
         helper.assertFalse(SourceEnrichmentBasinBlockEntity.acceptsInput(new ItemStack(TheKerllos.PRIMAL_BADGE.get())),
                 "黑名单必须优先于原料登记");
         final var compost = net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES;

@@ -14,6 +14,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -158,6 +160,13 @@ public final class TidalOathItem extends TridentItem {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity victim = event.getEntity();
+        if (!victim.level().isClientSide && victim.getType() == EntityType.ELDER_GUARDIAN
+                && victim.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+            int count = 2 + victim.getRandom().nextInt(2)
+                    + Math.round(victim.getRandom().nextFloat() * Math.max(0, event.getLootingLevel()));
+            event.getDrops().add(new ItemEntity(victim.level(), victim.getX(), victim.getY(), victim.getZ(),
+                    new ItemStack(TheKerllos.ABYSSAL_PEARL.get(), count)));
+        }
         var source = event.getSource();
         if (victim.level().isClientSide || victim instanceof Player || !(source.getEntity() instanceof Player player)) return;
         var direct = source.getDirectEntity();

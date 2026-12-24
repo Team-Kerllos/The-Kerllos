@@ -81,6 +81,15 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 ALLOY_COST_MB, 0, List.of());
     }
 
+    public static ItemStack createTidalCrystal() {
+        return tidalCrystalFrom(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+    }
+
+    private static ItemStack tidalCrystalFrom(ItemStack input) {
+        return ManaConservation.assemble(new ItemStack(TheKerllos.TIDAL_CRYSTAL.get()),
+                CAPACITY, 0, List.of(input));
+    }
+
     public static ItemStack createChargedDust() {
         final ItemStack charged = new ItemStack(TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
         ManaStorage.set(ManaStorage.itemTag(charged), ManaAttribute.MANA1, CHARGED_DUST_MANA);
@@ -244,7 +253,9 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                     convertShard(drop);
                 }
             } else if (stack.is(TheKerllos.SOURCE_CRYSTAL.get())) {
-                if (convertDrop(drop, type) == 0 && !drop.isRemoved()) {
+                if (held.is(Items.SPONGE)) {
+                    tryMakeTidalCrystal(drop);
+                } else if (convertDrop(drop, type) == 0 && !drop.isRemoved()) {
                     convertSourceCrystal(drop);
                 }
             } else if (stack.is(net.minecraft.world.item.Items.IRON_INGOT)) {
@@ -409,6 +420,19 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
             spawnAbove(new ItemStack(net.minecraft.world.item.Items.BUCKET), 0.3d);
         }
         return 1;
+    }
+
+    /** 海绵保留在置物台。未满池或出料受阻时，结晶也不参与普通投料。 */
+    private void tryMakeTidalCrystal(ItemEntity drop) {
+        if (basinType() != ManaAttribute.MANA1 || tank.getFluidAmount() < CAPACITY
+                || !tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())) return;
+        Vec3 outlet = findOutlet(0.45d);
+        if (outlet == null) return;
+        ItemStack result = tidalCrystalFrom(drop.getItem());
+        if (result.isEmpty()) return;
+        tank.drain(CAPACITY, IFluidHandler.FluidAction.EXECUTE);
+        consumeOne(drop);
+        spawnAt(result, outlet);
     }
 
     @Nullable

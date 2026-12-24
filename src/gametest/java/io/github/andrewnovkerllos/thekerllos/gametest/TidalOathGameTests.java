@@ -3,6 +3,13 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess;
+import io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
+import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
 import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
@@ -18,6 +25,12 @@ import net.minecraft.server.level.ServerEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +52,103 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class TidalOathGameTests {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
+
+    @GameTest(template = "small_arena", timeoutTicks = 50)
+    public static void tidalMaterials(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var elder = EntityType.ELDER_GUARDIAN.create(level);
+        var drops = new ArrayList<ItemEntity>();
+        drops.add(new ItemEntity(level, 0, 0, 0, new ItemStack(Items.WET_SPONGE)));
+        for (int looting : new int[]{0, 3}) {
+            var event = new LivingDropsEvent(elder, level.damageSources().generic(), drops, looting, false);
+            TidalOathItem.onDrops(event);
+            helper.assertTrue(drops.size() == 2 && drops.get(0).getItem().is(Items.WET_SPONGE),
+                    "凝珠应额外掉落并保留原掉落");
+            var pearl = drops.remove(1).getItem();
+            helper.assertTrue(pearl.is(TheKerllos.ABYSSAL_PEARL.get())
+                    && pearl.getCount() >= 2 && pearl.getCount() <= 3 + looting, "凝珠数量超出抢夺范围");
+        }
+        TidalOathItem.onDrops(new LivingDropsEvent(EntityType.GUARDIAN.create(level),
+                level.damageSources().generic(), drops, 3, false));
+        helper.assertTrue(drops.size() == 1, "普通守卫者不掉落凝珠");
+
+        var rel = new BlockPos(4, 2, 4);
+        helper.setBlock(rel, TheKerllos.SOURCE_ENRICHMENT_BASIN.get());
+        var pos = helper.absolutePos(rel);
+        var basin = (SourceEnrichmentBasinBlockEntity) level.getBlockEntity(pos);
+        basin.setHeld(new ItemStack(Items.SPONGE));
+        var execute = IFluidHandler.FluidAction.EXECUTE;
+        basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 450), execute);
+        var input = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5,
+                new ItemStack(TheKerllos.SOURCE_CRYSTAL.get(), 2), 0, 0, 0);
+        input.setNoGravity(true);
+        level.addFreshEntity(input);
+        helper.runAfterDelay(7, () -> {
+            helper.assertTrue(!input.isRemoved() && input.getItem().getCount() == 2
+                    && basin.getFluid().getAmount() < 452, "未满池不得吸收投入的本源结晶");
+            basin.fill(new FluidStack(ManaFluids.SOURCE.source.get(), 50), execute);
+        });
+        helper.runAfterDelay(16, () -> {
+            var outputs = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2),
+                    e -> e.getItem().is(TheKerllos.TIDAL_CRYSTAL.get()));
+            helper.assertTrue(outputs.size() == 1 && ItemStack.matches(outputs.get(0).getItem(),
+                    SourceEnrichmentBasinBlockEntity.createTidalCrystal())
+                    && ManaStorage.get(ManaStorage.peekItemTag(outputs.get(0).getItem()), ManaAttribute.MANA1) == 525,
+                    "海绵催化应产出一枚 525 本源潮汐结晶");
+            helper.assertTrue(basin.getHeld().is(Items.SPONGE) && !input.isRemoved()
+                    && input.getItem().getCount() == 1 && basin.getFluid().getAmount() <= 1,
+                    "满池只处理一件，保留催化剂和余料");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void tidalRitual(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建本源阵");
+        var table = DemoCraftingBlockEntity.at(level, pos);
+        var grid = table.getItems();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "tidal-ritual"));
+        player.setShiftKeyDown(true);
+        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA1, 10);
+        player.setItemInHand(HAND, staff);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, HAND, hit));
+        grid.setStackInSlot(4, new ItemStack(Items.TRIDENT));
+        for (int i : new int[]{1, 7}) grid.setStackInSlot(i, SourceEnrichmentBasinBlockEntity.createTidalCrystal());
+        for (int i : new int[]{3, 5}) grid.setStackInSlot(i, new ItemStack(TheKerllos.ABYSSAL_PEARL.get()));
+        var outer = SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS;
+        for (int i = 0; i < outer.length; i++) {
+            var item = i < 4 ? Items.NAUTILUS_SHELL : i < 8 ? Items.PRISMARINE_CRYSTALS
+                    : i < 10 ? Items.SPONGE : Items.SEA_LANTERN;
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outer[i]))
+                    .setHeld(new ItemStack(item));
+        }
+        var corner = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level,
+                pos.offset(SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS[0]));
+        corner.setHeld(SourceEnrichmentBasinBlockEntity.createTidalCrystal());
+        grid.setStackInSlot(0, new ItemStack(Items.GOLD_INGOT));
+        use.run();
+        helper.assertTrue(!table.isBusy(), "九宫格四角必须留空");
+        grid.setStackInSlot(0, ItemStack.EMPTY);
+        use.run();
+        helper.assertTrue(table.isBusy() && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA1) == 5,
+                "外围无序匹配，法杖只扣 5 点");
+        DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
+            var result = table.getResult();
+            helper.assertTrue(result.is(TheKerllos.TIDAL_OATH.get())
+                    && ItemStack.matches(result, RitualRecipe.TIDAL_OATH.baseResult())
+                    && ManaTooltipText.isManaFrameWeapon(result)
+                    && ManaTooltipText.buildLines(ManaStorage.peekItemTag(result)).get(0).getString().endsWith("1550"),
+                    "潮汐之誓应显示 1550 本源，且与 JEI 样品一致");
+            helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(corner.getHeld()), ManaAttribute.MANA1) == 25,
+                    "额外潮汐结晶供魔 500 后应余 25");
+            helper.succeed();
+        });
+    }
 
     private static final class Holder extends FakePlayer {
         boolean wet;

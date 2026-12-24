@@ -66,6 +66,7 @@ import net.minecraftforge.registries.RegistryObject;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe;
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem;
 import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
@@ -210,6 +211,11 @@ public final class TheKerllos {
             DayNightCycleItem::new);
     public static final RegistryObject<Item> FATE_CROSSBOW = ITEMS.register("fate_crossbow", FateCrossbowItem::new);
     public static final RegistryObject<Item> WIND_PERCH_BOW = ITEMS.register("wind_perch_bow", WindPerchBowItem::new);
+    public static final RegistryObject<Item> TIDAL_CRYSTAL = ITEMS.register("tidal_crystal",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ABYSSAL_PEARL = ITEMS.register("abyssal_pearl",
+            () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<Item> TIDAL_OATH = ITEMS.register("tidal_oath", TidalOathItem::new);
     public static final RegistryObject<Item> GRAVITY_STAFF = ITEMS.register("gravity_staff", GravityStaffItem::new);
 
@@ -812,12 +818,12 @@ public final class TheKerllos {
                     .icon(() -> new ItemStack(PRIMAL_BADGE.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(PRIMAL_BADGE.get());
-                        output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.ICE_BLADE.baseResult());
+                        output.accept(RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(VOID_BLADE.get());
                         output.accept(USURPER.get());
                         output.accept(REAPER.get());
-                        output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.DAY_NIGHT_CYCLE.baseResult());
-                        output.accept(TIDAL_OATH.get());
+                        output.accept(RitualRecipe.DAY_NIGHT_CYCLE.baseResult());
+                        output.accept(RitualRecipe.TIDAL_OATH.baseResult());
                         output.accept(FATE_CROSSBOW.get());
                         output.accept(WIND_PERCH_BOW.get());
                         output.accept(GRAVITY_STAFF.get());
@@ -882,6 +888,9 @@ public final class TheKerllos {
                         output.accept(SOURCE_CHISELED_STONE_BRICKS_ITEM.get());
                         output.accept(SOURCE_QUARTZ_PILLAR_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
+                        var tidalCrystal = SourceEnrichmentBasinBlockEntity.createTidalCrystal();
+                        output.accept(tidalCrystal.isEmpty() ? new ItemStack(TIDAL_CRYSTAL.get()) : tidalCrystal);
+                        output.accept(ABYSSAL_PEARL.get());
                         output.accept(VOID_SOUL_CRYSTAL.get());
                         output.accept(ISOMERIC_HONEYCOMB.get());
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());

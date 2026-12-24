@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.demo;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +20,15 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
     public record Slot(Area area, int index) {}
 
     // 首次交互时物品注册已完成。
+    public static final RitualRecipe TIDAL_OATH = new RitualRecipe(true, true, List.of(
+            Items.AIR, TheKerllos.TIDAL_CRYSTAL.get(), Items.AIR,
+            TheKerllos.ABYSSAL_PEARL.get(), Items.TRIDENT, TheKerllos.ABYSSAL_PEARL.get(),
+            Items.AIR, TheKerllos.TIDAL_CRYSTAL.get(), Items.AIR),
+            List.of(Items.PRISMARINE_CRYSTALS, Items.NAUTILUS_SHELL, Items.SEA_LANTERN,
+                    Items.PRISMARINE_CRYSTALS, Items.PRISMARINE_CRYSTALS,
+                    Items.NAUTILUS_SHELL, Items.NAUTILUS_SHELL, Items.SPONGE, Items.SPONGE,
+                    Items.SEA_LANTERN, Items.NAUTILUS_SHELL, Items.PRISMARINE_CRYSTALS),
+            500, TheKerllos.TIDAL_OATH.get(), Map.of());
     public static final RitualRecipe ICE_BLADE = new RitualRecipe(true, true, List.of(
             TheKerllos.FROST_STEEL_INGOT.get(), Items.BLUE_ICE, TheKerllos.FROST_STEEL_INGOT.get(),
             Items.BLUE_ICE, Items.DIAMOND_SWORD, Items.BLUE_ICE,
@@ -47,12 +57,20 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                     TheKerllos.VOID_SAND_ITEM.get(), TheKerllos.VOID_SAND_ITEM.get(),
                     Items.ENDER_PEARL, Items.ENDER_PEARL, TheKerllos.VOID_SAND_ITEM.get()),
             750, TheKerllos.VOID_BLADE.get(), Map.of());
-    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, DAY_NIGHT_CYCLE, VOID_BLADE);
+    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, DAY_NIGHT_CYCLE, TIDAL_OATH, VOID_BLADE);
+
+    public static ItemStack displayIngredient(Item item) {
+        return item == TheKerllos.TIDAL_CRYSTAL.get()
+                ? SourceEnrichmentBasinBlockEntity.createTidalCrystal() : new ItemStack(item);
+    }
 
     /** JEI 和创造栏使用标准材料，实际仪式按投入物的真实余额结算。 */
     public ItemStack baseResult() {
-        return assemble(java.util.stream.Stream.concat(core.stream(), outer.stream())
-                .map(ItemStack::new).toList());
+        var materials = java.util.stream.Stream.concat(core.stream(), outer.stream())
+                .filter(item -> item != Items.AIR).map(RitualRecipe::displayIngredient).toList();
+        // 服务器自定义物品上限可能禁止标准配方，避免将空栈交给创造栏。
+        var preview = materials.stream().anyMatch(ItemStack::isEmpty) ? ItemStack.EMPTY : assemble(materials);
+        return preview.isEmpty() ? new ItemStack(result) : preview;
     }
 
     /** 每个非空槽仅消耗一件。逐属性累加（含固有本源与显式魔力），禁止截断或溢出造成魔力损失。 */

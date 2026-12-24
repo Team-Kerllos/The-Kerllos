@@ -65,7 +65,7 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
                 int index = inner ? core++ : outer++;
                 if (index < list.size() && list.get(index) != Items.AIR) {
                     builder.addSlot(INPUT, x(col) + 1, 4 + row * grid.stepY())
-                            .addItemStack(new ItemStack(list.get(index)));
+                            .addItemStack(RitualRecipe.displayIngredient(list.get(index)));
                 }
             }
         }

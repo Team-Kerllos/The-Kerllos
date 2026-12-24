@@ -45,6 +45,12 @@ public record ManaAbsorptionRecipe(
         final ItemStack sapling = SourceEnrichmentBasinBlockEntity.createSourceSapling();
         return List.of(
                 new ManaAbsorptionRecipe(
+                        List.of(input(TheKerllos.SOURCE_CRYSTAL.get())),
+                        Ingredient.of(Items.SPONGE),
+                        new FluidStack(ManaFluids.SOURCE.source.get(), SourceEnrichmentBasinBlockEntity.CAPACITY),
+                        List.of(SourceEnrichmentBasinBlockEntity.createTidalCrystal()),
+                        5),
+                new ManaAbsorptionRecipe(
                         List.of(input(Items.IRON_INGOT)),
                         Ingredient.of(TheKerllos.ICE_SHARD.get()),
                         new FluidStack(ManaFluids.SOURCE.source.get(),
@@ -96,7 +102,8 @@ public record ManaAbsorptionRecipe(
                                 SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB),
                         List.of(new ItemStack(TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get())),
                         5)).stream()
-                .filter(recipe -> recipe.items().stream().noneMatch(Ingredient::isEmpty))
+                .filter(recipe -> recipe.items().stream().noneMatch(Ingredient::isEmpty)
+                        && recipe.outputs().stream().noneMatch(ItemStack::isEmpty))
                 .toList();
     }
 }
