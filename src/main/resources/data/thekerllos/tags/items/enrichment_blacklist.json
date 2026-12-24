@@ -4,6 +4,8 @@
     "thekerllos:brave_fruit",
     "thekerllos:xie_pie",
     "thekerllos:ice_blade",
+    "thekerllos:void_blade",
+    "thekerllos:reaper",
     "thekerllos:day_night_cycle",
     "thekerllos:tidal_oath",
     "thekerllos:wind_perch_bow",
@@ -41,6 +43,10 @@
     },
     {
       "id": "#forge:armors",
+      "required": false
+    },
+    {
+      "id": "#forge:weapons",
       "required": false
     }
   ]

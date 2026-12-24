@@ -495,6 +495,96 @@ public final class DemoRegistryGameTests {
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void dayNightCycleSourceRitualChecksLayoutAndCost(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "应能搭建本源阵");
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        final var grid = table.getItems();
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "daynight-ritual"));
+        player.setShiftKeyDown(true);
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        final Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        final var mana = ManaStorage.itemTag(staff);
+        ManaStorage.set(mana, ManaAttribute.MANA1, 10);
+
+        // 中央九宫格：左下钻石剑，正中与右上同辉锭，其余六格本源结晶。
+        grid.setStackInSlot(0, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(1, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(2, new ItemStack(TheKerllos.CONFLUENCE_INGOT.get()));
+        grid.setStackInSlot(3, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(4, new ItemStack(TheKerllos.CONFLUENCE_INGOT.get()));
+        grid.setStackInSlot(5, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(6, new ItemStack(Items.DIAMOND_SWORD));
+        grid.setStackInSlot(7, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(8, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+
+        // 外围四向各两个时钟、一个阳光传感器（阳光传感器位于三格中间第 2 格）。
+        final var outerOffsets = SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS;
+        final int[] detectorIndices = {1, 5, 6, 10};
+        for (int i = 0; i < outerOffsets.length; i++) {
+            final int idx = i;
+            final boolean isDetector = java.util.Arrays.stream(detectorIndices).anyMatch(d -> d == idx);
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outerOffsets[i]))
+                    .setHeld(new ItemStack(isDetector ? Items.DAYLIGHT_DETECTOR : Items.CLOCK));
+        }
+
+        // 先放 3 枚充能萤红混合粉 + 1 件 499 本源载体，共 1999，不足 2000 必须拒绝启动。
+        final var corners = SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS;
+        for (int i = 0; i < 3; i++) {
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(corners[i]))
+                    .setHeld(io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity.createChargedDust());
+        }
+        final var almostDust = new ItemStack(Items.STICK);
+        ManaStorage.set(ManaStorage.itemTag(almostDust), ManaAttribute.MANA1, 499);
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(corners[3])).setHeld(almostDust);
+        use.run();
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(mana, ManaAttribute.MANA1) == 10,
+                "四角本源不足 2000 时不得启动或扣费");
+
+        // 补满第 4 枚充能萤红混合粉（共 2000 本源）。
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(corners[3]))
+                .setHeld(io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity.createChargedDust());
+
+        // 先将传感器换成时钟，验证数量错误会拒绝。
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outerOffsets[1]))
+                .setHeld(new ItemStack(Items.CLOCK));
+        use.run();
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(mana, ManaAttribute.MANA1) == 10,
+                "外围材料数量不符时不得启动或扣费");
+
+        // 在另一格补回阳光传感器，偏离 JEI 的示例摆法也应成功。
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outerOffsets[0]))
+                .setHeld(new ItemStack(Items.DAYLIGHT_DETECTOR));
+        use.run();
+        helper.assertTrue(table.isBusy() && ManaStorage.get(mana, ManaAttribute.MANA1) == 5,
+                "昼夜轮生本源仪式应成功启动并仅扣除法杖 5 点本源");
+
+        io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
+            for (var offset : outerOffsets) {
+                var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗外围材料并解锁");
+            }
+            for (var offset : corners) {
+                var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "4 个充能萤红混合粉耗尽销毁");
+            }
+            final var result = table.getResult();
+            helper.assertTrue(result.is(TheKerllos.DAY_NIGHT_CYCLE.get())
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA1) == 2150,
+                    "昼夜轮生成品应携带 2000 供魔 + 6×25 本源结晶 = 2150 本源");
+            helper.assertTrue(ItemStack.matches(result, RitualRecipe.DAY_NIGHT_CYCLE.baseResult())
+                            && ManaTooltipText.isManaFrameWeapon(result)
+                            && ManaTooltipText.buildLines(ManaStorage.peekItemTag(result)).get(0).getString().endsWith("2150"),
+                    "昼夜轮生样品与实际成品一致，悬浮窗应显示 2150 本源");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
     public static void sourceTableRequiresFormedArrayAndMapsCardinalPedestals(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final BlockPos local = new BlockPos(7, 4, 7);

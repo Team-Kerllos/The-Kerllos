@@ -2,9 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.demo;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,6 +25,18 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
             TheKerllos.FROST_STEEL_INGOT.get(), Items.BLUE_ICE, TheKerllos.FROST_STEEL_INGOT.get()),
             Collections.nCopies(12, TheKerllos.ICE_SHARD.get()), 100,
             TheKerllos.KERLLOS_BLADE.get(), Map.of());
+    // 外围列表顺序仅用于 JEI 展示。
+    public static final RitualRecipe DAY_NIGHT_CYCLE = new RitualRecipe(true, true, List.of(
+            TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.CONFLUENCE_INGOT.get(),
+            TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.CONFLUENCE_INGOT.get(), TheKerllos.SOURCE_CRYSTAL.get(),
+            Items.DIAMOND_SWORD, TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.SOURCE_CRYSTAL.get()),
+            List.of(
+                    Items.CLOCK, Items.DAYLIGHT_DETECTOR, Items.CLOCK,
+                    Items.CLOCK, Items.CLOCK,
+                    Items.DAYLIGHT_DETECTOR, Items.DAYLIGHT_DETECTOR,
+                    Items.CLOCK, Items.CLOCK,
+                    Items.CLOCK, Items.DAYLIGHT_DETECTOR, Items.CLOCK),
+            2000, TheKerllos.DAY_NIGHT_CYCLE.get(), Map.of());
     public static final RitualRecipe VOID_BLADE = new RitualRecipe(false, true, List.of(
             TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(), Items.ENDER_EYE, TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(),
             Items.ECHO_SHARD, Items.DIAMOND_SWORD, Items.ECHO_SHARD,
@@ -37,15 +47,12 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                     TheKerllos.VOID_SAND_ITEM.get(), TheKerllos.VOID_SAND_ITEM.get(),
                     Items.ENDER_PEARL, Items.ENDER_PEARL, TheKerllos.VOID_SAND_ITEM.get()),
             750, TheKerllos.VOID_BLADE.get(), Map.of());
-    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, VOID_BLADE);
+    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, DAY_NIGHT_CYCLE, VOID_BLADE);
 
-    /** 基础产物也用于 JEI。供魔量只计一次，启动法杖的费用单独消耗。 */
+    /** JEI 和创造栏使用标准材料，实际仪式按投入物的真实余额结算。 */
     public ItemStack baseResult() {
-        var stack = new ItemStack(result);
-        if (cost > 0) {
-            ManaStorage.set(ManaStorage.itemTag(stack), source ? ManaAttribute.MANA1 : ManaAttribute.MANA2, cost);
-        }
-        return stack;
+        return assemble(java.util.stream.Stream.concat(core.stream(), outer.stream())
+                .map(ItemStack::new).toList());
     }
 
     /** 每个非空槽仅消耗一件。逐属性累加（含固有本源与显式魔力），禁止截断或溢出造成魔力损失。 */

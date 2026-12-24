@@ -261,6 +261,49 @@ public final class BasinGameTests {
                 "A blacklisted item must not be converted");
         helper.assertTrue(!drop.isRemoved(), "A blacklisted item must not be destroyed");
         helper.assertTrue(basin.getFluid().isEmpty(), "A blacklisted item must not fill the pool");
+
+        // 收割者与虚无之刃必须在黑名单中，且收割者必须在 #minecraft:swords 标签中。
+        final ItemStack reaper = new ItemStack(TheKerllos.REAPER.get());
+        helper.assertTrue(reaper.is(TheKerllosTags.ENRICHMENT_BLACKLIST)
+                        && reaper.is(net.minecraft.tags.ItemTags.SWORDS),
+                "Reaper must be in enrichment blacklist and #minecraft:swords");
+        helper.assertTrue(new ItemStack(TheKerllos.VOID_BLADE.get()).is(TheKerllosTags.ENRICHMENT_BLACKLIST),
+                "Void blade must be explicitly in enrichment blacklist");
+
+        // 任何武器（含模组武器、原版剑/斧/三叉戟/弓/弩与带正攻击力加成的自定义物品）均不得作为魔力来源。
+        final ItemStack customWeapon = new ItemStack(Items.STICK);
+        customWeapon.addAttributeModifier(
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        UUID.randomUUID(), "test_weapon", 5.0d,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION),
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        for (final ItemStack weapon : List.of(
+                reaper,
+                new ItemStack(TheKerllos.VOID_BLADE.get()),
+                new ItemStack(TheKerllos.DAY_NIGHT_CYCLE.get()),
+                new ItemStack(TheKerllos.TIDAL_OATH.get()),
+                new ItemStack(TheKerllos.WIND_PERCH_BOW.get()),
+                new ItemStack(TheKerllos.FATE_CROSSBOW.get()),
+                new ItemStack(TheKerllos.USURPER.get()),
+                new ItemStack(Items.DIAMOND_SWORD),
+                new ItemStack(Items.IRON_AXE),
+                new ItemStack(Items.TRIDENT),
+                new ItemStack(Items.BOW),
+                new ItemStack(Items.CROSSBOW),
+                customWeapon)) {
+            final ItemStack manaWeapon = weapon.copy();
+            ManaStorage.set(ManaStorage.itemTag(manaWeapon), ManaAttribute.MANA1, 100);
+            helper.assertFalse(SourceEnrichmentBasinBlockEntity.acceptsInput(manaWeapon),
+                    "Weapon must never be accepted by enrichment basin: " + manaWeapon.getItem());
+            final ItemEntity wDrop = new ItemEntity(helper.getLevel(),
+                    pos.getX() + 0.5d, pos.getY() + 0.8d, pos.getZ() + 0.5d, manaWeapon);
+            helper.getLevel().addFreshEntity(wDrop);
+            helper.assertTrue(basin.convertDrop(wDrop, ManaAttribute.MANA1) == 0
+                            && !wDrop.isRemoved() && basin.getFluid().isEmpty(),
+                    "Weapon drop must never feed the enrichment basin: " + manaWeapon.getItem());
+            wDrop.discard();
+        }
     }
 
     private static void checkIceShardDropFeedsTenMillibuckets(final GameTestHelper helper) {

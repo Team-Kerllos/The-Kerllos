@@ -240,6 +240,9 @@ public final class TheKerllos {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FROST_CRYSTAL_INGOT = ITEMS.register("frost_crystal_ingot",
             () -> new Item(new Item.Properties()));
+    /** 同辉锭：由日轮锭贴图注册的普通素材锭，用于昼夜轮生本源仪式合成，暂不设置合成方式。 */
+    public static final RegistryObject<Item> CONFLUENCE_INGOT = ITEMS.register("confluence_ingot",
+            () -> new Item(new Item.Properties()));
 
     /** 勇敢果实、果瓣与果屑。 */
     public static final RegistryObject<Item> BRAVE_FRUIT = ITEMS.register("brave_fruit", BraveFruitItem::new);
@@ -813,7 +816,7 @@ public final class TheKerllos {
                         output.accept(VOID_BLADE.get());
                         output.accept(USURPER.get());
                         output.accept(REAPER.get());
-                        output.accept(DAY_NIGHT_CYCLE.get());
+                        output.accept(io.github.andrewnovkerllos.thekerllos.demo.RitualRecipe.DAY_NIGHT_CYCLE.baseResult());
                         output.accept(TIDAL_OATH.get());
                         output.accept(FATE_CROSSBOW.get());
                         output.accept(WIND_PERCH_BOW.get());
@@ -827,6 +830,7 @@ public final class TheKerllos {
                         output.accept(DIORITE_ALLOY_INGOT.get());
                         output.accept(VITALITY_INGOT.get());
                         output.accept(FROST_CRYSTAL_INGOT.get());
+                        output.accept(CONFLUENCE_INGOT.get());
                         output.accept(MYSTIC_LEAF.get());
                         output.accept(BRAVE_FRUIT.get());
                         output.accept(BRAVE_FRUIT_SLICE.get());

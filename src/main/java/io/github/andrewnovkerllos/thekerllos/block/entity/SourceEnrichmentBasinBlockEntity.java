@@ -16,9 +16,17 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
@@ -270,9 +278,34 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         }
     }
 
-    /** 投入池中的物品受黑名单约束，置物台上的催化剂独立判定。 */
+    /** 投入池中的物品受黑名单约束，任何武器均不得作为富集池魔力来源；置物台上的催化剂独立判定。 */
     public static boolean acceptsInput(final ItemStack stack) {
-        return !stack.isEmpty() && !stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST);
+        return !stack.isEmpty() && !stack.is(TheKerllosTags.ENRICHMENT_BLACKLIST) && !isWeapon(stack);
+    }
+
+    /** 判定物品是否为武器（剑、三叉戟、弓弩、斧、本模组法杖武器或带有正主手攻击力加成的装备）。 */
+    private static boolean isWeapon(final ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        final Item item = stack.getItem();
+        if (item instanceof SwordItem
+                || item instanceof TridentItem
+                || item instanceof ProjectileWeaponItem
+                || item instanceof AxeItem
+                || stack.is(ItemTags.SWORDS)
+                || stack.is(TheKerllos.USURPER.get())
+                || stack.is(TheKerllos.REAPER.get())
+                || stack.is(TheKerllos.VOID_BLADE.get())) {
+            return true;
+        }
+        for (final AttributeModifier modifier : stack.getAttributeModifiers(EquipmentSlot.MAINHAND)
+                .get(Attributes.ATTACK_DAMAGE)) {
+            if (modifier.getAmount() > 0.0d) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isSaplingInput(final ItemStack stack) {
