@@ -14,8 +14,6 @@ import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -41,19 +39,9 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     private static final class SoulReturnNote implements IRecipeCategoryDecorator<CraftingRecipe> {
         private static final ResourceLocation RECIPE = new ResourceLocation(TheKerllos.MODID, "void_obsidian");
 
-        // JEI 15 的工作台箭头位于 3×3 网格与产物之间，提示放在箭头上方。
+        // JEI 15 的工作台箭头位于 3×3 网格与产物之间，悬停箭头时仍保留说明提示。
         private static boolean hovered(double x, double y) {
             return x >= 55 && x < 90 && y >= 2 && y < 36;
-        }
-
-        @Override
-        public void draw(CraftingRecipe recipe, IRecipeCategory<CraftingRecipe> category,
-                         IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-            if (!RECIPE.equals(recipe.getId())) return;
-            var font = Minecraft.getInstance().font;
-            var label = Component.translatable("jei.thekerllos.soul_return");
-            graphics.drawString(font, label, 72 - font.width(label) / 2, 6,
-                    hovered(mouseX, mouseY) ? 0x75449A : 0x49345F, false);
         }
 
         @Override

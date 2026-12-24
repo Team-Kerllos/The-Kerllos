@@ -147,7 +147,6 @@
   "jei.thekerllos.soul_sacrifice": "灵魂献祭",
   "jei.thekerllos.soul_sacrifice.expectation": "灵魂期望：%s",
   "jei.thekerllos.soul_sacrifice.souls.void_sand": "玩家 / 村民 / 亡灵生物",
-  "jei.thekerllos.soul_return": "返还",
   "jei.thekerllos.soul_return.materials": "每次合成，四角的灵魂沙各返还 1 个沙子，灵魂土各返还 1 个泥土。",
   "jei.thekerllos.soul_return.destination": "返还物留在原格。原格仍有材料时转入背包，背包装不下时掉在脚边。",
   "jei.thekerllos.source_production": "本源魔力生产",
