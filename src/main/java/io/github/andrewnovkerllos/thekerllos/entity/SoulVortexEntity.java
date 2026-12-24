@@ -23,6 +23,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -47,6 +48,7 @@ import java.util.UUID;
 public final class SoulVortexEntity extends Projectile {
     public static final int DURATION_TICKS = 100;
     public static final double RADIUS = 15.0D;
+    public static final double CAPTURED_KEEP_RADIUS = RADIUS + 4.0D;
     public static final double LIFT_HEIGHT = 5.0D;
     public static final float EXPLOSION_DAMAGE = 50.0F;
     public static final int PENALTY_ANNIHILATION_TICKS = 200;
@@ -121,8 +123,15 @@ public final class SoulVortexEntity extends Projectile {
 
     public static boolean isEligibleTarget(final Player owner, final LivingEntity candidate) {
         if (candidate == owner || !candidate.isAlive() || candidate.isSpectator()
-                || candidate instanceof ArmorStand) {
+                || candidate instanceof ArmorStand || owner.isAlliedTo(candidate)) {
             return false;
+        }
+        if (candidate instanceof OwnableEntity ownable) {
+            final UUID petOwnerId = ownable.getOwnerUUID();
+            if (petOwnerId != null && (owner.getUUID().equals(petOwnerId)
+                    || (ownable.getOwner() != null && owner.isAlliedTo(ownable.getOwner())))) {
+                return false;
+            }
         }
         return !(candidate instanceof Player other) || owner.canHarmPlayer(other);
     }
@@ -134,7 +143,15 @@ public final class SoulVortexEntity extends Projectile {
                 origin.x - RADIUS, origin.y - RADIUS, origin.z - RADIUS,
                 origin.x + RADIUS, origin.y + RADIUS + LIFT_HEIGHT, origin.z + RADIUS);
         final double radiusSqr = RADIUS * RADIUS;
-        final double capturedKeepSqr = (RADIUS + 4.0D) * (RADIUS + 4.0D);
+        final double capturedKeepSqr = CAPTURED_KEEP_RADIUS * CAPTURED_KEEP_RADIUS;
+        if (level() instanceof ServerLevel server && !captured.isEmpty()) {
+            captured.removeIf(uuid -> {
+                final Entity entity = server.getEntity(uuid);
+                return !(entity instanceof LivingEntity living)
+                        || !isEligibleTarget(owner, living)
+                        || living.distanceToSqr(origin.x, origin.y, origin.z) > capturedKeepSqr;
+            });
+        }
         for (final LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, box)) {
             if (!isEligibleTarget(owner, target)) {
                 continue;
@@ -195,10 +212,13 @@ public final class SoulVortexEntity extends Projectile {
                 server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
                 this, owner);
 
+        final double capturedKeepSqr = CAPTURED_KEEP_RADIUS * CAPTURED_KEEP_RADIUS;
         final Set<LivingEntity> victims = new LinkedHashSet<>();
         for (final UUID uuid : captured) {
             final Entity entity = server.getEntity(uuid);
-            if (entity instanceof LivingEntity living && isEligibleTarget(owner, living)) {
+            if (entity instanceof LivingEntity living && isEligibleTarget(owner, living)
+                    && (living.distanceToSqr(origin) <= capturedKeepSqr
+                    || living.distanceToSqr(focus) <= 6.0D * 6.0D)) {
                 victims.add(living);
             }
         }
@@ -277,15 +297,24 @@ public final class SoulVortexEntity extends Projectile {
         final double cx = getX();
         final double cy = getY();
         final double cz = getZ();
+        // 远处按距离降频与降密，避免多法阵叠加或远距观察时打满客户端粒子预算。
+        if (!level().hasNearbyAlivePlayer(cx, cy, cz, 56.0D)) {
+            return;
+        }
+        final boolean close = level().hasNearbyAlivePlayer(cx, cy, cz, 26.0D);
+        if (!close && (tickCount & 1) != 0) {
+            return;
+        }
+        final int stride = close ? 1 : 2;
         final double fyCore = cy + LIFT_HEIGHT;
 
         // 1. 法阵中心环状超高密度螺旋上升虚无发光粒子（与湮灭效果同款发光粒子）
         final int helixArms = 6;
         final int heightLayers = 6;
         final double baseSpin = tickCount * 0.34D;
-        for (int arm = 0; arm < helixArms; arm++) {
+        for (int arm = 0; arm < helixArms; arm += stride) {
             final double armOffset = arm * (Math.PI * 2.0D / helixArms);
-            for (int layer = 0; layer < heightLayers; layer++) {
+            for (int layer = 0; layer < heightLayers; layer += stride) {
                 final double t = ((layer + (tickCount * 0.18D)) % heightLayers) / (double) heightLayers;
                 final double angle = baseSpin + armOffset + t * Math.PI * 3.2D;
                 final double ringR = Mth.lerp(t, 2.25D, 0.95D) + 0.14D * Math.sin(angle * 2.0D);
@@ -300,9 +329,8 @@ public final class SoulVortexEntity extends Projectile {
             final double fastT = ((tickCount * 0.09D) + arm / (double) helixArms) % 1.0D;
             final double fastAngle = baseSpin * 1.35D + armOffset + fastT * Math.PI * 3.6D;
             final double fastR = Mth.lerp(fastT, 2.40D, 0.80D);
-            final double fcos = Math.cos(fastAngle);
-            final double fsin = Math.sin(fastAngle);
-            for (int dup = 0; dup < 2; dup++) {
+            final int dupLimit = close ? 2 : 1;
+            for (int dup = 0; dup < dupLimit; dup++) {
                 final double a = fastAngle - dup * 0.16D;
                 final double c = Math.cos(a);
                 final double s = Math.sin(a);
@@ -319,7 +347,7 @@ public final class SoulVortexEntity extends Projectile {
             final double step = (Math.PI * 2.0D) / orbit.samplesPerTick();
             final double dir = orbit.speedRad() >= 0.0D ? 1.0D : -1.0D;
             final double tangentSpeed = 0.16D * dir;
-            for (int s = 0; s < orbit.samplesPerTick(); s++) {
+            for (int s = 0; s < orbit.samplesPerTick(); s += stride) {
                 final double a = headAngle + s * step;
                 final double cos = Math.cos(a);
                 final double sin = Math.sin(a);
@@ -339,9 +367,9 @@ public final class SoulVortexEntity extends Projectile {
         }
 
         // 3. 外环 6 臂旋风（参考风栖弦的 6 臂多段拖尾结构）
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 6; i += stride) {
             final double baseAngle = tickCount * 0.28D + i * (Math.PI / 3.0D);
-            for (int j = 0; j < 4; j++) {
+            for (int j = 0; j < 4; j += stride) {
                 final double a = baseAngle - j * 0.095D;
                 final double r = RADIUS - j * 0.35D;
                 final double cos = Math.cos(a);

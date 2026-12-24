@@ -136,10 +136,23 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                 ? SourceEnrichmentBasinBlockEntity.createTidalCrystal() : new ItemStack(item);
     }
 
-    /** JEI 和创造栏使用标准材料，实际仪式按投入物的真实余额结算。 */
+    /** JEI 和创造栏使用标准材料，排除同槽原位返还物；实际仪式按投入物的真实余额结算。 */
     public ItemStack baseResult() {
-        var materials = java.util.stream.Stream.concat(core.stream(), outer.stream())
-                .filter(item -> item != Items.AIR).map(RitualRecipe::displayIngredient).toList();
+        final List<ItemStack> materials = new ArrayList<>();
+        for (int i = 0; i < core.size(); i++) {
+            final Item item = core.get(i);
+            if (item == Items.AIR || remainders.get(new Slot(Area.CORE, i)) == item) {
+                continue;
+            }
+            materials.add(displayIngredient(item));
+        }
+        for (int i = 0; i < outer.size(); i++) {
+            final Item item = outer.get(i);
+            if (item == Items.AIR || remainders.get(new Slot(Area.OUTER, i)) == item) {
+                continue;
+            }
+            materials.add(displayIngredient(item));
+        }
         // 服务器自定义物品上限可能禁止标准配方，避免将空栈交给创造栏。
         var preview = materials.stream().anyMatch(ItemStack::isEmpty) ? ItemStack.EMPTY : assemble(materials);
         return preview.isEmpty() ? new ItemStack(result) : preview;

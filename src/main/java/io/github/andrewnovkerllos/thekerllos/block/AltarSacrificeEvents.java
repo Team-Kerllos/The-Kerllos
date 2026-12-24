@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -192,9 +193,9 @@ public final class AltarSacrificeEvents {
         level.addFreshEntity(burst);
     }
 
-    /** 若掷骰命中 {@value #VOID_SOUL_CRYSTAL_DROP_CHANCE}，则在献祭台周围掉落 1 枚虚无魂晶。 */
+    /** 若开启生物战利品掉落且掷骰命中 {@value #VOID_SOUL_CRYSTAL_DROP_CHANCE}，则在献祭台周围掉落 1 枚虚无魂晶。 */
     public static boolean tryDropVoidSoulCrystal(final ServerLevel level, final BlockPos altarPos, final float roll) {
-        if (roll >= VOID_SOUL_CRYSTAL_DROP_CHANCE) {
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT) || roll >= VOID_SOUL_CRYSTAL_DROP_CHANCE) {
             return false;
         }
         final double x = altarPos.getX() + 0.5d + (level.random.nextDouble() - 0.5d) * 1.2d;

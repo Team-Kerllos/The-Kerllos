@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -97,11 +99,11 @@ public final class ReaperItem extends SwordItem {
         }
     }
 
-    /** 灵魂摄取被动：在 LOWEST 优先级确保清空全部原掉落物并改为发放虚无魂晶。 */
+    /** 灵魂摄取被动：在 LOWEST 优先级清空非首领生物原掉落物并改为发放虚无魂晶（排除首领与非镰刀远程切手）。 */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDrops(final LivingDropsEvent event) {
         final LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide || victim instanceof Player) {
+        if (victim.level().isClientSide || victim instanceof Player || isSoulHarvestExcluded(victim)) {
             return;
         }
         final var source = event.getSource();
@@ -109,12 +111,18 @@ public final class ReaperItem extends SwordItem {
             return;
         }
         final boolean fromVortex = source.getDirectEntity() instanceof SoulVortexEntity;
-        final boolean holdingReaper = killer.getMainHandItem().is(TheKerllos.REAPER.get());
-        if (!fromVortex && !holdingReaper) {
+        final boolean meleeWithReaper = source.getDirectEntity() == killer
+                && killer.getMainHandItem().is(TheKerllos.REAPER.get());
+        if (!fromVortex && !meleeWithReaper) {
             return;
         }
         if (victim.getRandom().nextFloat() < SOUL_HARVEST_CHANCE) {
             executeSoulHarvest(killer, event.getDrops());
         }
+    }
+
+    /** 排除首领（含 Forge 首领标签与远古守卫者），避免清空下界之星、深海凝珠等关键掉落。 */
+    public static boolean isSoulHarvestExcluded(final LivingEntity victim) {
+        return victim.getType().is(Tags.EntityTypes.BOSSES) || victim.getType() == EntityType.ELDER_GUARDIAN;
     }
 }

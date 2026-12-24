@@ -209,7 +209,7 @@ public final class VoidRitualGameTests {
         final var level = helper.getLevel();
         final var recipeManager = level.getRecipeManager();
 
-        // 1. 熔金锭必须仅在高炉生效，普通熔炉不得匹配，且继承金锭魔力。
+        // 1. 熔金锭必须仅在高炉生效，普通熔炉不得匹配，且继承金锭魔力；同时验证真实高炉/熔炉异魔力防混堆。
         final var gold = new ItemStack(Items.GOLD_INGOT);
         ManaStorage.set(ManaStorage.itemTag(gold), ManaAttribute.MANA1, 40);
         final var container = new net.minecraft.world.SimpleContainer(gold);
@@ -225,8 +225,114 @@ public final class VoidRitualGameTests {
                         && ManaStorage.get(ManaStorage.peekItemTag(molten), ManaAttribute.MANA1) == 40,
                 "高炉煅烧熔金锭应保留金锭魔力");
 
-        // 2. 虚无献祭台 1% 概率掉落虚无魂晶。
+        // 1b. 真实高炉连续煅烧：正序（含魔→普通）、同值可叠堆、逆序（普通→含魔）与取走后继续，严防魔力复制或丢失。
+        final var blastRel = new BlockPos(1, 2, 1);
+        final var blastPos = helper.absolutePos(blastRel);
+        helper.setBlock(blastRel, net.minecraft.world.level.block.Blocks.BLAST_FURNACE.defaultBlockState());
+        final var blastBe = (net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity) level.getBlockEntity(blastPos);
+        final var gold100a = new ItemStack(Items.GOLD_INGOT);
+        ManaStorage.set(ManaStorage.itemTag(gold100a), ManaAttribute.MANA1, 100);
+        blastBe.setItem(0, gold100a);
+        blastBe.setItem(1, new ItemStack(Items.COAL, 16));
+        for (int t = 0; t < 110; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, blastPos, level.getBlockState(blastPos), blastBe);
+        }
+        helper.assertTrue(blastBe.getItem(2).is(TheKerllos.MOLTEN_GOLD_INGOT.get())
+                        && blastBe.getItem(2).getCount() == 1
+                        && ManaStorage.get(ManaStorage.peekItemTag(blastBe.getItem(2)), ManaAttribute.MANA1) == 100,
+                "高炉首枚含 100 本源金锭应产 1 枚含 100 本源熔金锭");
+
+        // 正序：输出槽已有 100 本源熔金锭时放入普通金锭，必须暂停且保留新原料。
+        blastBe.setItem(0, new ItemStack(Items.GOLD_INGOT));
+        for (int t = 0; t < 120; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, blastPos, level.getBlockState(blastPos), blastBe);
+        }
+        helper.assertTrue(blastBe.getItem(0).is(Items.GOLD_INGOT) && blastBe.getItem(0).getCount() == 1
+                        && blastBe.getItem(2).getCount() == 1
+                        && ManaStorage.get(ManaStorage.peekItemTag(blastBe.getItem(2)), ManaAttribute.MANA1) == 100,
+                "输出槽已有含魔熔金锭时，普通金锭不得混堆复制魔力");
+
+        // 同值可叠堆：换入同样含 100 本源的金锭应正常叠堆为 2 枚各 100 本源。
+        final var gold100b = new ItemStack(Items.GOLD_INGOT);
+        ManaStorage.set(ManaStorage.itemTag(gold100b), ManaAttribute.MANA1, 100);
+        blastBe.setItem(0, gold100b);
+        for (int t = 0; t < 110; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, blastPos, level.getBlockState(blastPos), blastBe);
+        }
+        helper.assertTrue(blastBe.getItem(0).isEmpty() && blastBe.getItem(2).getCount() == 2
+                        && ManaStorage.get(ManaStorage.peekItemTag(blastBe.getItem(2)), ManaAttribute.MANA1) == 100,
+                "同魔力值的熔金锭应允许正常堆叠为 2 枚");
+
+        // 逆序：输出槽已有普通熔金锭时放入含 100 本源金锭，必须暂停防魔力蒸发；取走旧产物后继续完成。
+        blastBe.setItem(2, ItemStack.EMPTY);
+        blastBe.setItem(0, new ItemStack(Items.GOLD_INGOT));
+        for (int t = 0; t < 110; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, blastPos, level.getBlockState(blastPos), blastBe);
+        }
+        helper.assertTrue(blastBe.getItem(2).is(TheKerllos.MOLTEN_GOLD_INGOT.get())
+                        && ManaStorage.peekItemTag(blastBe.getItem(2)).isEmpty(),
+                "普通金锭应产无魔力标签熔金锭");
+        final var gold100c = new ItemStack(Items.GOLD_INGOT);
+        ManaStorage.set(ManaStorage.itemTag(gold100c), ManaAttribute.MANA1, 100);
+        blastBe.setItem(0, gold100c);
+        for (int t = 0; t < 120; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, blastPos, level.getBlockState(blastPos), blastBe);
+        }
+        helper.assertTrue(blastBe.getItem(0).is(Items.GOLD_INGOT)
+                        && ManaStorage.get(ManaStorage.peekItemTag(blastBe.getItem(0)), ManaAttribute.MANA1) == 100
+                        && blastBe.getItem(2).getCount() == 1,
+                "输出槽已有普通熔金锭时，含魔金锭不得混堆吞魔");
+        blastBe.setItem(2, ItemStack.EMPTY);
+        for (int t = 0; t < 110; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, blastPos, level.getBlockState(blastPos), blastBe);
+        }
+        helper.assertTrue(blastBe.getItem(0).isEmpty()
+                        && blastBe.getItem(2).is(TheKerllos.MOLTEN_GOLD_INGOT.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(blastBe.getItem(2)), ManaAttribute.MANA1) == 100,
+                "取走旧产物后，高炉应继续完成含魔金锭煅烧");
+
+        // 1c. 真实普通熔炉同类防混堆（本源木板 → 本源结晶）。
+        final var furnaceRel = new BlockPos(2, 2, 1);
+        final var furnacePos = helper.absolutePos(furnaceRel);
+        helper.setBlock(furnaceRel, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState());
+        final var furnaceBe = (net.minecraft.world.level.block.entity.FurnaceBlockEntity) level.getBlockEntity(furnacePos);
+        final var plankVoid = new ItemStack(TheKerllos.SOURCE_PLANKS_ITEM.get());
+        ManaStorage.set(ManaStorage.itemTag(plankVoid), ManaAttribute.MANA2, 50);
+        furnaceBe.setItem(0, plankVoid);
+        furnaceBe.setItem(1, new ItemStack(Items.COAL, 16));
+        for (int t = 0; t < 210; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, furnacePos, level.getBlockState(furnacePos), furnaceBe);
+        }
+        helper.assertTrue(furnaceBe.getItem(2).is(TheKerllos.SOURCE_CRYSTAL.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(furnaceBe.getItem(2)), ManaAttribute.MANA2) == 50,
+                "熔炉应产出带 50 虚无附加魔力的本源结晶");
+        furnaceBe.setItem(0, new ItemStack(TheKerllos.SOURCE_PLANKS_ITEM.get()));
+        for (int t = 0; t < 210; t++) {
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.serverTick(
+                    level, furnacePos, level.getBlockState(furnacePos), furnaceBe);
+        }
+        helper.assertTrue(furnaceBe.getItem(0).is(TheKerllos.SOURCE_PLANKS_ITEM.get())
+                        && furnaceBe.getItem(2).getCount() == 1,
+                "普通熔炉输出槽已有异魔力本源结晶时，普通木板必须暂停防混堆");
+
+        // 2. 虚无献祭台 1% 概率掉落虚无魂晶（遵守 doMobLoot，且不要求存在储罐）。
         final var dropPos = helper.absolutePos(new BlockPos(3, 2, 3));
+        final var mobLootRule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT);
+        final boolean prevMobLoot = mobLootRule.get();
+        try {
+            mobLootRule.set(false, level.getServer());
+            helper.assertFalse(io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents
+                    .tryDropVoidSoulCrystal(level, dropPos, 0.001f), "doMobLoot=false 时献祭台不得掉落虚无魂晶");
+        } finally {
+            mobLootRule.set(prevMobLoot, level.getServer());
+        }
         helper.assertFalse(io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents
                 .tryDropVoidSoulCrystal(level, dropPos, 0.01f), "掷骰 >= 0.01 不得掉落虚无魂晶");
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents
@@ -237,7 +343,7 @@ public final class VoidRitualGameTests {
         helper.assertTrue(crystalDrops.size() == 1, "献祭台周围应恰好生成 1 枚虚无魂晶");
         crystalDrops.forEach(net.minecraft.world.entity.Entity::discard);
 
-        // 3. 检查全部仪式配方的槽位尺寸、JEI 标准产物魔力、光效边框及创造栏同步。
+        // 3. 检查全部仪式配方的槽位尺寸、JEI 标准产物魔力、光效边框及创造栏同步（含生机锭 25 本源与保留物不双算）。
         final var tab = TheKerllos.KERLLOS_TAB.get();
         tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 level.enabledFeatures(), true, level.registryAccess()));
@@ -249,6 +355,8 @@ public final class VoidRitualGameTests {
             final var base = recipe.baseResult();
             helper.assertTrue(!base.isEmpty() && base.is(recipe.result()),
                     "仪式配方 JEI 标准产物异常：" + recipe.result());
+            helper.assertTrue(displayItems.stream().anyMatch(stack -> ItemStack.matches(stack, base)),
+                    "创造栏仪式产物样品应与 JEI 标准产物一致：" + recipe.result());
             if (recipe.result() != TheKerllos.VITALITY_INGOT.get()) {
                 helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.isManaFrameWeapon(base)
                                 && !io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum.from(
@@ -256,10 +364,18 @@ public final class VoidRitualGameTests {
                                 && !io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildAnimatedLines(
                                         ManaStorage.peekItemTag(base), false, 0L).isEmpty(),
                         "武器标准产物应触发流光边框与魔力提示：" + recipe.result());
-                helper.assertTrue(displayItems.stream().anyMatch(stack -> ItemStack.matches(stack, base)),
-                        "创造栏武器样品应与 JEI 标准产物一致：" + recipe.result());
             }
         }
+        // 含魔同槽保留物不得计入 baseResult 标准魔力。
+        final var retainedProbe = new RitualRecipe(true, true,
+                List.of(TheKerllos.SOURCE_CRYSTAL.get(), Items.AIR, Items.AIR,
+                        Items.AIR, Items.IRON_INGOT, Items.AIR,
+                        Items.AIR, Items.AIR, Items.AIR),
+                java.util.Collections.nCopies(12, Items.AIR),
+                100, TheKerllos.VITALITY_INGOT.get(),
+                java.util.Map.of(new RitualRecipe.Slot(RitualRecipe.Area.CORE, 0), TheKerllos.SOURCE_CRYSTAL.get()));
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(retainedProbe.baseResult()), ManaAttribute.MANA1) == 100,
+                "RitualRecipe.baseResult 不得把同槽保留的含魔物品重复计入成品魔力");
         helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.USURPER.baseResult()),
                         ManaAttribute.MANA2) == 2000
                         && ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.REAPER.baseResult()),

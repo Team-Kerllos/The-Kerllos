@@ -30,11 +30,16 @@ public class ManaInheritingSmeltingRecipe extends SmeltingRecipe {
 
     @Override
     public boolean matches(final Container container, final Level level) {
-        return super.matches(container, level) && !assemble(container, RegistryAccess.EMPTY).isEmpty();
+        return super.matches(container, level) && !assembleInput(container, RegistryAccess.EMPTY).isEmpty();
     }
 
     @Override
     public ItemStack assemble(final Container container, final RegistryAccess registryAccess) {
+        final ItemStack assembled = assembleInput(container, registryAccess);
+        return ManaConservation.fitsFurnaceOutput(container, assembled) ? assembled : ItemStack.EMPTY;
+    }
+
+    private ItemStack assembleInput(final Container container, final RegistryAccess registryAccess) {
         final ItemStack base = super.getResultItem(registryAccess);
         if (base.isEmpty()) {
             return ItemStack.EMPTY;

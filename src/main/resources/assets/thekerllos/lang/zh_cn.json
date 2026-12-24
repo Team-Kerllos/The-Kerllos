@@ -63,6 +63,7 @@
   "jei.thekerllos.ritual.unordered": "核心无序",
   "jei.thekerllos.ritual.source_cost": "消耗魔力:%s",
   "jei.thekerllos.ritual.void_cost": "消耗虚无魔力：%s",
+  "jei.thekerllos.ritual.retained": "仪式后保留，不消耗",
   "jei.thekerllos.soul_campfire": "营火摄魂",
   "jei.thekerllos.soul_campfire.time": "烘烤 %s 秒",
   "item.thekerllos.ice_blade": "冰之刃",

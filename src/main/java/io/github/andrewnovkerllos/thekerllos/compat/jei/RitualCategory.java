@@ -12,6 +12,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -65,11 +66,17 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
                 var list = inner ? recipe.core() : recipe.outer();
                 int index = inner ? core++ : outer++;
                 if (index < list.size() && list.get(index) != Items.AIR) {
+                    var item = list.get(index);
                     var slot = builder.addSlot(INPUT, x(col) + 1, 4 + row * grid.stepY());
                     if (!inner && recipe.outerTag() != null) {
                         slot.addIngredients(Ingredient.of(recipe.outerTag()));
                     } else {
-                        slot.addItemStack(RitualRecipe.displayIngredient(list.get(index)));
+                        slot.addItemStack(RitualRecipe.displayIngredient(item));
+                    }
+                    var area = inner ? RitualRecipe.Area.CORE : RitualRecipe.Area.OUTER;
+                    if (recipe.remainders().get(new RitualRecipe.Slot(area, index)) == item) {
+                        slot.addRichTooltipCallback((slotView, tooltip) -> tooltip.add(
+                                Component.translatable("jei.thekerllos.ritual.retained").withStyle(ChatFormatting.AQUA)));
                     }
                 }
             }

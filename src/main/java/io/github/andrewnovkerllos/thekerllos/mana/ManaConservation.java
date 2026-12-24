@@ -144,6 +144,30 @@ public final class ManaConservation {
     }
 
     /**
+     * 熔炉/高炉（3 槽及以上容器，槽 2 为输出槽）防异值混堆守卫：
+     * 若输出槽已有物品，则必须与新产物物品种类及全部 NBT（含四项魔力）完全一致且不超出堆叠上限，
+     * 防止原版 {@code AbstractFurnaceBlockEntity#burn} 仅按物品相同执行 {@code grow} 导致魔力复制或丢失。
+     * 单槽配方查询容器直接放行以保持配方书/JEI/单测兼容。
+     */
+    public static boolean fitsFurnaceOutput(final Container container, final ItemStack assembled) {
+        if (assembled.isEmpty()) {
+            return false;
+        }
+        if (container.getContainerSize() < 3) {
+            return true;
+        }
+        final ItemStack existing = container.getItem(2);
+        if (existing.isEmpty()) {
+            return true;
+        }
+        if (!ItemStack.isSameItemSameTags(existing, assembled)) {
+            return false;
+        }
+        final int limit = Math.min(container.getMaxStackSize(), existing.getMaxStackSize());
+        return existing.getCount() + assembled.getCount() <= limit;
+    }
+
+    /**
      * 供工作台配方 {@code getResultItem}（JEI / 配方书展示）使用：
      * 仅当所有非空原料槽的候选物品具有确定固有本源时，推导出普通原料下的成品展示栈。
      */

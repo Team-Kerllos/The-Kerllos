@@ -43,6 +43,10 @@ public final class SoulCampfireCooking {
 
     @SubscribeEvent
     public static void onRightClickSoulCampfire(final PlayerInteractEvent.RightClickBlock event) {
+        if (event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY
+                || event.getEntity().isSpectator()) {
+            return;
+        }
         final Level level = event.getLevel();
         final BlockPos pos = event.getPos();
         final BlockState state = level.getBlockState(pos);
@@ -70,9 +74,14 @@ public final class SoulCampfireCooking {
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
     }
 
-    /** 由 {@code CampfireBlockEntityMixin} 在服务端 {@code cookTick} 末尾调用。 */
-    public static void tick(final Level level, final BlockPos pos, final BlockState state,
-                            final CampfireBlockEntity campfire) {
+    /**
+     * 由 {@code CampfireBlockEntityMixin} 在服务端 {@code cookTick} 开头调用：
+     * 普通进度刻交由原版单次 {@code +1} 推进（精确 600 刻 / 30 秒）；
+     * 本刻推进后将达到或超过总时长时在此抢先结算为魂焰锭，避免原版因无营火配方而吐回原始铁锭；
+     * 若因产物魔力超上限被拦截，则将进度回退至 {@code total - 2}，确保原版随后 {@code +1} 后仍停在 {@code total - 1} 不误弹。
+     */
+    public static void beforeCookTick(final Level level, final BlockPos pos, final BlockState state,
+                                      final CampfireBlockEntity campfire) {
         if (level.isClientSide || !state.is(Blocks.SOUL_CAMPFIRE) || !state.getValue(CampfireBlock.LIT)) {
             return;
         }
@@ -94,12 +103,11 @@ public final class SoulCampfireCooking {
             if (total[i] <= 0) {
                 total[i] = COOK_TIME;
             }
-            progress[i]++;
-            if (progress[i] >= total[i]) {
+            if (progress[i] + 1 >= total[i]) {
                 final ItemStack product = ManaConservation.assemble(
                         new ItemStack(TheKerllos.SOUL_FLAME_INGOT.get()), 0, 0, List.of(stack));
                 if (product.isEmpty()) {
-                    progress[i] = total[i];
+                    progress[i] = Math.max(0, total[i] - 2);
                     continue;
                 }
                 Containers.dropItemStack(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, product);

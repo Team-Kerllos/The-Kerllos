@@ -839,7 +839,7 @@ public final class TheKerllos {
                         output.accept(SOUL_FLAME_INGOT.get());
                         output.accept(MOLTEN_GOLD_INGOT.get());
                         output.accept(DIORITE_ALLOY_INGOT.get());
-                        output.accept(VITALITY_INGOT.get());
+                        output.accept(RitualRecipe.VITALITY_INGOT.baseResult());
                         output.accept(FROST_CRYSTAL_INGOT.get());
                         output.accept(SourceGildedIngotItem.sample(SOURCE_GILDED_INGOT.get()));
                         output.accept(SourceGildedIngotItem.sample(CONFLUENCE_INGOT.get()));

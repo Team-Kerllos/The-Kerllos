@@ -119,6 +119,40 @@ public final class ReaperGameTests {
             helper.assertTrue(drops.isEmpty(), "灵魂摄取触发后必须完全清空原有掉落物");
             helper.assertTrue(killer.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) == 1,
                     "灵魂摄取触发后击杀者应获得 1 枚虚无魂晶");
+
+            // 灵魂摄取排除首领（凋灵、远古守卫者），并验证掌魂漩涡豁免同队与己方驯服宠物。
+            final var level = helper.getLevel();
+            final var wither = EntityType.WITHER.create(level);
+            final var elder = EntityType.ELDER_GUARDIAN.create(level);
+            final var cow = EntityType.COW.create(level);
+            helper.assertTrue(ReaperItem.isSoulHarvestExcluded(wither), "灵魂摄取必须排除凋灵等首领");
+            helper.assertTrue(ReaperItem.isSoulHarvestExcluded(elder), "灵魂摄取必须排除远古守卫者");
+            helper.assertFalse(ReaperItem.isSoulHarvestExcluded(cow), "普通生物不应被灵魂摄取排除");
+
+            final var wolf = EntityType.WOLF.create(level);
+            wolf.tame(killer);
+            final var horse = EntityType.HORSE.create(level);
+            horse.setTamed(true);
+            horse.setOwnerUUID(killer.getUUID());
+            helper.assertFalse(SoulVortexEntity.isEligibleTarget(killer, wolf), "掌魂漩涡必须豁免施法者驯服的狼");
+            helper.assertFalse(SoulVortexEntity.isEligibleTarget(killer, horse), "掌魂漩涡必须豁免施法者驯服的马");
+            helper.assertTrue(SoulVortexEntity.isEligibleTarget(killer, cow), "非友方普通生物应受掌魂漩涡影响");
+
+            final var scoreboard = level.getScoreboard();
+            final String teamName = "kerllos_vortex_ally_" + UUID.randomUUID().toString().substring(0, 8);
+            final var team = scoreboard.addPlayerTeam(teamName);
+            try {
+                scoreboard.addPlayerToTeam(killer.getScoreboardName(), team);
+                scoreboard.addPlayerToTeam(cow.getStringUUID(), team);
+                helper.assertFalse(SoulVortexEntity.isEligibleTarget(killer, cow), "掌魂漩涡必须豁免同队实体");
+            } finally {
+                scoreboard.removePlayerTeam(team);
+            }
+            wither.discard();
+            elder.discard();
+            cow.discard();
+            wolf.discard();
+            horse.discard();
         } finally {
             killer.discard();
         }
@@ -194,9 +228,11 @@ public final class ReaperGameTests {
         // 背包放 20 枚魂晶：结束结算无条件施加 3 秒失明与 10 秒湮灭 III，且不扣除魂晶。
         caster.getInventory().add(new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 20));
 
-        // 铁傀儡置于半径 14 格处检验 15 格半径内牵引与 50 伤；对照傀儡置于 17 格处检验范围外不受影响；掉落物检验非生物实体不被吸引。
+        // 铁傀儡置于半径 14 格处检验 15 格半径内牵引与 50 伤；对照傀儡置于 17 格处检验范围外不受影响；
+        // escaped 先在范围内被捕获、第 50 刻瞬移至远方检验引爆距离上限；掉落物检验非生物实体不被吸引。
         final IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(20.5, 2, 15.5));
         final IronGolem outside = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(23.5, 2, 15.5));
+        final IronGolem escaped = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(10.5, 2, 15.5));
         final Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(3.5, 2, 15.5));
         final Vec3 itemAbs = helper.absoluteVec(new Vec3(10.5, 2, 15.5));
         final ItemEntity dropped = new ItemEntity(helper.getLevel(), itemAbs.x, itemAbs.y, itemAbs.z,
@@ -212,21 +248,24 @@ public final class ReaperGameTests {
         final var result = reaper.use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
         helper.assertTrue(result.getResult().consumesAction(), "掌魂漩涡应成功展开");
 
-        // 中途第 50 刻检查：生物被明显拉升向中心上方，掉落物纹丝不动。
+        // 中途第 50 刻检查：生物被明显拉升向中心上方，掉落物纹丝不动；随后将 escaped 瞬移出法阵 40 格以外。
         helper.runAfterDelay(50, () -> {
             helper.assertTrue(golem.getY() > golemStartY + 1.5D,
                     "漩涡持续期间应将范围内生物向上牵引，起始Y=" + golemStartY + " 当前Y=" + golem.getY());
             helper.assertTrue(dropped.position().distanceTo(droppedStart) < 0.1D,
                     "掌魂漩涡不得吸引非生物实体（掉落物）");
+            escaped.setPos(caster.getX() + 45.0D, caster.getY(), caster.getZ());
         });
 
-        // 5 秒（100 刻）后检查爆炸结算：铁傀儡受 50 点魔法伤害、牛被击杀、法阵移除、无条件触发 10 秒湮灭 III 与 3 秒失明。
+        // 5 秒（100 刻）后检查爆炸结算：铁傀儡受 50 点魔法伤害、escaped 脱离后免伤、牛被击杀、法阵移除、无条件触发 10 秒湮灭 III 与 3 秒失明。
         helper.runAfterDelay(105, () -> {
             final float golemDamage = golemStartHp - golem.getHealth();
             helper.assertTrue(Math.abs(golemDamage - 50.0F) < 0.5F,
                     "5 秒爆炸应对 15 格内被吸引生物造成 50 点魔法伤害，实际 " + golemDamage);
             helper.assertTrue(Math.abs(outside.getHealth() - 100.0F) < 0.1F,
                     "15 格范围外生物不得受到掌魂漩涡爆炸伤害");
+            helper.assertTrue(Math.abs(escaped.getHealth() - 100.0F) < 0.1F,
+                    "被短暂捕获但已瞬移脱离法阵的目标不得在远处受到爆炸伤害");
             helper.assertFalse(cow.isAlive(), "10 HP 的牛在 50 点爆炸伤害后应死亡");
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(SoulVortexEntity.class,
                     caster.getBoundingBox().inflate(6)).isEmpty(), "爆炸结束后掌魂漩涡实体应已销毁");
@@ -238,6 +277,7 @@ public final class ReaperGameTests {
                     "无条件结算不应扣除施法者原有虚无魂晶");
             golem.discard();
             outside.discard();
+            escaped.discard();
             cow.discard();
             dropped.discard();
             caster.discard();

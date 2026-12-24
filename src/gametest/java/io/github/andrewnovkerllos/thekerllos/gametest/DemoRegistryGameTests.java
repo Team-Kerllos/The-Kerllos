@@ -1681,27 +1681,97 @@ public final class DemoRegistryGameTests {
         MinecraftForge.EVENT_BUS.post(normalEvent);
         helper.assertFalse(normalEvent.isCanceled(), "普通营火不得接收铁锭营火摄魂");
 
+        // 旁观模式不得向灵魂营火放入铁锭。
+        final var campfire = (net.minecraft.world.level.block.entity.CampfireBlockEntity) level.getBlockEntity(soulPos);
+        final var spectator = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "soul-spectator"));
+        spectator.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        spectator.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_INGOT, 2));
+        final var soulHit = new BlockHitResult(Vec3.atCenterOf(soulPos), net.minecraft.core.Direction.UP, soulPos, false);
+        final var specEvent = new PlayerInteractEvent.RightClickBlock(spectator, InteractionHand.MAIN_HAND, soulPos, soulHit);
+        MinecraftForge.EVENT_BUS.post(specEvent);
+        helper.assertFalse(specEvent.isCanceled(), "旁观模式不得向灵魂营火放入铁锭");
+        helper.assertTrue(campfire.getItems().get(0).isEmpty() && spectator.getMainHandItem().getCount() == 2,
+                "旁观交互不得修改营火槽位或扣除物品");
+        spectator.discard();
+
         final var ironForSoul = new ItemStack(Items.IRON_INGOT, 2);
         ManaStorage.set(ManaStorage.itemTag(ironForSoul), ManaAttribute.MANA2, 33);
         player.setItemInHand(InteractionHand.MAIN_HAND, ironForSoul);
-        final var soulHit = new BlockHitResult(Vec3.atCenterOf(soulPos), net.minecraft.core.Direction.UP, soulPos, false);
         final var soulEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, soulPos, soulHit);
         MinecraftForge.EVENT_BUS.post(soulEvent);
         helper.assertTrue(soulEvent.isCanceled() && player.getMainHandItem().getCount() == 1,
                 "灵魂营火应接收 1 枚铁锭");
 
-        final var campfire = (net.minecraft.world.level.block.entity.CampfireBlockEntity) level.getBlockEntity(soulPos);
+        // 同灶混烤普通食物，验证铁锭精确 600 刻（30 秒）出锅且不影响正常食物。
+        final var rawBeef = new ItemStack(Items.BEEF);
+        helper.assertTrue(campfire.placeFood(player, rawBeef, 600), "灵魂营火另一槽位应可正常放置食物");
+
         final var soulState = level.getBlockState(soulPos);
-        for (int t = 0; t < io.github.andrewnovkerllos.thekerllos.recipe.SoulCampfireCooking.COOK_TIME; t++) {
+        for (int t = 0; t < 300; t++) {
             net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level, soulPos, soulState, campfire);
         }
-        helper.assertTrue(campfire.getItems().get(0).isEmpty(), "烘烤完成后应清空营火槽位");
-        final var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2),
-                e -> e.getItem().is(TheKerllos.SOUL_FLAME_INGOT.get()));
-        helper.assertTrue(drops.size() == 1
-                        && ManaStorage.get(ManaStorage.peekItemTag(drops.get(0).getItem()), ManaAttribute.MANA2) == 33,
-                "灵魂营火烘烤铁锭应产出魂焰锭并保留原料魔力");
+        helper.assertTrue(campfire.getItems().get(0).is(Items.IRON_INGOT)
+                        && level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2),
+                                e -> e.getItem().is(TheKerllos.SOUL_FLAME_INGOT.get())).isEmpty(),
+                "灵魂营火第 300 刻不得提前产出魂焰锭");
+
+        for (int t = 0; t < 299; t++) {
+            net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level, soulPos, soulState, campfire);
+        }
+        helper.assertTrue(campfire.getItems().get(0).is(Items.IRON_INGOT)
+                        && level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2),
+                                e -> e.getItem().is(TheKerllos.SOUL_FLAME_INGOT.get())).isEmpty(),
+                "灵魂营火第 599 刻仍应处于烘烤中");
+
+        net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level, soulPos, soulState, campfire);
+        helper.assertTrue(campfire.getItems().get(0).isEmpty() && campfire.getItems().get(1).isEmpty(),
+                "第 600 刻烘烤完成后应清空铁锭与食物槽位");
+        final var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2));
+        final var soulIngots = drops.stream().filter(e -> e.getItem().is(TheKerllos.SOUL_FLAME_INGOT.get())).toList();
+        final var cookedBeefs = drops.stream().filter(e -> e.getItem().is(Items.COOKED_BEEF)).toList();
+        helper.assertTrue(soulIngots.size() == 1
+                        && ManaStorage.get(ManaStorage.peekItemTag(soulIngots.get(0).getItem()), ManaAttribute.MANA2) == 33,
+                "灵魂营火第 600 刻应恰好产出 1 枚魂焰锭并保留 33 虚无魔力");
+        helper.assertTrue(cookedBeefs.size() == 1, "混烤的普通食物应同步正常烤熟");
         drops.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 临界奇数进度（599）重载与熄灭复燃：不得被原版回退吐出原始铁锭。
+        campfire.placeFood(player, new ItemStack(Items.IRON_INGOT), 600);
+        final var saved = campfire.saveWithoutMetadata();
+        saved.putIntArray("CookingTimes", new int[]{599, 0, 0, 0});
+        campfire.load(saved);
+        // 熄灭冷却 1 刻（599 -> 597），再复燃跑 3 刻应精确产出魂焰锭。
+        final var unlit = soulState.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false);
+        net.minecraft.world.level.block.entity.CampfireBlockEntity.cooldownTick(level, soulPos, unlit, campfire);
+        for (int t = 0; t < 3; t++) {
+            net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level, soulPos, soulState, campfire);
+        }
+        final var reloadDrops = level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2));
+        helper.assertTrue(reloadDrops.stream().anyMatch(e -> e.getItem().is(TheKerllos.SOUL_FLAME_INGOT.get()))
+                        && reloadDrops.stream().noneMatch(e -> e.getItem().is(Items.IRON_INGOT)),
+                "奇数临界进度重载并熄灭复燃后必须产出魂焰锭，不得吐回原始铁锭");
+        reloadDrops.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 魔力超上限拦截：铁锭应安全停留在营火上，不得被原版吐出。
+        final int oldItemMax = io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.get();
+        try {
+            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(10);
+            final var overIron = new ItemStack(Items.IRON_INGOT);
+            ManaStorage.set(ManaStorage.itemTag(overIron), ManaAttribute.MANA2, 20);
+            campfire.placeFood(player, overIron, 600);
+            final var overTag = campfire.saveWithoutMetadata();
+            overTag.putIntArray("CookingTimes", new int[]{599, 0, 0, 0});
+            campfire.load(overTag);
+            for (int t = 0; t < 5; t++) {
+                net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level, soulPos, soulState, campfire);
+            }
+            helper.assertTrue(campfire.getItems().get(0).is(Items.IRON_INGOT)
+                            && level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2)).isEmpty(),
+                    "产物超魔力上限被拦截时，原始铁锭必须留在营火槽中不得被吐出");
+        } finally {
+            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(oldItemMax);
+        }
+
         player.discard();
         helper.succeed();
     }
