@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.compat.jei;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.item.SourceGildedIngotItem;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.tags.TheKerllosTags;
 import java.util.Arrays;
@@ -44,6 +45,10 @@ public record ManaAbsorptionRecipe(
         final ItemStack cauldron = SourceEnrichmentBasinBlockEntity.createCrystalCauldron();
         final ItemStack sapling = SourceEnrichmentBasinBlockEntity.createSourceSapling();
         return List.of(
+                new ManaAbsorptionRecipe(
+                        List.of(input(Items.GOLD_INGOT)), Ingredient.EMPTY,
+                        new FluidStack(ManaFluids.SOURCE.source.get(), SourceEnrichmentBasinBlockEntity.CAPACITY),
+                        List.of(SourceGildedIngotItem.infused(TheKerllos.SOURCE_GILDED_INGOT.get())), 5),
                 new ManaAbsorptionRecipe(
                         List.of(input(TheKerllos.SOURCE_CRYSTAL.get())),
                         Ingredient.of(Items.SPONGE),

@@ -513,9 +513,9 @@ public final class DemoRegistryGameTests {
         // 中央九宫格：左下钻石剑，正中与右上同辉锭，其余六格本源结晶。
         grid.setStackInSlot(0, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
         grid.setStackInSlot(1, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
-        grid.setStackInSlot(2, new ItemStack(TheKerllos.CONFLUENCE_INGOT.get()));
+        grid.setStackInSlot(2, RitualRecipe.displayIngredient(TheKerllos.CONFLUENCE_INGOT.get()));
         grid.setStackInSlot(3, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
-        grid.setStackInSlot(4, new ItemStack(TheKerllos.CONFLUENCE_INGOT.get()));
+        grid.setStackInSlot(4, RitualRecipe.displayIngredient(TheKerllos.CONFLUENCE_INGOT.get()));
         grid.setStackInSlot(5, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
         grid.setStackInSlot(6, new ItemStack(Items.DIAMOND_SWORD));
         grid.setStackInSlot(7, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
@@ -574,12 +574,12 @@ public final class DemoRegistryGameTests {
             }
             final var result = table.getResult();
             helper.assertTrue(result.is(TheKerllos.DAY_NIGHT_CYCLE.get())
-                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA1) == 2150,
-                    "昼夜轮生成品应携带 2000 供魔 + 6×25 本源结晶 = 2150 本源");
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA1) == 3150,
+                    "昼夜轮生成品应携带 2000 供魔 + 2×500 同辉锭 + 6×25 本源结晶 = 3150 本源");
             helper.assertTrue(ItemStack.matches(result, RitualRecipe.DAY_NIGHT_CYCLE.baseResult())
                             && ManaTooltipText.isManaFrameWeapon(result)
-                            && ManaTooltipText.buildLines(ManaStorage.peekItemTag(result)).get(0).getString().endsWith("2150"),
-                    "昼夜轮生样品与实际成品一致，悬浮窗应显示 2150 本源");
+                            && ManaTooltipText.buildLines(ManaStorage.peekItemTag(result)).get(0).getString().endsWith("3150"),
+                    "昼夜轮生样品与实际成品一致，悬浮窗应显示 3150 本源");
             helper.succeed();
         });
     }

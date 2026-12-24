@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBloc
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.client.ClientFourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
+import io.github.andrewnovkerllos.thekerllos.item.SourceGildedIngotItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -44,6 +45,9 @@ public class HeldItemProvider implements IBlockComponentProvider {
         tooltip.add(held.getCount() > 1
                 ? Component.literal(held.getCount() + " × ").append(held.getHoverName())
                 : held.getHoverName());
+        if (held.getItem() instanceof SourceGildedIngotItem) {
+            tooltip.add(SourceGildedIngotItem.progressLine(held));
+        }
     }
 
     private static ItemStack heldItem(final BlockEntity blockEntity) {

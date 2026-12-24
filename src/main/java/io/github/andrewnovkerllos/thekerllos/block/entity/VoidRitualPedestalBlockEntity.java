@@ -3,6 +3,10 @@ package io.github.andrewnovkerllos.thekerllos.block.entity;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.item.SourceGildedIngotItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +23,51 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class VoidRitualPedestalBlockEntity extends BlockEntity {
     private static final String TAG_HELD = "Held";
+
+    private long lastTemperingTick = Long.MIN_VALUE;
+    private long finishedAt = Long.MIN_VALUE;
+
+    public static void tickTempering(Level level, BlockPos pos, BlockState state, VoidRitualPedestalBlockEntity pedestal) {
+        if (level.isClientSide) {
+            float phase = pedestal.finishPhase(0);
+            if (phase > 0) SolarTempering.spiral(level, pos, phase);
+            else if (pedestal.finishedAt != Long.MIN_VALUE && level.getGameTime() > pedestal.finishedAt) {
+                pedestal.finishedAt = Long.MIN_VALUE;
+            }
+            return;
+        }
+        if (pedestal.held.getItem() instanceof SourceGildedIngotItem && pedestal.held.getCount() == 1
+                && !pedestal.isLocked() && level instanceof ServerLevel server) {
+            pedestal.temper(server, pos);
+        }
+    }
+
+    private void temper(ServerLevel server, BlockPos pos) {
+        if (!SolarTempering.exposed(server, pos)) return;
+        int sun = SourceGildedIngotItem.percent(held, true);
+        int moon = SourceGildedIngotItem.percent(held, false);
+        boolean continuous = lastTemperingTick == server.getGameTime() - 1;
+        lastTemperingTick = server.getGameTime();
+        if (!SolarTempering.advance(server, pos, held, continuous)) return;
+        int newSun = SourceGildedIngotItem.percent(held, true);
+        int newMoon = SourceGildedIngotItem.percent(held, false);
+        if (newSun == 100 && newMoon == 100) {
+            held = SourceGildedIngotItem.finish(held);
+            changed();
+            server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
+        } else if (sun != newSun || moon != newMoon) {
+            changed();
+        } else {
+            // 保证随时存盘，只有可见百分比变化时才同步给客户端。
+            server.getChunkAt(pos).setUnsaved(true);
+        }
+    }
+
+    public float finishPhase(float partialTick) {
+        if (finishedAt == Long.MIN_VALUE || level == null || !held.is(TheKerllos.CONFLUENCE_INGOT.get())) return 0;
+        float age = level.getGameTime() - finishedAt + partialTick;
+        return age >= 0 && age < 20 ? age / 20F : 0;
+    }
 
     private BlockPos owner;
     private UUID ritual;
@@ -45,6 +94,7 @@ public class VoidRitualPedestalBlockEntity extends BlockEntity {
     }
 
     public void reserve(BlockPos pos, UUID id, ItemStack remainder) {
+        lastTemperingTick = Long.MIN_VALUE;
         owner = pos.immutable();
         ritual = id;
         afterRitual = remainder.copy();
@@ -65,6 +115,7 @@ public class VoidRitualPedestalBlockEntity extends BlockEntity {
 
     public void setHeld(final ItemStack stack) {
         if (isLocked()) return;
+        lastTemperingTick = Long.MIN_VALUE;
         this.held = (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack.copy();
         changed();
     }
@@ -90,6 +141,8 @@ public class VoidRitualPedestalBlockEntity extends BlockEntity {
     @Override
     public void load(final CompoundTag tag) {
         super.load(tag);
+        lastTemperingTick = Long.MIN_VALUE;
+        finishedAt = Long.MIN_VALUE;
         ritual = tag.hasUUID("RitualId") ? tag.getUUID("RitualId") : null;
         owner = ritual == null ? null : BlockPos.of(tag.getLong("RitualTable"));
         afterRitual = ItemStack.of(tag.getCompound("AfterRitual"));
@@ -121,7 +174,11 @@ public class VoidRitualPedestalBlockEntity extends BlockEntity {
     @Override
     public void onDataPacket(final Connection connection, final ClientboundBlockEntityDataPacket packet) {
         if (packet.getTag() != null) {
+            boolean gilded = held.getItem() instanceof SourceGildedIngotItem;
             load(packet.getTag());
+            if (gilded && held.is(TheKerllos.CONFLUENCE_INGOT.get()) && level != null) {
+                finishedAt = level.getGameTime();
+            }
         }
     }
 }

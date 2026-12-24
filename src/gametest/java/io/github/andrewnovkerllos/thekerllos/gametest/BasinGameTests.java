@@ -637,10 +637,15 @@ public final class BasinGameTests {
                         && r.mana().getAmount() == 500 && ItemStack.matches(r.outputs().get(0),
                         SourceEnrichmentBasinBlockEntity.createTidalCrystal())),
                 "JEI 应显示海绵催化、本源结晶投入和整池消耗");
-        helper.assertTrue(recipes.size() == 8 && recipes.stream().flatMap(r -> r.items().stream())
+        helper.assertTrue(recipes.stream().anyMatch(r -> r.catalyst().isEmpty() && r.items().size() == 1
+                        && r.items().get(0).test(new ItemStack(Items.GOLD_INGOT)) && r.mana().getAmount() == 500
+                        && r.outputs().get(0).is(TheKerllos.SOURCE_GILDED_INGOT.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(r.outputs().get(0)), ManaAttribute.MANA1) == 500),
+                "镀源金锭配方无需催化剂，消耗整池本源");
+        helper.assertTrue(recipes.size() == 9 && recipes.stream().flatMap(r -> r.items().stream())
                         .allMatch(i -> !i.isEmpty() && java.util.Arrays.stream(i.getItems())
                                 .allMatch(SourceEnrichmentBasinBlockEntity::acceptsInput)),
-                "默认八项配方均有可投入的原料");
+                "默认九项配方均有可投入的原料");
         helper.assertFalse(SourceEnrichmentBasinBlockEntity.acceptsInput(new ItemStack(TheKerllos.PRIMAL_BADGE.get())),
                 "黑名单必须优先于原料登记");
         final var compost = net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES;

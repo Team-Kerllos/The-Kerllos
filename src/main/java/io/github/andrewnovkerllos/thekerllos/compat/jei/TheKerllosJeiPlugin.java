@@ -83,6 +83,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
+        registration.addIngredientInfo(TheKerllos.CONFLUENCE_INGOT.get(),
+                Component.translatable("jei.thekerllos.confluence_ingot"));
         registration.addIngredientInfo(TheKerllos.ABYSSAL_PEARL.get(),
                 Component.translatable("jei.thekerllos.abyssal_pearl"));
         registration.addRecipes(SoulSacrificeCategory.TYPE, List.of(SoulSacrificeRecipe.values()));

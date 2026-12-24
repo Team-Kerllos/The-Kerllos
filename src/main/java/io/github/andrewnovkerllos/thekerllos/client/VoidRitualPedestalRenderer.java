@@ -51,7 +51,9 @@ public class VoidRitualPedestalRenderer implements BlockEntityRenderer<VoidRitua
                 ? 0.0f : (float) (pedestal.getLevel().getGameTime() % 72000L)) + partialTick;
 
         poseStack.pushPose();
-        poseStack.translate(0.5d, HOVER_Y + Mth.sin(time * 0.05f) * 0.04d, 0.5d);
+        float lift = pedestal instanceof VoidRitualPedestalBlockEntity stand
+                ? Mth.sin(stand.finishPhase(partialTick) * Mth.PI) * 0.32F : 0;
+        poseStack.translate(0.5d, HOVER_Y + lift + Mth.sin(time * 0.05f) * 0.04d, 0.5d);
         poseStack.mulPose(Axis.YP.rotationDegrees(time * SPIN_DEGREES_PER_TICK % 360.0f));
         poseStack.scale(0.5f, 0.5f, 0.5f);
         itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLight, packedOverlay,

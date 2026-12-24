@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thekerllos:item/source_gilded_ingot"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:tempering": 0.5
+      },
+      "model": "thekerllos:item/source_gilded_ingot_sun"
+    },
+    {
+      "predicate": {
+        "thekerllos:tempering": 1
+      },
+      "model": "thekerllos:item/source_gilded_ingot_moon"
+    }
+  ]
+}

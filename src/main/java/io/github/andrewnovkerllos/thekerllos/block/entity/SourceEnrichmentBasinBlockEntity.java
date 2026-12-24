@@ -82,12 +82,8 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     }
 
     public static ItemStack createTidalCrystal() {
-        return tidalCrystalFrom(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
-    }
-
-    private static ItemStack tidalCrystalFrom(ItemStack input) {
         return ManaConservation.assemble(new ItemStack(TheKerllos.TIDAL_CRYSTAL.get()),
-                CAPACITY, 0, List.of(input));
+                CAPACITY, 0, List.of(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get())));
     }
 
     public static ItemStack createChargedDust() {
@@ -252,9 +248,11 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
                 if (convertDrop(drop, type) == 0 && !drop.isRemoved()) {
                     convertShard(drop);
                 }
+            } else if (stack.is(Items.GOLD_INGOT)) {
+                tryFullPoolInfusion(drop, TheKerllos.SOURCE_GILDED_INGOT.get());
             } else if (stack.is(TheKerllos.SOURCE_CRYSTAL.get())) {
                 if (held.is(Items.SPONGE)) {
-                    tryMakeTidalCrystal(drop);
+                    tryFullPoolInfusion(drop, TheKerllos.TIDAL_CRYSTAL.get());
                 } else if (convertDrop(drop, type) == 0 && !drop.isRemoved()) {
                     convertSourceCrystal(drop);
                 }
@@ -422,13 +420,13 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
         return 1;
     }
 
-    /** 海绵保留在置物台。未满池或出料受阻时，结晶也不参与普通投料。 */
-    private void tryMakeTidalCrystal(ItemEntity drop) {
+    /** 满池单件转化，置物台内容不消耗。未满池或出料受阻时保留原料。 */
+    private void tryFullPoolInfusion(ItemEntity drop, Item output) {
         if (basinType() != ManaAttribute.MANA1 || tank.getFluidAmount() < CAPACITY
                 || !tank.getFluid().getFluid().isSame(ManaFluids.SOURCE.source.get())) return;
         Vec3 outlet = findOutlet(0.45d);
         if (outlet == null) return;
-        ItemStack result = tidalCrystalFrom(drop.getItem());
+        ItemStack result = ManaConservation.assemble(new ItemStack(output), CAPACITY, 0, List.of(drop.getItem()));
         if (result.isEmpty()) return;
         tank.drain(CAPACITY, IFluidHandler.FluidAction.EXECUTE);
         consumeOne(drop);

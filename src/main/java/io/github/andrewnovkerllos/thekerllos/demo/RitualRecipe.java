@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.demo;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.item.SourceGildedIngotItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +61,9 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
     public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, DAY_NIGHT_CYCLE, TIDAL_OATH, VOID_BLADE);
 
     public static ItemStack displayIngredient(Item item) {
+        if (item == TheKerllos.CONFLUENCE_INGOT.get()) {
+            return SourceGildedIngotItem.infused(item);
+        }
         return item == TheKerllos.TIDAL_CRYSTAL.get()
                 ? SourceEnrichmentBasinBlockEntity.createTidalCrystal() : new ItemStack(item);
     }
