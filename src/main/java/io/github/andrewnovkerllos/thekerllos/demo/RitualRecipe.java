@@ -5,22 +5,52 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.item.SourceGildedIngotItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/** 有序核心按界面行序写满九格，空气表示空位。无序列表只写非空位，每格取一件。 */
+/**
+ * 有序核心按界面行序写满九格，空气表示空位。
+ * 当 {@code outerTag} 非空时，外围基座必须全部匹配该标签且数量等于 {@code outer.size()}；
+ * 否则无序匹配 {@code outer} 列表中的每件物品。
+ */
 public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List<Item> outer,
-                    int cost, Item result, Map<Slot, Item> remainders) {
+                    @Nullable TagKey<Item> outerTag, int cost, Item result, Map<Slot, Item> remainders) {
     public enum Area { CORE, OUTER, CORNER }
     public record Slot(Area area, int index) {}
 
+    public RitualRecipe(boolean source, boolean shaped, List<Item> core, List<Item> outer,
+                        int cost, Item result, Map<Slot, Item> remainders) {
+        this(source, shaped, core, outer, null, cost, result, remainders);
+    }
+
     // 首次交互时物品注册已完成。
+    public static final RitualRecipe VITALITY_INGOT = new RitualRecipe(true, true, List.of(
+            Items.AIR, Items.EMERALD, Items.AIR,
+            Items.EMERALD, Items.IRON_INGOT, Items.EMERALD,
+            Items.AIR, Items.EMERALD, Items.AIR),
+            Collections.nCopies(12, Items.OAK_SAPLING), ItemTags.SAPLINGS,
+            SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB,
+            TheKerllos.VITALITY_INGOT.get(),
+            Map.of(
+                    new Slot(Area.CORE, 1), Items.EMERALD,
+                    new Slot(Area.CORE, 3), Items.EMERALD,
+                    new Slot(Area.CORE, 5), Items.EMERALD,
+                    new Slot(Area.CORE, 7), Items.EMERALD));
+    public static final RitualRecipe WIND_PERCH_BOW = new RitualRecipe(true, true, List.of(
+            TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.MYSTIC_LEAF.get(), TheKerllos.SOURCE_CRYSTAL.get(),
+            TheKerllos.VITALITY_INGOT.get(), Items.BOW, TheKerllos.VITALITY_INGOT.get(),
+            TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.MYSTIC_LEAF.get(), TheKerllos.SOURCE_CRYSTAL.get()),
+            Collections.nCopies(12, Items.FEATHER), 2000,
+            TheKerllos.WIND_PERCH_BOW.get(), Map.of());
     public static final RitualRecipe TIDAL_OATH = new RitualRecipe(true, true, List.of(
             Items.AIR, TheKerllos.TIDAL_CRYSTAL.get(), Items.AIR,
             TheKerllos.ABYSSAL_PEARL.get(), Items.TRIDENT, TheKerllos.ABYSSAL_PEARL.get(),
@@ -58,11 +88,49 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                     TheKerllos.VOID_SAND_ITEM.get(), TheKerllos.VOID_SAND_ITEM.get(),
                     Items.ENDER_PEARL, Items.ENDER_PEARL, TheKerllos.VOID_SAND_ITEM.get()),
             750, TheKerllos.VOID_BLADE.get(), Map.of());
-    public static final List<RitualRecipe> ALL = List.of(ICE_BLADE, DAY_NIGHT_CYCLE, TIDAL_OATH, VOID_BLADE);
+    /** 逆命之弩虚无仪式：原版弩配方铁锭替换为魂焰锭，外围任意放置 4 块虚无黑曜石，消耗 1 罐（1000）虚无魔力。 */
+    public static final RitualRecipe FATE_CROSSBOW = new RitualRecipe(false, true, List.of(
+            Items.STICK, TheKerllos.SOUL_FLAME_INGOT.get(), Items.STICK,
+            Items.STRING, Items.TRIPWIRE_HOOK, Items.STRING,
+            Items.AIR, Items.STICK, Items.AIR),
+            List.of(
+                    TheKerllos.VOID_OBSIDIAN_ITEM.get(), Items.AIR, Items.AIR,
+                    TheKerllos.VOID_OBSIDIAN_ITEM.get(), TheKerllos.VOID_OBSIDIAN_ITEM.get(),
+                    Items.AIR, Items.AIR, TheKerllos.VOID_OBSIDIAN_ITEM.get()),
+            io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity.CAPACITY,
+            TheKerllos.FATE_CROSSBOW.get(), Map.of());
+    /** 篡位者虚无仪式：中央熔金锭/紫水晶块/镶金黑石/虚无魂晶/烈焰棒，外围 2 反应核心 + 2 虚无沙 + 4 回响碎片，耗 2000 虚无魔力。 */
+    public static final RitualRecipe USURPER = new RitualRecipe(false, true, List.of(
+            TheKerllos.MOLTEN_GOLD_INGOT.get(), Items.AMETHYST_BLOCK, TheKerllos.MOLTEN_GOLD_INGOT.get(),
+            Items.GILDED_BLACKSTONE, TheKerllos.VOID_SOUL_CRYSTAL.get(), Items.GILDED_BLACKSTONE,
+            Items.AIR, Items.BLAZE_ROD, Items.AIR),
+            List.of(
+                    TheKerllos.VOID_REACTION_CORE.get(), Items.ECHO_SHARD, Items.ECHO_SHARD,
+                    TheKerllos.VOID_SAND_ITEM.get(), TheKerllos.VOID_SAND_ITEM.get(),
+                    Items.ECHO_SHARD, Items.ECHO_SHARD, TheKerllos.VOID_REACTION_CORE.get()),
+            2 * io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity.CAPACITY,
+            TheKerllos.USURPER.get(), Map.of());
+    /** 收割者虚无仪式：中央魂焰锭/虚无反应核心/下界合金锭/下界合金锄，外围 2 凋灵头颅 + 2 虚无沙 + 4 回响碎片，耗 3000 虚无魔力。 */
+    public static final RitualRecipe REAPER = new RitualRecipe(false, true, List.of(
+            TheKerllos.SOUL_FLAME_INGOT.get(), TheKerllos.SOUL_FLAME_INGOT.get(), TheKerllos.VOID_REACTION_CORE.get(),
+            Items.AIR, Items.NETHERITE_INGOT, TheKerllos.SOUL_FLAME_INGOT.get(),
+            Items.NETHERITE_HOE, Items.AIR, Items.AIR),
+            List.of(
+                    Items.WITHER_SKELETON_SKULL, Items.ECHO_SHARD, Items.ECHO_SHARD,
+                    TheKerllos.VOID_SAND_ITEM.get(), TheKerllos.VOID_SAND_ITEM.get(),
+                    Items.ECHO_SHARD, Items.ECHO_SHARD, Items.WITHER_SKELETON_SKULL),
+            3 * io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity.CAPACITY,
+            TheKerllos.REAPER.get(), Map.of());
+    public static final List<RitualRecipe> ALL = List.of(
+            ICE_BLADE, VITALITY_INGOT, WIND_PERCH_BOW, DAY_NIGHT_CYCLE, TIDAL_OATH,
+            VOID_BLADE, FATE_CROSSBOW, USURPER, REAPER);
 
     public static ItemStack displayIngredient(Item item) {
         if (item == TheKerllos.CONFLUENCE_INGOT.get()) {
             return SourceGildedIngotItem.infused(item);
+        }
+        if (item == TheKerllos.VITALITY_INGOT.get()) {
+            return VITALITY_INGOT.baseResult();
         }
         return item == TheKerllos.TIDAL_CRYSTAL.get()
                 ? SourceEnrichmentBasinBlockEntity.createTidalCrystal() : new ItemStack(item);
@@ -94,11 +162,24 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
         } else if (!unordered(core, grid)) {
             return false;
         }
-        return unordered(outer, ring);
+        return outerTag != null ? matchesTag(outerTag, outer.size(), ring) : unordered(outer, ring);
+    }
+
+    private static boolean matchesTag(TagKey<Item> tag, int expectedCount, List<ItemStack> slots) {
+        if (slots.size() != expectedCount) return false;
+        for (ItemStack stack : slots) {
+            if (stack.isEmpty() || !stack.is(tag)) return false;
+        }
+        return true;
     }
 
     private static boolean unordered(List<Item> required, List<ItemStack> slots) {
-        List<Item> missing = new ArrayList<>(required);
+        List<Item> missing = new ArrayList<>();
+        for (Item item : required) {
+            if (item != Items.AIR) {
+                missing.add(item);
+            }
+        }
         for (ItemStack stack : slots) {
             if (!stack.isEmpty() && !missing.remove(stack.getItem())) return false;
         }

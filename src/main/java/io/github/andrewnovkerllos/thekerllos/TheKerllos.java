@@ -116,6 +116,9 @@ public final class TheKerllos {
     public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingSmeltingRecipe>>
             MANA_INHERITING_SMELTING = RECIPE_SERIALIZERS.register("mana_inheriting_smelting",
             io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingSmeltingRecipe.Serializer::new);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingBlastingRecipe>>
+            MANA_INHERITING_BLASTING = RECIPE_SERIALIZERS.register("mana_inheriting_blasting",
+            io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingBlastingRecipe.Serializer::new);
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<?>>
             TRUNK_PLACER_TYPES = DeferredRegister.create(Registries.TRUNK_PLACER_TYPE, MODID);
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType<io.github.andrewnovkerllos.thekerllos.worldgen.SourceTreeTrunkPlacer>>
@@ -822,12 +825,12 @@ public final class TheKerllos {
                         output.accept(PRIMAL_BADGE.get());
                         output.accept(RitualRecipe.ICE_BLADE.baseResult());
                         output.accept(RitualRecipe.VOID_BLADE.baseResult());
-                        output.accept(USURPER.get());
-                        output.accept(REAPER.get());
+                        output.accept(RitualRecipe.USURPER.baseResult());
+                        output.accept(RitualRecipe.REAPER.baseResult());
                         output.accept(RitualRecipe.DAY_NIGHT_CYCLE.baseResult());
                         output.accept(RitualRecipe.TIDAL_OATH.baseResult());
-                        output.accept(FATE_CROSSBOW.get());
-                        output.accept(WIND_PERCH_BOW.get());
+                        output.accept(RitualRecipe.FATE_CROSSBOW.baseResult());
+                        output.accept(RitualRecipe.WIND_PERCH_BOW.baseResult());
                         output.accept(GRAVITY_STAFF.get());
                         output.accept(CREATIVE_GRAVITY_STAFF.get());
                         output.accept(HEART_OF_ANCIENT_PLANTS.get());

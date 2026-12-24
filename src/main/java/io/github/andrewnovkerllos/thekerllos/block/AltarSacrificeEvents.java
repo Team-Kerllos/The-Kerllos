@@ -46,6 +46,8 @@ public final class AltarSacrificeEvents {
     public static final int TANK_SEARCH_RADIUS = 4;
     /** 单次献祭注入的虚无魔力（mB）。 */
     public static final int VOID_MB_PER_SACRIFICE = 50;
+    /** 献祭台每次运行掉落虚无魂晶的概率（1%）。 */
+    public static final float VOID_SOUL_CRYSTAL_DROP_CHANCE = 0.01f;
 
     private static final double BASE_RADIUS_SQR = (double) ALTAR_RADIUS * ALTAR_RADIUS;
     private static final double FORMED_RADIUS_SQR = FORMED_ALTAR_RADIUS * FORMED_ALTAR_RADIUS;
@@ -172,9 +174,10 @@ public final class AltarSacrificeEvents {
         return null;
     }
 
-    /** 选一座罐（优先沿用已锁定的），发射物理化虚无魔力脉冲飞向目标储罐。 */
+    /** 选一座罐（优先沿用已锁定的），发射物理化虚无魔力脉冲飞向目标储罐，并按 1% 概率在周围掉落虚无魂晶。 */
     public static void sacrifice(final ServerLevel level, final BlockPos altarPos,
                                  final VoidSacrificeAltarBlockEntity altar) {
+        tryDropVoidSoulCrystal(level, altarPos, level.random.nextFloat());
         final double sx = altarPos.getX() + 0.5d;
         final double sy = altarPos.getY() + VoidManaBurstEntity.LAUNCH_Y_OFFSET;
         final double sz = altarPos.getZ() + 0.5d;
@@ -187,6 +190,20 @@ public final class AltarSacrificeEvents {
         final VoidManaBurstEntity burst = new VoidManaBurstEntity(
                 level, altarPos, tank.getBlockPos(), VOID_MB_PER_SACRIFICE);
         level.addFreshEntity(burst);
+    }
+
+    /** 若掷骰命中 {@value #VOID_SOUL_CRYSTAL_DROP_CHANCE}，则在献祭台周围掉落 1 枚虚无魂晶。 */
+    public static boolean tryDropVoidSoulCrystal(final ServerLevel level, final BlockPos altarPos, final float roll) {
+        if (roll >= VOID_SOUL_CRYSTAL_DROP_CHANCE) {
+            return false;
+        }
+        final double x = altarPos.getX() + 0.5d + (level.random.nextDouble() - 0.5d) * 1.2d;
+        final double y = altarPos.getY() + 1.05d;
+        final double z = altarPos.getZ() + 0.5d + (level.random.nextDouble() - 0.5d) * 1.2d;
+        final var drop = new net.minecraft.world.entity.item.ItemEntity(
+                level, x, y, z, new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get()));
+        drop.setDefaultPickUpDelay();
+        return level.addFreshEntity(drop);
     }
 
     /**

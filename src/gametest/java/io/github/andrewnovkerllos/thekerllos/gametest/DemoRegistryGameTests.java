@@ -1498,4 +1498,211 @@ public final class DemoRegistryGameTests {
                 "Breaking a required block must immediately deactivate source crown particles");
         helper.succeed();
     }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void vitalityIngotRitualAcceptsAnySaplingsAndPreservesEmeralds(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "应能搭建本源阵");
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        final var grid = table.getItems();
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "vitality-ritual"));
+        player.setShiftKeyDown(true);
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        final var staffMana = ManaStorage.itemTag(staff);
+        ManaStorage.set(staffMana, ManaAttribute.MANA1, 10);
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        final Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+
+        // 中央铁锭，上下左右绿宝石（其中槽 1 携带 50 点本源用于验证不吸收且原样返还）。
+        final var manaEmerald = new ItemStack(Items.EMERALD);
+        ManaStorage.set(ManaStorage.itemTag(manaEmerald), ManaAttribute.MANA1, 50);
+        grid.setStackInSlot(1, manaEmerald);
+        grid.setStackInSlot(3, new ItemStack(Items.EMERALD));
+        grid.setStackInSlot(4, new ItemStack(Items.IRON_INGOT));
+        grid.setStackInSlot(5, new ItemStack(Items.EMERALD));
+        grid.setStackInSlot(7, new ItemStack(Items.EMERALD));
+
+        // 外围 12 格混放任意树苗（含本源树苗）。
+        final var saplings = java.util.List.of(
+                Items.OAK_SAPLING, Items.SPRUCE_SAPLING, Items.BIRCH_SAPLING, Items.JUNGLE_SAPLING,
+                Items.ACACIA_SAPLING, Items.DARK_OAK_SAPLING, Items.MANGROVE_PROPAGULE, Items.CHERRY_SAPLING,
+                TheKerllos.SOURCE_SAPLING_ITEM.get(), Items.OAK_SAPLING, Items.SPRUCE_SAPLING, Items.BIRCH_SAPLING);
+        final var outerOffsets = SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS;
+        for (int i = 0; i < outerOffsets.length; i++) {
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outerOffsets[i]))
+                    .setHeld(new ItemStack(saplings.get(i)));
+        }
+
+        // 将一格树苗换成木棍时不得启动。
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outerOffsets[0]))
+                .setHeld(new ItemStack(Items.STICK));
+        use.run();
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(staffMana, ManaAttribute.MANA1) == 10,
+                "外围混入非树苗物品时不得启动生机锭仪式");
+
+        // 恢复树苗；四角为空时（缺少 1 个本源结晶共 25 点）不得启动。
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(outerOffsets[0]))
+                .setHeld(new ItemStack(saplings.get(0)));
+        use.run();
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(staffMana, ManaAttribute.MANA1) == 10,
+                "生机锭仪式四角缺少 25 点本源（1 颗本源结晶）时不得启动");
+
+        // 在一处角位放置 1 颗本源结晶（25 点本源）即可启动，法杖另扣 5 mB。
+        final var cornerPedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(
+                level, pos.offset(SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS[0]));
+        cornerPedestal.setHeld(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        use.run();
+        helper.assertTrue(table.isBusy() && ManaStorage.get(staffMana, ManaAttribute.MANA1) == 5,
+                "任意树苗组合与 1 颗本源结晶应能启动生机锭仪式并扣除法杖 5 mB");
+
+        io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
+            final var result = table.getResult();
+            helper.assertTrue(result.is(TheKerllos.VITALITY_INGOT.get()) && result.getCount() == 1
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA1) == 25
+                            && ManaStorage.total(ManaStorage.peekItemTag(result)) == 25L
+                            && ItemStack.matches(result, RitualRecipe.VITALITY_INGOT.baseResult()),
+                    "生机锭成品应携带 1 颗本源结晶的 25 点本源，且不得重复吸收绿宝石魔力");
+            helper.assertTrue(!cornerPedestal.isLocked() && cornerPedestal.getHeld().isEmpty(),
+                    "角位本源结晶应耗尽销毁");
+            for (int slot : new int[]{1, 3, 5, 7}) {
+                helper.assertTrue(grid.getStackInSlot(slot).is(Items.EMERALD)
+                                && grid.getStackInSlot(slot).getCount() == 1,
+                        "仪式结束后槽位 " + slot + " 的绿宝石必须留在主方块内");
+            }
+            helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(grid.getStackInSlot(1)), ManaAttribute.MANA1) == 50,
+                    "返还的绿宝石必须保留原本的魔力与 NBT");
+            helper.assertTrue(grid.getStackInSlot(4).isEmpty(), "中央铁锭必须被消耗");
+            for (var offset : outerOffsets) {
+                final var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗全部外围树苗");
+            }
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void windPerchBowRitualChecksLayoutAndMana(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(SourceRitualArrayMultiblock.buildInWorld(level, pos).success(), "应能搭建本源阵");
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        final var grid = table.getItems();
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "windperch-ritual"));
+        player.setShiftKeyDown(true);
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        final var staffMana = ManaStorage.itemTag(staff);
+        ManaStorage.set(staffMana, ManaAttribute.MANA1, 10);
+        final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        final Runnable use = () -> staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+
+        // 四角本源结晶，上下魔力秘叶，左右生机锭，正中弓。
+        grid.setStackInSlot(0, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(1, new ItemStack(TheKerllos.MYSTIC_LEAF.get()));
+        grid.setStackInSlot(2, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(3, RitualRecipe.VITALITY_INGOT.baseResult());
+        grid.setStackInSlot(4, new ItemStack(Items.BOW));
+        grid.setStackInSlot(5, RitualRecipe.VITALITY_INGOT.baseResult());
+        grid.setStackInSlot(6, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+        grid.setStackInSlot(7, new ItemStack(TheKerllos.MYSTIC_LEAF.get()));
+        grid.setStackInSlot(8, new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+
+        final var outerOffsets = SourceRitualArrayMultiblock.MAPPED_PEDESTAL_OFFSETS;
+        for (var offset : outerOffsets) {
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset))
+                    .setHeld(new ItemStack(Items.FEATHER));
+        }
+
+        // 1999 本源不足 2000，不得启动。
+        final var corners = SourceRitualArrayMultiblock.CORNER_PEDESTAL_OFFSETS;
+        for (int i = 0; i < 3; i++) {
+            TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(corners[i]))
+                    .setHeld(io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity.createChargedDust());
+        }
+        final var shortCarrier = new ItemStack(Items.STICK);
+        ManaStorage.set(ManaStorage.itemTag(shortCarrier), ManaAttribute.MANA1, 499);
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(corners[3])).setHeld(shortCarrier);
+        use.run();
+        helper.assertTrue(!table.isBusy() && ManaStorage.get(staffMana, ManaAttribute.MANA1) == 10,
+                "四角本源不足 2000 时不得启动风栖弦仪式");
+
+        // 补齐 4 个充能萤红混合粉（共 2000 本源）。
+        TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(corners[3]))
+                .setHeld(io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity.createChargedDust());
+        use.run();
+        helper.assertTrue(table.isBusy() && ManaStorage.get(staffMana, ManaAttribute.MANA1) == 5,
+                "风栖弦本源仪式应成功启动并仅扣除法杖 5 mB");
+
+        io.github.andrewnovkerllos.thekerllos.demo.DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
+            final var result = table.getResult();
+            final var base = RitualRecipe.WIND_PERCH_BOW.baseResult();
+            helper.assertTrue(result.is(TheKerllos.WIND_PERCH_BOW.get()) && result.getCount() == 1
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA1) == 2150
+                            && ItemStack.matches(result, base),
+                    "风栖弦标准成品应携带 2000 + 4×25 + 2×25 = 2150 点本源");
+            final var tab = TheKerllos.KERLLOS_TAB.get();
+            tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                    level.enabledFeatures(), true, level.registryAccess()));
+            helper.assertTrue(tab.getDisplayItems().stream()
+                            .anyMatch(stack -> stack.is(TheKerllos.WIND_PERCH_BOW.get())
+                                    && ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA1) == 2150),
+                    "创造栏中的风栖弦应携带标准 2150 点本源");
+            for (var offset : corners) {
+                final var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "4 个充能萤红混合粉耗尽销毁");
+            }
+            for (var offset : outerOffsets) {
+                final var pedestal = TheKerllos.SOURCE_RITUAL_PEDESTAL_BE.get().getBlockEntity(level, pos.offset(offset));
+                helper.assertTrue(!pedestal.isLocked() && pedestal.getHeld().isEmpty(), "完成时消耗全部羽毛");
+            }
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void soulCampfireCooksIronIngotIntoSoulFlameIngot(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var normalPos = helper.absolutePos(new BlockPos(1, 2, 2));
+        final var soulPos = helper.absolutePos(new BlockPos(3, 2, 2));
+        helper.setBlock(new BlockPos(1, 2, 2), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 2, 2), net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE.defaultBlockState());
+
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "soul-cook"));
+        final var ironForNormal = new ItemStack(Items.IRON_INGOT);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ironForNormal);
+        final var normalHit = new BlockHitResult(Vec3.atCenterOf(normalPos), net.minecraft.core.Direction.UP, normalPos, false);
+        final var normalEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, normalPos, normalHit);
+        MinecraftForge.EVENT_BUS.post(normalEvent);
+        helper.assertFalse(normalEvent.isCanceled(), "普通营火不得接收铁锭营火摄魂");
+
+        final var ironForSoul = new ItemStack(Items.IRON_INGOT, 2);
+        ManaStorage.set(ManaStorage.itemTag(ironForSoul), ManaAttribute.MANA2, 33);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ironForSoul);
+        final var soulHit = new BlockHitResult(Vec3.atCenterOf(soulPos), net.minecraft.core.Direction.UP, soulPos, false);
+        final var soulEvent = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, soulPos, soulHit);
+        MinecraftForge.EVENT_BUS.post(soulEvent);
+        helper.assertTrue(soulEvent.isCanceled() && player.getMainHandItem().getCount() == 1,
+                "灵魂营火应接收 1 枚铁锭");
+
+        final var campfire = (net.minecraft.world.level.block.entity.CampfireBlockEntity) level.getBlockEntity(soulPos);
+        final var soulState = level.getBlockState(soulPos);
+        for (int t = 0; t < io.github.andrewnovkerllos.thekerllos.recipe.SoulCampfireCooking.COOK_TIME; t++) {
+            net.minecraft.world.level.block.entity.CampfireBlockEntity.cookTick(level, soulPos, soulState, campfire);
+        }
+        helper.assertTrue(campfire.getItems().get(0).isEmpty(), "烘烤完成后应清空营火槽位");
+        final var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2),
+                e -> e.getItem().is(TheKerllos.SOUL_FLAME_INGOT.get()));
+        helper.assertTrue(drops.size() == 1
+                        && ManaStorage.get(ManaStorage.peekItemTag(drops.get(0).getItem()), ManaAttribute.MANA2) == 33,
+                "灵魂营火烘烤铁锭应产出魂焰锭并保留原料魔力");
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+        player.discard();
+        helper.succeed();
+    }
 }

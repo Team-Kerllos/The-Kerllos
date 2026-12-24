@@ -96,7 +96,29 @@ public final class RitualCrafting {
                 fail(player, source ? "insufficient_source" : "insufficient_void");
                 return;
             }
-            var product = recipe.assemble(slots.subList(0, size + outer.length));
+            // 同槽原位返还的物品（如生机锭仪式中的绿宝石）不参与魔力吸收，结束后原样放回（保留 NBT）。
+            final Map<Integer, ItemStack> retained = new HashMap<>();
+            for (var entry : recipe.remainders().entrySet()) {
+                final var area = entry.getKey().area();
+                if (area == RitualRecipe.Area.CORNER) continue;
+                final int index = entry.getKey().index();
+                final int physical = (area == RitualRecipe.Area.CORE ? 0 : size) + index;
+                if (physical >= 0 && physical < size + outer.length) {
+                    final ItemStack existing = slots.get(physical);
+                    if (!existing.isEmpty() && existing.is(entry.getValue())) {
+                        final ItemStack single = existing.copy();
+                        single.setCount(1);
+                        retained.put(physical, single);
+                    }
+                }
+            }
+            final var consumed = new ArrayList<ItemStack>(size + outer.length);
+            for (int i = 0; i < size + outer.length; i++) {
+                if (!retained.containsKey(i)) {
+                    consumed.add(slots.get(i));
+                }
+            }
+            var product = recipe.assemble(consumed);
             if (product.isEmpty()) {
                 fail(player, "output_mana_overflow");
                 return;
@@ -125,7 +147,8 @@ public final class RitualCrafting {
                     case OUTER -> size;
                     case CORNER -> size + outer.length;
                 };
-                pending.put(base + index, new ItemStack(entry.getValue()));
+                final int physical = base + index;
+                pending.put(physical, retained.getOrDefault(physical, new ItemStack(entry.getValue())));
             }
             var actualDrains = executeTankDrains(level, plannedTanks);
             var ritual = table.beginRitual(product, inputs, pending, actualDrains);

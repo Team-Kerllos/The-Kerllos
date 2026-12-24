@@ -140,6 +140,197 @@ public final class VoidRitualGameTests {
         });
     }
 
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void fateCrossbowVoidRitualChecksLayoutAndFullTankCost(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        final var core = table.getItems();
+        // 原版弩摆位，铁锭替换为魂焰锭。
+        core.setStackInSlot(0, new ItemStack(Items.STICK));
+        core.setStackInSlot(1, new ItemStack(TheKerllos.SOUL_FLAME_INGOT.get()));
+        core.setStackInSlot(2, new ItemStack(Items.STICK));
+        core.setStackInSlot(3, new ItemStack(Items.STRING));
+        core.setStackInSlot(4, new ItemStack(Items.TRIPWIRE_HOOK));
+        core.setStackInSlot(5, new ItemStack(Items.STRING));
+        core.setStackInSlot(7, new ItemStack(Items.STICK));
+
+        // 任意 4 座外围基座放虚无黑曜石，其余 4 座留空。
+        final var offsets = VoidRitualArrayMultiblock.PEDESTAL_OFFSETS;
+        final int[] chosen = {1, 2, 5, 6};
+        for (int idx : chosen) {
+            ((VoidRitualPedestalBlockEntity) level.getBlockEntity(pos.offset(offsets[idx])))
+                    .setHeld(new ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
+        }
+
+        final var tank = (VoidManaTankBlockEntity) level.getBlockEntity(pos.offset(VoidRitualArrayMultiblock.TANK_OFFSETS[0]));
+        tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 999), IFluidHandler.FluidAction.EXECUTE);
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "fate-ritual"));
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA2, 10);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+
+        RitualCrafting.start(level, table, player);
+        helper.assertTrue(!table.isBusy() && tank.getFluid().getAmount() == 999, "虚无魔力不足一整罐 1000 时不得启动逆命之弩仪式");
+
+        tank.fill(new FluidStack(ManaFluids.VOID.source.get(), 1), IFluidHandler.FluidAction.EXECUTE);
+        RitualCrafting.start(level, table, player);
+        helper.assertTrue(table.isBusy() && tank.getFluid().isEmpty()
+                        && ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA2) == 5,
+                "凑满一整罐 1000 虚无魔力应启动逆命之弩仪式并另扣法杖 5 mB");
+
+        DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 96);
+        helper.runAfterDelay(6, () -> {
+            final var result = table.getResult();
+            final var base = RitualRecipe.FATE_CROSSBOW.baseResult();
+            helper.assertTrue(result.is(TheKerllos.FATE_CROSSBOW.get())
+                            && ManaStorage.get(ManaStorage.peekItemTag(result), ManaAttribute.MANA2) == 1000
+                            && ItemStack.matches(result, base),
+                    "逆命之弩成品与 JEI 标准产物应携带 1000 点虚无魔力");
+            final var tab = TheKerllos.KERLLOS_TAB.get();
+            tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                    level.enabledFeatures(), true, level.registryAccess()));
+            helper.assertTrue(tab.getDisplayItems().stream()
+                            .anyMatch(stack -> stack.is(TheKerllos.FATE_CROSSBOW.get())
+                                    && ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA2) == 1000),
+                    "创造栏中的逆命之弩应携带 1000 点虚无魔力");
+            for (int idx : chosen) {
+                final var ped = (VoidRitualPedestalBlockEntity) level.getBlockEntity(pos.offset(offsets[idx]));
+                helper.assertTrue(!ped.isLocked() && ped.getHeld().isEmpty(), "完成时消耗 4 块虚无黑曜石");
+            }
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "small_arena", timeoutTicks = 40)
+    public static void moltenGoldBlastingCrystalDropAndAllWeaponRitualsAudit(final GameTestHelper helper) {
+        final var level = helper.getLevel();
+        final var recipeManager = level.getRecipeManager();
+
+        // 1. 熔金锭必须仅在高炉生效，普通熔炉不得匹配，且继承金锭魔力。
+        final var gold = new ItemStack(Items.GOLD_INGOT);
+        ManaStorage.set(ManaStorage.itemTag(gold), ManaAttribute.MANA1, 40);
+        final var container = new net.minecraft.world.SimpleContainer(gold);
+        helper.assertTrue(recipeManager.getRecipeFor(
+                        net.minecraft.world.item.crafting.RecipeType.SMELTING, container, level)
+                        .stream().noneMatch(r -> r.getResultItem(level.registryAccess()).is(TheKerllos.MOLTEN_GOLD_INGOT.get())),
+                "普通熔炉不得把金锭烧成熔金锭");
+        final var blasting = recipeManager.getRecipeFor(
+                net.minecraft.world.item.crafting.RecipeType.BLASTING, container, level);
+        helper.assertTrue(blasting.isPresent(), "高炉应存在金锭煅烧为熔金锭的配方");
+        final var molten = blasting.get().assemble(container, level.registryAccess());
+        helper.assertTrue(molten.is(TheKerllos.MOLTEN_GOLD_INGOT.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(molten), ManaAttribute.MANA1) == 40,
+                "高炉煅烧熔金锭应保留金锭魔力");
+
+        // 2. 虚无献祭台 1% 概率掉落虚无魂晶。
+        final var dropPos = helper.absolutePos(new BlockPos(3, 2, 3));
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents
+                .tryDropVoidSoulCrystal(level, dropPos, 0.01f), "掷骰 >= 0.01 不得掉落虚无魂晶");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.AltarSacrificeEvents
+                .tryDropVoidSoulCrystal(level, dropPos, 0.005f), "掷骰 < 0.01 应掉落虚无魂晶");
+        final var crystalDrops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(dropPos).inflate(2),
+                e -> e.getItem().is(TheKerllos.VOID_SOUL_CRYSTAL.get()));
+        helper.assertTrue(crystalDrops.size() == 1, "献祭台周围应恰好生成 1 枚虚无魂晶");
+        crystalDrops.forEach(net.minecraft.world.entity.Entity::discard);
+
+        // 3. 检查全部仪式配方的槽位尺寸、JEI 标准产物魔力、光效边框及创造栏同步。
+        final var tab = TheKerllos.KERLLOS_TAB.get();
+        tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
+                level.enabledFeatures(), true, level.registryAccess()));
+        final var displayItems = tab.getDisplayItems();
+        for (final var recipe : RitualRecipe.ALL) {
+            final int expectedOuter = recipe.source() ? 12 : 8;
+            helper.assertTrue(recipe.core().size() == 9 && recipe.outer().size() == expectedOuter,
+                    "仪式配方槽位尺寸与界面不符：" + recipe.result());
+            final var base = recipe.baseResult();
+            helper.assertTrue(!base.isEmpty() && base.is(recipe.result()),
+                    "仪式配方 JEI 标准产物异常：" + recipe.result());
+            if (recipe.result() != TheKerllos.VITALITY_INGOT.get()) {
+                helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.isManaFrameWeapon(base)
+                                && !io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum.from(
+                                        ManaStorage.peekItemTag(base), false).isEmpty()
+                                && !io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildAnimatedLines(
+                                        ManaStorage.peekItemTag(base), false, 0L).isEmpty(),
+                        "武器标准产物应触发流光边框与魔力提示：" + recipe.result());
+                helper.assertTrue(displayItems.stream().anyMatch(stack -> ItemStack.matches(stack, base)),
+                        "创造栏武器样品应与 JEI 标准产物一致：" + recipe.result());
+            }
+        }
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.USURPER.baseResult()),
+                        ManaAttribute.MANA2) == 2000
+                        && ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.REAPER.baseResult()),
+                        ManaAttribute.MANA2) == 3000,
+                "篡位者与收割者标准成品应分别携带 2000 与 3000 虚无魔力");
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.DAY_NIGHT_CYCLE.baseResult()),
+                        ManaAttribute.MANA1) == 3150
+                        && ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.TIDAL_OATH.baseResult()),
+                        ManaAttribute.MANA1) == 1550
+                        && ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.WIND_PERCH_BOW.baseResult()),
+                        ManaAttribute.MANA1) == 2150
+                        && ManaStorage.get(ManaStorage.peekItemTag(RitualRecipe.ICE_BLADE.baseResult()),
+                        ManaAttribute.MANA1) == 100,
+                "本源武器标准成品魔力数值应与配方守恒一致");
+
+        // 4. 实际启动并完成篡位者（2000）与收割者（3000）虚无仪式。
+        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
+        final var table = DemoCraftingBlockEntity.at(level, pos);
+        final var core = table.getItems();
+        for (int i = 0; i < 9; i++) core.setStackInSlot(i, new ItemStack(RitualRecipe.USURPER.core().get(i)));
+        final var offsets = VoidRitualArrayMultiblock.PEDESTAL_OFFSETS;
+        for (int i = 0; i < 8; i++) {
+            ((VoidRitualPedestalBlockEntity) level.getBlockEntity(pos.offset(offsets[i])))
+                    .setHeld(new ItemStack(RitualRecipe.USURPER.outer().get(i)));
+        }
+        final var tank0 = (VoidManaTankBlockEntity) level.getBlockEntity(pos.offset(VoidRitualArrayMultiblock.TANK_OFFSETS[0]));
+        final var tank1 = (VoidManaTankBlockEntity) level.getBlockEntity(pos.offset(VoidRitualArrayMultiblock.TANK_OFFSETS[1]));
+        final var tank2 = (VoidManaTankBlockEntity) level.getBlockEntity(pos.offset(VoidRitualArrayMultiblock.TANK_OFFSETS[2]));
+        tank0.fill(new FluidStack(ManaFluids.VOID.source.get(), 1000), IFluidHandler.FluidAction.EXECUTE);
+        tank1.fill(new FluidStack(ManaFluids.VOID.source.get(), 999), IFluidHandler.FluidAction.EXECUTE);
+        final var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "void-usurper"));
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA2, 10);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        RitualCrafting.start(level, table, player);
+        helper.assertTrue(!table.isBusy(), "虚无魔力 1999 不足 2000 时不得启动篡位者仪式");
+        tank1.fill(new FluidStack(ManaFluids.VOID.source.get(), 1), IFluidHandler.FluidAction.EXECUTE);
+        RitualCrafting.start(level, table, player);
+        helper.assertTrue(table.isBusy() && tank0.getFluid().isEmpty() && tank1.getFluid().isEmpty(),
+                "凑满 2000 虚无魔力应启动篡位者仪式并抽空两罐");
+        DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 100);
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(ItemStack.matches(table.getResult(), RitualRecipe.USURPER.baseResult()),
+                    "篡位者成品应与 JEI 标准产物一致（2000 虚无）");
+            table.takeResult();
+            for (int i = 0; i < 9; i++) core.setStackInSlot(i, new ItemStack(RitualRecipe.REAPER.core().get(i)));
+            for (int i = 0; i < 8; i++) {
+                ((VoidRitualPedestalBlockEntity) level.getBlockEntity(pos.offset(offsets[i])))
+                        .setHeld(new ItemStack(RitualRecipe.REAPER.outer().get(i)));
+            }
+            tank0.fill(new FluidStack(ManaFluids.VOID.source.get(), 1000), IFluidHandler.FluidAction.EXECUTE);
+            tank1.fill(new FluidStack(ManaFluids.VOID.source.get(), 1000), IFluidHandler.FluidAction.EXECUTE);
+            tank2.fill(new FluidStack(ManaFluids.VOID.source.get(), 999), IFluidHandler.FluidAction.EXECUTE);
+            RitualCrafting.start(level, table, player);
+            helper.assertTrue(!table.isBusy(), "虚无魔力 2999 不足 3000 时不得启动收割者仪式");
+            tank2.fill(new FluidStack(ManaFluids.VOID.source.get(), 1), IFluidHandler.FluidAction.EXECUTE);
+            RitualCrafting.start(level, table, player);
+            helper.assertTrue(table.isBusy() && tank0.getFluid().isEmpty()
+                            && tank1.getFluid().isEmpty() && tank2.getFluid().isEmpty(),
+                    "凑满 3000 虚无魔力应启动收割者仪式并抽空三罐");
+            DemoRitualTestAccess.advanceRitualTicks(level, pos, table, 100);
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(ItemStack.matches(table.getResult(), RitualRecipe.REAPER.baseResult()),
+                        "收割者成品应与 JEI 标准产物一致（3000 虚无）");
+                player.discard();
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "small_arena", timeoutTicks = 25)
     public static void unorderedTankPaymentAndRemainders(GameTestHelper helper) {
         var level = helper.getLevel();

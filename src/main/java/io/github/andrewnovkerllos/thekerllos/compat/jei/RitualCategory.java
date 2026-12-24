@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 
 import static mezz.jei.api.recipe.RecipeIngredientRole.*;
 
@@ -64,8 +65,12 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
                 var list = inner ? recipe.core() : recipe.outer();
                 int index = inner ? core++ : outer++;
                 if (index < list.size() && list.get(index) != Items.AIR) {
-                    builder.addSlot(INPUT, x(col) + 1, 4 + row * grid.stepY())
-                            .addItemStack(RitualRecipe.displayIngredient(list.get(index)));
+                    var slot = builder.addSlot(INPUT, x(col) + 1, 4 + row * grid.stepY());
+                    if (!inner && recipe.outerTag() != null) {
+                        slot.addIngredients(Ingredient.of(recipe.outerTag()));
+                    } else {
+                        slot.addItemStack(RitualRecipe.displayIngredient(list.get(index)));
+                    }
                 }
             }
         }

@@ -73,6 +73,7 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(
                 new ManaAbsorptionCategory(gui),
                 new SoulSacrificeCategory(gui),
+                new SoulCampfireCategory(gui),
                 new WorldProcessCategory(gui, WorldProcessCategory.PRODUCTION, TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get()),
                 new WorldProcessCategory(gui, WorldProcessCategory.PREPARATION, TheKerllos.REDGLOW_SUSPENSION_CAULDRON_ITEM.get()),
                 new WorldProcessCategory(gui, WorldProcessCategory.CRYSTALLIZATION, TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get()));
@@ -87,7 +88,10 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
                 Component.translatable("jei.thekerllos.confluence_ingot"));
         registration.addIngredientInfo(TheKerllos.ABYSSAL_PEARL.get(),
                 Component.translatable("jei.thekerllos.abyssal_pearl"));
+        registration.addIngredientInfo(TheKerllos.VOID_SOUL_CRYSTAL.get(),
+                Component.translatable("jei.thekerllos.void_soul_crystal"));
         registration.addRecipes(SoulSacrificeCategory.TYPE, List.of(SoulSacrificeRecipe.values()));
+        registration.addRecipes(SoulCampfireCategory.TYPE, List.of(SoulCampfireCategory.Recipe.soulFlameIngot()));
         registration.addRecipes(ManaAbsorptionCategory.RECIPE_TYPE,
                 ManaAbsorptionRecipe.recipes());
         registration.addRecipes(WorldProcessCategory.PRODUCTION, WorldProcessCategory.production());
@@ -102,6 +106,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalysts(SoulSacrificeCategory.TYPE,
                 TheKerllos.VOID_SACRIFICE_ALTAR_ITEM.get(), TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get());
+        registration.addRecipeCatalysts(SoulCampfireCategory.TYPE,
+                net.minecraft.world.item.Items.SOUL_CAMPFIRE);
         registration.addRecipeCatalysts(ManaAbsorptionCategory.RECIPE_TYPE,
                 TheKerllos.SOURCE_ENRICHMENT_BASIN_ITEM.get());
         registration.addRecipeCatalysts(WorldProcessCategory.PRODUCTION,
