@@ -47,12 +47,15 @@ public final class EtchingData {
     private EtchingData() {
     }
 
-    /** 返回当前轮次标识（STAGE α / β / γ / ε，用尽后返回 STAGE MAX）。 */
+    /**
+     * 返回当前已完成蚀刻对应的 STAGE 标识：
+     * 无刻印（0 次）不显示 STAGE（返回空串）；第 1/2/3/4 次蚀刻依次对应 STAGE α / β / γ / ε。
+     */
     public static String stageLabel(final int used, final int maxOpportunities) {
-        if (used >= maxOpportunities) {
-            return "STAGE MAX";
+        if (used <= 0) {
+            return "";
         }
-        final int idx = Math.max(0, Math.min(used, STAGE_SYMBOLS.length - 1));
+        final int idx = Math.max(0, Math.min(used - 1, STAGE_SYMBOLS.length - 1));
         return "STAGE " + STAGE_SYMBOLS[idx];
     }
 

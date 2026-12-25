@@ -187,27 +187,29 @@ public final class ManaTooltip {
             }
         }
         final var etchedIds = EtchingData.peekAppliedIds(event.getItemStack());
-        if (!etchedIds.isEmpty()) {
-            final int used = EtchingData.opportunitiesUsed(event.getItemStack());
+        final int used = EtchingData.opportunitiesUsed(event.getItemStack());
+        if (!etchedIds.isEmpty() && used > 0) {
             final int maxOpp = EtchingTargets.maxOpportunities(event.getItemStack());
             final String stage = EtchingData.stageLabel(used, maxOpp);
-            if (Screen.hasControlDown()) {
-                event.getToolTip().add(Component.translatable(
-                        "tooltip.thekerllos.etching.header", stage, used, maxOpp, etchedIds.size())
-                        .withStyle(ChatFormatting.GOLD));
-                for (final String id : etchedIds) {
-                    final EtchingInscription ins = EtchingRegistry.get(id);
-                    if (ins != null) {
-                        event.getToolTip().add(Component.literal("· ").withStyle(ChatFormatting.DARK_GRAY)
-                                .append(ins.displayName())
-                                .append(Component.literal(" — ").withStyle(ChatFormatting.DARK_GRAY))
-                                .append(ins.description()));
+            if (!stage.isEmpty()) {
+                if (Screen.hasControlDown()) {
+                    event.getToolTip().add(Component.translatable(
+                            "tooltip.thekerllos.etching.header", stage, used, maxOpp, etchedIds.size())
+                            .withStyle(ChatFormatting.GOLD));
+                    for (final String id : etchedIds) {
+                        final EtchingInscription ins = EtchingRegistry.get(id);
+                        if (ins != null) {
+                            event.getToolTip().add(Component.literal("· ").withStyle(ChatFormatting.DARK_GRAY)
+                                    .append(ins.displayName())
+                                    .append(Component.literal(" — ").withStyle(ChatFormatting.DARK_GRAY))
+                                    .append(ins.description()));
+                        }
                     }
+                } else {
+                    event.getToolTip().add(Component.translatable(
+                            "tooltip.thekerllos.etching.compact", stage, used, maxOpp, etchedIds.size())
+                            .withStyle(ChatFormatting.GOLD));
                 }
-            } else {
-                event.getToolTip().add(Component.translatable(
-                        "tooltip.thekerllos.etching.compact", stage, used, maxOpp, etchedIds.size())
-                        .withStyle(ChatFormatting.GOLD));
             }
         }
         event.getToolTip().addAll(ManaTooltipText.buildAnimatedLines(

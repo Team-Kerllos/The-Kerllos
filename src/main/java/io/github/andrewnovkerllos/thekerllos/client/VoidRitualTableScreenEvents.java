@@ -36,8 +36,10 @@ public final class VoidRitualTableScreenEvents {
             if (DemoGuiBridge.isRitualTableMenu(menu)) {
                 DemoGuiBridge.updatePanelFrame(net.minecraft.Util.getMillis());
                 containerScreen.renderBackground(event.getGuiGraphics());
-            } else if (EtchingTableGuiBridge.isEtchingTableMenu(menu)
-                    || RedglowCrystalGrindstoneGuiBridge.isGrindstoneMenu(menu)) {
+            } else if (EtchingTableGuiBridge.isEtchingTableMenu(menu)) {
+                EtchingTableGuiBridge.updateBarFrame(net.minecraft.Util.getMillis());
+                containerScreen.renderBackground(event.getGuiGraphics());
+            } else if (RedglowCrystalGrindstoneGuiBridge.isGrindstoneMenu(menu)) {
                 containerScreen.renderBackground(event.getGuiGraphics());
             }
         }

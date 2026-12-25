@@ -241,6 +241,7 @@
   "gui.thekerllos.etching_table.confirm_preview": "Inscriptions to Etch: %s",
   "gui.thekerllos.etching_table.confirm_cost": "Cost: Grass Block x%s, Table Mana %s",
   "gui.thekerllos.etching_table.stage_status": "%s (%s / %s)",
+  "gui.thekerllos.etching_table.unetched_status": "Unetched (%s / %s)",
   "gui.thekerllos.etching_table.polarity.positive": "Positive",
   "gui.thekerllos.etching_table.polarity.negative": "Negative",
   "gui.thekerllos.etching_table.polarity.tradeoff": "Tradeoff",

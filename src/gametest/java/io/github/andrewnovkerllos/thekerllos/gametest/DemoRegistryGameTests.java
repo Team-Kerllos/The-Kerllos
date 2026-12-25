@@ -305,12 +305,13 @@ public final class DemoRegistryGameTests {
                 "三相蚀刻台强行接入第四态魔力必须触发原地爆炸");
         helper.setBlock(boomRel, net.minecraft.world.level.block.Blocks.AIR);
 
-        // 4. 放入古植之心，验证 STAGE 命名、棋盘极性约束（任意 3/4 格相连选路必同时含正负）、取放不重抽与连通选路规则。
-        helper.assertTrue("STAGE α".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(0, 3))
-                        && "STAGE β".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(1, 3))
-                        && "STAGE γ".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(2, 3))
-                        && "STAGE ε".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(3, 4)),
-                "蚀刻轮次名称必须严格为 STAGE α / β / γ / ε");
+        // 4. 放入古植之心，验证 STAGE 命名（无刻印不上 STAGE，第 1/2/3/4 次依次对应 α/β/γ/ε）、棋盘极性约束、取放不重抽与连通选路规则。
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(0, 3).isEmpty()
+                        && "STAGE α".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(1, 3))
+                        && "STAGE β".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(2, 3))
+                        && "STAGE γ".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(3, 3))
+                        && "STAGE ε".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(4, 4)),
+                "无刻印不得显示 STAGE，第 1/2/3/4 次蚀刻必须依次对应 STAGE α / β / γ / ε");
         int seenTradeoffBoards = 0;
         for (int trial = 0; trial < 40; trial++) {
             final String[] gen = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.generateBoardIds(

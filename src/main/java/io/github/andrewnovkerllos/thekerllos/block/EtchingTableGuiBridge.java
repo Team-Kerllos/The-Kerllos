@@ -23,11 +23,16 @@ import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.Variant;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingRegistry;
+import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,9 +43,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * 三相与四相蚀刻台共用的 LDLib2 GUI 桥接类（176×228 面板，双无色魔力槽 + M1 连通选路与刷新/确认）。
@@ -73,6 +81,13 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     private static final int BAR_W = 10;
     private static final int BAR_H = 80;
     private static final int BAR_CAP_H = 2;
+    private static final int BAR_ANIM_FRAMES = 12;
+    private static final long BAR_FRAME_MS = 100L;
+
+    /** 客户端当前打开的蚀刻台动态魔力槽弱引用集合，每帧按魔力透镜 HUD 节奏驱动 12 帧竖向流沙。 */
+    private static final Set<ManaBarView> ACTIVE_BARS =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static int currentAnimFrame = 0;
 
     private static final int REFRESH_BTN_X = 13;
     private static final int CONFIRM_BTN_X = 143;
@@ -134,6 +149,20 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     public static boolean isEtchingTableMenu(AbstractContainerMenu menu) {
         return menu instanceof ModularUIContainerMenu modularMenu
                 && modularMenu.uiHolder instanceof BoundUIHolder;
+    }
+
+    /** 由客户端渲染钩子调用，按 100ms/帧（12 帧循环）驱动蚀刻台双魔力槽流沙动画。 */
+    public static void updateBarFrame(final long millis) {
+        final int frame = (int) (Math.floorMod(millis, BAR_FRAME_MS * BAR_ANIM_FRAMES) / BAR_FRAME_MS);
+        if (frame == currentAnimFrame) {
+            return;
+        }
+        currentAnimFrame = frame;
+        for (final ManaBarView bar : ACTIVE_BARS) {
+            if (bar != null) {
+                bar.applyFrame(frame);
+            }
+        }
     }
 
     @Override
@@ -341,8 +370,14 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             addPlayerSlot(root, player, c, INV_X + c * SLOT_SIZE, HOTBAR_Y);
         }
 
-        // 客户端视图状态容器（驱动全部按钮文案、连线、魔力条与动态预览 tooltip）。
-        final int[] barState = {table.getLeftMana(), table.getRightMana(), table.getManaCapacity()};
+        // 客户端视图状态容器（驱动全部按钮文案、连线、动态属性流沙魔力槽与预览 tooltip）。
+        final int[] barState = {
+                table.getLeftMana(),
+                table.getRightMana(),
+                table.getManaCapacity(),
+                manaTypeCode(table.getStoredAttribute()),
+                (!isRemote && FourthState.isKnown(player)) ? 1 : 0
+        };
         final int[] maskHolder = {table.getButtonMask()};
         final EtchingData.ClientSnapshot[] snapHolder = {
                 EtchingData.ClientSnapshot.decode(encodeTableSnapshot(table))
@@ -350,7 +385,9 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
         final Runnable refreshView = () -> updateAllViews(
                 leftBar, rightBar, buttons, iconOverlays, links, refreshBtn, confirmBtn,
-                barState[0], barState[1], barState[2], maskHolder[0], snapHolder[0]);
+                barState[0], barState[1], barState[2],
+                decodeManaType(barState[3]), barState[4] == 1,
+                maskHolder[0], snapHolder[0]);
         refreshView.run();
 
         root.addSyncValue(createIntSync("button_mask", isRemote, maskHolder[0], table::getButtonMask,
@@ -370,6 +407,16 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             barState[2] = Math.max(1, cap);
             refreshView.run();
         }));
+        root.addSyncValue(createIntSync("mana_type", isRemote, barState[3],
+                () -> manaTypeCode(table.getStoredAttribute()), type -> {
+                    barState[3] = type;
+                    refreshView.run();
+                }));
+        root.addSyncValue(createIntSync("fourth_known", isRemote, barState[4],
+                () -> FourthState.isKnown(player) ? 1 : 0, known -> {
+                    barState[4] = known;
+                    refreshView.run();
+                }));
         root.addSyncValue(createStringSync("etching_state", isRemote, encodeTableSnapshot(table),
                 () -> encodeTableSnapshot(table),
                 encoded -> {
@@ -378,6 +425,16 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 }));
 
         return new ModularUI(UI.of(root), player);
+    }
+
+    private static int manaTypeCode(@Nullable ManaAttribute attr) {
+        return attr == null ? -1 : attr.ordinal();
+    }
+
+    @Nullable
+    private static ManaAttribute decodeManaType(int code) {
+        final ManaAttribute[] values = ManaAttribute.values();
+        return (code >= 0 && code < values.length) ? values[code] : null;
     }
 
     private static String encodeTableSnapshot(TableEntity table) {
@@ -393,13 +450,14 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                                        Button[] buttons, UIElement[] iconOverlays, List<LinkView> links,
                                        Button refreshBtn, Button confirmBtn,
                                        int leftMana, int rightMana, int manaCapacity,
+                                       @Nullable ManaAttribute manaAttr, boolean fourthKnown,
                                        int mask, EtchingData.ClientSnapshot snap) {
-        leftBar.update(leftMana, manaCapacity, snap.tankBound());
-        rightBar.update(rightMana, manaCapacity, snap.tankBound());
+        leftBar.update(leftMana, manaCapacity, manaAttr, fourthKnown, snap.tankBound());
+        rightBar.update(rightMana, manaCapacity, manaAttr, fourthKnown, snap.tankBound());
 
         final boolean activeBoard = snap.hasBoard();
         final int totalMana = leftMana + rightMana;
-        final String stageName = EtchingData.stageLabel(snap.used(), snap.maxOpportunities());
+        final Component progressLine = buildStageProgressLine(snap.used(), snap.maxOpportunities());
 
         for (int i = 0; i < buttons.length; i++) {
             final boolean pressed = activeBoard && ((mask & (1 << i)) != 0);
@@ -420,8 +478,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 tips.add(Component.translatable(pressed
                         ? "gui.thekerllos.etching_table.slot_selected"
                         : "gui.thekerllos.etching_table.slot_click_hint").withStyle(ChatFormatting.GRAY));
-                tips.add(Component.translatable("gui.thekerllos.etching_table.stage_status",
-                        stageName, snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.DARK_GRAY));
+                tips.add(progressLine.copy().withStyle(ChatFormatting.DARK_GRAY));
                 btn.getStyle().tooltips(tips.toArray(Component[]::new));
             } else {
                 icon.setVisible(false);
@@ -488,8 +545,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             confirmTips.add(Component.translatable("gui.thekerllos.etching_table.exhausted",
                     snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.RED));
         } else {
-            confirmTips.add(Component.translatable("gui.thekerllos.etching_table.stage_status",
-                    stageName, snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.GRAY));
+            confirmTips.add(progressLine.copy().withStyle(ChatFormatting.GRAY));
             confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_selected", selectedCount)
                     .withStyle(validSel ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
             if (validSel) {
@@ -523,6 +579,14 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             }
         }
         confirmBtn.getStyle().tooltips(confirmTips.toArray(Component[]::new));
+    }
+
+    private static MutableComponent buildStageProgressLine(final int used, final int maxOpportunities) {
+        final String stage = EtchingData.stageLabel(used, maxOpportunities);
+        if (stage.isEmpty()) {
+            return Component.translatable("gui.thekerllos.etching_table.unetched_status", used, maxOpportunities);
+        }
+        return Component.translatable("gui.thekerllos.etching_table.stage_status", stage, used, maxOpportunities);
     }
 
     private static IGuiTexture iconForPolarity(EtchingInscription.Polarity polarity) {
@@ -602,8 +666,20 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 .height(BAR_H));
         container.getStyle().backgroundTexture(TRANSPARENT);
 
-        final SpriteTexture bodyTex = sprite("bar_neutral", BAR_W, BAR_H);
-        final SpriteTexture capTex = sprite("bar_neutral_top", BAR_W, BAR_CAP_H);
+        final SpriteTexture[] bodies = {
+                sprite("bar_anim_source", BAR_W, BAR_H),
+                sprite("bar_anim_void", BAR_W, BAR_H),
+                sprite("bar_anim_construct", BAR_W, BAR_H),
+                sprite("bar_anim_fourth", BAR_W, BAR_H),
+                sprite("bar_anim_neutral", BAR_W, BAR_H)
+        };
+        final SpriteTexture[] caps = {
+                sprite("bar_cap_source", BAR_W, BAR_CAP_H),
+                sprite("bar_cap_void", BAR_W, BAR_CAP_H),
+                sprite("bar_cap_construct", BAR_W, BAR_CAP_H),
+                sprite("bar_cap_fourth", BAR_W, BAR_CAP_H),
+                sprite("bar_cap_neutral", BAR_W, BAR_CAP_H)
+        };
 
         final UIElement fill = new UIElement().layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
@@ -611,7 +687,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 .top(BAR_H)
                 .width(BAR_W)
                 .height(0));
-        fill.getStyle().backgroundTexture(bodyTex);
+        fill.getStyle().backgroundTexture(bodies[4]);
 
         final UIElement cap = new UIElement().layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
@@ -619,55 +695,105 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 .top(0)
                 .width(BAR_W)
                 .height(BAR_CAP_H));
-        cap.getStyle().backgroundTexture(capTex);
+        cap.getStyle().backgroundTexture(caps[4]);
 
         fill.addChild(cap);
         fill.setVisible(false);
         container.addChild(fill);
         root.addChild(container);
-        return new ManaBarView(container, fill, bodyTex, cap);
+        final ManaBarView view = new ManaBarView(container, fill, cap, bodies, caps);
+        ACTIVE_BARS.add(view);
+        return view;
     }
 
     private record LinkView(int a, int b, UIElement element) {
     }
 
     private static final class ManaBarView {
+        private static final int INDEX_NEUTRAL = 4;
+
         private final UIElement container;
         private final UIElement fill;
-        private final SpriteTexture bodyTex;
         private final UIElement cap;
+        private final SpriteTexture[] bodies;
+        private final SpriteTexture[] caps;
 
-        private ManaBarView(UIElement container, UIElement fill, SpriteTexture bodyTex, UIElement cap) {
+        private int activeIndex = INDEX_NEUTRAL;
+        private int lastTopY = BAR_H;
+        private int lastFillH = 0;
+
+        private ManaBarView(UIElement container, UIElement fill, UIElement cap,
+                            SpriteTexture[] bodies, SpriteTexture[] caps) {
             this.container = container;
             this.fill = fill;
-            this.bodyTex = bodyTex;
             this.cap = cap;
+            this.bodies = bodies;
+            this.caps = caps;
         }
 
-        private void update(int current, int capacity, boolean tankBound) {
+        private void update(int current, int capacity, @Nullable ManaAttribute attr,
+                            boolean fourthKnown, boolean tankBound) {
             final int safeCap = Math.max(1, capacity);
             final int safeCur = Math.max(0, Math.min(current, safeCap));
+            final int themeIdx;
+            if (attr == null || (attr == ManaAttribute.MANA4 && !fourthKnown)) {
+                themeIdx = INDEX_NEUTRAL;
+            } else {
+                themeIdx = attr.ordinal();
+            }
+            activeIndex = themeIdx;
+            fill.getStyle().backgroundTexture(bodies[themeIdx]);
+            cap.getStyle().backgroundTexture(caps[themeIdx]);
+
             if (safeCur <= 0) {
+                lastFillH = 0;
+                lastTopY = BAR_H;
                 fill.setVisible(false);
             } else {
                 final int fillH = Math.max(2, Math.round(BAR_H * (safeCur / (float) safeCap)));
                 final int topY = BAR_H - fillH;
-                bodyTex.setSprite(0, topY, BAR_W, fillH);
+                lastFillH = fillH;
+                lastTopY = topY;
+                bodies[themeIdx].setSprite(currentAnimFrame * BAR_W, topY, BAR_W, fillH);
                 fill.layout(layout -> layout.top(topY).height(fillH));
                 cap.setVisible(fillH >= BAR_CAP_H);
                 fill.setVisible(true);
             }
+
+            final Component mainLine = buildTooltipLine(safeCur, safeCap, attr, fourthKnown);
             if (tankBound) {
-                container.getStyle().tooltips(
-                        Component.translatable("gui.thekerllos.etching_table.mana_slot", safeCur, safeCap)
-                                .withStyle(ChatFormatting.GRAY),
+                container.getStyle().tooltips(mainLine,
                         Component.translatable("gui.thekerllos.etching_table.mana_bound")
                                 .withStyle(ChatFormatting.AQUA));
             } else {
-                container.getStyle().tooltips(
-                        Component.translatable("gui.thekerllos.etching_table.mana_slot", safeCur, safeCap)
-                                .withStyle(ChatFormatting.GRAY));
+                container.getStyle().tooltips(mainLine);
             }
+        }
+
+        private void applyFrame(int frame) {
+            if (lastFillH <= 0) {
+                return;
+            }
+            bodies[activeIndex].setSprite(frame * BAR_W, lastTopY, BAR_W, lastFillH);
+        }
+
+        private static Component buildTooltipLine(int current, int capacity,
+                                                  @Nullable ManaAttribute attr, boolean fourthKnown) {
+            if (attr == null || current <= 0) {
+                return Component.translatable("gui.thekerllos.etching_table.mana_slot", current, capacity)
+                        .withStyle(ChatFormatting.GRAY);
+            }
+            if (attr == ManaAttribute.MANA4 && !fourthKnown) {
+                return Component.literal("???")
+                        .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.WHITE)
+                        .append(Component.literal("：" + current + " / " + capacity)
+                                .withStyle(style -> style.withObfuscated(false).withColor(ChatFormatting.GRAY)));
+            }
+            final int rgb = attr == ManaAttribute.MANA2 ? 0x5E6FC9 : ManaTooltipText.colorOf(attr.ordinal());
+            return Component.literal(attr.displayName())
+                    .withStyle(style -> style.withColor(TextColor.fromRgb(rgb)))
+                    .append(Component.literal("：" + current + " / " + capacity)
+                            .withStyle(ChatFormatting.GRAY));
         }
     }
 

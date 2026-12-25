@@ -241,6 +241,7 @@
   "gui.thekerllos.etching_table.confirm_preview": "将写入刻印：%s",
   "gui.thekerllos.etching_table.confirm_cost": "消耗：草方块 ×%s、台内魔力 %s",
   "gui.thekerllos.etching_table.stage_status": "%s（%s / %s）",
+  "gui.thekerllos.etching_table.unetched_status": "未蚀刻（%s / %s）",
   "gui.thekerllos.etching_table.polarity.positive": "正面",
   "gui.thekerllos.etching_table.polarity.negative": "负面",
   "gui.thekerllos.etching_table.polarity.tradeoff": "交换",
