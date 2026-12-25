@@ -1,0 +1,744 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.block;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
+import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 三相与四相蚀刻台方块。
+ *
+ * <p>本类不引用任何 LDLib2 类型：GUI 在 {@link EtchingTableGuiBridge} 中构建，
+ * 仅在实例装有 ldlib2 时经由 {@link #use} 触发。</p>
+ */
+public class EtchingTableBlock extends BaseEntityBlock {
+    /** 引力法杖绑定外部魔力储罐的最大有效距离（格）。 */
+    public static final int MAX_TANK_LINK_RANGE = 16;
+
+    // 两款共用底座、柱脚、柱帽和台面；三相蚀刻台西侧柱身留空，四相蚀刻台四柱齐全。中央光球没有碰撞。
+    private static final VoxelShape SHAPE_THREE_PHASE = Shapes.or(
+            box(4, 0, 4, 12, 3, 12), box(4, 10, 4, 12, 11, 12), box(1, 11, 1, 15, 13, 15),
+            cross(0, 3), cross(9, 11),
+            box(6, 3, 2, 10, 9, 4), box(6, 3, 12, 10, 9, 14),
+            box(12, 3, 6, 14, 9, 10));
+    private static final VoxelShape SHAPE_FOUR_PHASE = Shapes.or(
+            SHAPE_THREE_PHASE, box(2, 3, 6, 4, 9, 10));
+
+    private static VoxelShape cross(int bottom, int top) {
+        return Shapes.or(box(5, bottom, 1, 11, top, 4), box(5, bottom, 12, 11, top, 15),
+                box(1, bottom, 5, 4, top, 11), box(12, bottom, 5, 15, top, 11));
+    }
+
+    public EtchingTableBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.is(TheKerllos.FOUR_PHASE_ETCHING_TABLE.get()) ? SHAPE_FOUR_PHASE : SHAPE_THREE_PHASE;
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        // 潜行主手持引力法杖时交由法杖处理外部储罐绑定/解绑，不打开 GUI。
+        if (hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown()
+                && player.getMainHandItem().is(TheKerllos.GRAVITY_STAFF.get())) {
+            return InteractionResult.PASS;
+        }
+        if (!ModList.get().isLoaded("ldlib2")) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            return InteractionResult.sidedSuccess(true);
+        }
+        if (!(player instanceof ServerPlayer serverPlayer) || TableEntity.at(level, pos) == null) {
+            return InteractionResult.PASS;
+        }
+        EtchingTableGuiBridge.open(serverPlayer, pos);
+        return InteractionResult.sidedSuccess(false);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock())
+                && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof TableEntity table) {
+            final ItemStackHandler items = table.getItems();
+            for (int i = 0; i < items.getSlots(); i++) {
+                final ItemStack stack = items.getStackInSlot(i);
+                if (!stack.isEmpty()) {
+                    items.setStackInSlot(i, ItemStack.EMPTY);
+                    spawnUnconditionalDrop(level, pos, stack);
+                }
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    public static void spawnUnconditionalDrop(Level level, BlockPos pos, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        final ItemEntity entity = new ItemEntity(
+                level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, stack.copy());
+        entity.setDefaultPickUpDelay();
+        level.addFreshEntity(entity);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new TableEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                  BlockEntityType<T> type) {
+        if (level.isClientSide) {
+            return null;
+        }
+        return createTickerHelper(type, TheKerllos.ETCHING_TABLE_BE.get(), TableEntity::serverTick);
+    }
+
+    /** 判断给定位置的方块实体是否为可供蚀刻台绑定的外部魔力储罐。 */
+    public static boolean isBindableManaTank(final Level level, final BlockPos pos) {
+        if (level == null || pos == null || !level.isLoaded(pos)) {
+            return false;
+        }
+        final BlockEntity be = level.getBlockEntity(pos);
+        return be instanceof VoidManaTankBlockEntity || be instanceof SourceEnrichmentBasinBlockEntity;
+    }
+
+    /** 三相与四相蚀刻台的 GUI 差分配置：两款均使用双无色魔力槽。 */
+    public enum Variant {
+        THREE_PHASE("three_phase", false),
+        FOUR_PHASE("four_phase", true);
+
+        public final String key;
+        public final boolean fourPhase;
+
+        Variant(String key, boolean fourPhase) {
+            this.key = key;
+            this.fourPhase = fourPhase;
+        }
+
+        public String titleTranslationKey() {
+            return fourPhase
+                    ? "gui.thekerllos.four_phase_etching_table"
+                    : "gui.thekerllos.three_phase_etching_table";
+        }
+
+        public static Variant of(BlockState state) {
+            if (state.is(TheKerllos.FOUR_PHASE_ETCHING_TABLE.get())) {
+                return FOUR_PHASE;
+            }
+            return THREE_PHASE;
+        }
+    }
+
+    /**
+     * 蚀刻台方块实体：维护 3 槽物品栏（左能源/代价、中蚀刻对象、右辅料）、
+     * 4×4 临时选路位掩码、左右两道无色魔力槽及外部绑定储罐坐标。
+     */
+    public static final class TableEntity extends BlockEntity {
+        public static final int SLOT_LEFT = 0;
+        public static final int SLOT_TARGET = 1;
+        public static final int SLOT_AUXILIARY = 2;
+        public static final int SLOT_COUNT = 3;
+        public static final int BUTTON_COUNT = 16;
+        public static final int BUTTON_MASK_ALL = (1 << BUTTON_COUNT) - 1;
+        public static final int DEFAULT_MANA_CAPACITY = 1000;
+        public static final int TANK_TRANSFER_INTERVAL = 10;
+        public static final int TANK_TRANSFER_RATE = 25;
+
+        private static final String TAG_ITEMS = "Items";
+        private static final String TAG_BUTTON_MASK = "ButtonMask";
+        private static final String TAG_LEFT_MANA = "LeftMana";
+        private static final String TAG_RIGHT_MANA = "RightMana";
+        private static final String TAG_MANA_CAPACITY = "ManaCapacity";
+        private static final String TAG_BOUND_TANK = "BoundTank";
+
+        private boolean suppressingSlotCallback;
+
+        private final ItemStackHandler items = new ItemStackHandler(SLOT_COUNT) {
+            @Override
+            public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+                if (slot == SLOT_TARGET) {
+                    return EtchingTargets.isEtchable(stack);
+                }
+                if (slot == SLOT_LEFT) {
+                    return stack.is(Items.GRASS_BLOCK) || isLeftSlotFuel(stack);
+                }
+                return true;
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return slot == SLOT_TARGET ? 1 : super.getSlotLimit(slot);
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                setChanged();
+                if (suppressingSlotCallback) {
+                    return;
+                }
+                if (slot == SLOT_TARGET) {
+                    onTargetSlotChanged();
+                }
+            }
+        };
+        private LazyOptional<IItemHandler> itemHandlerCap = LazyOptional.of(() -> items);
+
+        private int buttonMask;
+        private int leftMana;
+        private int rightMana;
+        private int manaCapacity = DEFAULT_MANA_CAPACITY;
+        @Nullable
+        private BlockPos boundTankPos;
+
+        public TableEntity(BlockPos pos, BlockState state) {
+            super(TheKerllos.ETCHING_TABLE_BE.get(), pos, state);
+        }
+
+        @Nullable
+        public static TableEntity at(Level level, BlockPos pos) {
+            return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TableEntity table ? table : null;
+        }
+
+        /** 判断物品是否可放入左槽作为本源供能物（排除可蚀刻武器以防误吞）。 */
+        public static boolean isLeftSlotFuel(final ItemStack stack) {
+            return !EtchingTargets.isEtchable(stack) && SourceCarrier.isSourceEnergyProvider(stack);
+        }
+
+        public Variant variant() {
+            return Variant.of(getBlockState());
+        }
+
+        public ItemStackHandler getItems() {
+            return items;
+        }
+
+        public ItemStack getTargetStack() {
+            return items.getStackInSlot(SLOT_TARGET);
+        }
+
+        public int getLeftGrassCount() {
+            final ItemStack left = items.getStackInSlot(SLOT_LEFT);
+            return left.is(Items.GRASS_BLOCK) ? left.getCount() : 0;
+        }
+
+        public int getButtonMask() {
+            return buttonMask;
+        }
+
+        public boolean isButtonPressed(int index) {
+            if (index < 0 || index >= BUTTON_COUNT) {
+                return false;
+            }
+            return (buttonMask & (1 << index)) != 0;
+        }
+
+        public void setButtonPressed(int index, boolean pressed) {
+            if (index < 0 || index >= BUTTON_COUNT) {
+                return;
+            }
+            final int bit = 1 << index;
+            final int next = pressed ? (buttonMask | bit) : (buttonMask & ~bit);
+            setButtonMask(next);
+        }
+
+        public boolean toggleButton(int index) {
+            if (index < 0 || index >= BUTTON_COUNT) {
+                return false;
+            }
+            final int next = buttonMask ^ (1 << index);
+            setButtonMask(next);
+            return (next & (1 << index)) != 0;
+        }
+
+        /**
+         * 服务端按蚀刻连通规则切换 4×4 按钮选路（2~4 格四邻域连通，撤销不得断连）。
+         *
+         * @return true 表示成功切换，false 表示不符合连通/上限/对象条件
+         */
+        public boolean tryToggleEtchingSlot(int index) {
+            final ItemStack target = getTargetStack();
+            if (!EtchingData.hasRemainingOpportunities(target)) {
+                return false;
+            }
+            if (level != null && !level.isClientSide && !EtchingData.hasBoard(target)) {
+                EtchingData.ensureBoard(target, level.random);
+                setChanged();
+            }
+            if (!EtchingData.hasBoard(target) || !EtchingData.canToggle(buttonMask, index)) {
+                return false;
+            }
+            toggleButton(index);
+            return true;
+        }
+
+        /** 原子化校验并刷新 4×4 待选刻印（消耗草方块与台内魔力）。 */
+        public boolean tryRefreshBoard(@Nullable Player actor) {
+            if (level == null || level.isClientSide) {
+                return false;
+            }
+            final ItemStack target = getTargetStack();
+            if (!EtchingData.hasRemainingOpportunities(target)) {
+                playFailSound(actor);
+                return false;
+            }
+            if (getLeftGrassCount() < EtchingData.REFRESH_GRASS_COST
+                    || getTotalMana() < EtchingData.REFRESH_MANA_COST) {
+                playFailSound(actor);
+                return false;
+            }
+            if (!EtchingData.refreshBoard(target, level.random)) {
+                playFailSound(actor);
+                return false;
+            }
+            consumeLeftGrass(EtchingData.REFRESH_GRASS_COST);
+            consumeTableMana(EtchingData.REFRESH_MANA_COST);
+            setButtonMask(0);
+            setChanged();
+            level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+                    SoundSource.BLOCKS, 0.7F, 1.15F);
+            return true;
+        }
+
+        /** 原子化校验并确认蚀刻（选格越少代价越高：2 格最贵、4 格最省）。 */
+        public boolean tryConfirmEtching(@Nullable Player actor) {
+            if (level == null || level.isClientSide) {
+                return false;
+            }
+            final ItemStack target = getTargetStack();
+            if (!EtchingData.hasRemainingOpportunities(target) || !EtchingData.isSelectionValid(buttonMask)) {
+                playFailSound(actor);
+                return false;
+            }
+            final int count = Integer.bitCount(buttonMask);
+            final int grassCost = EtchingData.grassCostForCount(count);
+            final int manaCost = EtchingData.manaCostForCount(count);
+            if (getLeftGrassCount() < grassCost || getTotalMana() < manaCost) {
+                playFailSound(actor);
+                return false;
+            }
+            if (!EtchingData.applySelection(target, buttonMask, level.random)) {
+                playFailSound(actor);
+                return false;
+            }
+            consumeLeftGrass(grassCost);
+            consumeTableMana(manaCost);
+            setButtonMask(0);
+            setChanged();
+            level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE,
+                    SoundSource.BLOCKS, 0.85F, 1.05F);
+            return true;
+        }
+
+        private void playFailSound(@Nullable Player actor) {
+            if (level == null || level.isClientSide) {
+                return;
+            }
+            final BlockPos p = actor != null ? actor.blockPosition() : worldPosition;
+            level.playSound(null, p, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.5F, 0.7F);
+        }
+
+        private void consumeLeftGrass(int count) {
+            if (count <= 0) {
+                return;
+            }
+            final ItemStack left = items.getStackInSlot(SLOT_LEFT);
+            if (left.is(Items.GRASS_BLOCK)) {
+                left.shrink(count);
+                items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+            }
+        }
+
+        public void setButtonMask(int mask) {
+            final int clamped = mask & BUTTON_MASK_ALL;
+            if (clamped == buttonMask) {
+                return;
+            }
+            buttonMask = clamped;
+            setChanged();
+            sendUpdate();
+        }
+
+        public int getLeftMana() {
+            return leftMana;
+        }
+
+        public int getRightMana() {
+            return rightMana;
+        }
+
+        public int getManaCapacity() {
+            return manaCapacity;
+        }
+
+        public int getTotalMana() {
+            return leftMana + rightMana;
+        }
+
+        public int getTotalCapacity() {
+            return manaCapacity * 2;
+        }
+
+        public int getFreeManaCapacity() {
+            return Math.max(0, getTotalCapacity() - getTotalMana());
+        }
+
+        /** 向双无色魔力槽充入魔力（优先填左槽，余量填右槽），返回实际充入量。 */
+        public int addTableMana(int amount) {
+            if (amount <= 0) {
+                return 0;
+            }
+            int remaining = amount;
+            final int leftSpace = Math.max(0, manaCapacity - leftMana);
+            final int addLeft = Math.min(leftSpace, remaining);
+            remaining -= addLeft;
+            final int rightSpace = Math.max(0, manaCapacity - rightMana);
+            final int addRight = Math.min(rightSpace, remaining);
+            final int added = addLeft + addRight;
+            if (added > 0) {
+                leftMana += addLeft;
+                rightMana += addRight;
+                setChanged();
+                sendUpdate();
+            }
+            return added;
+        }
+
+        /** 从双无色魔力槽均摊扣除魔力（不足部分由另一槽补齐）。 */
+        public boolean consumeTableMana(int amount) {
+            if (amount <= 0) {
+                return true;
+            }
+            if (getTotalMana() < amount) {
+                return false;
+            }
+            int half = amount / 2;
+            int takeLeft = Math.min(leftMana, half);
+            int takeRight = Math.min(rightMana, amount - takeLeft);
+            int deficit = amount - takeLeft - takeRight;
+            if (deficit > 0) {
+                final int extraLeft = Math.min(leftMana - takeLeft, deficit);
+                takeLeft += extraLeft;
+                deficit -= extraLeft;
+            }
+            if (deficit > 0) {
+                final int extraRight = Math.min(rightMana - takeRight, deficit);
+                takeRight += extraRight;
+            }
+            leftMana -= takeLeft;
+            rightMana -= takeRight;
+            setChanged();
+            sendUpdate();
+            return true;
+        }
+
+        public void setLeftMana(int amount) {
+            final int clamped = clampMana(amount, manaCapacity);
+            if (clamped == leftMana) {
+                return;
+            }
+            leftMana = clamped;
+            setChanged();
+            sendUpdate();
+        }
+
+        public void setRightMana(int amount) {
+            final int clamped = clampMana(amount, manaCapacity);
+            if (clamped == rightMana) {
+                return;
+            }
+            rightMana = clamped;
+            setChanged();
+            sendUpdate();
+        }
+
+        public void setManaCapacity(int capacity) {
+            final int clamped = Math.max(1, capacity);
+            if (clamped == manaCapacity) {
+                return;
+            }
+            manaCapacity = clamped;
+            leftMana = clampMana(leftMana, manaCapacity);
+            rightMana = clampMana(rightMana, manaCapacity);
+            setChanged();
+            sendUpdate();
+        }
+
+        @Nullable
+        public BlockPos getBoundTank() {
+            return boundTankPos;
+        }
+
+        public boolean hasBoundTank() {
+            return boundTankPos != null;
+        }
+
+        public void bindTank(final BlockPos tankPos) {
+            final BlockPos immutable = tankPos.immutable();
+            if (immutable.equals(boundTankPos)) {
+                return;
+            }
+            boundTankPos = immutable;
+            setChanged();
+            sendUpdate();
+        }
+
+        public void unbindTank() {
+            if (boundTankPos == null) {
+                return;
+            }
+            boundTankPos = null;
+            setChanged();
+            sendUpdate();
+        }
+
+        private void onTargetSlotChanged() {
+            if (buttonMask != 0) {
+                setButtonMask(0);
+            }
+            if (level != null && !level.isClientSide) {
+                final ItemStack target = getTargetStack();
+                if (EtchingData.hasRemainingOpportunities(target) && !EtchingData.hasBoard(target)) {
+                    EtchingData.ensureBoard(target, level.random);
+                    setChanged();
+                }
+            }
+        }
+
+        public static void serverTick(Level level, BlockPos pos, BlockState state, TableEntity table) {
+            if (level.isClientSide) {
+                return;
+            }
+            table.tickLeftSlotFuel();
+            if (level.getGameTime() % TANK_TRANSFER_INTERVAL == 0L) {
+                table.tickBoundTankTransfer();
+            }
+        }
+
+        /** 左槽放入通用本源供能物时，按剩余容量抽取本源魔力至双无色魔力槽。 */
+        public void tickLeftSlotFuel() {
+            final int free = getFreeManaCapacity();
+            if (free <= 0) {
+                return;
+            }
+            final ItemStack left = items.getStackInSlot(SLOT_LEFT);
+            if (left.isEmpty() || !isLeftSlotFuel(left)) {
+                return;
+            }
+            final int perItem = SourceCarrier.available(left);
+            if (perItem <= 0) {
+                return;
+            }
+            if (left.getCount() == 1) {
+                final int drained = SourceCarrier.drainOne(left, free);
+                if (drained > 0) {
+                    addTableMana(drained);
+                    items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+                }
+            } else {
+                // 堆叠物品：单件拆分后抽取，若未能整件抽空则仅当整件可全额吸收时消费，避免破坏堆叠余料。
+                if (free < perItem) {
+                    return;
+                }
+                final ItemStack one = left.split(1);
+                final int drained = SourceCarrier.drainOne(one, free);
+                if (drained > 0) {
+                    addTableMana(drained);
+                    if (!one.isEmpty()) {
+                        // 含异属性魔力的物品未销毁，安全掉落台面防止丢失。
+                        spawnUnconditionalDrop(level, worldPosition.above(), one);
+                    }
+                    items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+                }
+            }
+        }
+
+        /** 从引力法杖绑定的外部魔力储罐按节奏抽魔补入双无色魔力槽。 */
+        public void tickBoundTankTransfer() {
+            if (boundTankPos == null || level == null) {
+                return;
+            }
+            if (worldPosition.distSqr(boundTankPos) > (double) MAX_TANK_LINK_RANGE * MAX_TANK_LINK_RANGE) {
+                unbindTank();
+                return;
+            }
+            if (!level.isLoaded(boundTankPos)) {
+                return;
+            }
+            if (!isBindableManaTank(level, boundTankPos)) {
+                unbindTank();
+                return;
+            }
+            final int free = getFreeManaCapacity();
+            if (free <= 0) {
+                return;
+            }
+            final BlockEntity be = level.getBlockEntity(boundTankPos);
+            if (!(be instanceof IFluidHandler handler)) {
+                unbindTank();
+                return;
+            }
+            final int want = Math.min(free, TANK_TRANSFER_RATE);
+            final FluidStack simulated = handler.drain(want, IFluidHandler.FluidAction.SIMULATE);
+            if (simulated.isEmpty() || !SourceEnrichmentBasinBlockEntity.isManaFluid(simulated)) {
+                return;
+            }
+            final FluidStack drained = handler.drain(want, IFluidHandler.FluidAction.EXECUTE);
+            if (!drained.isEmpty()) {
+                addTableMana(drained.getAmount());
+            }
+        }
+
+        private static int clampMana(int amount, int capacity) {
+            return Math.max(0, Math.min(amount, Math.max(1, capacity)));
+        }
+
+        private void sendUpdate() {
+            if (!(level instanceof ServerLevel serverLevel)) {
+                return;
+            }
+            final ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
+            final double cx = worldPosition.getX() + 0.5D;
+            final double cy = worldPosition.getY() + 0.5D;
+            final double cz = worldPosition.getZ() + 0.5D;
+            for (ServerPlayer player : serverLevel.players()) {
+                if (player.distanceToSqr(cx, cy, cz) <= 64.0D * 64.0D) {
+                    player.connection.send(packet);
+                }
+            }
+        }
+
+        @Override
+        protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
+            writeState(tag);
+        }
+
+        @Override
+        public void load(CompoundTag tag) {
+            super.load(tag);
+            if (tag.contains(TAG_ITEMS)) {
+                suppressingSlotCallback = true;
+                try {
+                    final CompoundTag itemsTag = tag.getCompound(TAG_ITEMS);
+                    items.deserializeNBT(itemsTag);
+                    if (items.getSlots() != SLOT_COUNT) {
+                        final ItemStack[] preserved = new ItemStack[SLOT_COUNT];
+                        for (int i = 0; i < SLOT_COUNT; i++) {
+                            preserved[i] = i < items.getSlots() ? items.getStackInSlot(i).copy() : ItemStack.EMPTY;
+                        }
+                        items.setSize(SLOT_COUNT);
+                        for (int i = 0; i < SLOT_COUNT; i++) {
+                            items.setStackInSlot(i, preserved[i]);
+                        }
+                    }
+                } finally {
+                    suppressingSlotCallback = false;
+                }
+            }
+            buttonMask = tag.contains(TAG_BUTTON_MASK) ? (tag.getInt(TAG_BUTTON_MASK) & BUTTON_MASK_ALL) : 0;
+            manaCapacity = tag.contains(TAG_MANA_CAPACITY)
+                    ? Math.max(1, tag.getInt(TAG_MANA_CAPACITY)) : DEFAULT_MANA_CAPACITY;
+            leftMana = tag.contains(TAG_LEFT_MANA) ? clampMana(tag.getInt(TAG_LEFT_MANA), manaCapacity) : 0;
+            rightMana = tag.contains(TAG_RIGHT_MANA) ? clampMana(tag.getInt(TAG_RIGHT_MANA), manaCapacity) : 0;
+            boundTankPos = tag.contains(TAG_BOUND_TANK) ? BlockPos.of(tag.getLong(TAG_BOUND_TANK)) : null;
+        }
+
+        private void writeState(CompoundTag tag) {
+            tag.put(TAG_ITEMS, items.serializeNBT());
+            tag.putInt(TAG_BUTTON_MASK, buttonMask);
+            tag.putInt(TAG_LEFT_MANA, leftMana);
+            tag.putInt(TAG_RIGHT_MANA, rightMana);
+            tag.putInt(TAG_MANA_CAPACITY, manaCapacity);
+            if (boundTankPos != null) {
+                tag.putLong(TAG_BOUND_TANK, boundTankPos.asLong());
+            }
+        }
+
+        @Override
+        public CompoundTag getUpdateTag() {
+            final CompoundTag tag = new CompoundTag();
+            writeState(tag);
+            return tag;
+        }
+
+        @Nullable
+        @Override
+        public Packet<ClientGamePacketListener> getUpdatePacket() {
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+
+        @Override
+        public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+            if (cap == ForgeCapabilities.ITEM_HANDLER) {
+                return itemHandlerCap.cast();
+            }
+            return super.getCapability(cap, side);
+        }
+
+        @Override
+        public void invalidateCaps() {
+            super.invalidateCaps();
+            itemHandlerCap.invalidate();
+        }
+
+        @Override
+        public void reviveCaps() {
+            super.reviveCaps();
+            itemHandlerCap = LazyOptional.of(() -> items);
+        }
+    }
+}

@@ -2,7 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.client;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
-import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge;
+import io.github.andrewnovkerllos.thekerllos.block.EtchingTableGuiBridge;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoGuiBridge;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraftforge.api.distmarker.Dist;
@@ -35,7 +35,7 @@ public final class VoidRitualTableScreenEvents {
             if (DemoGuiBridge.isRitualTableMenu(menu)) {
                 DemoGuiBridge.updatePanelFrame(net.minecraft.Util.getMillis());
                 containerScreen.renderBackground(event.getGuiGraphics());
-            } else if (ReforgingTableGuiBridge.isReforgingTableMenu(menu)) {
+            } else if (EtchingTableGuiBridge.isEtchingTableMenu(menu)) {
                 containerScreen.renderBackground(event.getGuiGraphics());
             }
         }

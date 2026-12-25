@@ -10,7 +10,7 @@
 
 | 术语 | 定义 |
 | --- | --- |
-| **蚀刻台** | 进行魔力蚀刻的装置，分为 **三相蚀刻台** 与 **四相蚀刻台** 两款（当前代码过渡注册 ID 暂为 `thekerllos:three_phase_reforging_table` 与 `thekerllos:four_phase_reforging_table`，待后续代码改名统一）。 |
+| **蚀刻台** | 进行魔力蚀刻的装置，分为 **三相蚀刻台**（`thekerllos:three_phase_etching_table`）与 **四相蚀刻台**（`thekerllos:four_phase_etching_table`）两款，共用方块实体 `thekerllos:etching_table`。 |
 | **刻印** | 4×4 棋盘上每个按钮对应的可蚀刻效果。 |
 | **蚀刻** | 在棋盘上选取相连刻印并支付代价，将其永久写入目标物品的过程。 |
 | **重铸** | 消耗代价将物品上已有的全部刻印**完全洗净**，并**同时重置该物品的剩余蚀刻机会次数**（保留原有附魔、耐久、自定义名称与物品自带魔力，绝不销毁基础物品）。 |

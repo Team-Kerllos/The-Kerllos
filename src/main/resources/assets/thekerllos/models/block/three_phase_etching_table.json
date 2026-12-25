@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "all": "thekerllos:block/three_phase_reforging_table",
-    "particle": "thekerllos:block/reforging_table_particle"
+    "all": "thekerllos:block/three_phase_etching_table",
+    "particle": "thekerllos:block/etching_table_particle"
   },
   "elements": [
     {

@@ -81,26 +81,26 @@ public final class DemoRegistryGameTests {
         var level = helper.getLevel();
         var rel = new BlockPos(2, 2, 2);
         var pos = helper.absolutePos(rel);
-        for (var entry : java.util.List.of(TheKerllos.THREE_PHASE_REFORGING_TABLE, TheKerllos.FOUR_PHASE_REFORGING_TABLE)) {
+        for (var entry : java.util.List.of(TheKerllos.THREE_PHASE_ETCHING_TABLE, TheKerllos.FOUR_PHASE_ETCHING_TABLE)) {
             var block = entry.get();
             helper.setBlock(rel, block);
             var state = level.getBlockState(pos);
             var entity = level.getBlockEntity(pos);
-            helper.assertTrue(entity != null && entity.getType() == TheKerllos.REFORGING_TABLE_BE.get()
-                    && entity.getType().isValid(state), "重铸台方块实体不匹配：" + entry.getId());
+            helper.assertTrue(entity != null && entity.getType() == TheKerllos.ETCHING_TABLE_BE.get()
+                    && entity.getType().isValid(state), "蚀刻台方块实体不匹配：" + entry.getId());
             var boxes = state.getCollisionShape(level, pos).toAabbs();
             helper.assertTrue(boxes.stream().noneMatch(b -> b.intersects(new AABB(0.25, 3 / 16d, 0.25, 0.75, 10 / 16d, 0.75)))
-                    && boxes.stream().anyMatch(b -> b.contains(0.5, 0.75, 0.5)), "重铸台中空或台面碰撞错误");
+                    && boxes.stream().anyMatch(b -> b.contains(0.5, 0.75, 0.5)), "蚀刻台中空或台面碰撞错误");
             boolean westRodPresent = boxes.stream().anyMatch(b -> b.contains(3 / 16d, 6 / 16d, 8 / 16d));
-            boolean expectWestRod = entry == TheKerllos.FOUR_PHASE_REFORGING_TABLE;
-            helper.assertTrue(westRodPresent == expectWestRod, "重铸台西侧柱身碰撞与款式不匹配：" + entry.getId());
+            boolean expectWestRod = entry == TheKerllos.FOUR_PHASE_ETCHING_TABLE;
+            helper.assertTrue(westRodPresent == expectWestRod, "蚀刻台西侧柱身碰撞与款式不匹配：" + entry.getId());
             helper.assertTrue(boxes.stream().anyMatch(b -> b.contains(2.5 / 16d, 1.5 / 16d, 8 / 16d))
                     && boxes.stream().anyMatch(b -> b.contains(2.5 / 16d, 10 / 16d, 8 / 16d)),
-                    "重铸台西侧柱脚与柱帽必须保留：" + entry.getId());
+                    "蚀刻台西侧柱脚与柱帽必须保留：" + entry.getId());
             var drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, entity);
             helper.assertTrue(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
                     && drops.size() == 1 && drops.get(0).is(block.asItem()) && drops.get(0).getCount() == 1,
-                    "重铸台采集或掉落款式错误：" + entry.getId());
+                    "蚀刻台采集或掉落款式错误：" + entry.getId());
         }
     }
 
@@ -109,7 +109,7 @@ public final class DemoRegistryGameTests {
         final var rel = new BlockPos(2, 2, 2);
         final var pos = helper.absolutePos(rel);
         final var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level,
-                new GameProfile(UUID.randomUUID(), "reforging-gui"));
+                new GameProfile(UUID.randomUUID(), "etching-gui"));
         player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
                 new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), player) {
             @Override
@@ -119,43 +119,42 @@ public final class DemoRegistryGameTests {
         };
         player.setPos(Vec3.atCenterOf(pos.above()));
         try {
-            // 统一后的三相与四相重铸台均使用双无色魔力槽与 3+36=39 槽 GUI。
+            // 统一后的三相与四相蚀刻台均使用双无色魔力槽与 3+36=39 槽 GUI。
             final var tables = java.util.List.of(
-                    TheKerllos.THREE_PHASE_REFORGING_TABLE,
-                    TheKerllos.FOUR_PHASE_REFORGING_TABLE);
+                    TheKerllos.THREE_PHASE_ETCHING_TABLE,
+                    TheKerllos.FOUR_PHASE_ETCHING_TABLE);
             final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
             for (final var entry : tables) {
                 helper.setBlock(rel, entry.get());
                 final var state = level.getBlockState(pos);
-                final var table = io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity.at(level, pos);
-                helper.assertTrue(table != null, "重铸台方块实体必须存在：" + entry.getId());
+                final var table = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, pos);
+                helper.assertTrue(table != null, "蚀刻台方块实体必须存在：" + entry.getId());
                 final var variant = table.variant();
-                final boolean four = entry == TheKerllos.FOUR_PHASE_REFORGING_TABLE;
+                final boolean four = entry == TheKerllos.FOUR_PHASE_ETCHING_TABLE;
                 helper.assertTrue(variant.fourPhase == four,
-                        "重铸台三相/四相标题分类错误：" + entry.getId());
+                        "蚀刻台三相/四相标题分类错误：" + entry.getId());
 
                 final var useResult = state.use(level, player, InteractionHand.MAIN_HAND, hit);
                 final var menu = player.containerMenu;
                 helper.assertTrue(useResult.consumesAction()
-                                && io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge.isReforgingTableMenu(menu)
+                                && io.github.andrewnovkerllos.thekerllos.block.EtchingTableGuiBridge.isEtchingTableMenu(menu)
                                 && menu.stillValid(player)
                                 && menu.slots.size() == 39,
-                        "重铸台右键必须打开 3+36=39 槽 GUI：" + entry.getId());
+                        "蚀刻台右键必须打开 3+36=39 槽 GUI：" + entry.getId());
                 player.closeContainer();
             }
 
             // 验证 4×4 按钮位掩码、左右魔力槽钳制、3 槽库存持久化、防伪造 Size 与拆毁无条件掉落。
-            helper.setBlock(rel, TheKerllos.FOUR_PHASE_REFORGING_TABLE.get());
+            helper.setBlock(rel, TheKerllos.FOUR_PHASE_ETCHING_TABLE.get());
             final var state = level.getBlockState(pos);
-            final var table = io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity.at(level, pos);
-            helper.assertTrue(table != null, "四相重铸台实体必须存在");
+            final var table = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, pos);
+            helper.assertTrue(table != null, "四相蚀刻台实体必须存在");
 
             helper.assertTrue(table.toggleButton(0) && table.isButtonPressed(0), "第 0 号按钮应可按下");
             helper.assertTrue(table.toggleButton(15) && table.isButtonPressed(15), "第 15 号按钮应可按下");
             helper.assertFalse(table.toggleButton(0) || table.isButtonPressed(0), "再次切换第 0 号按钮应抬起");
             table.setButtonMask(0xFFFF_FFFF);
             helper.assertTrue(table.getButtonMask() == 0xFFFF, "按钮掩码必须限制在低 16 位");
-            table.setButtonMask(0b1010_0101_0000_1111);
 
             table.setManaCapacity(500);
             table.setLeftMana(999);
@@ -163,37 +162,39 @@ public final class DemoRegistryGameTests {
             helper.assertTrue(table.getLeftMana() == 500 && table.getRightMana() == 0, "魔力读条必须钳制在 0..容量");
             table.setRightMana(234);
 
-            table.getItems().setStackInSlot(0, new ItemStack(Items.DIAMOND, 2));
-            table.getItems().setStackInSlot(1, new ItemStack(Items.GOLD_INGOT, 3));
+            table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 2));
+            table.getItems().setStackInSlot(1, new ItemStack(TheKerllos.KERLLOS_BLADE.get()));
             table.getItems().setStackInSlot(2, new ItemStack(Items.EMERALD, 1));
+            table.setButtonMask(0b1010_0101_0000_1111);
 
             final var saved = table.saveWithoutMetadata();
-            final var restored = new io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity(pos, state);
+            final var restored = new io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity(pos, state);
             restored.load(saved);
             helper.assertTrue(restored.getButtonMask() == 0b1010_0101_0000_1111
                             && restored.getManaCapacity() == 500
                             && restored.getLeftMana() == 500
                             && restored.getRightMana() == 234
+                            && restored.getItems().getStackInSlot(0).is(Items.GRASS_BLOCK)
                             && restored.getItems().getStackInSlot(0).getCount() == 2
-                            && restored.getItems().getStackInSlot(1).getCount() == 3
+                            && restored.getItems().getStackInSlot(1).is(TheKerllos.KERLLOS_BLADE.get())
                             && restored.getItems().getStackInSlot(2).getCount() == 1,
-                    "重铸台按钮、魔力槽与 3 槽物品必须完整持久化");
+                    "蚀刻台按钮、魔力槽与 3 槽物品必须完整持久化");
 
             final var forged = new net.minecraft.nbt.CompoundTag();
             final var forgedItems = new net.minecraft.nbt.CompoundTag();
             forgedItems.putInt("Size", 1);
             forged.put("Items", forgedItems);
             restored.load(forged);
-            helper.assertTrue(restored.getItems().getSlots() == 3, "伪造 Size 不得缩减重铸台 3 槽库存");
+            helper.assertTrue(restored.getItems().getSlots() == 3, "伪造 Size 不得缩减蚀刻台 3 槽库存");
             restored.invalidateCaps();
             restored.reviveCaps();
             helper.assertTrue(restored.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).isPresent(),
-                    "reviveCaps 必须恢复重铸台物品能力");
+                    "reviveCaps 必须恢复蚀刻台物品能力");
 
             state.use(level, player, InteractionHand.MAIN_HAND, hit);
             final var openedMenu = player.containerMenu;
-            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge.isReforgingTableMenu(openedMenu)
-                    && openedMenu.stillValid(player), "重铸台菜单应保持有效");
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.EtchingTableGuiBridge.isEtchingTableMenu(openedMenu)
+                    && openedMenu.stillValid(player), "蚀刻台菜单应保持有效");
 
             final var dropBox = new AABB(pos).inflate(2.0D);
             level.getEntitiesOfClass(ItemEntity.class, dropBox).forEach(ItemEntity::discard);
@@ -205,17 +206,151 @@ public final class DemoRegistryGameTests {
             } finally {
                 rule.set(prevRule, level.getServer());
             }
-            helper.assertFalse(openedMenu.stillValid(player), "拆毁重铸台后旧菜单必须失效");
+            helper.assertFalse(openedMenu.stillValid(player), "拆毁蚀刻台后旧菜单必须失效");
             final var drops = level.getEntitiesOfClass(ItemEntity.class, dropBox);
-            helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Items.DIAMOND) && e.getItem().getCount() == 2)
-                            && drops.stream().anyMatch(e -> e.getItem().is(Items.GOLD_INGOT) && e.getItem().getCount() == 3)
+            helper.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Items.GRASS_BLOCK) && e.getItem().getCount() == 2)
+                            && drops.stream().anyMatch(e -> e.getItem().is(TheKerllos.KERLLOS_BLADE.get()))
                             && drops.stream().anyMatch(e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 1),
-                    "doTileDrops=false 下拆毁重铸台必须无条件掉落 3 个槽内物品");
+                    "doTileDrops=false 下拆毁蚀刻台必须无条件掉落 3 个槽内物品");
             drops.forEach(ItemEntity::discard);
+
+            // 验证 M1 蚀刻核心闭环：目标判定、通用本源供能、引力法杖绑储罐、连通选路、选少更贵、刷新与机会上限。
+            checkEtchingTableM1Mechanics(helper, player);
         } finally {
             player.closeContainer();
             player.discard();
         }
+    }
+
+    private static void checkEtchingTableM1Mechanics(final GameTestHelper helper,
+                                                     final net.minecraft.server.level.ServerPlayer player) {
+        final var level = helper.getLevel();
+        final var tableRel = new BlockPos(2, 2, 2);
+        final var tankRel = new BlockPos(4, 2, 2);
+        final var tablePos = helper.absolutePos(tableRel);
+        final var tankPos = helper.absolutePos(tankRel);
+        helper.setBlock(tableRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
+        helper.setBlock(tankRel, TheKerllos.VOID_MANA_TANK.get());
+        final var table = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, tablePos);
+        final var tank = (io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity) level.getBlockEntity(tankPos);
+        helper.assertTrue(table != null && tank != null, "蚀刻台与外部储罐必须就绪");
+
+        // 1. 全部 9 件本模组武器（含古植之心）均可蚀刻，普通物品拒绝进入中槽。
+        for (final var item : java.util.List.of(
+                TheKerllos.KERLLOS_BLADE.get(), TheKerllos.VOID_BLADE.get(),
+                TheKerllos.DAY_NIGHT_CYCLE.get(), TheKerllos.TIDAL_OATH.get(),
+                TheKerllos.WIND_PERCH_BOW.get(), TheKerllos.FATE_CROSSBOW.get(),
+                TheKerllos.USURPER.get(), TheKerllos.REAPER.get(),
+                TheKerllos.HEART_OF_ANCIENT_PLANTS.get())) {
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets.isEtchable(new ItemStack(item)),
+                    "本模组武器必须可蚀刻：" + item);
+        }
+        helper.assertFalse(table.getItems().isItemValid(1, new ItemStack(Items.DIAMOND_SWORD)),
+                "非本模组武器不得放入中槽");
+
+        // 2. 通用本源供能物标签左槽供能（武器不得作为左槽供能物被误吞）。
+        final var crystal = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get(), 4);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier.isSourceEnergyProvider(crystal),
+                "本源结晶必须属于通用本源供能物");
+        helper.assertFalse(table.getItems().isItemValid(0, RitualRecipe.ICE_BLADE.baseResult()),
+                "带魔武器不得作为左槽供能物");
+        table.getItems().setStackInSlot(0, crystal);
+        for (int i = 0; i < 4; i++) {
+            table.tickLeftSlotFuel();
+        }
+        helper.assertTrue(table.getTotalMana() == 100 && table.getItems().getStackInSlot(0).isEmpty(),
+                "4 颗本源结晶必须向左槽充入 100 魔力");
+
+        // 3. 引力法杖潜行绑定外部魔力储罐并输魔。
+        tank.fill(new net.minecraftforge.fluids.FluidStack(
+                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get(), 500),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        final var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(tankPos), net.minecraft.core.Direction.UP, tankPos, false)));
+        staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
+        helper.assertTrue(tankPos.equals(table.getBoundTank()), "引力法杖潜行右键必须绑定外部魔力储罐");
+        table.tickBoundTankTransfer();
+        helper.assertTrue(table.getTotalMana() == 125 && tank.getFluid().getAmount() == 475,
+                "绑定储罐每次输魔必须转入 25 mB");
+        staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
+        helper.assertFalse(table.hasBoundTank(), "无选定储罐时潜行右键蚀刻台应解除绑定");
+        player.setShiftKeyDown(false);
+
+        // 4. 放入古植之心，验证棋盘生成持久化、取放不重抽与连通选路规则。
+        final var heart = new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get());
+        ManaStorage.set(ManaStorage.itemTag(heart), ManaAttribute.MANA1, 200);
+        table.getItems().setStackInSlot(1, heart);
+        final int[] initialBoard = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack());
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.hasBoard(table.getTargetStack()),
+                "放入古植之心后必须立即生成 16 格占位棋盘");
+        final var removedHeart = table.getItems().extractItem(1, 1, false);
+        table.getItems().setStackInSlot(1, removedHeart);
+        helper.assertTrue(java.util.Arrays.equals(initialBoard,
+                        io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack())),
+                "取出再放回不得重抽棋盘");
+
+        helper.assertTrue(table.tryToggleEtchingSlot(0), "首格 0 应可选中");
+        helper.assertFalse(table.tryToggleEtchingSlot(5), "对角格 5 不得直接相连");
+        helper.assertTrue(table.tryToggleEtchingSlot(1), "相邻格 1 应可选中");
+        helper.assertTrue(table.tryToggleEtchingSlot(2), "相邻格 2 应可选中");
+        helper.assertFalse(table.tryToggleEtchingSlot(1), "撤销中间格 1 会导致 0 与 2 断连，必须拒绝");
+        helper.assertTrue(table.tryToggleEtchingSlot(2), "撤销端点 2 仍连通，应允许");
+        helper.assertTrue(table.getButtonMask() == 0b11, "当前应保持选中 0 与 1 两格");
+
+        // 5. 选少更贵：选中 2 格需 6 草方块 + 300 魔力，不足拒绝且零扣费。
+        table.setLeftMana(250);
+        table.setRightMana(0);
+        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 5));
+        helper.assertFalse(table.tryConfirmEtching(player), "草方块与魔力不足时必须拒绝蚀刻");
+        helper.assertTrue(table.getTotalMana() == 250 && table.getLeftGrassCount() == 5
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 0,
+                "蚀刻失败不得扣费或消耗机会");
+
+        table.addTableMana(100);
+        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 6));
+        helper.assertTrue(table.tryConfirmEtching(player), "满足 2 格代价后必须成功蚀刻");
+        helper.assertTrue(table.getTotalMana() == 50 && table.getLeftGrassCount() == 0
+                        && table.getButtonMask() == 0
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 1
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekApplied(table.getTargetStack()).length == 2,
+                "2 格蚀刻必须精确扣费 6 草+300 魔力并写入 2 个占位刻印");
+
+        // 6. 左下刷新按钮消耗 1 草方块 + 50 魔力。
+        final int[] round2Board = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack());
+        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 1));
+        helper.assertTrue(table.tryRefreshBoard(player), "左槽 1 草方块 + 50 魔力必须允许刷新棋盘");
+        helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0
+                        && !java.util.Arrays.equals(round2Board,
+                                io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack())),
+                "刷新后必须扣费并更换棋盘");
+
+        // 7. 选 4 格仅需 2 草方块 + 100 魔力（验证选格越多越便宜），连蚀两轮至 3/3 机会耗尽并验证重铸洗净保留原魔力。
+        table.addTableMana(200);
+        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 4));
+        for (int round = 0; round < 2; round++) {
+            helper.assertTrue(table.tryToggleEtchingSlot(0) && table.tryToggleEtchingSlot(1)
+                    && table.tryToggleEtchingSlot(4) && table.tryToggleEtchingSlot(5), "2x2 闭环 4 格必须合法");
+            helper.assertTrue(table.tryConfirmEtching(player), "4 格仅需 2 草+100 魔力应成功");
+        }
+        helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 3
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekApplied(table.getTargetStack()).length == 10,
+                "三轮总计应消耗 3 次机会并写入 2+4+4=10 个占位刻印");
+        helper.assertFalse(table.tryToggleEtchingSlot(0), "机会耗尽后不得继续选格");
+
+        // 重铸洗净：重置机会并保留原物品魔力 200。
+        io.github.andrewnovkerllos.thekerllos.etching.EtchingData.clearAllForReforge(table.getTargetStack());
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 0
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekApplied(table.getTargetStack()).length == 0
+                        && ManaStorage.get(ManaStorage.peekItemTag(table.getTargetStack()), ManaAttribute.MANA1) == 200,
+                "重铸洗净必须重置蚀刻机会并保留物品自带魔力");
+        helper.setBlock(tankRel, net.minecraft.world.level.block.Blocks.AIR);
+        helper.setBlock(tableRel, net.minecraft.world.level.block.Blocks.AIR);
     }
 
     private DemoRegistryGameTests() {

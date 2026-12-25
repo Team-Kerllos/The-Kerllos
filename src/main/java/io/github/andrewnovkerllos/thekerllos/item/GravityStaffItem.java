@@ -2,12 +2,15 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
@@ -32,6 +35,9 @@ import java.util.WeakHashMap;
 public final class GravityStaffItem extends Item {
     public static final int CHARGE_TICKS = 40;
     private static final int CHARGE_AMOUNT = 25;
+    private static final String TAG_BOUND_TANK = "thekerllos:bound_tank";
+    private static final String TAG_TANK_POS = "Pos";
+    private static final String TAG_TANK_DIM = "Dim";
 
     // 仅服务端记录本次长按的实际物品与储罐，临时目标不写入物品存档。
     private final Map<Player, Charge> charges = new WeakHashMap<>();
@@ -90,19 +96,93 @@ public final class GravityStaffItem extends Item {
 
     @Override
     public InteractionResult useOn(final UseOnContext context) {
-        if (context.getHand() == InteractionHand.MAIN_HAND && context.getPlayer() != null
-                && context.getPlayer().isShiftKeyDown()
-                && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof DemoCraftingBlockEntity table) {
-            if (context.getLevel() instanceof ServerLevel server) {
-                RitualCrafting.start(server, table, context.getPlayer());
+        final Player player = context.getPlayer();
+        final Level level = context.getLevel();
+        final BlockPos clickedPos = context.getClickedPos();
+        if (context.getHand() == InteractionHand.MAIN_HAND && player != null && player.isShiftKeyDown()) {
+            if (level.getBlockEntity(clickedPos) instanceof DemoCraftingBlockEntity table) {
+                if (level instanceof ServerLevel server) {
+                    RitualCrafting.start(server, table, player);
+                }
+                return InteractionResult.CONSUME;
             }
-            return InteractionResult.CONSUME;
+            if (EtchingTableBlock.isBindableManaTank(level, clickedPos)) {
+                if (!level.isClientSide) {
+                    storeSelectedTank(context.getItemInHand(), level, clickedPos);
+                    player.displayClientMessage(Component.translatable(
+                            "message.thekerllos.etching.tank_selected",
+                            clickedPos.getX(), clickedPos.getY(), clickedPos.getZ()), true);
+                    level.playSound(null, clickedPos, SoundEvents.AMETHYST_BLOCK_CHIME,
+                            SoundSource.PLAYERS, 0.6F, 1.2F);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            if (level.getBlockEntity(clickedPos) instanceof EtchingTableBlock.TableEntity etchingTable) {
+                if (!level.isClientSide) {
+                    handleEtchingTableLink(context.getItemInHand(), level, etchingTable, player);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
-        if (context.getHand() != InteractionHand.MAIN_HAND || context.getPlayer() == null
-                || !(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof VoidManaTankBlockEntity tank)) {
+        if (context.getHand() != InteractionHand.MAIN_HAND || player == null
+                || !(level.getBlockEntity(clickedPos) instanceof VoidManaTankBlockEntity tank)) {
             return InteractionResult.PASS;
         }
-        return begin(context.getPlayer(), tank);
+        return begin(player, tank);
+    }
+
+    private static void storeSelectedTank(final ItemStack staff, final Level level, final BlockPos tankPos) {
+        final CompoundTag link = staff.getOrCreateTagElement(TAG_BOUND_TANK);
+        link.putLong(TAG_TANK_POS, tankPos.asLong());
+        link.putString(TAG_TANK_DIM, level.dimension().location().toString());
+    }
+
+    private static void clearSelectedTank(final ItemStack staff) {
+        final CompoundTag root = staff.getTag();
+        if (root == null || !root.contains(TAG_BOUND_TANK)) {
+            return;
+        }
+        root.remove(TAG_BOUND_TANK);
+        if (root.isEmpty()) {
+            staff.setTag(null);
+        }
+    }
+
+    private static void handleEtchingTableLink(final ItemStack staff, final Level level,
+                                               final EtchingTableBlock.TableEntity etchingTable,
+                                               final Player player) {
+        final CompoundTag link = staff.getTagElement(TAG_BOUND_TANK);
+        if (link == null || !link.contains(TAG_TANK_POS)) {
+            if (etchingTable.hasBoundTank()) {
+                etchingTable.unbindTank();
+                player.displayClientMessage(Component.translatable("message.thekerllos.etching.tank_unbound"), true);
+                level.playSound(null, etchingTable.getBlockPos(), SoundEvents.UI_BUTTON_CLICK.value(),
+                        SoundSource.PLAYERS, 0.6F, 0.8F);
+            }
+            return;
+        }
+        final String dim = link.getString(TAG_TANK_DIM);
+        final BlockPos tankPos = BlockPos.of(link.getLong(TAG_TANK_POS));
+        final double maxDistSq = (double) EtchingTableBlock.MAX_TANK_LINK_RANGE * EtchingTableBlock.MAX_TANK_LINK_RANGE;
+        if (!level.dimension().location().toString().equals(dim)
+                || etchingTable.getBlockPos().distSqr(tankPos) > maxDistSq) {
+            player.displayClientMessage(Component.translatable("message.thekerllos.etching.tank_too_far"), true);
+            level.playSound(null, etchingTable.getBlockPos(), SoundEvents.NOTE_BLOCK_BASS.value(),
+                    SoundSource.PLAYERS, 0.5F, 0.7F);
+            return;
+        }
+        if (!EtchingTableBlock.isBindableManaTank(level, tankPos)) {
+            clearSelectedTank(staff);
+            player.displayClientMessage(Component.translatable("message.thekerllos.etching.tank_invalid"), true);
+            level.playSound(null, etchingTable.getBlockPos(), SoundEvents.NOTE_BLOCK_BASS.value(),
+                    SoundSource.PLAYERS, 0.5F, 0.7F);
+            return;
+        }
+        etchingTable.bindTank(tankPos);
+        clearSelectedTank(staff);
+        player.displayClientMessage(Component.translatable("message.thekerllos.etching.tank_bound"), true);
+        level.playSound(null, etchingTable.getBlockPos(), SoundEvents.BEACON_POWER_SELECT,
+                SoundSource.PLAYERS, 0.65F, 1.15F);
     }
 
     @Override

@@ -6,11 +6,18 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinB
 import io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem;
 import io.github.andrewnovkerllos.thekerllos.item.CreativeGravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** 四角供魔、法杖充能与合成守恒共用的单件本源读数。固有本源仅在无显式余额标签时生效。 */
+/** 仪式阵四角供魔、蚀刻台供能、法杖充能与合成守恒共用的单件本源读数。固有本源仅在无显式余额标签时生效。 */
 public final class SourceCarrier {
+    /** 通用本源供能物标签：仪式阵四角供魔与蚀刻台能源槽共用。 */
+    public static final TagKey<Item> SOURCE_ENERGY_PROVIDERS =
+            ItemTags.create(new ResourceLocation(TheKerllos.MODID, "source_energy_providers"));
+
     public static final int SOURCE_BLOCK_INHERENT = SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB;
     public static final int SOURCE_STAIRS_INHERENT = 150;
     public static final int SOURCE_SLAB_INHERENT = 50;
@@ -38,6 +45,21 @@ public final class SourceCarrier {
             return SOURCE_SLAB_INHERENT;
         }
         return 0;
+    }
+
+    /** 判断物品是否可作为通用本源供能物（属于通用本源供能物标签或携带正值本源 NBT，且非引力法杖）。 */
+    public static boolean isSourceEnergyProvider(final ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() instanceof GravityStaffItem
+                || stack.getItem() instanceof CreativeGravityStaffItem) {
+            return false;
+        }
+        if (available(stack) <= 0) {
+            return false;
+        }
+        final var tag = stack.getTagElement(ManaStorage.TAG_KEY);
+        return stack.is(SOURCE_ENERGY_PROVIDERS)
+                || (tag != null && ManaStorage.get(tag, ManaAttribute.MANA1) > 0)
+                || inherentSource(stack.getItem()) > 0;
     }
 
     public static int available(final ItemStack stack) {

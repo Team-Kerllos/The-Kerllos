@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "thekerllos:three_phase_reforging_table"
+          "name": "thekerllos:four_phase_etching_table"
         }
       ],
       "conditions": [

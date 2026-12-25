@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "thekerllos:source_crystal",
+    "thekerllos:brave_fruit",
+    "thekerllos:source_quartz_pillar",
+    "thekerllos:source_crystal_stone_bricks",
+    "thekerllos:source_chiseled_stone_bricks",
+    "thekerllos:source_crystal_stone_brick_wall",
+    "thekerllos:source_crystal_stone_brick_stairs",
+    "thekerllos:source_crystal_stone_brick_slab",
+    "thekerllos:powered_redglow_mixed_dust",
+    "thekerllos:source_gilded_ingot",
+    "thekerllos:confluence_ingot",
+    "thekerllos:tidal_crystal",
+    "thekerllos:vitality_ingot"
+  ]
+}

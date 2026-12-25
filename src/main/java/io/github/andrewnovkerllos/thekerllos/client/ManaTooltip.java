@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.client;
 
 import com.mojang.datafixers.util.Either;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
 import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
@@ -181,6 +183,20 @@ public final class ManaTooltip {
                                 Component.translatable("mana.thekerllos." + attr.id()), bonus)
                         .withStyle(style -> style.withColor(color)));
             }
+        }
+        final int[] etched = EtchingData.peekApplied(event.getItemStack());
+        if (etched.length > 0) {
+            final StringBuilder list = new StringBuilder();
+            for (int i = 0; i < etched.length; i++) {
+                if (i > 0) list.append(", ");
+                list.append('#').append(etched[i]);
+            }
+            event.getToolTip().add(Component.translatable(
+                            "tooltip.thekerllos.etching.summary",
+                            EtchingData.opportunitiesUsed(event.getItemStack()),
+                            EtchingTargets.maxOpportunities(event.getItemStack()),
+                            list.toString())
+                    .withStyle(ChatFormatting.GOLD));
         }
         event.getToolTip().addAll(ManaTooltipText.buildAnimatedLines(
                 ManaStorage.peekItemTag(event.getItemStack()),

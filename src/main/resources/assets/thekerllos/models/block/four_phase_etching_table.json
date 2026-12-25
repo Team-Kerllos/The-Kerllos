@@ -1,0 +1,7 @@
+{
+  "parent": "thekerllos:block/etching_table",
+  "textures": {
+    "all": "thekerllos:block/four_phase_etching_table",
+    "particle_tile": "thekerllos:block/etching_table_particle"
+  }
+}

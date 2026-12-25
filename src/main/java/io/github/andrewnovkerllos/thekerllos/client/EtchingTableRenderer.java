@@ -4,7 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
-import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity;
+import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -17,9 +17,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import org.joml.Matrix4f;
 
-public final class ReforgingTableRenderer implements BlockEntityRenderer<TableEntity> {
+public final class EtchingTableRenderer implements BlockEntityRenderer<TableEntity> {
     private static final RenderType GLOW = RenderType.entityTranslucentEmissive(
-            new ResourceLocation(TheKerllos.MODID, "textures/misc/reforging_orb.png"), false);
+            new ResourceLocation(TheKerllos.MODID, "textures/misc/etching_orb.png"), false);
     private static final int TICKS_PER_COLOR = 40;
     private static final int SEGMENTS = 24;
     private static final float[] X = new float[SEGMENTS + 1];
@@ -35,7 +35,7 @@ public final class ReforgingTableRenderer implements BlockEntityRenderer<TableEn
 
     private final EntityRenderDispatcher dispatcher;
 
-    public ReforgingTableRenderer(BlockEntityRendererProvider.Context context) {
+    public EtchingTableRenderer(BlockEntityRendererProvider.Context context) {
         dispatcher = context.getEntityRenderer();
     }
 
@@ -44,7 +44,7 @@ public final class ReforgingTableRenderer implements BlockEntityRenderer<TableEn
                        int light, int overlay) {
         var level = table.getLevel();
         if (level == null || table.isRemoved()) return;
-        int phases = table.getBlockState().is(TheKerllos.FOUR_PHASE_REFORGING_TABLE.get()) ? 4 : 3;
+        int phases = table.getBlockState().is(TheKerllos.FOUR_PHASE_ETCHING_TABLE.get()) ? 4 : 3;
         float time = level.getGameTime() % (phases * TICKS_PER_COLOR) + partialTick;
         float phase = time / TICKS_PER_COLOR;
         int index = (int) phase;
