@@ -2,7 +2,6 @@
 package io.github.andrewnovkerllos.thekerllos.block;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -42,12 +41,14 @@ import org.jetbrains.annotations.Nullable;
  * 仅在实例装有 ldlib2 时经由 {@link #use} 触发。</p>
  */
 public class ReforgingTableBlock extends BaseEntityBlock {
-    // 四款共用底座、柱脚、撑杆、柱帽和台面。中央光球没有碰撞。
-    private static final VoxelShape SHAPE = Shapes.or(
+    // 两款共用底座、柱脚、柱帽和台面；三相重铸台西侧柱身留空，四相重铸台四柱齐全。中央光球没有碰撞。
+    private static final VoxelShape SHAPE_THREE_PHASE = Shapes.or(
             box(4, 0, 4, 12, 3, 12), box(4, 10, 4, 12, 11, 12), box(1, 11, 1, 15, 13, 15),
             cross(0, 3), cross(9, 11),
             box(6, 3, 2, 10, 9, 4), box(6, 3, 12, 10, 9, 14),
-            box(2, 3, 6, 4, 9, 10), box(12, 3, 6, 14, 9, 10));
+            box(12, 3, 6, 14, 9, 10));
+    private static final VoxelShape SHAPE_FOUR_PHASE = Shapes.or(
+            SHAPE_THREE_PHASE, box(2, 3, 6, 4, 9, 10));
 
     private static VoxelShape cross(int bottom, int top) {
         return Shapes.or(box(5, bottom, 1, 11, top, 4), box(5, bottom, 12, 11, top, 15),
@@ -60,7 +61,7 @@ public class ReforgingTableBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return state.is(TheKerllos.FOUR_PHASE_REFORGING_TABLE.get()) ? SHAPE_FOUR_PHASE : SHAPE_THREE_PHASE;
     }
 
     @Override
@@ -116,28 +117,17 @@ public class ReforgingTableBlock extends BaseEntityBlock {
         return new TableEntity(pos, state);
     }
 
-    /** 四款重铸台的 GUI 差分配置：左右魔力槽属性严格对应方块顶面外框镶晶。 */
+    /** 三相与四相重铸台的 GUI 差分配置：两款均使用双无色魔力槽。 */
     public enum Variant {
-        SOURCE("source", false, ManaAttribute.MANA3, ManaAttribute.MANA2, "construct", "void"),
-        VOID("void", false, ManaAttribute.MANA1, ManaAttribute.MANA3, "source", "construct"),
-        CONSTRUCT("construct", false, ManaAttribute.MANA2, ManaAttribute.MANA1, "void", "source"),
-        FOUR_PHASE("four_phase", true, ManaAttribute.MANA4, ManaAttribute.MANA3, "fourth", "construct");
+        THREE_PHASE("three_phase", false),
+        FOUR_PHASE("four_phase", true);
 
         public final String key;
         public final boolean fourPhase;
-        public final ManaAttribute leftAttribute;
-        public final ManaAttribute rightAttribute;
-        public final String leftBarKey;
-        public final String rightBarKey;
 
-        Variant(String key, boolean fourPhase, ManaAttribute leftAttribute, ManaAttribute rightAttribute,
-                String leftBarKey, String rightBarKey) {
+        Variant(String key, boolean fourPhase) {
             this.key = key;
             this.fourPhase = fourPhase;
-            this.leftAttribute = leftAttribute;
-            this.rightAttribute = rightAttribute;
-            this.leftBarKey = leftBarKey;
-            this.rightBarKey = rightBarKey;
         }
 
         public String titleTranslationKey() {
@@ -147,16 +137,10 @@ public class ReforgingTableBlock extends BaseEntityBlock {
         }
 
         public static Variant of(BlockState state) {
-            if (state.is(TheKerllos.VOID_REFORGING_TABLE.get())) {
-                return VOID;
-            }
-            if (state.is(TheKerllos.CONSTRUCT_REFORGING_TABLE.get())) {
-                return CONSTRUCT;
-            }
             if (state.is(TheKerllos.FOUR_PHASE_REFORGING_TABLE.get())) {
                 return FOUR_PHASE;
             }
-            return SOURCE;
+            return THREE_PHASE;
         }
     }
 

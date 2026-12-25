@@ -1,7 +1,0 @@
-{
-  "parent": "thekerllos:block/reforging_table",
-  "textures": {
-    "all": "thekerllos:block/construct_reforging_table",
-    "particle_tile": "thekerllos:block/reforging_table_particle"
-  }
-}

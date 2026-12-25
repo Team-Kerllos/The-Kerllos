@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "thekerllos:source_reforging_table"
+          "name": "thekerllos:three_phase_reforging_table"
         }
       ],
       "conditions": [

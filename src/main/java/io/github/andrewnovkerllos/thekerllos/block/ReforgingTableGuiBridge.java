@@ -20,14 +20,9 @@ import dev.vfyjxf.taffy.style.TaffyPosition;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity;
 import io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.Variant;
-import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -175,9 +170,9 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 .top(TITLE_Y));
         root.addChild(title);
 
-        // 左右两道无刻度魔力读条槽。
-        final ManaBarView leftBar = createManaBar(root, LEFT_BAR_X, variant.leftBarKey, variant.leftAttribute);
-        final ManaBarView rightBar = createManaBar(root, RIGHT_BAR_X, variant.rightBarKey, variant.rightAttribute);
+        // 左右两道无色无刻度魔力读条槽。
+        final ManaBarView leftBar = createManaBar(root, LEFT_BAR_X);
+        final ManaBarView rightBar = createManaBar(root, RIGHT_BAR_X);
 
         // 中央 4×4 可按方形按钮（目前留空图案层，支持独立切换、音效、同步与 NBT 持久化）。
         final Button[] buttons = new Button[TableEntity.BUTTON_COUNT];
@@ -238,14 +233,6 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         leftBar.update(barState[0], barState[2]);
         rightBar.update(barState[1], barState[2]);
 
-        // 每个查看者独立同步，解锁时即使魔力量不变也要刷新提示。
-        if (variant.leftAttribute == ManaAttribute.MANA4) {
-            root.addSyncValue(createIntSync("fourth_known", isRemote, 0,
-                    () -> FourthState.isKnown(player) ? 1 : 0, value -> {
-                        leftBar.fourthKnown = value == 1;
-                        leftBar.update(barState[0], barState[2]);
-                    }));
-        }
         root.addSyncValue(createIntSync("button_mask", isRemote, table.getButtonMask(), table::getButtonMask,
                 mask -> {
                     for (int i = 0; i < buttons.length; i++) {
@@ -306,8 +293,7 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         return sync;
     }
 
-    private static ManaBarView createManaBar(UIElement root, int x,
-                                             String barKey, ManaAttribute attribute) {
+    private static ManaBarView createManaBar(UIElement root, int x) {
         final UIElement container = new UIElement().layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
                 .left(x)
@@ -316,8 +302,8 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 .height(BAR_H));
         container.getStyle().backgroundTexture(TRANSPARENT);
 
-        final SpriteTexture bodyTex = sprite("bar_" + barKey, BAR_W, BAR_H);
-        final SpriteTexture capTex = sprite("bar_" + barKey + "_top", BAR_W, BAR_CAP_H);
+        final SpriteTexture bodyTex = sprite("bar_neutral", BAR_W, BAR_H);
+        final SpriteTexture capTex = sprite("bar_neutral_top", BAR_W, BAR_CAP_H);
 
         final UIElement fill = new UIElement().layout(layout -> layout
                 .positionType(TaffyPosition.ABSOLUTE)
@@ -339,20 +325,16 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
         fill.setVisible(false);
         container.addChild(fill);
         root.addChild(container);
-        return new ManaBarView(attribute, container, fill, bodyTex, cap);
+        return new ManaBarView(container, fill, bodyTex, cap);
     }
 
     private static final class ManaBarView {
-        private boolean fourthKnown;
-        private final ManaAttribute attribute;
         private final UIElement container;
         private final UIElement fill;
         private final SpriteTexture bodyTex;
         private final UIElement cap;
 
-        private ManaBarView(ManaAttribute attribute, UIElement container,
-                            UIElement fill, SpriteTexture bodyTex, UIElement cap) {
-            this.attribute = attribute;
+        private ManaBarView(UIElement container, UIElement fill, SpriteTexture bodyTex, UIElement cap) {
             this.container = container;
             this.fill = fill;
             this.bodyTex = bodyTex;
@@ -372,21 +354,8 @@ public final class ReforgingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 cap.setVisible(fillH >= BAR_CAP_H);
                 fill.setVisible(true);
             }
-            container.getStyle().tooltips(buildTooltip(safeCur, safeCap));
-        }
-
-        private Component buildTooltip(int current, int capacity) {
-            if (attribute == ManaAttribute.MANA4 && !fourthKnown) {
-                return Component.literal("???")
-                        .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.WHITE)
-                        .append(Component.literal(": " + current + " / " + capacity)
-                                .withStyle(style -> style.withObfuscated(false).withColor(ChatFormatting.GRAY)));
-            }
-            // 虚无原色 #000080 在深色 tooltip 底上过暗，提亮至 #5E6FC9。
-            final int rgb = attribute == ManaAttribute.MANA2 ? 0x5E6FC9 : ManaTooltipText.colorOf(attribute.ordinal());
-            final MutableComponent line = Component.literal(attribute.displayName())
-                    .withStyle(style -> style.withColor(TextColor.fromRgb(rgb)));
-            return line.append(Component.literal(": " + current + " / " + capacity)
+            container.getStyle().tooltips(Component.translatable(
+                    "gui.thekerllos.reforging_table.mana_slot", safeCur, safeCap)
                     .withStyle(ChatFormatting.GRAY));
         }
     }

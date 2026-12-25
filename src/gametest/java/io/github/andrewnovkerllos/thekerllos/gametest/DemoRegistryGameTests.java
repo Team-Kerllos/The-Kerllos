@@ -81,8 +81,7 @@ public final class DemoRegistryGameTests {
         var level = helper.getLevel();
         var rel = new BlockPos(2, 2, 2);
         var pos = helper.absolutePos(rel);
-        for (var entry : java.util.List.of(TheKerllos.SOURCE_REFORGING_TABLE, TheKerllos.VOID_REFORGING_TABLE,
-                TheKerllos.CONSTRUCT_REFORGING_TABLE, TheKerllos.FOUR_PHASE_REFORGING_TABLE)) {
+        for (var entry : java.util.List.of(TheKerllos.THREE_PHASE_REFORGING_TABLE, TheKerllos.FOUR_PHASE_REFORGING_TABLE)) {
             var block = entry.get();
             helper.setBlock(rel, block);
             var state = level.getBlockState(pos);
@@ -92,6 +91,12 @@ public final class DemoRegistryGameTests {
             var boxes = state.getCollisionShape(level, pos).toAabbs();
             helper.assertTrue(boxes.stream().noneMatch(b -> b.intersects(new AABB(0.25, 3 / 16d, 0.25, 0.75, 10 / 16d, 0.75)))
                     && boxes.stream().anyMatch(b -> b.contains(0.5, 0.75, 0.5)), "重铸台中空或台面碰撞错误");
+            boolean westRodPresent = boxes.stream().anyMatch(b -> b.contains(3 / 16d, 6 / 16d, 8 / 16d));
+            boolean expectWestRod = entry == TheKerllos.FOUR_PHASE_REFORGING_TABLE;
+            helper.assertTrue(westRodPresent == expectWestRod, "重铸台西侧柱身碰撞与款式不匹配：" + entry.getId());
+            helper.assertTrue(boxes.stream().anyMatch(b -> b.contains(2.5 / 16d, 1.5 / 16d, 8 / 16d))
+                    && boxes.stream().anyMatch(b -> b.contains(2.5 / 16d, 10 / 16d, 8 / 16d)),
+                    "重铸台西侧柱脚与柱帽必须保留：" + entry.getId());
             var drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, entity);
             helper.assertTrue(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
                     && drops.size() == 1 && drops.get(0).is(block.asItem()) && drops.get(0).getCount() == 1,
@@ -114,29 +119,20 @@ public final class DemoRegistryGameTests {
         };
         player.setPos(Vec3.atCenterOf(pos.above()));
         try {
-            // 四款台面差分与左右魔力属性映射必须与顶面贴图及 v3 设计一致。
-            final var expected = java.util.List.of(
-                    java.util.Map.entry(TheKerllos.SOURCE_REFORGING_TABLE,
-                            new ManaAttribute[]{ManaAttribute.MANA3, ManaAttribute.MANA2}),
-                    java.util.Map.entry(TheKerllos.VOID_REFORGING_TABLE,
-                            new ManaAttribute[]{ManaAttribute.MANA1, ManaAttribute.MANA3}),
-                    java.util.Map.entry(TheKerllos.CONSTRUCT_REFORGING_TABLE,
-                            new ManaAttribute[]{ManaAttribute.MANA2, ManaAttribute.MANA1}),
-                    java.util.Map.entry(TheKerllos.FOUR_PHASE_REFORGING_TABLE,
-                            new ManaAttribute[]{ManaAttribute.MANA4, ManaAttribute.MANA3}));
+            // 统一后的三相与四相重铸台均使用双无色魔力槽与 3+36=39 槽 GUI。
+            final var tables = java.util.List.of(
+                    TheKerllos.THREE_PHASE_REFORGING_TABLE,
+                    TheKerllos.FOUR_PHASE_REFORGING_TABLE);
             final var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
-            for (final var pair : expected) {
-                helper.setBlock(rel, pair.getKey().get());
+            for (final var entry : tables) {
+                helper.setBlock(rel, entry.get());
                 final var state = level.getBlockState(pos);
                 final var table = io.github.andrewnovkerllos.thekerllos.block.ReforgingTableBlock.TableEntity.at(level, pos);
-                helper.assertTrue(table != null, "重铸台方块实体必须存在：" + pair.getKey().getId());
+                helper.assertTrue(table != null, "重铸台方块实体必须存在：" + entry.getId());
                 final var variant = table.variant();
-                helper.assertTrue(variant.leftAttribute == pair.getValue()[0]
-                                && variant.rightAttribute == pair.getValue()[1],
-                        "重铸台左右魔力属性映射错误：" + pair.getKey().getId());
-                final boolean four = pair.getKey() == TheKerllos.FOUR_PHASE_REFORGING_TABLE;
+                final boolean four = entry == TheKerllos.FOUR_PHASE_REFORGING_TABLE;
                 helper.assertTrue(variant.fourPhase == four,
-                        "重铸台三相/四相标题分类错误：" + pair.getKey().getId());
+                        "重铸台三相/四相标题分类错误：" + entry.getId());
 
                 final var useResult = state.use(level, player, InteractionHand.MAIN_HAND, hit);
                 final var menu = player.containerMenu;
@@ -144,7 +140,7 @@ public final class DemoRegistryGameTests {
                                 && io.github.andrewnovkerllos.thekerllos.block.ReforgingTableGuiBridge.isReforgingTableMenu(menu)
                                 && menu.stillValid(player)
                                 && menu.slots.size() == 39,
-                        "重铸台右键必须打开 3+36=39 槽 GUI：" + pair.getKey().getId());
+                        "重铸台右键必须打开 3+36=39 槽 GUI：" + entry.getId());
                 player.closeContainer();
             }
 
