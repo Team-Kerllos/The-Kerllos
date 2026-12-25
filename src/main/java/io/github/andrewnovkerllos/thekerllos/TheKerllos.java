@@ -393,6 +393,19 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity::new,
                     VOID_SACRIFICE_ALTAR.get()).build(null));
 
+    public static final RegistryObject<Block> REDGLOW_CRYSTAL_GRINDSTONE = BLOCKS.register(
+            "redglow_crystal_grindstone",
+            () -> {
+                final BlockBehaviour.Properties props = BlockBehaviour.Properties.copy(Blocks.GRINDSTONE)
+                        .noOcclusion().lightLevel(state -> 7);
+                return net.minecraftforge.fml.ModList.get().isLoaded("ldlib2")
+                        ? io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneGuiBridge.createBlock(props)
+                        : new io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneBlock(props);
+            });
+    public static final RegistryObject<Item> REDGLOW_CRYSTAL_GRINDSTONE_ITEM = ITEMS.register(
+            "redglow_crystal_grindstone",
+            () -> new BlockItem(REDGLOW_CRYSTAL_GRINDSTONE.get(), new Item.Properties()));
+
     public static final RegistryObject<Block> THREE_PHASE_ETCHING_TABLE = etchingTable("three_phase_etching_table");
     public static final RegistryObject<Block> FOUR_PHASE_ETCHING_TABLE = etchingTable("four_phase_etching_table");
     public static final RegistryObject<BlockEntityType<EtchingTableBlock.TableEntity>> ETCHING_TABLE_BE =
@@ -859,6 +872,7 @@ public final class TheKerllos {
                         output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(THREE_PHASE_ETCHING_TABLE.get());
                         output.accept(FOUR_PHASE_ETCHING_TABLE.get());
+                        output.accept(RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.baseResult());
                         output.accept(SOURCE_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(VOID_OBSIDIAN_ITEM.get());
                         output.accept(POLISHED_VOID_OBSIDIAN_ITEM.get());

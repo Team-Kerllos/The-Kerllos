@@ -21,9 +21,12 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.Variant;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -92,6 +95,9 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     private static final SpriteTexture BTN_UP = sprite("btn_up", BTN_SIZE, BTN_SIZE);
     private static final SpriteTexture BTN_HOVER = sprite("btn_hover", BTN_SIZE, BTN_SIZE);
     private static final SpriteTexture BTN_PRESSED = sprite("btn_pressed", BTN_SIZE, BTN_SIZE);
+    private static final SpriteTexture ICON_POSITIVE = sprite("icon_positive", BTN_SIZE, BTN_SIZE);
+    private static final SpriteTexture ICON_NEGATIVE = sprite("icon_negative", BTN_SIZE, BTN_SIZE);
+    private static final SpriteTexture ICON_TRADEOFF = sprite("icon_tradeoff", BTN_SIZE, BTN_SIZE);
     private static final SpriteTexture REFRESH_UP = sprite("btn_refresh_up", ACTION_BTN_W, ACTION_BTN_H);
     private static final SpriteTexture REFRESH_HOVER = sprite("btn_refresh_hover", ACTION_BTN_W, ACTION_BTN_H);
     private static final SpriteTexture REFRESH_DISABLED = sprite("btn_refresh_disabled", ACTION_BTN_W, ACTION_BTN_H);
@@ -232,25 +238,30 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             }
         }
 
-        // 中央 4×4 按钮区：显示 M1 占位数字，按四邻域连通规则选路。
+        // 中央 4×4 按钮区：显示极性图标（金+、银-、淡蓝%），按四邻域连通规则选路。
         final Button[] buttons = new Button[TableEntity.BUTTON_COUNT];
+        final UIElement[] iconOverlays = new UIElement[TableEntity.BUTTON_COUNT];
         for (int i = 0; i < TableEntity.BUTTON_COUNT; i++) {
             final int index = i;
             final int row = i / 4;
             final int col = i % 4;
             final Button btn = new Button();
-            btn.setText(Component.empty());
-            btn.textStyle(style -> style
-                    .textColor(0xFFF0E6D2)
-                    .textShadow(true)
-                    .textAlignHorizontal(Horizontal.CENTER)
-                    .textAlignVertical(Vertical.CENTER));
+            btn.noText();
             btn.layout(layout -> layout
                     .positionType(TaffyPosition.ABSOLUTE)
                     .left(GRID_X0 + col * GRID_STEP)
                     .top(GRID_Y0 + row * GRID_STEP)
                     .width(BTN_SIZE)
                     .height(BTN_SIZE));
+            final UIElement icon = new UIElement().layout(layout -> layout
+                    .positionType(TaffyPosition.ABSOLUTE)
+                    .left(0)
+                    .top(0)
+                    .width(BTN_SIZE)
+                    .height(BTN_SIZE));
+            icon.getStyle().backgroundTexture(TRANSPARENT);
+            icon.setVisible(false);
+            btn.addChild(icon);
             btn.setOnServerClick(event -> {
                 if (table.isRemoved() || !(player instanceof ServerPlayer serverPlayer)) {
                     return;
@@ -261,6 +272,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 table.tryToggleEtchingSlot(index);
             });
             buttons[i] = btn;
+            iconOverlays[i] = icon;
             root.addChild(btn);
         }
 
@@ -337,7 +349,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         };
 
         final Runnable refreshView = () -> updateAllViews(
-                leftBar, rightBar, buttons, links, refreshBtn, confirmBtn,
+                leftBar, rightBar, buttons, iconOverlays, links, refreshBtn, confirmBtn,
                 barState[0], barState[1], barState[2], maskHolder[0], snapHolder[0]);
         refreshView.run();
 
@@ -378,7 +390,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     }
 
     private static void updateAllViews(ManaBarView leftBar, ManaBarView rightBar,
-                                       Button[] buttons, List<LinkView> links,
+                                       Button[] buttons, UIElement[] iconOverlays, List<LinkView> links,
                                        Button refreshBtn, Button confirmBtn,
                                        int leftMana, int rightMana, int manaCapacity,
                                        int mask, EtchingData.ClientSnapshot snap) {
@@ -387,30 +399,39 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
         final boolean activeBoard = snap.hasBoard();
         final int totalMana = leftMana + rightMana;
+        final String stageName = EtchingData.stageLabel(snap.used(), snap.maxOpportunities());
 
         for (int i = 0; i < buttons.length; i++) {
             final boolean pressed = activeBoard && ((mask & (1 << i)) != 0);
-            final int id = activeBoard && i < snap.board().length ? snap.board()[i] : 0;
+            final String id = activeBoard && i < snap.boardIds().length ? snap.boardIds()[i] : "";
+            final EtchingInscription ins = id.isEmpty() ? null : EtchingRegistry.get(id);
             final Button btn = buttons[i];
-            applyGridButtonVisual(btn, pressed, activeBoard && id > 0);
-            btn.setText(id > 0 ? Component.literal(String.valueOf(id)) : Component.empty());
-            btn.textStyle(style -> style.textColor(pressed ? 0xFFFFDF89 : 0xFFF0E6D2));
-            if (id > 0) {
-                final List<Component> tips = new ArrayList<>(3);
-                tips.add(Component.translatable("gui.thekerllos.etching_table.slot_placeholder", id)
-                        .withStyle(pressed ? ChatFormatting.GOLD : ChatFormatting.WHITE));
+            final UIElement icon = iconOverlays[i];
+            applyGridButtonVisual(btn, pressed, ins != null);
+            if (ins != null) {
+                icon.getStyle().backgroundTexture(iconForPolarity(ins.polarity()));
+                icon.setVisible(true);
+                final List<Component> tips = new ArrayList<>(4);
+                tips.add(ins.displayName().append(Component.literal(" "))
+                        .append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+                        .append(ins.polarity().label())
+                        .append(Component.literal("]").withStyle(ChatFormatting.DARK_GRAY)));
+                tips.add(ins.description());
                 tips.add(Component.translatable(pressed
                         ? "gui.thekerllos.etching_table.slot_selected"
                         : "gui.thekerllos.etching_table.slot_click_hint").withStyle(ChatFormatting.GRAY));
-                tips.add(Component.translatable("gui.thekerllos.etching_table.opportunities",
-                        snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.DARK_GRAY));
+                tips.add(Component.translatable("gui.thekerllos.etching_table.stage_status",
+                        stageName, snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.DARK_GRAY));
                 btn.getStyle().tooltips(tips.toArray(Component[]::new));
-            } else if (snap.hasTarget() && snap.used() >= snap.maxOpportunities()) {
-                btn.getStyle().tooltips(Component.translatable("gui.thekerllos.etching_table.exhausted",
-                        snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.RED));
             } else {
-                btn.getStyle().tooltips(Component.translatable("gui.thekerllos.etching_table.no_target")
-                        .withStyle(ChatFormatting.GRAY));
+                icon.setVisible(false);
+                if (snap.hasTarget() && snap.used() >= snap.maxOpportunities()) {
+                    btn.getStyle().tooltips(Component.translatable("gui.thekerllos.etching_table.exhausted",
+                            snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.RED));
+                } else {
+                    btn.getStyle().tooltips(Component.translatable("gui.thekerllos.etching_table.no_target")
+                            .withStyle(ChatFormatting.GRAY));
+                }
             }
         }
 
@@ -467,20 +488,25 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             confirmTips.add(Component.translatable("gui.thekerllos.etching_table.exhausted",
                     snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.RED));
         } else {
-            confirmTips.add(Component.translatable("gui.thekerllos.etching_table.opportunities",
-                    snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.GRAY));
+            confirmTips.add(Component.translatable("gui.thekerllos.etching_table.stage_status",
+                    stageName, snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.GRAY));
             confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_selected", selectedCount)
                     .withStyle(validSel ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
             if (validSel) {
-                final StringBuilder ids = new StringBuilder();
+                final MutableComponent names = Component.empty();
+                boolean first = true;
                 for (int i = 0; i < EtchingData.BOARD_SIZE; i++) {
                     if ((mask & (1 << i)) != 0) {
-                        if (ids.length() > 0) ids.append(", ");
-                        ids.append('#').append(snap.board()[i]);
+                        final EtchingInscription ins = EtchingRegistry.get(snap.boardIds()[i]);
+                        if (ins != null) {
+                            if (!first) names.append(Component.literal("、").withStyle(ChatFormatting.DARK_GRAY));
+                            names.append(ins.displayName());
+                            first = false;
+                        }
                     }
                 }
-                confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_preview", ids.toString())
-                        .withStyle(ChatFormatting.AQUA));
+                confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_preview", names)
+                        .withStyle(ChatFormatting.GRAY));
                 confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_cost",
                         grassCost, manaCost).withStyle(ChatFormatting.GRAY));
                 if (snap.leftGrassCount() < grassCost) {
@@ -497,6 +523,14 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             }
         }
         confirmBtn.getStyle().tooltips(confirmTips.toArray(Component[]::new));
+    }
+
+    private static IGuiTexture iconForPolarity(EtchingInscription.Polarity polarity) {
+        return switch (polarity) {
+            case POSITIVE -> ICON_POSITIVE;
+            case NEGATIVE -> ICON_NEGATIVE;
+            case TRADEOFF -> ICON_TRADEOFF;
+        };
     }
 
     private static void addPlayerSlot(UIElement root, Player player, int slotIndex, int x, int y) {

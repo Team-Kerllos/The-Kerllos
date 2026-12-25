@@ -121,8 +121,21 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                     Items.ECHO_SHARD, Items.ECHO_SHARD, Items.WITHER_SKELETON_SKULL),
             3 * io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity.CAPACITY,
             TheKerllos.REAPER.get(), Map.of());
+    /** 萤红结晶砂轮本源仪式：中央砂轮、四角熔金锭、外围四周各 1 充能萤红混合粉，耗 2 颗本源结晶（50 本源）。 */
+    public static final RitualRecipe REDGLOW_CRYSTAL_GRINDSTONE = new RitualRecipe(true, true, List.of(
+            TheKerllos.MOLTEN_GOLD_INGOT.get(), Items.AIR, TheKerllos.MOLTEN_GOLD_INGOT.get(),
+            Items.AIR, Items.GRINDSTONE, Items.AIR,
+            TheKerllos.MOLTEN_GOLD_INGOT.get(), Items.AIR, TheKerllos.MOLTEN_GOLD_INGOT.get()),
+            List.of(
+                    Items.AIR, TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(), Items.AIR,
+                    Items.AIR, Items.AIR,
+                    TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(), TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(),
+                    Items.AIR, Items.AIR,
+                    Items.AIR, TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(), Items.AIR),
+            2 * SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB,
+            TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get(), Map.of());
     public static final List<RitualRecipe> ALL = List.of(
-            ICE_BLADE, VITALITY_INGOT, WIND_PERCH_BOW, DAY_NIGHT_CYCLE, TIDAL_OATH,
+            ICE_BLADE, VITALITY_INGOT, REDGLOW_CRYSTAL_GRINDSTONE, WIND_PERCH_BOW, DAY_NIGHT_CYCLE, TIDAL_OATH,
             VOID_BLADE, FATE_CROSSBOW, USURPER, REAPER);
 
     public static ItemStack displayIngredient(Item item) {
@@ -131,6 +144,9 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
         }
         if (item == TheKerllos.VITALITY_INGOT.get()) {
             return VITALITY_INGOT.baseResult();
+        }
+        if (item == TheKerllos.POWERED_REDGLOW_MIXED_DUST.get()) {
+            return SourceEnrichmentBasinBlockEntity.createChargedDust();
         }
         return item == TheKerllos.TIDAL_CRYSTAL.get()
                 ? SourceEnrichmentBasinBlockEntity.createTidalCrystal() : new ItemStack(item);

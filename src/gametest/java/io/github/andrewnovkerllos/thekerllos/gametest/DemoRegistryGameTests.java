@@ -258,10 +258,15 @@ public final class DemoRegistryGameTests {
         for (int i = 0; i < 4; i++) {
             table.tickLeftSlotFuel();
         }
-        helper.assertTrue(table.getTotalMana() == 100 && table.getItems().getStackInSlot(0).isEmpty(),
-                "4 颗本源结晶必须向左槽充入 100 魔力");
+        helper.assertTrue(table.getTotalMana() == 100
+                        && table.getStoredAttribute() == ManaAttribute.MANA1
+                        && table.getItems().getStackInSlot(0).isEmpty(),
+                "4 颗本源结晶必须向左槽充入 100 本源魔力并锁定单属性");
 
-        // 3. 引力法杖潜行绑定外部魔力储罐并输魔。
+        // 3. 魔力归零后允许切换属性；引力法杖潜行绑定虚无储罐并安全输魔。
+        table.consumeTableMana(100);
+        helper.assertTrue(table.getTotalMana() == 0 && table.getStoredAttribute() == null,
+                "台内魔力归零后应清空已锁定魔力种类");
         tank.fill(new net.minecraftforge.fluids.FluidStack(
                 io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get(), 500),
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
@@ -274,24 +279,69 @@ public final class DemoRegistryGameTests {
                 new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
         helper.assertTrue(tankPos.equals(table.getBoundTank()), "引力法杖潜行右键必须绑定外部魔力储罐");
         table.tickBoundTankTransfer();
-        helper.assertTrue(table.getTotalMana() == 125 && tank.getFluid().getAmount() == 475,
-                "绑定储罐每次输魔必须转入 25 mB");
+        helper.assertTrue(table.getTotalMana() == 25
+                        && table.getStoredAttribute() == ManaAttribute.MANA2
+                        && tank.getFluid().getAmount() == 475,
+                "绑定储罐每次输魔必须转入 25 mB 虚无魔力");
         staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
         helper.assertFalse(table.hasBoundTank(), "无选定储罐时潜行右键蚀刻台应解除绑定");
         player.setShiftKeyDown(false);
 
-        // 4. 放入古植之心，验证棋盘生成持久化、取放不重抽与连通选路规则。
+        // 3b. 异种魔力冲突必须原地爆炸（已有虚无魔力时强行灌入本源；以及三相台强行灌入第四态）。
+        final var boomRel = new BlockPos(6, 2, 2);
+        final var boomPos = helper.absolutePos(boomRel);
+        helper.setBlock(boomRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
+        final var boomTable = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, boomPos);
+        helper.assertTrue(boomTable != null && boomTable.injectMana(ManaAttribute.MANA1, 50) == 50,
+                "单属性初次注入本源应成功");
+        helper.assertTrue(boomTable.injectMana(ManaAttribute.MANA2, 25) == -1
+                        && !level.getBlockState(boomPos).is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()),
+                "台内已有本源时强行接入虚无必须触发原地爆炸并炸毁蚀刻台");
+        helper.setBlock(boomRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
+        final var boomTable2 = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, boomPos);
+        helper.assertTrue(boomTable2 != null && boomTable2.injectMana(ManaAttribute.MANA4, 10) == -1
+                        && !level.getBlockState(boomPos).is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()),
+                "三相蚀刻台强行接入第四态魔力必须触发原地爆炸");
+        helper.setBlock(boomRel, net.minecraft.world.level.block.Blocks.AIR);
+
+        // 4. 放入古植之心，验证 STAGE 命名、棋盘极性约束（任意 3/4 格相连选路必同时含正负）、取放不重抽与连通选路规则。
+        helper.assertTrue("STAGE α".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(0, 3))
+                        && "STAGE β".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(1, 3))
+                        && "STAGE γ".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(2, 3))
+                        && "STAGE ε".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(3, 4)),
+                "蚀刻轮次名称必须严格为 STAGE α / β / γ / ε");
+        int seenTradeoffBoards = 0;
+        for (int trial = 0; trial < 40; trial++) {
+            final String[] gen = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.generateBoardIds(
+                    java.util.List.of(), level.random);
+            final var pol = new io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity[16];
+            boolean hasTradeoff = false;
+            for (int i = 0; i < 16; i++) {
+                final var ins = io.github.andrewnovkerllos.thekerllos.etching.EtchingRegistry.get(gen[i]);
+                helper.assertTrue(ins != null, "生成棋盘必须全部为已注册通用刻印：" + gen[i]);
+                pol[i] = ins.polarity();
+                if (pol[i] == io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity.TRADEOFF) {
+                    hasTradeoff = true;
+                }
+            }
+            if (hasTradeoff) seenTradeoffBoards++;
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.satisfiesPolarityConstraint(pol),
+                    "生成的 4×4 棋盘必须满足纯正/纯负最大连通块 <= 2（保证 3/4 格必含正负）");
+        }
+        helper.assertTrue(seenTradeoffBoards >= 30, "正负交换刻印应随棋盘随机刷新出现");
+
         final var heart = new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get());
         ManaStorage.set(ManaStorage.itemTag(heart), ManaAttribute.MANA1, 200);
+        heart.enchant(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING, 2);
         table.getItems().setStackInSlot(1, heart);
-        final int[] initialBoard = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack());
+        final String[] initialBoard = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack());
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.hasBoard(table.getTargetStack()),
-                "放入古植之心后必须立即生成 16 格占位棋盘");
+                "放入古植之心后必须立即生成 16 格通用刻印棋盘");
         final var removedHeart = table.getItems().extractItem(1, 1, false);
         table.getItems().setStackInSlot(1, removedHeart);
         helper.assertTrue(java.util.Arrays.equals(initialBoard,
-                        io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack())),
+                        io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack())),
                 "取出再放回不得重抽棋盘");
 
         helper.assertTrue(table.tryToggleEtchingSlot(0), "首格 0 应可选中");
@@ -317,19 +367,19 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(table.getTotalMana() == 50 && table.getLeftGrassCount() == 0
                         && table.getButtonMask() == 0
                         && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 1
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekApplied(table.getTargetStack()).length == 2,
-                "2 格蚀刻必须精确扣费 6 草+300 魔力并写入 2 个占位刻印");
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekAppliedIds(table.getTargetStack()).size() == 2,
+                "2 格蚀刻必须精确扣费 6 草+300 魔力并写入 2 个通用刻印");
 
         // 6. 左下刷新按钮消耗 1 草方块 + 50 魔力。
-        final int[] round2Board = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack());
+        final String[] round2Board = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack());
         table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 1));
         helper.assertTrue(table.tryRefreshBoard(player), "左槽 1 草方块 + 50 魔力必须允许刷新棋盘");
         helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0
                         && !java.util.Arrays.equals(round2Board,
-                                io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoard(table.getTargetStack())),
+                                io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack())),
                 "刷新后必须扣费并更换棋盘");
 
-        // 7. 选 4 格仅需 2 草方块 + 100 魔力（验证选格越多越便宜），连蚀两轮至 3/3 机会耗尽并验证重铸洗净保留原魔力。
+        // 7. 选 4 格仅需 2 草方块 + 100 魔力（验证选格越多越便宜），连蚀两轮至 3/3 机会耗尽。
         table.addTableMana(200);
         table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 4));
         for (int round = 0; round < 2; round++) {
@@ -339,16 +389,59 @@ public final class DemoRegistryGameTests {
         }
         helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0
                         && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 3
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekApplied(table.getTargetStack()).length == 10,
-                "三轮总计应消耗 3 次机会并写入 2+4+4=10 个占位刻印");
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekAppliedIds(table.getTargetStack()).size() == 10,
+                "三轮总计应消耗 3 次机会并写入 2+4+4=10 个通用刻印");
         helper.assertFalse(table.tryToggleEtchingSlot(0), "机会耗尽后不得继续选格");
 
-        // 重铸洗净：重置机会并保留原物品魔力 200。
-        io.github.andrewnovkerllos.thekerllos.etching.EtchingData.clearAllForReforge(table.getTargetStack());
-        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 0
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekApplied(table.getTargetStack()).length == 0
-                        && ManaStorage.get(ManaStorage.peekItemTag(table.getTargetStack()), ManaAttribute.MANA1) == 200,
-                "重铸洗净必须重置蚀刻机会并保留物品自带魔力");
+        // 8. 萤红结晶砂轮：方块注册/GUI/原版合并修复与去附魔/武器+草方块洗净全部刻印并重置机会/本源仪式配方核验。
+        final var gsRel = new BlockPos(3, 2, 4);
+        final var gsPos = helper.absolutePos(gsRel);
+        helper.setBlock(gsRel, TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE.get());
+        final var gsState = level.getBlockState(gsPos);
+        helper.assertTrue(gsState.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                "萤红结晶砂轮必须可用镐采集");
+        final var gsHit = new BlockHitResult(Vec3.atCenterOf(gsPos), net.minecraft.core.Direction.UP, gsPos, false);
+        final var gsUse = gsState.use(level, player, InteractionHand.MAIN_HAND, gsHit);
+        helper.assertTrue(gsUse.consumesAction()
+                        && io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneGuiBridge.isGrindstoneMenu(player.containerMenu)
+                        && player.containerMenu.slots.size() == 39,
+                "萤红结晶砂轮右键必须打开 3+36=39 槽 GUI");
+        player.closeContainer();
+
+        // 8a. 砂轮洗净刻印：保留附魔与原物品魔力 200，清零刻印与蚀刻机会。
+        final var etchedWeapon = table.getTargetStack().copy();
+        final var cleanse = io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(
+                etchedWeapon, new ItemStack(Items.GRASS_BLOCK, 3));
+        helper.assertTrue(!cleanse.isEmpty() && cleanse.cleansing()
+                        && cleanse.consumeTop() == 1 && cleanse.consumeBottom() == 1
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(cleanse.output()) == 0
+                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekAppliedIds(cleanse.output()).isEmpty()
+                        && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                                net.minecraft.world.item.enchantment.Enchantments.UNBREAKING, cleanse.output()) == 2
+                        && ManaStorage.get(ManaStorage.peekItemTag(cleanse.output()), ManaAttribute.MANA1) == 200,
+                "萤红结晶砂轮洗净刻印必须重置蚀刻机会并完整保留附魔与物品魔力");
+
+        // 8b. 砂轮原版功能：合并两把受损冰之刃（+5% 耐久奖励）并剔除非诅咒附魔返还经验。
+        final var bladeA = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+        final var bladeB = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+        bladeA.setDamageValue(150);
+        bladeB.setDamageValue(160);
+        bladeA.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 3);
+        final var merged = io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(bladeA, bladeB);
+        helper.assertTrue(!merged.isEmpty() && !merged.cleansing()
+                        && merged.output().getDamageValue() < 150
+                        && merged.experience() > 0
+                        && net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(merged.output()).isEmpty(),
+                "萤红结晶砂轮必须支持合并本模组武器耐久并剔除非诅咒附魔返还经验");
+
+        // 8c. 本源仪式配方校验：中央砂轮 + 四角熔金锭 + 外围四周 4 充能萤红混合粉 + 50 本源。
+        helper.assertTrue(RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.source()
+                        && RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.cost() == 50
+                        && RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.result() == TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get()
+                        && RitualRecipe.ALL.contains(RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE),
+                "萤红结晶砂轮本源仪式配方必须注册且耗魔 50（2 颗本源结晶）");
+
+        helper.setBlock(gsRel, net.minecraft.world.level.block.Blocks.AIR);
         helper.setBlock(tankRel, net.minecraft.world.level.block.Blocks.AIR);
         helper.setBlock(tableRel, net.minecraft.world.level.block.Blocks.AIR);
     }

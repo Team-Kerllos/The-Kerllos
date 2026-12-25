@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.mana.equipment;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingProfile;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaReforge;
@@ -34,6 +35,7 @@ public final class EquipmentManaService {
                 amount *= Math.max(0, 1 - affinity);
             }
             amount *= EquipmentManaScaling.costMultiplier(stack, base.attribute(), maximum, half);
+            amount *= EtchingProfile.of(stack).manaCostMultiplier();
             return Math.max(1, (int) Math.floor(amount));
         }
     }

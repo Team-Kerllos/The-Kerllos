@@ -6,6 +6,11 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinB
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
+import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.item.CreativeGravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -204,6 +209,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
         private static final String TAG_RIGHT_MANA = "RightMana";
         private static final String TAG_MANA_CAPACITY = "ManaCapacity";
         private static final String TAG_BOUND_TANK = "BoundTank";
+        private static final String TAG_MANA_TYPE = "ManaType";
 
         private boolean suppressingSlotCallback;
 
@@ -242,6 +248,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
         private int rightMana;
         private int manaCapacity = DEFAULT_MANA_CAPACITY;
         @Nullable
+        private ManaAttribute storedAttribute;
+        @Nullable
         private BlockPos boundTankPos;
 
         public TableEntity(BlockPos pos, BlockState state) {
@@ -253,9 +261,72 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TableEntity table ? table : null;
         }
 
-        /** 判断物品是否可放入左槽作为本源供能物（排除可蚀刻武器以防误吞）。 */
+        /** 判断物品是否可放入左槽作为魔力供能物（通用本源供能物或携带显式魔力的非武器/非法杖物品）。 */
         public static boolean isLeftSlotFuel(final ItemStack stack) {
-            return !EtchingTargets.isEtchable(stack) && SourceCarrier.isSourceEnergyProvider(stack);
+            if (stack.isEmpty() || EtchingTargets.isEtchable(stack)
+                    || stack.getItem() instanceof GravityStaffItem
+                    || stack.getItem() instanceof CreativeGravityStaffItem) {
+                return false;
+            }
+            if (SourceCarrier.isSourceEnergyProvider(stack)) {
+                return true;
+            }
+            return ManaStorage.total(ManaStorage.peekItemTag(stack)) > 0L;
+        }
+
+        /** 判断本蚀刻台是否允许承载指定属性的魔力（三相允许本源/虚无/衍构，四相允许全部四系）。 */
+        public boolean isAttributeAllowed(final ManaAttribute attribute) {
+            return variant().fourPhase || attribute != ManaAttribute.MANA4;
+        }
+
+        @Nullable
+        public ManaAttribute getStoredAttribute() {
+            return getTotalMana() > 0 ? storedAttribute : null;
+        }
+
+        /**
+         * 校验并向蚀刻台注入指定属性的魔力。
+         *
+         * <p>每个三相/四相蚀刻台同时仅能含有三/四种魔力中的一种；
+         * 若接入不被允许的属性，或在台内尚存魔力时强行接入其他种类魔力，则直接原地爆炸！</p>
+         *
+         * @return 实际充入量；触发异种爆炸时返回 {@code -1}
+         */
+        public int injectMana(final ManaAttribute incoming, final int amount) {
+            if (amount <= 0) {
+                return 0;
+            }
+            if (!isAttributeAllowed(incoming)
+                    || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != incoming)) {
+                detonateMismatch();
+                return -1;
+            }
+            final int added = addTableMana(amount);
+            if (added > 0) {
+                storedAttribute = incoming;
+                setChanged();
+                sendUpdate();
+            }
+            return added;
+        }
+
+        /** 异种魔力冲突：清空槽位防止循环、原地引爆蚀刻台。 */
+        private void detonateMismatch() {
+            if (level == null || level.isClientSide || isRemoved()) {
+                return;
+            }
+            leftMana = 0;
+            rightMana = 0;
+            storedAttribute = null;
+            boundTankPos = null;
+            for (int i = 0; i < items.getSlots(); i++) {
+                items.setStackInSlot(i, ItemStack.EMPTY);
+            }
+            final double cx = worldPosition.getX() + 0.5D;
+            final double cy = worldPosition.getY() + 0.5D;
+            final double cz = worldPosition.getZ() + 0.5D;
+            level.removeBlock(worldPosition, false);
+            level.explode(null, cx, cy, cz, 4.0F, Level.ExplosionInteraction.BLOCK);
         }
 
         public Variant variant() {
@@ -480,6 +551,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
             leftMana -= takeLeft;
             rightMana -= takeRight;
+            if (getTotalMana() <= 0) {
+                storedAttribute = null;
+            }
             setChanged();
             sendUpdate();
             return true;
@@ -491,6 +565,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 return;
             }
             leftMana = clamped;
+            if (getTotalMana() <= 0) {
+                storedAttribute = null;
+            }
             setChanged();
             sendUpdate();
         }
@@ -501,6 +578,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 return;
             }
             rightMana = clamped;
+            if (getTotalMana() <= 0) {
+                storedAttribute = null;
+            }
             setChanged();
             sendUpdate();
         }
@@ -568,47 +648,112 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
         }
 
-        /** 左槽放入通用本源供能物时，按剩余容量抽取本源魔力至双无色魔力槽。 */
+        /** 左槽放入供能物时，校验单属性排他（异种或混种冲突直接原地爆炸）并抽魔至双无色魔力槽。 */
         public void tickLeftSlotFuel() {
-            final int free = getFreeManaCapacity();
-            if (free <= 0) {
+            if (isRemoved()) {
                 return;
             }
             final ItemStack left = items.getStackInSlot(SLOT_LEFT);
             if (left.isEmpty() || !isLeftSlotFuel(left)) {
                 return;
             }
-            final int perItem = SourceCarrier.available(left);
-            if (perItem <= 0) {
-                return;
-            }
-            if (left.getCount() == 1) {
-                final int drained = SourceCarrier.drainOne(left, free);
-                if (drained > 0) {
-                    addTableMana(drained);
-                    items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+            // 扫描该供能物携带的所有正值魔力属性，检测冲突或不支持属性。
+            final CompoundTag manaTag = ManaStorage.peekItemTag(left);
+            ManaAttribute singleAttr = null;
+            int attrCount = 0;
+            int availableForSingle = 0;
+            if (!manaTag.isEmpty()) {
+                for (final ManaAttribute attr : ManaAttribute.values()) {
+                    final int val = ManaStorage.get(manaTag, attr);
+                    if (val > 0) {
+                        attrCount++;
+                        if (!isAttributeAllowed(attr)
+                                || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != attr)) {
+                            detonateMismatch();
+                            return;
+                        }
+                        singleAttr = attr;
+                        availableForSingle = val;
+                    }
                 }
-            } else {
-                // 堆叠物品：单件拆分后抽取，若未能整件抽空则仅当整件可全额吸收时消费，避免破坏堆叠余料。
-                if (free < perItem) {
+                if (attrCount > 1) {
+                    // 单件混杂多种魔力同时强行注入：立即异种冲突爆炸。
+                    detonateMismatch();
                     return;
                 }
-                final ItemStack one = left.split(1);
-                final int drained = SourceCarrier.drainOne(one, free);
-                if (drained > 0) {
-                    addTableMana(drained);
-                    if (!one.isEmpty()) {
-                        // 含异属性魔力的物品未销毁，安全掉落台面防止丢失。
-                        spawnUnconditionalDrop(level, worldPosition.above(), one);
+            } else {
+                final int inherent = SourceCarrier.inherentSource(left.getItem());
+                if (inherent > 0) {
+                    singleAttr = ManaAttribute.MANA1;
+                    availableForSingle = inherent;
+                }
+            }
+            if (singleAttr == null || availableForSingle <= 0) {
+                return;
+            }
+            if (!isAttributeAllowed(singleAttr)
+                    || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != singleAttr)) {
+                detonateMismatch();
+                return;
+            }
+            final int free = getFreeManaCapacity();
+            if (free <= 0) {
+                return;
+            }
+            if (singleAttr == ManaAttribute.MANA1) {
+                if (left.getCount() == 1) {
+                    final int drained = SourceCarrier.drainOne(left, free);
+                    if (drained > 0) {
+                        if (injectMana(ManaAttribute.MANA1, drained) < 0) return;
+                        items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
                     }
+                } else if (free >= availableForSingle) {
+                    final ItemStack one = left.split(1);
+                    final int drained = SourceCarrier.drainOne(one, free);
+                    if (drained > 0) {
+                        if (injectMana(ManaAttribute.MANA1, drained) < 0) return;
+                        if (!one.isEmpty()) {
+                            spawnUnconditionalDrop(level, worldPosition.above(), one);
+                        }
+                        items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+                    }
+                }
+            } else {
+                // 非本源单属性显式供能物（虚无/衍构/第四态）：按单件或整件抽取并写入对应属性。
+                if (left.getCount() == 1) {
+                    final int used = Math.min(availableForSingle, free);
+                    final CompoundTag writable = ManaStorage.itemTag(left);
+                    ManaStorage.set(writable, singleAttr, availableForSingle - used);
+                    if (ManaStorage.total(writable) == 0L) {
+                        left.shrink(1);
+                    }
+                    if (injectMana(singleAttr, used) < 0) return;
+                    items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+                } else if (free >= availableForSingle) {
+                    final ItemStack one = left.split(1);
+                    final CompoundTag writable = ManaStorage.itemTag(one);
+                    ManaStorage.set(writable, singleAttr, 0);
+                    if (injectMana(singleAttr, availableForSingle) < 0) return;
                     items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
                 }
             }
         }
 
-        /** 从引力法杖绑定的外部魔力储罐按节奏抽魔补入双无色魔力槽。 */
+        @Nullable
+        private static ManaAttribute attributeOfFluid(final FluidStack fluid) {
+            if (fluid.isEmpty()) {
+                return null;
+            }
+            if (fluid.getFluid().isSame(ManaFluids.SOURCE.source.get())) return ManaAttribute.MANA1;
+            if (fluid.getFluid().isSame(ManaFluids.VOID.source.get())) return ManaAttribute.MANA2;
+            if (fluid.getFluid().isSame(ManaFluids.CONSTRUCT.source.get())) return ManaAttribute.MANA3;
+            if (fluid.getFluid().isSame(ManaFluids.FOURTH.source.get())) return ManaAttribute.MANA4;
+            return null;
+        }
+
+        /** 从引力法杖绑定的外部魔力储罐按节奏抽魔；异种魔力接入直接原地爆炸。 */
         public void tickBoundTankTransfer() {
-            if (boundTankPos == null || level == null) {
+            if (isRemoved() || boundTankPos == null || level == null) {
                 return;
             }
             if (worldPosition.distSqr(boundTankPos) > (double) MAX_TANK_LINK_RANGE * MAX_TANK_LINK_RANGE) {
@@ -622,23 +767,29 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 unbindTank();
                 return;
             }
-            final int free = getFreeManaCapacity();
-            if (free <= 0) {
-                return;
-            }
             final BlockEntity be = level.getBlockEntity(boundTankPos);
             if (!(be instanceof IFluidHandler handler)) {
                 unbindTank();
                 return;
             }
-            final int want = Math.min(free, TANK_TRANSFER_RATE);
-            final FluidStack simulated = handler.drain(want, IFluidHandler.FluidAction.SIMULATE);
-            if (simulated.isEmpty() || !SourceEnrichmentBasinBlockEntity.isManaFluid(simulated)) {
+            final FluidStack peek = handler.drain(TANK_TRANSFER_RATE, IFluidHandler.FluidAction.SIMULATE);
+            final ManaAttribute incoming = attributeOfFluid(peek);
+            if (incoming == null || peek.getAmount() <= 0) {
                 return;
             }
+            if (!isAttributeAllowed(incoming)
+                    || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != incoming)) {
+                detonateMismatch();
+                return;
+            }
+            final int free = getFreeManaCapacity();
+            if (free <= 0) {
+                return;
+            }
+            final int want = Math.min(free, TANK_TRANSFER_RATE);
             final FluidStack drained = handler.drain(want, IFluidHandler.FluidAction.EXECUTE);
             if (!drained.isEmpty()) {
-                addTableMana(drained.getAmount());
+                injectMana(incoming, drained.getAmount());
             }
         }
 
@@ -694,7 +845,19 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     ? Math.max(1, tag.getInt(TAG_MANA_CAPACITY)) : DEFAULT_MANA_CAPACITY;
             leftMana = tag.contains(TAG_LEFT_MANA) ? clampMana(tag.getInt(TAG_LEFT_MANA), manaCapacity) : 0;
             rightMana = tag.contains(TAG_RIGHT_MANA) ? clampMana(tag.getInt(TAG_RIGHT_MANA), manaCapacity) : 0;
+            storedAttribute = (getTotalMana() > 0 && tag.contains(TAG_MANA_TYPE))
+                    ? parseAttribute(tag.getString(TAG_MANA_TYPE)) : null;
             boundTankPos = tag.contains(TAG_BOUND_TANK) ? BlockPos.of(tag.getLong(TAG_BOUND_TANK)) : null;
+        }
+
+        @Nullable
+        private static ManaAttribute parseAttribute(final String id) {
+            for (final ManaAttribute attr : ManaAttribute.values()) {
+                if (attr.id().equals(id)) {
+                    return attr;
+                }
+            }
+            return null;
         }
 
         private void writeState(CompoundTag tag) {
@@ -703,6 +866,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
             tag.putInt(TAG_LEFT_MANA, leftMana);
             tag.putInt(TAG_RIGHT_MANA, rightMana);
             tag.putInt(TAG_MANA_CAPACITY, manaCapacity);
+            if (storedAttribute != null && getTotalMana() > 0) {
+                tag.putString(TAG_MANA_TYPE, storedAttribute.id());
+            }
             if (boundTankPos != null) {
                 tag.putLong(TAG_BOUND_TANK, boundTankPos.asLong());
             }

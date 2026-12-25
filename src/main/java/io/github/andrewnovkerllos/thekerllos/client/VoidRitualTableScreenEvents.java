@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableGuiBridge;
+import io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneGuiBridge;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoGuiBridge;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraftforge.api.distmarker.Dist;
@@ -35,7 +36,8 @@ public final class VoidRitualTableScreenEvents {
             if (DemoGuiBridge.isRitualTableMenu(menu)) {
                 DemoGuiBridge.updatePanelFrame(net.minecraft.Util.getMillis());
                 containerScreen.renderBackground(event.getGuiGraphics());
-            } else if (EtchingTableGuiBridge.isEtchingTableMenu(menu)) {
+            } else if (EtchingTableGuiBridge.isEtchingTableMenu(menu)
+                    || RedglowCrystalGrindstoneGuiBridge.isGrindstoneMenu(menu)) {
                 containerScreen.renderBackground(event.getGuiGraphics());
             }
         }

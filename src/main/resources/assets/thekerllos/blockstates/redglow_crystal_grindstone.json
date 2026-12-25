@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "thekerllos:block/redglow_crystal_grindstone"
+    },
+    "facing=east": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "y": 270
+    }
+  }
+}

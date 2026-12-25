@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.etching;
 
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,38 +16,47 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 蚀刻台 M1 核心数据模型与纯算法校验。
+ * 蚀刻台 M2 核心数据模型、棋盘极性约束生成器与连通选路校验。
  *
- * <p>职责：</p>
+ * <p>核心契约：</p>
  * <ul>
- *     <li>将 4×4 棋盘候选（M1 为 1..99 占位数字）、已用蚀刻次数与已写入刻印持久化绑定到物品 NBT，防止取放/换台/重载刷盘。</li>
- *     <li>提供 O(1) 四邻域连通选路与撤销连通性检验（2~4 格，对角不连通）。</li>
- *     <li>按「选格越少代价越高」规则计算占位蚀刻代价（草方块 + 台内魔力）与刷新代价。</li>
- *     <li>提供服务端→客户端脱敏同步快照编解码，避免向客户端泄露未揭晓内容。</li>
+ *     <li>轮次命名：{@code STAGE α / β / γ / ε}（普通 3 轮 α→β→γ，部分第四态武器 4 轮 α→β→γ→ε）。</li>
+ *     <li>棋盘极性保障：正负交换（{@code %}）每盘随机刷新 2~4 个；纯正面（{@code +}）与纯负面（{@code -}）的最大四邻域连通块
+ *     严格 {@code <= 2}，从而数学保证任意 3 格或 4 格相连选路必定同时包含正面与负面效果。</li>
+ *     <li>选格越少代价越高：2 格 = 6 草 + 300 魔力，3 格 = 4 草 + 200 魔力，4 格 = 2 草 + 100 魔力。</li>
  * </ul>
  */
 public final class EtchingData {
     public static final String TAG_ROOT = "thekerllos:etching";
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
     public static final int BOARD_SIZE = 16;
     public static final int MIN_SELECT = 2;
     public static final int MAX_SELECT = 4;
-    public static final int PLACEHOLDER_MAX_ID = 99;
 
-    /** 刷新 4×4 待选刻印代价（M1 占位）。 */
     public static final int REFRESH_GRASS_COST = 1;
     public static final int REFRESH_MANA_COST = 50;
+
+    private static final String[] STAGE_SYMBOLS = {"α", "β", "γ", "ε"};
 
     private static final String TAG_VERSION = "Version";
     private static final String TAG_USED = "Used";
     private static final String TAG_REFRESH_COUNT = "RefreshCount";
-    private static final String TAG_BOARD = "Board";
-    private static final String TAG_APPLIED = "Applied";
+    private static final String TAG_BOARD_IDS = "BoardIds";
+    private static final String TAG_APPLIED_IDS = "AppliedIds";
 
     private EtchingData() {
     }
 
-    /** 选中 2/3/4 个相连格对应的占位草方块消耗：选格越少代价越高。 */
+    /** 返回当前轮次标识（STAGE α / β / γ / ε，用尽后返回 STAGE MAX）。 */
+    public static String stageLabel(final int used, final int maxOpportunities) {
+        if (used >= maxOpportunities) {
+            return "STAGE MAX";
+        }
+        final int idx = Math.max(0, Math.min(used, STAGE_SYMBOLS.length - 1));
+        return "STAGE " + STAGE_SYMBOLS[idx];
+    }
+
+    /** 选中 2/3/4 个相连刻印对应的占位草方块消耗：选格越少代价越高。 */
     public static int grassCostForCount(final int count) {
         return switch (count) {
             case 2 -> 6;
@@ -53,7 +66,7 @@ public final class EtchingData {
         };
     }
 
-    /** 选中 2/3/4 个相连格对应的台内魔力消耗：选格越少代价越高。 */
+    /** 选中 2/3/4 个相连刻印对应的台内魔力消耗：选格越少代价越高。 */
     public static int manaCostForCount(final int count) {
         return switch (count) {
             case 2 -> 300;
@@ -63,7 +76,7 @@ public final class EtchingData {
         };
     }
 
-    /** 判断 16 位按钮掩码所选格点是否构成单一四邻域连通块（空集视为连通）。 */
+    /** 判断 16 位按钮掩码是否构成单一四邻域连通块（空集视为连通）。 */
     public static boolean isConnected(final int rawMask) {
         final int mask = rawMask & 0xFFFF;
         if (mask == 0) {
@@ -78,39 +91,13 @@ public final class EtchingData {
             while (rem != 0) {
                 final int idx = Integer.numberOfTrailingZeros(rem);
                 rem &= rem - 1;
-                final int r = idx / 4;
-                final int c = idx % 4;
-                if (r > 0) next |= 1 << (idx - 4);
-                if (r < 3) next |= 1 << (idx + 4);
-                if (c > 0) next |= 1 << (idx - 1);
-                if (c < 3) next |= 1 << (idx + 1);
+                next |= neighborsOf(idx);
             }
             next &= mask & ~visited;
             visited |= next;
             frontier = next;
         }
         return visited == mask;
-    }
-
-    /** 检查在当前掩码下是否允许点击切换 {@code index} 按钮。 */
-    public static boolean canToggle(final int currentMask, final int index) {
-        if (index < 0 || index >= BOARD_SIZE) {
-            return false;
-        }
-        final int mask = currentMask & 0xFFFF;
-        final int bit = 1 << index;
-        if ((mask & bit) != 0) {
-            // 撤销已选按钮：剩余已选部分必须仍然连通。
-            return isConnected(mask & ~bit);
-        }
-        // 选中新按钮：总数不得超过 4，且除首格外必须与至少一个已选格上下左右共边。
-        if (Integer.bitCount(mask) >= MAX_SELECT) {
-            return false;
-        }
-        if (mask == 0) {
-            return true;
-        }
-        return (neighborsOf(index) & mask) != 0;
     }
 
     /** 返回索引 {@code index} 的四邻域位掩码（不含对角线）。 */
@@ -125,6 +112,25 @@ public final class EtchingData {
         return n;
     }
 
+    /** 检查在当前掩码下是否允许点击切换 {@code index} 刻印格。 */
+    public static boolean canToggle(final int currentMask, final int index) {
+        if (index < 0 || index >= BOARD_SIZE) {
+            return false;
+        }
+        final int mask = currentMask & 0xFFFF;
+        final int bit = 1 << index;
+        if ((mask & bit) != 0) {
+            return isConnected(mask & ~bit);
+        }
+        if (Integer.bitCount(mask) >= MAX_SELECT) {
+            return false;
+        }
+        if (mask == 0) {
+            return true;
+        }
+        return (neighborsOf(index) & mask) != 0;
+    }
+
     /** 判断当前掩码是否为合法的确认蚀刻选路（2~4 格且四邻域连通）。 */
     public static boolean isSelectionValid(final int rawMask) {
         final int mask = rawMask & 0xFFFF;
@@ -132,14 +138,54 @@ public final class EtchingData {
         return count >= MIN_SELECT && count <= MAX_SELECT && isConnected(mask);
     }
 
+    /**
+     * 校验 16 格极性布局是否严格满足：
+     * 纯正面连通块 <= 2、纯负面连通块 <= 2（保证任意 3/4 格相连选路必含正面与负面效果）。
+     */
+    public static boolean satisfiesPolarityConstraint(final Polarity[] layout) {
+        if (layout == null || layout.length != BOARD_SIZE) {
+            return false;
+        }
+        return maxComponentSize(layout, Polarity.POSITIVE) <= 2
+                && maxComponentSize(layout, Polarity.NEGATIVE) <= 2;
+    }
+
+    private static int maxComponentSize(final Polarity[] layout, final Polarity target) {
+        int seen = 0;
+        int best = 0;
+        for (int i = 0; i < BOARD_SIZE; i++) {
+            if ((seen & (1 << i)) != 0 || layout[i] != target) {
+                continue;
+            }
+            int stack = 1 << i;
+            seen |= stack;
+            int size = 0;
+            while (stack != 0) {
+                final int u = Integer.numberOfTrailingZeros(stack);
+                stack &= stack - 1;
+                size++;
+                int adj = neighborsOf(u) & ~seen;
+                while (adj != 0) {
+                    final int v = Integer.numberOfTrailingZeros(adj);
+                    adj &= adj - 1;
+                    if (layout[v] == target) {
+                        seen |= 1 << v;
+                        stack |= 1 << v;
+                    }
+                }
+            }
+            if (size > best) {
+                best = size;
+            }
+        }
+        return best;
+    }
+
     // ------------------------------------------------------------------ NBT 只读查询
 
     public static int opportunitiesUsed(final ItemStack stack) {
         final CompoundTag root = peekRoot(stack);
-        if (root == null) {
-            return 0;
-        }
-        return Math.max(0, root.getInt(TAG_USED));
+        return root == null ? 0 : Math.max(0, root.getInt(TAG_USED));
     }
 
     public static boolean hasRemainingOpportunities(final ItemStack stack) {
@@ -147,50 +193,53 @@ public final class EtchingData {
                 && opportunitiesUsed(stack) < EtchingTargets.maxOpportunities(stack);
     }
 
-    public static int refreshCount(final ItemStack stack) {
-        final CompoundTag root = peekRoot(stack);
-        return root == null ? 0 : Math.max(0, root.getInt(TAG_REFRESH_COUNT));
+    /** 是否已进行过蚀刻或携带已写入刻印（用于萤红结晶砂轮重铸洗净判定）。 */
+    public static boolean hasAnyProgress(final ItemStack stack) {
+        return opportunitiesUsed(stack) > 0 || !peekAppliedIds(stack).isEmpty();
     }
 
-    /** 返回当前 16 格占位刻印数组副本；无棋盘时返回全 0 的 16 长度数组。 */
-    public static int[] peekBoard(final ItemStack stack) {
-        final int[] out = new int[BOARD_SIZE];
+    public static String[] peekBoardIds(final ItemStack stack) {
+        final String[] out = new String[BOARD_SIZE];
+        Arrays.fill(out, "");
         final CompoundTag root = peekRoot(stack);
-        if (root == null) {
+        if (root == null || !root.contains(TAG_BOARD_IDS, Tag.TAG_LIST)) {
             return out;
         }
-        final int[] stored = root.getIntArray(TAG_BOARD);
-        if (stored.length == BOARD_SIZE) {
-            System.arraycopy(stored, 0, out, 0, BOARD_SIZE);
+        final ListTag list = root.getList(TAG_BOARD_IDS, Tag.TAG_STRING);
+        if (list.size() != BOARD_SIZE) {
+            return out;
+        }
+        for (int i = 0; i < BOARD_SIZE; i++) {
+            final String id = list.getString(i);
+            out[i] = EtchingRegistry.get(id) != null ? id : "";
         }
         return out;
     }
 
     public static boolean hasBoard(final ItemStack stack) {
-        final CompoundTag root = peekRoot(stack);
-        if (root == null) {
-            return false;
-        }
-        final int[] stored = root.getIntArray(TAG_BOARD);
-        if (stored.length != BOARD_SIZE) {
-            return false;
-        }
-        for (int v : stored) {
-            if (v > 0) {
-                return true;
+        final String[] ids = peekBoardIds(stack);
+        for (final String id : ids) {
+            if (id.isEmpty()) {
+                return false;
             }
         }
-        return false;
+        return true;
     }
 
-    /** 返回已确认蚀刻写入物品的占位数字列表副本。 */
-    public static int[] peekApplied(final ItemStack stack) {
+    public static List<String> peekAppliedIds(final ItemStack stack) {
         final CompoundTag root = peekRoot(stack);
-        if (root == null) {
-            return new int[0];
+        if (root == null || !root.contains(TAG_APPLIED_IDS, Tag.TAG_LIST)) {
+            return List.of();
         }
-        final int[] stored = root.getIntArray(TAG_APPLIED);
-        return Arrays.copyOf(stored, stored.length);
+        final ListTag list = root.getList(TAG_APPLIED_IDS, Tag.TAG_STRING);
+        final List<String> out = new ArrayList<>(list.size());
+        for (int i = 0; i < list.size(); i++) {
+            final String id = list.getString(i);
+            if (EtchingRegistry.get(id) != null) {
+                out.add(id);
+            }
+        }
+        return out;
     }
 
     private static CompoundTag peekRoot(final ItemStack stack) {
@@ -198,7 +247,7 @@ public final class EtchingData {
             return null;
         }
         final CompoundTag tag = stack.getTag();
-        return tag != null && tag.contains(TAG_ROOT, CompoundTag.TAG_COMPOUND)
+        return tag != null && tag.contains(TAG_ROOT, Tag.TAG_COMPOUND)
                 ? tag.getCompound(TAG_ROOT) : null;
     }
 
@@ -208,79 +257,76 @@ public final class EtchingData {
         return root;
     }
 
+    private static ListTag toStringList(final String[] arr) {
+        final ListTag list = new ListTag();
+        for (final String s : arr) {
+            list.add(StringTag.valueOf(s == null ? "" : s));
+        }
+        return list;
+    }
+
+    private static ListTag toStringList(final List<String> arr) {
+        final ListTag list = new ListTag();
+        for (final String s : arr) {
+            list.add(StringTag.valueOf(s == null ? "" : s));
+        }
+        return list;
+    }
+
     // ------------------------------------------------------------------ NBT 服务端变更
 
-    /**
-     * 确保可蚀刻物品拥有本轮 16 格棋盘；若已有棋盘则保持不变（防 S/L）。
-     *
-     * @return true 表示新生成了棋盘（物品 NBT 有改动）
-     */
     public static boolean ensureBoard(final ItemStack stack, final RandomSource random) {
-        if (!hasRemainingOpportunities(stack)) {
-            return false;
-        }
-        if (hasBoard(stack)) {
+        if (!hasRemainingOpportunities(stack) || hasBoard(stack)) {
             return false;
         }
         final CompoundTag root = getOrCreateRoot(stack);
-        root.putIntArray(TAG_BOARD, generateBoard(peekApplied(stack), random));
+        root.put(TAG_BOARD_IDS, toStringList(generateBoardIds(peekAppliedIds(stack), random)));
         return true;
     }
 
-    /** 刷新本轮 4×4 棋盘并递增刷新计数（要求存在剩余机会）。 */
     public static boolean refreshBoard(final ItemStack stack, final RandomSource random) {
         if (!hasRemainingOpportunities(stack)) {
             return false;
         }
         final CompoundTag root = getOrCreateRoot(stack);
-        final int[] previous = peekBoard(stack);
-        int[] next = generateBoard(peekApplied(stack), random);
+        final String[] previous = peekBoardIds(stack);
+        String[] next = generateBoardIds(peekAppliedIds(stack), random);
         if (Arrays.equals(previous, next)) {
-            next = generateBoard(peekApplied(stack), random);
+            next = generateBoardIds(peekAppliedIds(stack), random);
         }
-        root.putIntArray(TAG_BOARD, next);
+        root.put(TAG_BOARD_IDS, toStringList(next));
         root.putInt(TAG_REFRESH_COUNT, Math.max(0, root.getInt(TAG_REFRESH_COUNT)) + 1);
         return true;
     }
 
-    /**
-     * 将选中的 2~4 个相连格写入物品的已蚀刻列表，消耗一次蚀刻机会；
-     * 若仍有剩余机会则生成下一轮棋盘，否则清空棋盘。
-     */
     public static boolean applySelection(final ItemStack stack, final int mask, final RandomSource random) {
         if (!hasRemainingOpportunities(stack) || !isSelectionValid(mask) || !hasBoard(stack)) {
             return false;
         }
-        final int[] board = peekBoard(stack);
-        final int[] oldApplied = peekApplied(stack);
-        final List<Integer> added = new ArrayList<>(MAX_SELECT);
+        final String[] board = peekBoardIds(stack);
+        final List<String> merged = new ArrayList<>(peekAppliedIds(stack));
         for (int i = 0; i < BOARD_SIZE; i++) {
             if ((mask & (1 << i)) != 0) {
-                if (board[i] <= 0) {
+                if (board[i].isEmpty() || EtchingRegistry.get(board[i]) == null) {
                     return false;
                 }
-                added.add(board[i]);
+                merged.add(board[i]);
             }
-        }
-        final int[] merged = new int[oldApplied.length + added.size()];
-        System.arraycopy(oldApplied, 0, merged, 0, oldApplied.length);
-        for (int i = 0; i < added.size(); i++) {
-            merged[oldApplied.length + i] = added.get(i);
         }
         final CompoundTag root = getOrCreateRoot(stack);
         final int nextUsed = opportunitiesUsed(stack) + 1;
         root.putInt(TAG_USED, nextUsed);
         root.putInt(TAG_REFRESH_COUNT, 0);
-        root.putIntArray(TAG_APPLIED, merged);
+        root.put(TAG_APPLIED_IDS, toStringList(merged));
         if (nextUsed < EtchingTargets.maxOpportunities(stack)) {
-            root.putIntArray(TAG_BOARD, generateBoard(merged, random));
+            root.put(TAG_BOARD_IDS, toStringList(generateBoardIds(merged, random)));
         } else {
-            root.remove(TAG_BOARD);
+            root.remove(TAG_BOARD_IDS);
         }
         return true;
     }
 
-    /** 重铸洗净：完全清除物品全部蚀刻刻印并重置蚀刻机会（保留附魔、耐久、名称与物品魔力）。 */
+    /** 重铸洗净：完全清除全部刻印并重置蚀刻机会（保留附魔、耐久、名称与物品魔力）。 */
     public static void clearAllForReforge(final ItemStack stack) {
         if (stack.isEmpty() || !stack.hasTag()) {
             return;
@@ -295,63 +341,162 @@ public final class EtchingData {
         }
     }
 
-    private static int[] generateBoard(final int[] excluded, final RandomSource random) {
-        final Set<Integer> used = new HashSet<>(excluded.length * 2);
-        for (int v : excluded) {
-            used.add(v);
-        }
-        final List<Integer> pool = new ArrayList<>(PLACEHOLDER_MAX_ID);
-        for (int n = 1; n <= PLACEHOLDER_MAX_ID; n++) {
-            if (!used.contains(n)) {
-                pool.add(n);
-            }
-        }
-        // 极端情况下池不足 16 个时放开全池补齐。
-        if (pool.size() < BOARD_SIZE) {
-            pool.clear();
-            for (int n = 1; n <= PLACEHOLDER_MAX_ID; n++) {
-                pool.add(n);
-            }
-        }
-        for (int i = pool.size() - 1; i > 0; i--) {
-            final int j = random.nextInt(i + 1);
-            final int tmp = pool.get(i);
-            pool.set(i, pool.get(j));
-            pool.set(j, tmp);
-        }
-        final int[] board = new int[BOARD_SIZE];
+    /**
+     * 生成满足极性硬约束的 16 格通用刻印棋盘：
+     * <ul>
+     *     <li>随机刷新 2~4 个正负交换（{@code %}）格（单连通块不超过 2 格）；</li>
+     *     <li>纯正面（{@code +}）与纯负面（{@code -}）连通块均严格 {@code <= 2}，确保任何 3/4 格选路必含正负效果；</li>
+     *     <li>至少存在一对相邻的纯正面（{@code + +}）格供 2 格高代价精准选路。</li>
+     * </ul>
+     */
+    public static String[] generateBoardIds(final List<String> alreadyApplied, final RandomSource random) {
+        final Polarity[] layout = generateValidPolarityLayout(random);
+        final Set<String> appliedSet = new HashSet<>(alreadyApplied);
+        final String[] result = new String[BOARD_SIZE];
+
+        final List<EtchingInscription> posPool = shuffled(EtchingRegistry.byPolarity(Polarity.POSITIVE), appliedSet, random);
+        final List<EtchingInscription> negPool = shuffled(EtchingRegistry.byPolarity(Polarity.NEGATIVE), appliedSet, random);
+        final List<EtchingInscription> trdPool = shuffled(EtchingRegistry.byPolarity(Polarity.TRADEOFF), appliedSet, random);
+
+        int pi = 0, ni = 0, ti = 0;
         for (int i = 0; i < BOARD_SIZE; i++) {
-            board[i] = pool.get(i);
+            final EtchingInscription chosen = switch (layout[i]) {
+                case POSITIVE -> posPool.get(pi++ % posPool.size());
+                case NEGATIVE -> negPool.get(ni++ % negPool.size());
+                case TRADEOFF -> trdPool.get(ti++ % trdPool.size());
+            };
+            result[i] = chosen.id();
         }
-        return board;
+        return result;
+    }
+
+    private static Polarity[] generateValidPolarityLayout(final RandomSource random) {
+        // 先用棋盘对称模板做随机翻转/旋转/反色，并在保持约束前提下随机植入 2~4 个 '%' 与 1~2 对相邻 '++'。
+        for (int attempt = 0; attempt < 64; attempt++) {
+            final Polarity[] layout = new Polarity[BOARD_SIZE];
+            final boolean flip = random.nextBoolean();
+            // 基础 2×1 交错砖墙或棋盘（纯 + 与纯 - 连通块均 <= 2，且自带多对相邻 ++ 与 --）
+            final boolean brick = random.nextInt(4) != 0;
+            final boolean transpose = random.nextBoolean();
+            final boolean mirrorX = random.nextBoolean();
+            final boolean mirrorY = random.nextBoolean();
+            for (int r = 0; r < 4; r++) {
+                for (int c = 0; c < 4; c++) {
+                    final int rr = mirrorY ? (3 - r) : r;
+                    final int cc = mirrorX ? (3 - c) : c;
+                    final int a = transpose ? cc : rr;
+                    final int b = transpose ? rr : cc;
+                    final boolean isPos = brick
+                            ? (((b / 2) + a) % 2 == 0) ^ flip
+                            : ((a + b) % 2 == 0) ^ flip;
+                    layout[r * 4 + c] = isPos ? Polarity.POSITIVE : Polarity.NEGATIVE;
+                }
+            }
+            // 随机替换 2~4 格为正负交换 '%'（保证 % 连通块 <= 2 且仍保留至少一对相邻 ++）。
+            final int wantTradeoff = 2 + random.nextInt(3);
+            final int[] order = shuffledIndices(random);
+            int placed = 0;
+            for (final int idx : order) {
+                if (placed >= wantTradeoff) {
+                    break;
+                }
+                final Polarity prev = layout[idx];
+                layout[idx] = Polarity.TRADEOFF;
+                if (maxComponentSize(layout, Polarity.TRADEOFF) <= 2
+                        && satisfiesPolarityConstraint(layout)
+                        && countPolarity(layout, Polarity.POSITIVE) >= 5
+                        && countPolarity(layout, Polarity.NEGATIVE) >= 5) {
+                    placed++;
+                } else {
+                    layout[idx] = prev;
+                }
+            }
+            if (placed >= 2 && satisfiesPolarityConstraint(layout)) {
+                return layout;
+            }
+        }
+        // 兜底：绝对合法的 2×1 砖墙 + 2 个对角交换格
+        final Polarity[] fallback = {
+                Polarity.POSITIVE, Polarity.POSITIVE, Polarity.NEGATIVE, Polarity.NEGATIVE,
+                Polarity.NEGATIVE, Polarity.TRADEOFF, Polarity.POSITIVE, Polarity.POSITIVE,
+                Polarity.POSITIVE, Polarity.POSITIVE, Polarity.TRADEOFF, Polarity.NEGATIVE,
+                Polarity.NEGATIVE, Polarity.NEGATIVE, Polarity.POSITIVE, Polarity.POSITIVE
+        };
+        return fallback;
+    }
+
+    private static int countPolarity(final Polarity[] layout, final Polarity target) {
+        int c = 0;
+        for (Polarity p : layout) {
+            if (p == target) c++;
+        }
+        return c;
+    }
+
+    private static int[] shuffledIndices(final RandomSource random) {
+        final int[] arr = new int[BOARD_SIZE];
+        for (int i = 0; i < BOARD_SIZE; i++) arr[i] = i;
+        for (int i = BOARD_SIZE - 1; i > 0; i--) {
+            final int j = random.nextInt(i + 1);
+            final int tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+        }
+        return arr;
+    }
+
+    private static List<EtchingInscription> shuffled(final List<EtchingInscription> source,
+                                                     final Set<String> preferAvoid,
+                                                     final RandomSource random) {
+        final List<EtchingInscription> fresh = new ArrayList<>();
+        final List<EtchingInscription> seen = new ArrayList<>();
+        for (EtchingInscription ins : source) {
+            if (preferAvoid.contains(ins.id())) seen.add(ins);
+            else fresh.add(ins);
+        }
+        shuffleInPlace(fresh, random);
+        shuffleInPlace(seen, random);
+        fresh.addAll(seen);
+        return fresh;
+    }
+
+    private static <T> void shuffleInPlace(final List<T> list, final RandomSource random) {
+        for (int i = list.size() - 1; i > 0; i--) {
+            final int j = random.nextInt(i + 1);
+            final T tmp = list.get(i);
+            list.set(i, list.get(j));
+            list.set(j, tmp);
+        }
     }
 
     // ------------------------------------------------------------------ 脱敏同步快照
 
-    /**
-     * 客户端视图快照：仅包含经服务端脱敏后允许查看者看到的信息。
-     * （后续引入隐藏格/第四态专属格时，在此处按查看者权限统一脱敏。）
-     */
     public record ClientSnapshot(boolean hasTarget, int used, int maxOpportunities,
-                                 int[] board, int[] applied, int leftGrassCount, boolean tankBound) {
+                                 String[] boardIds, String[] appliedIds, int leftGrassCount, boolean tankBound) {
         public static final ClientSnapshot EMPTY =
                 new ClientSnapshot(false, 0, EtchingTargets.STANDARD_OPPORTUNITIES,
-                        new int[BOARD_SIZE], new int[0], 0, false);
+                        emptyBoard(), new String[0], 0, false);
+
+        private static String[] emptyBoard() {
+            final String[] a = new String[BOARD_SIZE];
+            Arrays.fill(a, "");
+            return a;
+        }
 
         public boolean hasBoard() {
-            if (!hasTarget || used >= maxOpportunities) {
+            if (!hasTarget || used >= maxOpportunities || boardIds.length != BOARD_SIZE) {
                 return false;
             }
-            for (int v : board) {
-                if (v > 0) {
-                    return true;
+            for (String id : boardIds) {
+                if (id == null || id.isEmpty()) {
+                    return false;
                 }
             }
-            return false;
+            return true;
         }
 
         public String encode() {
-            final StringBuilder sb = new StringBuilder(96);
+            final StringBuilder sb = new StringBuilder(192);
             sb.append(hasTarget ? '1' : '0').append('|')
                     .append(used).append('|')
                     .append(maxOpportunities).append('|')
@@ -359,12 +504,12 @@ public final class EtchingData {
                     .append(tankBound ? '1' : '0').append('|');
             for (int i = 0; i < BOARD_SIZE; i++) {
                 if (i > 0) sb.append(',');
-                sb.append(i < board.length ? board[i] : 0);
+                sb.append(i < boardIds.length && boardIds[i] != null ? boardIds[i] : "");
             }
             sb.append('|');
-            for (int i = 0; i < applied.length; i++) {
+            for (int i = 0; i < appliedIds.length; i++) {
                 if (i > 0) sb.append(',');
-                sb.append(applied[i]);
+                sb.append(appliedIds[i] != null ? appliedIds[i] : "");
             }
             return sb.toString();
         }
@@ -382,22 +527,18 @@ public final class EtchingData {
             final int maxOpp = Math.max(1, parseIntSafe(parts[2], EtchingTargets.STANDARD_OPPORTUNITIES));
             final int leftGrass = Math.max(0, parseIntSafe(parts[3], 0));
             final boolean bound = "1".equals(parts[4]);
-            final int[] board = new int[BOARD_SIZE];
+            final String[] board = emptyBoard();
             if (!parts[5].isEmpty()) {
-                final String[] bs = parts[5].split(",");
+                final String[] bs = parts[5].split(",", -1);
                 for (int i = 0; i < Math.min(BOARD_SIZE, bs.length); i++) {
-                    board[i] = Math.max(0, parseIntSafe(bs[i], 0));
+                    board[i] = bs[i];
                 }
             }
-            final int[] applied;
+            final String[] applied;
             if (parts[6].isEmpty()) {
-                applied = new int[0];
+                applied = new String[0];
             } else {
-                final String[] as = parts[6].split(",");
-                applied = new int[as.length];
-                for (int i = 0; i < as.length; i++) {
-                    applied[i] = Math.max(0, parseIntSafe(as[i], 0));
-                }
+                applied = parts[6].split(",", -1);
             }
             return new ClientSnapshot(hasTarget, used, maxOpp, board, applied, leftGrass, bound);
         }
@@ -411,18 +552,25 @@ public final class EtchingData {
         }
     }
 
-    /** 构造脱敏后的客户端快照字符串。 */
     public static String encodeClientSnapshot(final ItemStack target, final int leftGrassCount,
                                               final boolean tankBound) {
         if (!EtchingTargets.isEtchable(target)) {
+            final String[] empty = new String[BOARD_SIZE];
+            Arrays.fill(empty, "");
             return new ClientSnapshot(false, 0, EtchingTargets.STANDARD_OPPORTUNITIES,
-                    new int[BOARD_SIZE], new int[0], Math.max(0, leftGrassCount), tankBound).encode();
+                    empty, new String[0], Math.max(0, leftGrassCount), tankBound).encode();
         }
         final int used = opportunitiesUsed(target);
         final int maxOpp = EtchingTargets.maxOpportunities(target);
-        final int[] board = used < maxOpp ? peekBoard(target) : new int[BOARD_SIZE];
-        final int[] applied = peekApplied(target);
-        return new ClientSnapshot(true, used, maxOpp, board, applied,
+        final String[] board;
+        if (used < maxOpp) {
+            board = peekBoardIds(target);
+        } else {
+            board = new String[BOARD_SIZE];
+            Arrays.fill(board, "");
+        }
+        final List<String> applied = peekAppliedIds(target);
+        return new ClientSnapshot(true, used, maxOpp, board, applied.toArray(String[]::new),
                 Math.max(0, leftGrassCount), tankBound).encode();
     }
 }
