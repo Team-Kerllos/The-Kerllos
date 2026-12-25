@@ -288,22 +288,62 @@ public final class DemoRegistryGameTests {
         helper.assertFalse(table.hasBoundTank(), "无选定储罐时潜行右键蚀刻台应解除绑定");
         player.setShiftKeyDown(false);
 
-        // 3b. 异种魔力冲突必须原地爆炸（已有虚无魔力时强行灌入本源；以及三相台强行灌入第四态）。
+        // 3b. 异种魔力冲突必须原地爆炸（已有本源时强行灌入虚无；以及三相台强行灌入第四态），同时弹出保护中槽武器。
         final var boomRel = new BlockPos(6, 2, 2);
         final var boomPos = helper.absolutePos(boomRel);
         helper.setBlock(boomRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
         final var boomTable = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, boomPos);
         helper.assertTrue(boomTable != null && boomTable.injectMana(ManaAttribute.MANA1, 50) == 50,
                 "单属性初次注入本源应成功");
+        boomTable.getItems().setStackInSlot(1, new ItemStack(TheKerllos.VOID_BLADE.get()));
         helper.assertTrue(boomTable.injectMana(ManaAttribute.MANA2, 25) == -1
                         && !level.getBlockState(boomPos).is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()),
                 "台内已有本源时强行接入虚无必须触发原地爆炸并炸毁蚀刻台");
+        final var rescued = level.getEntitiesOfClass(ItemEntity.class, new AABB(boomPos).inflate(4),
+                e -> e.getItem().is(TheKerllos.VOID_BLADE.get()));
+        helper.assertTrue(rescued.size() == 1, "异种冲突爆炸后必须弹出保护中槽武器不得静默蒸发");
+        rescued.forEach(net.minecraft.world.entity.Entity::discard);
+
         helper.setBlock(boomRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
         final var boomTable2 = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, boomPos);
         helper.assertTrue(boomTable2 != null && boomTable2.injectMana(ManaAttribute.MANA4, 10) == -1
                         && !level.getBlockState(boomPos).is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()),
                 "三相蚀刻台强行接入第四态魔力必须触发原地爆炸");
         helper.setBlock(boomRel, net.minecraft.world.level.block.Blocks.AIR);
+
+        // 3c. 漏斗自动化包装仅开放左槽输入且禁止抽走中槽武器；未选罐且未绑定时法杖潜行右键返回 PASS 防假挥手。
+        final var cap = table.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER,
+                net.minecraft.core.Direction.DOWN).orElseThrow(AssertionError::new);
+        helper.assertTrue(cap.getSlots() == 1 && cap.extractItem(0, 1, false).isEmpty(),
+                "蚀刻台对外 IItemHandler 必须仅开放左槽且禁止漏斗自动提取");
+        final var freshStaff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, freshStaff);
+        player.setShiftKeyDown(true);
+        table.unbindTank();
+        final var noopLink = freshStaff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
+        helper.assertTrue(noopLink == net.minecraft.world.InteractionResult.PASS,
+                "法杖未选罐且蚀刻台未绑定时潜行右键必须返回 PASS 避免客户端空挥手");
+
+        // 3d. 非本源抽魔分支不得销毁含液虚无魔力储罐。
+        table.setLeftMana(0);
+        table.setRightMana(0);
+        final var filledTankItem = new ItemStack(TheKerllos.VOID_MANA_TANK_ITEM.get());
+        final var tankNbt = new net.minecraft.nbt.CompoundTag();
+        tankNbt.putString("FluidName", io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.getId().toString());
+        tankNbt.putInt("Amount", 200);
+        filledTankItem.getOrCreateTagElement("BlockEntityTag").put("Tank", tankNbt);
+        ManaStorage.set(ManaStorage.itemTag(filledTankItem), ManaAttribute.MANA2, 25);
+        table.getItems().setStackInSlot(0, filledTankItem);
+        table.tickLeftSlotFuel();
+        helper.assertTrue(table.getTotalMana() == 25
+                        && table.getItems().getStackInSlot(0).is(TheKerllos.VOID_MANA_TANK_ITEM.get())
+                        && io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem.storedMana(
+                                table.getItems().getStackInSlot(0)) == 200,
+                "抽取含液虚无储罐附带的显式虚无魔力后不得销毁储罐本体");
+        table.getItems().setStackInSlot(0, ItemStack.EMPTY);
+        table.setLeftMana(0);
+        table.setRightMana(0);
 
         // 4. 放入古植之心，验证 STAGE 命名（无刻印不上 STAGE，第 1/2/3/4 次依次对应 α/β/γ/ε）、棋盘极性约束、取放不重抽与连通选路规则。
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(0, 3).isEmpty()
@@ -329,6 +369,11 @@ public final class DemoRegistryGameTests {
             if (hasTradeoff) seenTradeoffBoards++;
             helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.satisfiesPolarityConstraint(pol),
                     "生成的 4×4 棋盘必须满足纯正/纯负最大连通块 <= 2（保证 3/4 格必含正负）");
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.hasAdjacentPair(
+                            pol, io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity.POSITIVE),
+                    "生成的 4×4 棋盘必须保留至少一对相邻纯正面格供 2 格精准选路");
+            helper.assertTrue(new java.util.HashSet<>(java.util.Arrays.asList(gen)).size() == 16,
+                    "单盘 16 格通用刻印 ID 必须互不重复");
         }
         helper.assertTrue(seenTradeoffBoards >= 30, "正负交换刻印应随棋盘随机刷新出现");
 
@@ -422,9 +467,12 @@ public final class DemoRegistryGameTests {
                         && ManaStorage.get(ManaStorage.peekItemTag(cleanse.output()), ManaAttribute.MANA1) == 200,
                 "萤红结晶砂轮洗净刻印必须重置蚀刻机会并完整保留附魔与物品魔力");
 
-        // 8b. 砂轮原版功能：合并两把受损冰之刃（+5% 耐久奖励）并剔除非诅咒附魔返还经验。
+        // 8b. 砂轮原版功能：合并两把受损冰之刃（+5% 耐久奖励）并剔除非诅咒附魔返还经验；
+        //     校验禁止空耗两把满耐久白板、魔力超上限拦截、双蚀刻拦截/单侧保留与带诅咒附魔书结构+魔力保持。
         final var bladeA = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
         final var bladeB = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(bladeA, bladeB).isEmpty(),
+                "两把满耐久无附魔同类武器不得在砂轮中空耗合并");
         bladeA.setDamageValue(150);
         bladeB.setDamageValue(160);
         bladeA.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 3);
@@ -435,7 +483,77 @@ public final class DemoRegistryGameTests {
                         && net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(merged.output()).isEmpty(),
                 "萤红结晶砂轮必须支持合并本模组武器耐久并剔除非诅咒附魔返还经验");
 
-        // 8c. 本源仪式配方校验：中央砂轮 + 四角熔金锭 + 外围四周 4 充能萤红混合粉 + 50 本源。
+        // 魔力超上限时合并必须拦截而非静默丢魔。
+        final int prevItemCap = io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.get();
+        try {
+            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(100);
+            final var capA = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+            final var capB = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+            capA.setDamageValue(50);
+            capB.setDamageValue(50);
+            ManaStorage.set(ManaStorage.itemTag(capA), ManaAttribute.MANA1, 80);
+            ManaStorage.set(ManaStorage.itemTag(capB), ManaAttribute.MANA1, 80);
+            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(capA, capB).isEmpty(),
+                    "合并后总魔力超过 itemMax 时必须拦截，不得静默丢失副件魔力");
+        } finally {
+            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(prevItemCap);
+        }
+
+        // 带普通附魔 + 诅咒 + 魔力的附魔书：必须保留为 ENCHANTED_BOOK（StoredEnchantments）并保留魔力。
+        final var cursedBook = new ItemStack(Items.ENCHANTED_BOOK);
+        net.minecraft.world.item.EnchantedBookItem.addEnchantment(cursedBook,
+                new net.minecraft.world.item.enchantment.EnchantmentInstance(
+                        net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 4));
+        net.minecraft.world.item.EnchantedBookItem.addEnchantment(cursedBook,
+                new net.minecraft.world.item.enchantment.EnchantmentInstance(
+                        net.minecraft.world.item.enchantment.Enchantments.VANISHING_CURSE, 1));
+        ManaStorage.set(ManaStorage.itemTag(cursedBook), ManaAttribute.MANA1, 50);
+        final var strippedBook = io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(
+                cursedBook, ItemStack.EMPTY);
+        helper.assertTrue(!strippedBook.isEmpty()
+                        && strippedBook.output().is(Items.ENCHANTED_BOOK)
+                        && net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(strippedBook.output())
+                                .containsKey(net.minecraft.world.item.enchantment.Enchantments.VANISHING_CURSE)
+                        && net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(strippedBook.output()).size() == 1
+                        && ManaStorage.get(ManaStorage.peekItemTag(strippedBook.output()), ManaAttribute.MANA1) == 50,
+                "带诅咒的附魔书去附魔后必须保持为附魔书、仅留诅咒并完整保留魔力");
+
+        // 8c. 萤红结晶砂轮放置/挖回全生命周期保留 2050 点本源魔力 + 本源仪式配方校验。
+        final var ritualGrindstone = RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.baseResult();
+        helper.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(ritualGrindstone), ManaAttribute.MANA1) == 2050,
+                "萤红结晶砂轮仪式标准成品应携带 2050 本源");
+        gsState.getBlock().setPlacedBy(level, gsPos, gsState, player, ritualGrindstone);
+        final var gsBe = level.getBlockEntity(gsPos);
+        helper.assertTrue(gsBe instanceof io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneBlock.GrindstoneEntity gbe
+                        && ManaStorage.get(gbe.getItemMana(), ManaAttribute.MANA1) == 2050,
+                "放置萤红结晶砂轮后方块实体必须记录 2050 本源");
+        final var lootDrops = gsState.getDrops(new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(gsPos))
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, new ItemStack(Items.DIAMOND_PICKAXE))
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, gsBe));
+        helper.assertTrue(lootDrops.size() == 1
+                        && lootDrops.get(0).is(TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(lootDrops.get(0)), ManaAttribute.MANA1) == 2050,
+                "挖回萤红结晶砂轮必须通过战利品表完整还原 2050 点本源魔力");
+
+        // 8d. 耐久 Mixin 校验：坚固框架只在真实 hurt 时减免（绝不反向修复已有损耗）。
+        final var sturdySword = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
+        sturdySword.setDamageValue(50);
+        final var etchTag = sturdySword.getOrCreateTagElement(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.TAG_ROOT);
+        final var appliedList = new net.minecraft.nbt.ListTag();
+        appliedList.add(net.minecraft.nbt.StringTag.valueOf("sturdy_frame"));
+        appliedList.add(net.minecraft.nbt.StringTag.valueOf("sturdy_frame"));
+        appliedList.add(net.minecraft.nbt.StringTag.valueOf("sturdy_frame"));
+        etchTag.put("AppliedIds", appliedList);
+        etchTag.putInt("Used", 1);
+        for (int k = 0; k < 20; k++) {
+            final int adj = io.github.andrewnovkerllos.thekerllos.etching.EtchingRuntimeEvents
+                    .adjustDurabilityDamage(sturdySword, 1, level.random);
+            helper.assertTrue(adj == 0 || adj == 1, "坚固框架耐久调整结果只能为 0 或 1，不得为负值回修耐久");
+        }
+        sturdySword.hurt(1, level.random, null);
+        helper.assertTrue(sturdySword.getDamageValue() >= 50, "坚固框架调用 ItemStack.hurt 不得使损伤值低于初始值 50");
+
         helper.assertTrue(RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.source()
                         && RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.cost() == 50
                         && RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.result() == TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get()

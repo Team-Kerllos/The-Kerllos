@@ -4,6 +4,8 @@ package io.github.andrewnovkerllos.thekerllos.block;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -83,21 +85,34 @@ public final class RedglowGrindstoneLogic {
     }
 
     private static Outcome mergeDamageable(final ItemStack top, final ItemStack bottom) {
+        // 若两件均已有蚀刻进度则拦截合并，防止静默丢失副件刻印。
+        final boolean topEtched = EtchingData.hasAnyProgress(top);
+        final boolean bottomEtched = EtchingData.hasAnyProgress(bottom);
+        if (topEtched && bottomEtched) {
+            return Outcome.EMPTY;
+        }
+        final Map<Enchantment, Integer> curses = new LinkedHashMap<>();
+        int xp = collectCursesAndXp(top, curses);
+        xp += collectCursesAndXp(bottom, curses);
+        // 两件均满耐久且无非诅咒附魔可剥离时禁止空耗合并（对齐原版砂轮）。
+        if (top.getDamageValue() == 0 && bottom.getDamageValue() == 0 && xp == 0) {
+            return Outcome.EMPTY;
+        }
+
         final int maxDamage = top.getMaxDamage();
         final int remTop = Math.max(0, maxDamage - top.getDamageValue());
         final int remBottom = Math.max(0, maxDamage - bottom.getDamageValue());
         final int bonus = maxDamage * 5 / 100;
         final int newDamage = Math.max(0, maxDamage - (remTop + remBottom + bonus));
 
-        final ItemStack result = top.copy();
-        result.setDamageValue(newDamage);
-        // 合并时遵循魔力守恒（两件均无魔力时保持无标签，若溢上限则保守保留原标签不崩溃）。
-        final ItemStack conserved = ManaConservation.assemble(result, 0, 0, java.util.List.of(top, bottom));
-        final ItemStack finalResult = conserved.isEmpty() ? result : conserved;
-
-        final Map<Enchantment, Integer> curses = new LinkedHashMap<>();
-        int xp = collectCursesAndXp(top, curses);
-        xp += collectCursesAndXp(bottom, curses);
+        // 优先以带蚀刻进度的那一件作基底，避免静默抹除单侧刻印。
+        final ItemStack base = (!topEtched && bottomEtched) ? bottom.copy() : top.copy();
+        base.setDamageValue(newDamage);
+        // 严格遵循魔力守恒：若合并后超出物品上限或溢出则拦截合并，绝不静默丢魔。
+        final ItemStack finalResult = ManaConservation.assemble(base, 0, 0, java.util.List.of(top, bottom));
+        if (finalResult.isEmpty()) {
+            return Outcome.EMPTY;
+        }
         applyStrippedEnchants(finalResult, curses);
         return new Outcome(finalResult, 1, 1, xp, false);
     }
@@ -125,9 +140,14 @@ public final class RedglowGrindstoneLogic {
         }
         final ItemStack result;
         if (stack.is(Items.ENCHANTED_BOOK)) {
-            result = new ItemStack(Items.BOOK);
+            // 有诅咒时必须保持为附魔书（StoredEnchantments），无诅咒才退化为普通书，并保留物品自带魔力与自定义名。
+            result = new ItemStack(curses.isEmpty() ? Items.BOOK : Items.ENCHANTED_BOOK);
             if (stack.hasCustomHoverName()) {
                 result.setHoverName(stack.getHoverName());
+            }
+            final CompoundTag mana = stack.getTagElement(ManaStorage.TAG_KEY);
+            if (mana != null && !mana.isEmpty()) {
+                result.getOrCreateTag().put(ManaStorage.TAG_KEY, mana.copy());
             }
         } else {
             result = stack.copy();

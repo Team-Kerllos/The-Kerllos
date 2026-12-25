@@ -35,14 +35,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
  * 萤红结晶砂轮 LDLib2 GUI（176×166，与蚀刻台同款黄铜/暗蓝风格，3 砂轮槽 + 36 背包槽 = 39 槽）。
  */
-@Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class RedglowCrystalGrindstoneGuiBridge implements BlockUIMenuType.BlockUI {
     private static final int PANEL_W = 176;
     private static final int PANEL_H = 166;
@@ -84,14 +80,10 @@ public final class RedglowCrystalGrindstoneGuiBridge implements BlockUIMenuType.
                 && modularMenu.uiHolder instanceof GrindstoneUIHolder;
     }
 
-    @SubscribeEvent
-    public static void onContainerClose(final PlayerContainerEvent.Close event) {
-        if (event.getEntity().level().isClientSide) {
-            return;
-        }
-        if (event.getContainer() instanceof ModularUIContainerMenu modularMenu
+    public static void handleContainerClose(final Player player, final AbstractContainerMenu menu) {
+        if (menu instanceof ModularUIContainerMenu modularMenu
                 && modularMenu.uiHolder instanceof GrindstoneUIHolder holder) {
-            holder.returnInputs(event.getEntity());
+            holder.returnInputs(player);
         }
     }
 
@@ -166,24 +158,29 @@ public final class RedglowCrystalGrindstoneGuiBridge implements BlockUIMenuType.
             @Override
             public void onTake(final Player taker, final ItemStack taken) {
                 final RedglowGrindstoneLogic.Outcome outcome = gsHolder.currentOutcome;
-                if (!taker.level().isClientSide && !outcome.isEmpty()) {
-                    if (outcome.consumeTop() > 0) {
-                        inputs.removeItem(0, outcome.consumeTop());
-                    }
-                    if (outcome.consumeBottom() > 0) {
-                        inputs.removeItem(1, outcome.consumeBottom());
-                    }
-                    if (outcome.experience() > 0 && taker.level() instanceof ServerLevel serverLevel) {
-                        final int xp = RedglowGrindstoneLogic.rollExperience(
-                                outcome.experience(), serverLevel.random);
-                        if (xp > 0) {
-                            ExperienceOrb.award(serverLevel, Vec3.atCenterOf(gsHolder.pos), xp);
+                if (!taker.level().isClientSide) {
+                    if (!outcome.isEmpty()) {
+                        if (outcome.consumeTop() > 0) {
+                            inputs.removeItem(0, outcome.consumeTop());
                         }
+                        if (outcome.consumeBottom() > 0) {
+                            inputs.removeItem(1, outcome.consumeBottom());
+                        }
+                        if (outcome.experience() > 0 && taker.level() instanceof ServerLevel serverLevel) {
+                            final int xp = RedglowGrindstoneLogic.rollExperience(
+                                    outcome.experience(), serverLevel.random);
+                            if (xp > 0) {
+                                ExperienceOrb.award(serverLevel, Vec3.atCenterOf(gsHolder.pos), xp);
+                            }
+                        }
+                        taker.level().playSound(null, gsHolder.pos, SoundEvents.GRINDSTONE_USE,
+                                SoundSource.BLOCKS, 1.0F, 1.0F);
                     }
-                    taker.level().playSound(null, gsHolder.pos, SoundEvents.GRINDSTONE_USE,
-                            SoundSource.BLOCKS, 1.0F, 1.0F);
+                    recompute.run();
+                } else {
+                    // 客户端先清空输出槽等待服务端同步，避免旧输入重算出幽灵产物闪烁。
+                    result.setItem(0, ItemStack.EMPTY);
                 }
-                recompute.run();
                 super.onTake(taker, taken);
             }
         }, OUTPUT_X, OUTPUT_Y);

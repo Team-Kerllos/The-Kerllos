@@ -405,6 +405,11 @@ public final class TheKerllos {
     public static final RegistryObject<Item> REDGLOW_CRYSTAL_GRINDSTONE_ITEM = ITEMS.register(
             "redglow_crystal_grindstone",
             () -> new BlockItem(REDGLOW_CRYSTAL_GRINDSTONE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneBlock.GrindstoneEntity>>
+            REDGLOW_CRYSTAL_GRINDSTONE_BE = BLOCK_ENTITY_TYPES.register("redglow_crystal_grindstone",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.RedglowCrystalGrindstoneBlock.GrindstoneEntity::new,
+                    REDGLOW_CRYSTAL_GRINDSTONE.get()).build(null));
 
     public static final RegistryObject<Block> THREE_PHASE_ETCHING_TABLE = etchingTable("three_phase_etching_table");
     public static final RegistryObject<Block> FOUR_PHASE_ETCHING_TABLE = etchingTable("four_phase_etching_table");
@@ -952,14 +957,30 @@ public final class TheKerllos {
 
         @SubscribeEvent
         public static void onMissingMappings(final net.minecraftforge.registries.MissingMappingsEvent event) {
+            for (var mapping : event.getMappings(Registries.BLOCK, MODID)) {
+                switch (mapping.getKey().getPath()) {
+                    case "source_reforging_table", "void_reforging_table", "construct_reforging_table" ->
+                            mapping.remap(THREE_PHASE_ETCHING_TABLE.get());
+                    case "four_phase_reforging_table" ->
+                            mapping.remap(FOUR_PHASE_ETCHING_TABLE.get());
+                    default -> { }
+                }
+            }
             for (var mapping : event.getMappings(Registries.ITEM, MODID)) {
-                if (mapping.getKey().getPath().equals("multiblock_debug_tool")) {
-                    // 旧调试工具已删除，读取旧世界时跳过该物品。
-                    mapping.ignore();
-                } else if (mapping.getKey().getPath().equals("crumb_pie")) {
-                    mapping.remap(CRUMB_PIE.get());
-                } else if (mapping.getKey().getPath().equals("crumb_pie_slice")) {
-                    mapping.remap(CRUMB_PIE_SLICE.get());
+                switch (mapping.getKey().getPath()) {
+                    case "multiblock_debug_tool" -> mapping.ignore();
+                    case "crumb_pie" -> mapping.remap(CRUMB_PIE.get());
+                    case "crumb_pie_slice" -> mapping.remap(CRUMB_PIE_SLICE.get());
+                    case "source_reforging_table", "void_reforging_table", "construct_reforging_table" ->
+                            mapping.remap(THREE_PHASE_ETCHING_TABLE.get().asItem());
+                    case "four_phase_reforging_table" ->
+                            mapping.remap(FOUR_PHASE_ETCHING_TABLE.get().asItem());
+                    default -> { }
+                }
+            }
+            for (var mapping : event.getMappings(Registries.BLOCK_ENTITY_TYPE, MODID)) {
+                if ("reforging_table".equals(mapping.getKey().getPath())) {
+                    mapping.remap(ETCHING_TABLE_BE.get());
                 }
             }
         }

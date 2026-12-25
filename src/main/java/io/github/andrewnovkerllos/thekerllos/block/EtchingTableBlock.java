@@ -9,6 +9,7 @@ import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.item.CreativeGravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
@@ -241,7 +242,39 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 }
             }
         };
-        private LazyOptional<IItemHandler> itemHandlerCap = LazyOptional.of(() -> items);
+        /** 对外自动化包装：仅允许向左侧能源/代价槽输入，禁止漏斗等外部设备抽走中槽武器或任意槽位。 */
+        private final IItemHandler automationHandler = new IItemHandler() {
+            @Override
+            public int getSlots() {
+                return 1;
+            }
+
+            @Override
+            public @NotNull ItemStack getStackInSlot(int slot) {
+                return slot == 0 ? items.getStackInSlot(SLOT_LEFT) : ItemStack.EMPTY;
+            }
+
+            @Override
+            public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+                return slot == 0 ? items.insertItem(SLOT_LEFT, stack, simulate) : stack;
+            }
+
+            @Override
+            public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return slot == 0 ? items.getSlotLimit(SLOT_LEFT) : 0;
+            }
+
+            @Override
+            public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+                return slot == 0 && items.isItemValid(SLOT_LEFT, stack);
+            }
+        };
+        private LazyOptional<IItemHandler> itemHandlerCap = LazyOptional.of(() -> automationHandler);
 
         private int buttonMask;
         private int leftMana;
@@ -310,11 +343,13 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return added;
         }
 
-        /** 异种魔力冲突：清空槽位防止循环、原地引爆蚀刻台。 */
+        /** 异种魔力冲突：保护性保留中槽蚀刻对象与右槽辅料，清空冲突供能并原地引爆蚀刻台。 */
         private void detonateMismatch() {
             if (level == null || level.isClientSide || isRemoved()) {
                 return;
             }
+            final ItemStack savedTarget = items.getStackInSlot(SLOT_TARGET).copy();
+            final ItemStack savedAux = items.getStackInSlot(SLOT_AUXILIARY).copy();
             leftMana = 0;
             rightMana = 0;
             storedAttribute = null;
@@ -327,6 +362,13 @@ public class EtchingTableBlock extends BaseEntityBlock {
             final double cz = worldPosition.getZ() + 0.5D;
             level.removeBlock(worldPosition, false);
             level.explode(null, cx, cy, cz, 4.0F, Level.ExplosionInteraction.BLOCK);
+            // 在冲击波结算后弹出中槽与右槽物品，避免误放异种燃料直接蒸发玩家武器。
+            if (!savedTarget.isEmpty()) {
+                spawnUnconditionalDrop(level, worldPosition, savedTarget);
+            }
+            if (!savedAux.isEmpty()) {
+                spawnUnconditionalDrop(level, worldPosition, savedAux);
+            }
         }
 
         public Variant variant() {
@@ -719,12 +761,14 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     }
                 }
             } else {
-                // 非本源单属性显式供能物（虚无/衍构/第四态）：按单件或整件抽取并写入对应属性。
+                // 非本源单属性显式供能物（虚无/衍构/第四态）：按单件或整件抽取并写入对应属性（豁免含液虚无魔力储罐销毁）。
+                final boolean preserveFilledTank = left.is(TheKerllos.VOID_MANA_TANK_ITEM.get())
+                        && VoidManaTankItem.storedMana(left) > 0;
                 if (left.getCount() == 1) {
                     final int used = Math.min(availableForSingle, free);
                     final CompoundTag writable = ManaStorage.itemTag(left);
                     ManaStorage.set(writable, singleAttr, availableForSingle - used);
-                    if (ManaStorage.total(writable) == 0L) {
+                    if (ManaStorage.total(writable) == 0L && !preserveFilledTank) {
                         left.shrink(1);
                     }
                     if (injectMana(singleAttr, used) < 0) return;
@@ -734,6 +778,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     final CompoundTag writable = ManaStorage.itemTag(one);
                     ManaStorage.set(writable, singleAttr, 0);
                     if (injectMana(singleAttr, availableForSingle) < 0) return;
+                    if (preserveFilledTank) {
+                        spawnUnconditionalDrop(level, worldPosition.above(), one);
+                    }
                     items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
                 }
             }
@@ -798,17 +845,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
         }
 
         private void sendUpdate() {
-            if (!(level instanceof ServerLevel serverLevel)) {
-                return;
-            }
-            final ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
-            final double cx = worldPosition.getX() + 0.5D;
-            final double cy = worldPosition.getY() + 0.5D;
-            final double cz = worldPosition.getZ() + 0.5D;
-            for (ServerPlayer player : serverLevel.players()) {
-                if (player.distanceToSqr(cx, cy, cz) <= 64.0D * 64.0D) {
-                    player.connection.send(packet);
-                }
+            if (level instanceof ServerLevel serverLevel) {
+                serverLevel.getChunkSource().blockChanged(worldPosition);
             }
         }
 
@@ -904,7 +942,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
         @Override
         public void reviveCaps() {
             super.reviveCaps();
-            itemHandlerCap = LazyOptional.of(() -> items);
+            itemHandlerCap = LazyOptional.of(() -> automationHandler);
         }
     }
 }

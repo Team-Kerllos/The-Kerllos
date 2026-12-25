@@ -118,6 +118,11 @@ public final class GravityStaffItem extends Item {
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             if (level.getBlockEntity(clickedPos) instanceof EtchingTableBlock.TableEntity etchingTable) {
+                final CompoundTag link = context.getItemInHand().getTagElement(TAG_BOUND_TANK);
+                final boolean hasSelected = link != null && link.contains(TAG_TANK_POS);
+                if (!hasSelected && !etchingTable.hasBoundTank()) {
+                    return InteractionResult.PASS;
+                }
                 if (!level.isClientSide) {
                     handleEtchingTableLink(context.getItemInHand(), level, etchingTable, player);
                 }

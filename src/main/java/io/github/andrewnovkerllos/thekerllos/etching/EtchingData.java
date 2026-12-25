@@ -374,12 +374,14 @@ public final class EtchingData {
     }
 
     private static Polarity[] generateValidPolarityLayout(final RandomSource random) {
-        // 先用棋盘对称模板做随机翻转/旋转/反色，并在保持约束前提下随机植入 2~4 个 '%' 与 1~2 对相邻 '++'。
-        for (int attempt = 0; attempt < 64; attempt++) {
+        final int maxPos = EtchingRegistry.byPolarity(Polarity.POSITIVE).size();
+        final int maxNeg = EtchingRegistry.byPolarity(Polarity.NEGATIVE).size();
+        final int maxTrd = EtchingRegistry.byPolarity(Polarity.TRADEOFF).size();
+        // 基于 2×1 交错砖墙做随机翻转/旋转/反色，并植入 2~4 个 '%'，同时严格保证：
+        // 1) 纯 + 与纯 - 最大连通块 <= 2；2) 至少存在一对相邻 ++；3) 各极性格数不超过对应池容量（同盘 16 格互不重复）。
+        for (int attempt = 0; attempt < 96; attempt++) {
             final Polarity[] layout = new Polarity[BOARD_SIZE];
             final boolean flip = random.nextBoolean();
-            // 基础 2×1 交错砖墙或棋盘（纯 + 与纯 - 连通块均 <= 2，且自带多对相邻 ++ 与 --）
-            final boolean brick = random.nextInt(4) != 0;
             final boolean transpose = random.nextBoolean();
             final boolean mirrorX = random.nextBoolean();
             final boolean mirrorY = random.nextBoolean();
@@ -389,43 +391,85 @@ public final class EtchingData {
                     final int cc = mirrorX ? (3 - c) : c;
                     final int a = transpose ? cc : rr;
                     final int b = transpose ? rr : cc;
-                    final boolean isPos = brick
-                            ? (((b / 2) + a) % 2 == 0) ^ flip
-                            : ((a + b) % 2 == 0) ^ flip;
+                    final boolean isPos = (((b / 2) + a) % 2 == 0) ^ flip;
                     layout[r * 4 + c] = isPos ? Polarity.POSITIVE : Polarity.NEGATIVE;
                 }
             }
-            // 随机替换 2~4 格为正负交换 '%'（保证 % 连通块 <= 2 且仍保留至少一对相邻 ++）。
-            final int wantTradeoff = 2 + random.nextInt(3);
+            // 随机替换 2~4 格为正负交换 '%'，优先替换负面格以确保负面数 <= 6 且保留相邻 ++。
+            final int wantTradeoff = Math.min(maxTrd, 2 + random.nextInt(3));
             final int[] order = shuffledIndices(random);
             int placed = 0;
+            // 先从负面格里挑至少 2 格替换为 '%'，使负面格数由 8 降至 <= 6（<= 负面池容量 6）。
             for (final int idx : order) {
                 if (placed >= wantTradeoff) {
                     break;
+                }
+                if (layout[idx] != Polarity.NEGATIVE) {
+                    continue;
+                }
+                layout[idx] = Polarity.TRADEOFF;
+                if (maxComponentSize(layout, Polarity.TRADEOFF) <= 2 && satisfiesPolarityConstraint(layout)) {
+                    placed++;
+                } else {
+                    layout[idx] = Polarity.NEGATIVE;
+                }
+            }
+            for (final int idx : order) {
+                if (placed >= wantTradeoff) {
+                    break;
+                }
+                if (layout[idx] == Polarity.TRADEOFF) {
+                    continue;
                 }
                 final Polarity prev = layout[idx];
                 layout[idx] = Polarity.TRADEOFF;
                 if (maxComponentSize(layout, Polarity.TRADEOFF) <= 2
                         && satisfiesPolarityConstraint(layout)
+                        && hasAdjacentPair(layout, Polarity.POSITIVE)
                         && countPolarity(layout, Polarity.POSITIVE) >= 5
-                        && countPolarity(layout, Polarity.NEGATIVE) >= 5) {
+                        && countPolarity(layout, Polarity.NEGATIVE) >= 4) {
                     placed++;
                 } else {
                     layout[idx] = prev;
                 }
             }
-            if (placed >= 2 && satisfiesPolarityConstraint(layout)) {
+            final int posCnt = countPolarity(layout, Polarity.POSITIVE);
+            final int negCnt = countPolarity(layout, Polarity.NEGATIVE);
+            final int trdCnt = countPolarity(layout, Polarity.TRADEOFF);
+            if (trdCnt >= 2 && trdCnt <= maxTrd
+                    && posCnt <= maxPos && negCnt <= maxNeg
+                    && satisfiesPolarityConstraint(layout)
+                    && hasAdjacentPair(layout, Polarity.POSITIVE)) {
                 return layout;
             }
         }
-        // 兜底：绝对合法的 2×1 砖墙 + 2 个对角交换格
-        final Polarity[] fallback = {
+        // 兜底：8 正面 + 6 负面 + 2 交换（全池 16 格互不重复、必含相邻 ++、纯 + / 纯 - 连通块 <= 2）
+        return new Polarity[]{
                 Polarity.POSITIVE, Polarity.POSITIVE, Polarity.NEGATIVE, Polarity.NEGATIVE,
                 Polarity.NEGATIVE, Polarity.TRADEOFF, Polarity.POSITIVE, Polarity.POSITIVE,
                 Polarity.POSITIVE, Polarity.POSITIVE, Polarity.TRADEOFF, Polarity.NEGATIVE,
                 Polarity.NEGATIVE, Polarity.NEGATIVE, Polarity.POSITIVE, Polarity.POSITIVE
         };
-        return fallback;
+    }
+
+    public static boolean hasAdjacentPair(final Polarity[] layout, final Polarity target) {
+        if (layout == null || layout.length != BOARD_SIZE) {
+            return false;
+        }
+        for (int i = 0; i < BOARD_SIZE; i++) {
+            if (layout[i] != target) {
+                continue;
+            }
+            int adj = neighborsOf(i);
+            while (adj != 0) {
+                final int v = Integer.numberOfTrailingZeros(adj);
+                adj &= adj - 1;
+                if (layout[v] == target) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static int countPolarity(final Polarity[] layout, final Polarity target) {

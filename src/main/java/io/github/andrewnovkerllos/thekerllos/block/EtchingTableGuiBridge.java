@@ -43,12 +43,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 
 /**
  * 三相与四相蚀刻台共用的 LDLib2 GUI 桥接类（176×228 面板，双无色魔力槽 + M1 连通选路与刷新/确认）。
@@ -83,11 +80,6 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     private static final int BAR_CAP_H = 2;
     private static final int BAR_ANIM_FRAMES = 12;
     private static final long BAR_FRAME_MS = 100L;
-
-    /** 客户端当前打开的蚀刻台动态魔力槽弱引用集合，每帧按魔力透镜 HUD 节奏驱动 12 帧竖向流沙。 */
-    private static final Set<ManaBarView> ACTIVE_BARS =
-            Collections.newSetFromMap(new WeakHashMap<>());
-    private static int currentAnimFrame = 0;
 
     private static final int REFRESH_BTN_X = 13;
     private static final int CONFIRM_BTN_X = 143;
@@ -151,18 +143,14 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 && modularMenu.uiHolder instanceof BoundUIHolder;
     }
 
-    /** 由客户端渲染钩子调用，按 100ms/帧（12 帧循环）驱动蚀刻台双魔力槽流沙动画。 */
-    public static void updateBarFrame(final long millis) {
-        final int frame = (int) (Math.floorMod(millis, BAR_FRAME_MS * BAR_ANIM_FRAMES) / BAR_FRAME_MS);
-        if (frame == currentAnimFrame) {
+    /** 由客户端渲染钩子调用，仅驱动当前打开界面的双魔力槽 12 帧竖向流沙动画（无跨线程共享状态）。 */
+    public static void updateBarFrame(final AbstractContainerMenu menu, final long millis) {
+        if (!(menu instanceof ModularUIContainerMenu modularMenu)
+                || !(modularMenu.uiHolder instanceof BoundUIHolder bound)) {
             return;
         }
-        currentAnimFrame = frame;
-        for (final ManaBarView bar : ACTIVE_BARS) {
-            if (bar != null) {
-                bar.applyFrame(frame);
-            }
-        }
+        final int frame = (int) (Math.floorMod(millis, BAR_FRAME_MS * BAR_ANIM_FRAMES) / BAR_FRAME_MS);
+        bound.updateBars(frame);
     }
 
     @Override
@@ -197,10 +185,10 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             return new ModularUI(UI.of(new UIElement()
                     .layout(layout -> layout.width(PANEL_W).height(PANEL_H))), holder.player);
         }
-        return buildUI(holder.player, table);
+        return buildUI(holder.player, table, holder instanceof BoundUIHolder bound ? bound : null);
     }
 
-    private ModularUI buildUI(Player player, TableEntity table) {
+    private ModularUI buildUI(Player player, TableEntity table, @Nullable BoundUIHolder boundHolder) {
         final Variant variant = table.variant();
         final boolean isRemote = player.level().isClientSide;
         if (!isRemote && EtchingData.ensureBoard(table.getTargetStack(), player.level().random)) {
@@ -227,6 +215,9 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
         final ManaBarView leftBar = createManaBar(root, LEFT_BAR_X);
         final ManaBarView rightBar = createManaBar(root, RIGHT_BAR_X);
+        if (isRemote && boundHolder != null) {
+            boundHolder.attachClientBars(leftBar, rightBar);
+        }
 
         // 24 条 2px 间隙连接纹路（12 横 + 12 纵），相邻两格均选中时点亮。
         final List<LinkView> links = new ArrayList<>(24);
@@ -701,9 +692,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         fill.setVisible(false);
         container.addChild(fill);
         root.addChild(container);
-        final ManaBarView view = new ManaBarView(container, fill, cap, bodies, caps);
-        ACTIVE_BARS.add(view);
-        return view;
+        return new ManaBarView(container, fill, cap, bodies, caps);
     }
 
     private record LinkView(int a, int b, UIElement element) {
@@ -721,6 +710,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         private int activeIndex = INDEX_NEUTRAL;
         private int lastTopY = BAR_H;
         private int lastFillH = 0;
+        private int currentFrame = 0;
 
         private ManaBarView(UIElement container, UIElement fill, UIElement cap,
                             SpriteTexture[] bodies, SpriteTexture[] caps) {
@@ -754,7 +744,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 final int topY = BAR_H - fillH;
                 lastFillH = fillH;
                 lastTopY = topY;
-                bodies[themeIdx].setSprite(currentAnimFrame * BAR_W, topY, BAR_W, fillH);
+                bodies[themeIdx].setSprite(currentFrame * BAR_W, topY, BAR_W, fillH);
                 fill.layout(layout -> layout.top(topY).height(fillH));
                 cap.setVisible(fillH >= BAR_CAP_H);
                 fill.setVisible(true);
@@ -771,6 +761,10 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         }
 
         private void applyFrame(int frame) {
+            if (frame == currentFrame) {
+                return;
+            }
+            currentFrame = frame;
             if (lastFillH <= 0) {
                 return;
             }
@@ -822,12 +816,30 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     private static final class BoundUIHolder extends BlockUIMenuType.BlockUIHolder {
         private final Level openedLevel;
         private final TableEntity openedBe;
+        @Nullable
+        private ManaBarView leftBar;
+        @Nullable
+        private ManaBarView rightBar;
 
         private BoundUIHolder(BlockUIMenuType.BlockUI blockUI, Player player, BlockPos pos,
                               BlockState blockState, TableEntity openedBe) {
             super(blockUI, player, pos, blockState);
             this.openedLevel = player.level();
             this.openedBe = openedBe;
+        }
+
+        private void attachClientBars(ManaBarView left, ManaBarView right) {
+            this.leftBar = left;
+            this.rightBar = right;
+        }
+
+        private void updateBars(int frame) {
+            if (leftBar != null) {
+                leftBar.applyFrame(frame);
+            }
+            if (rightBar != null) {
+                rightBar.applyFrame(frame);
+            }
         }
     }
 }
