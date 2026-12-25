@@ -79,6 +79,8 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
 [第四态保密机制](docs/fourth-state.md)：第四态物品标签、玩家标记与指令、JEI 隐藏与悬浮窗乱码。
 
+[蚀刻系统](docs/etching-system.md)：三相/四相蚀刻台结构、双无色魔力槽、4×4 相连选路、能源接入与工程规范。
+
 ## 回归测试
 
 ```powershell
