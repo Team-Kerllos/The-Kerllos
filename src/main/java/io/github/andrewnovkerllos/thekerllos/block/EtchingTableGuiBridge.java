@@ -444,9 +444,9 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
     private static String encodeTableSnapshot(TableEntity table, Player player) {
         if (FourthState.isFourthStateItem(table.getTargetStack()) && !FourthState.isKnown(player))
-            return EtchingData.encodeClientSnapshot(net.minecraft.world.item.ItemStack.EMPTY, table.getLeftGrassCount(), false);
+            return EtchingData.encodeClientSnapshot(net.minecraft.world.item.ItemStack.EMPTY, table.getLeftCrystalCount(), false);
         return EtchingData.encodeClientSnapshot(
-                table.getTargetStack(), table.getLeftGrassCount(), table.hasBoundTank());
+                table.getTargetStack(), table.getLeftCrystalCount(), table.hasBoundTank());
     }
 
     private static boolean withinReach(ServerPlayer player, BlockPos pos) {
@@ -512,23 +512,23 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
         // 左下刷新按钮状态与悬停说明。
         final boolean canRefresh = activeBoard
-                && snap.leftGrassCount() >= EtchingData.REFRESH_GRASS_COST
+                && snap.leftCrystalCount() >= EtchingData.REFRESH_CRYSTAL_COST
                 && totalMana >= EtchingData.REFRESH_MANA_COST;
         applyActionButtonVisual(refreshBtn, REFRESH_UP, REFRESH_HOVER, REFRESH_DISABLED, canRefresh);
         final List<Component> refreshTips = new ArrayList<>(4);
         refreshTips.add(Component.translatable("gui.thekerllos.etching_table.refresh_title")
                 .withStyle(ChatFormatting.GOLD));
         refreshTips.add(Component.translatable("gui.thekerllos.etching_table.refresh_cost",
-                EtchingData.REFRESH_GRASS_COST, EtchingData.REFRESH_MANA_COST).withStyle(ChatFormatting.GRAY));
+                EtchingData.REFRESH_CRYSTAL_COST, EtchingData.REFRESH_MANA_COST).withStyle(ChatFormatting.GRAY));
         if (!snap.hasTarget()) {
             refreshTips.add(Component.translatable("gui.thekerllos.etching_table.no_target").withStyle(ChatFormatting.RED));
         } else if (snap.used() >= snap.maxOpportunities()) {
             refreshTips.add(Component.translatable("gui.thekerllos.etching_table.exhausted",
                     snap.used(), snap.maxOpportunities()).withStyle(ChatFormatting.RED));
         } else {
-            if (snap.leftGrassCount() < EtchingData.REFRESH_GRASS_COST) {
-                refreshTips.add(Component.translatable("gui.thekerllos.etching_table.need_grass",
-                        EtchingData.REFRESH_GRASS_COST).withStyle(ChatFormatting.RED));
+            if (snap.leftCrystalCount() < EtchingData.REFRESH_CRYSTAL_COST) {
+                refreshTips.add(Component.translatable("gui.thekerllos.etching_table.need_crystal",
+                        EtchingData.REFRESH_CRYSTAL_COST).withStyle(ChatFormatting.RED));
             }
             if (totalMana < EtchingData.REFRESH_MANA_COST) {
                 refreshTips.add(Component.translatable("gui.thekerllos.etching_table.need_mana",
@@ -539,11 +539,12 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
         // 右下确认蚀刻按钮状态与动态预览。
         final int selectedCount = activeBoard ? Integer.bitCount(mask & 0xFFFF) : 0;
-        final boolean validSel = activeBoard && EtchingData.isSelectionValid(mask);
-        final int grassCost = validSel ? EtchingData.grassCostForCount(selectedCount) : 0;
-        final int manaCost = validSel ? EtchingData.manaCostForCount(selectedCount) : 0;
+        var quote = activeBoard ? EtchingData.quote(snap.boardIds(), mask) : null;
+        final boolean validSel = quote != null;
+        final int crystalCost = validSel ? quote.crystals() : 0;
+        final int manaCost = validSel ? quote.total() : 0;
         final boolean canConfirm = validSel
-                && snap.leftGrassCount() >= grassCost
+                && snap.leftCrystalCount() >= crystalCost
                 && totalMana >= manaCost;
         applyActionButtonVisual(confirmBtn, CONFIRM_UP, CONFIRM_HOVER, CONFIRM_DISABLED, canConfirm);
 
@@ -583,13 +584,20 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                         confirmTips.add(Component.literal("→ ").append(group.line()));
                     }
                 }
+                confirmTips.add(Component.translatable("gui.thekerllos.etching_table.breakdown",
+                        quote.base(), quote.surcharge()).withStyle(ChatFormatting.GRAY));
                 confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_cost",
-                        grassCost, manaCost).withStyle(ChatFormatting.GRAY));
-                if (snap.leftGrassCount() < grassCost) {
-                    confirmTips.add(Component.translatable("gui.thekerllos.etching_table.need_grass", grassCost)
+                        crystalCost, manaCost).withStyle(ChatFormatting.GRAY));
+                confirmTips.add(Component.translatable("gui.thekerllos.etching_table.balance",
+                        snap.leftCrystalCount(), totalMana, manaCapacity * 2).withStyle(ChatFormatting.AQUA));
+                if (snap.leftCrystalCount() < crystalCost) {
+                    confirmTips.add(Component.translatable("gui.thekerllos.etching_table.need_crystal", crystalCost)
                             .withStyle(ChatFormatting.RED));
                 }
-                if (totalMana < manaCost) {
+                if (manaCapacity * 2 < manaCost) {
+                    confirmTips.add(Component.translatable("gui.thekerllos.etching_table.need_capacity",
+                            manaCost).withStyle(ChatFormatting.RED));
+                } else if (totalMana < manaCost) {
                     confirmTips.add(Component.translatable("gui.thekerllos.etching_table.need_mana", manaCost)
                             .withStyle(ChatFormatting.RED));
                 }

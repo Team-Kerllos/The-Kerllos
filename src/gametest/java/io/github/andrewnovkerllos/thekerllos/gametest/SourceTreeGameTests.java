@@ -4,6 +4,9 @@ package io.github.andrewnovkerllos.thekerllos.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.SourceLeavesBlock;
+import io.github.andrewnovkerllos.thekerllos.block.SourceFruitBlock;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -45,6 +48,65 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class SourceTreeGameTests {
+    @GameTest(template = "compact_arena", timeoutTicks = 40)
+    public static void sourceFruitRegrowsAndJuiceNeedsWater(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rng = RandomSource.create(724);
+        var leaf = TheKerllos.SOURCE_LEAVES.get().defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
+        BlockPos center = helper.absolutePos(new BlockPos(3, 3, 3));
+        level.setBlockAndUpdate(center, TheKerllos.SOURCE_LOG.get().defaultBlockState());
+        for (var pos : java.util.List.of(center.west(), center.east(), center.west())) {
+            var below = pos.below();
+            level.setBlockAndUpdate(pos, leaf);
+            level.setBlockAndUpdate(below, Blocks.STONE.defaultBlockState());
+            for (int i = 0; i < 512; i++) leaf.randomTick(level, pos, rng);
+            helper.assertTrue(level.getBlockState(below).is(Blocks.STONE), "坐果不得覆盖现有方块");
+            level.removeBlock(below, false);
+            for (int i = 0; i < 1024 && level.isEmptyBlock(below); i++) leaf.randomTick(level, pos, rng);
+            var state = level.getBlockState(below);
+            helper.assertTrue(state.is(TheKerllos.HANGING_SOURCE_FRUIT.get())
+                    && state.getValue(SourceFruitBlock.AGE) == 0, "同一树冠多个位置、采收后应能再次坐果");
+            for (int age = 0; age <= 2; age++) {
+                for (int i = 0; i < 256 && state.getValue(SourceFruitBlock.AGE) < age; i++) {
+                    state.randomTick(level, below, rng);
+                    state = level.getBlockState(below);
+                }
+                var drops = Block.getDrops(state, level, below, null);
+                helper.assertTrue(state.getValue(SourceFruitBlock.AGE) == age && drops.size() == 1
+                        && drops.get(0).is(TheKerllos.SOURCE_FRUIT.get()) && drops.get(0).getCount() == (age == 2 ? 3 : 1),
+                        "源质果掉落数量应按 1、1、3");
+            }
+        }
+        helper.assertTrue(level.getBlockState(center.east().below()).is(TheKerllos.HANGING_SOURCE_FRUIT.get()),
+                "同树可挂多果");
+        level.removeBlock(center.east(), false);
+        helper.assertTrue(level.isEmptyBlock(center.east().below()), "树叶消失时果实不能悬空");
+        helper.assertTrue(!(TheKerllos.SOURCE_FRUIT.get() instanceof net.minecraft.world.item.BlockItem)
+                && !leaf.setValue(LeavesBlock.PERSISTENT, true).isRandomlyTicking(), "源质果不能种植，人工永久叶不坐果");
+
+        var grid = new net.minecraft.world.inventory.TransientCraftingContainer(
+                new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
+                    public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
+                        return ItemStack.EMPTY;
+                    }
+                    public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+                }, 3, 3);
+        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) level.getRecipeManager()
+                .byKey(new ResourceLocation(TheKerllos.MODID, "source_fruit_juice")).orElseThrow();
+        for (int slot : new int[]{0, 8}) {
+            grid.setItem(slot, new ItemStack(TheKerllos.SOURCE_FRUIT.get()));
+            grid.setItem(8-slot, PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.WATER));
+            helper.assertTrue(recipe.matches(grid, level)
+                    && recipe.assemble(grid, level.registryAccess()).is(TheKerllos.SOURCE_FRUIT_JUICE.get())
+                    && recipe.getRemainingItems(grid).stream().allMatch(ItemStack::isEmpty), "水瓶无序合成果汁不提前返瓶");
+            grid.setItem(8-slot, PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.HEALING));
+            helper.assertFalse(recipe.matches(grid, level), "非水药水不能合成果汁");
+            grid.setItem(8-slot, new ItemStack(Items.GLASS_BOTTLE));
+            helper.assertFalse(recipe.matches(grid, level), "空瓶不能合成果汁");
+        }
+        helper.succeed();
+    }
+
     private SourceTreeGameTests() {
     }
 

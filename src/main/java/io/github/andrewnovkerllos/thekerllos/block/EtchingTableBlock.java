@@ -30,7 +30,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -273,7 +272,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     return EtchingTargets.isEtchable(stack);
                 }
                 if (slot == SLOT_LEFT) {
-                    return stack.is(Items.GRASS_BLOCK) || isLeftSlotFuel(stack);
+                    return stack.is(TheKerllos.DISORDER_CRYSTAL.get()) || isLeftSlotFuel(stack);
                 }
                 return true;
             }
@@ -517,9 +516,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return items.getStackInSlot(SLOT_TARGET);
         }
 
-        public int getLeftGrassCount() {
+        public int getLeftCrystalCount() {
             final ItemStack left = items.getStackInSlot(SLOT_LEFT);
-            return left.is(Items.GRASS_BLOCK) ? left.getCount() : 0;
+            return left.is(TheKerllos.DISORDER_CRYSTAL.get()) ? left.getCount() : 0;
         }
 
         public int getButtonMask() {
@@ -573,7 +572,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return true;
         }
 
-        /** 原子化校验并刷新 4×4 待选刻印（消耗草方块与台内魔力）。 */
+        /** 原子化校验并刷新 4×4 待选刻印（消耗无序结晶与台内魔力）。 */
         public boolean tryRefreshBoard(@Nullable Player actor) {
             if (level == null || level.isClientSide) {
                 return false;
@@ -583,7 +582,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 playFailSound(actor);
                 return false;
             }
-            if (getLeftGrassCount() < EtchingData.REFRESH_GRASS_COST
+            if (getLeftCrystalCount() < EtchingData.REFRESH_CRYSTAL_COST
                     || getTotalMana() < EtchingData.REFRESH_MANA_COST) {
                 playFailSound(actor);
                 return false;
@@ -593,7 +592,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 return false;
             }
             revision++;
-            consumeLeftGrass(EtchingData.REFRESH_GRASS_COST);
+            consumeLeftCrystal(EtchingData.REFRESH_CRYSTAL_COST);
             consumeTableMana(EtchingData.REFRESH_MANA_COST);
             setButtonMask(0);
             setChanged();
@@ -619,10 +618,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 playFailSound(actor);
                 return false;
             }
-            final int count = Integer.bitCount(selection);
-            final int grassCost = EtchingData.grassCostForCount(count);
-            final int manaCost = EtchingData.manaCostForCount(count);
-            if (getLeftGrassCount() < grassCost || getTotalMana() < manaCost) {
+            var quote = EtchingData.quote(EtchingData.peekBoardIds(target), selection);
+            if (quote == null || getLeftCrystalCount() < quote.crystals() || getTotalMana() < quote.total()) {
                 playFailSound(actor);
                 return false;
             }
@@ -631,8 +628,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 return false;
             }
             revision++;
-            consumeLeftGrass(grassCost);
-            consumeTableMana(manaCost);
+            consumeLeftCrystal(quote.crystals());
+            consumeTableMana(quote.total());
             setButtonMask(0);
             setChanged();
             level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE,
@@ -651,12 +648,12 @@ public class EtchingTableBlock extends BaseEntityBlock {
             level.playSound(null, p, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.5F, 0.7F);
         }
 
-        private void consumeLeftGrass(int count) {
+        private void consumeLeftCrystal(int count) {
             if (count <= 0) {
                 return;
             }
             final ItemStack left = items.getStackInSlot(SLOT_LEFT);
-            if (left.is(Items.GRASS_BLOCK)) {
+            if (left.is(TheKerllos.DISORDER_CRYSTAL.get())) {
                 left.shrink(count);
                 items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
             }
@@ -859,7 +856,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 return;
             }
             final ItemStack left = items.getStackInSlot(SLOT_LEFT);
-            if (left.isEmpty() || !isLeftSlotFuel(left)) {
+            if (left.isEmpty() || left.is(TheKerllos.DISORDER_CRYSTAL.get()) || !isLeftSlotFuel(left)) {
                 return;
             }
             final CompoundTag manaTag = ManaStorage.peekItemTag(left);

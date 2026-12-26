@@ -142,6 +142,14 @@ public final class DemoRegistryGameTests {
     }
 
     private static void verifyEtchingPool(GameTestHelper helper) {
+        String[] sampleBoard = new String[16];
+        sampleBoard[0] = InscriptionPool.ranked("v3_sharp", 5);
+        sampleBoard[1] = InscriptionPool.ranked("v3_swift", 5);
+        sampleBoard[2] = InscriptionPool.ranked("v3_crush", 4);
+        sampleBoard[3] = InscriptionPool.ranked("v3_brittle", 5);
+        helper.assertTrue(EtchingData.quote(sampleBoard, 3).total() == 64000
+                && EtchingData.quote(sampleBoard, 7).total() == 18000
+                && EtchingData.quote(sampleBoard, 15).total() == 1800, "正面、交换加价，纯负面免费");
         var sword = etchedSample(TheKerllos.DAY_NIGHT_CYCLE.get(), "v3_fury", "v3_flurry", "v3_swift");
         helper.assertTrue(Math.abs(io.github.andrewnovkerllos.thekerllos.etching.EtchingProfile.of(sword)
                 .attackSpeedDelta() - 0.62) < 1e-6, "攻速应加算至 62%");
@@ -561,48 +569,52 @@ public final class DemoRegistryGameTests {
             if (table.isButtonPressed(i)) helper.assertTrue(other.toggle(i), "第二份草稿选中失败");
         }
 
-        // 5. 选少更贵：选中 2 格需 6 草方块 + 300 魔力，不足拒绝且零扣费。
-        table.setLeftMana(250);
-        table.setRightMana(0);
-        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 5));
-        helper.assertFalse(table.tryConfirmEtching(player), "草方块与魔力不足时必须拒绝蚀刻");
-        helper.assertTrue(table.getTotalMana() == 250 && table.getLeftGrassCount() == 5
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 0,
-                "蚀刻失败不得扣费或消耗机会");
-
-        table.addTableMana(100);
-        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 6));
-        helper.assertTrue(table.tryConfirmEtching(player), "满足 2 格代价后必须成功蚀刻");
+        // 5. 满配下严格校验结晶和魔力。报价取当前真实盘，不能依赖随机等级。
+        table.setManaCapacity(33000);
+        var crystals = TheKerllos.DISORDER_CRYSTAL.get();
+        var price = EtchingData.quote(initialBoard, table.getButtonMask());
+        helper.assertTrue(price.crystals() == 24 && price.base() == 40000, "两格基础报价错误");
+        table.addTableMana(price.total() - 1);
+        table.getItems().setStackInSlot(0, new ItemStack(crystals, 24));
+        helper.assertFalse(table.tryConfirmEtching(player), "差 1 魔力必须拒绝蚀刻");
+        helper.assertTrue(table.getTotalMana() == price.total() - 1 && table.getLeftCrystalCount() == 24
+                        && EtchingData.opportunitiesUsed(table.getTargetStack()) == 0, "失败不得扣费");
+        table.addTableMana(51);
+        table.getItems().setStackInSlot(0, new ItemStack(crystals, 23));
+        helper.assertFalse(table.tryConfirmEtching(player), "差 1 枚结晶必须拒绝蚀刻");
+        table.getItems().setStackInSlot(0, new ItemStack(crystals, 24));
+        helper.assertTrue(table.tryConfirmEtching(player), "两格应按预览总价成功");
         helper.assertFalse(other.confirm(player) || other.mask() != 0, "旧盘草稿必须作废");
-        helper.assertTrue(table.getTotalMana() == 50 && table.getLeftGrassCount() == 0
-                        && table.getButtonMask() == 0
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 1
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekAppliedIds(table.getTargetStack()).size() == 2,
-                "2 格蚀刻必须精确扣费 6 草+300 魔力并写入 2 个通用刻印");
+        helper.assertTrue(table.getTotalMana() == 50 && table.getLeftCrystalCount() == 0
+                        && table.getButtonMask() == 0 && EtchingData.opportunitiesUsed(table.getTargetStack()) == 1
+                        && EtchingData.peekAppliedIds(table.getTargetStack()).size() == 2, "两格精确扣费");
 
-        // 6. 左下刷新按钮消耗 1 草方块 + 50 魔力。
-        final String[] round2Board = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack());
-        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 1));
-        helper.assertTrue(table.tryRefreshBoard(player), "左槽 1 草方块 + 50 魔力必须允许刷新棋盘");
-        helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0
-                        && !java.util.Arrays.equals(round2Board,
-                                io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack())),
+        // 6. 刷新固定一枚无序结晶与 50 魔力，不能再用草方块。
+        final String[] round2Board = EtchingData.peekBoardIds(table.getTargetStack());
+        helper.assertFalse(table.getItems().isItemValid(0, new ItemStack(Items.GRASS_BLOCK)), "草方块不能刷新");
+        table.getItems().setStackInSlot(0, new ItemStack(crystals, 1));
+        helper.assertTrue(table.tryRefreshBoard(player), "固定价刷新失败");
+        helper.assertTrue(table.getTotalMana() == 0 && table.getLeftCrystalCount() == 0
+                        && !java.util.Arrays.equals(round2Board, EtchingData.peekBoardIds(table.getTargetStack())),
                 "刷新后必须扣费并更换棋盘");
 
-        // 7. 选 4 格仅需 2 草方块 + 100 魔力（验证选格越多越便宜），连蚀两轮至 3/3 机会耗尽。
-        table.addTableMana(200);
-        table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 4));
-        for (int round = 0; round < 2; round++) {
-            selectCells(table, 4);
-            helper.assertTrue(table.tryConfirmEtching(player), "4 格仅需 2 草+100 魔力应成功");
+        // 7. 三格与四格逐档验证恰好支付。
+        for (int n = 3; n <= 4; n++) {
+            selectCells(table, n);
+            var next = EtchingData.quote(EtchingData.peekBoardIds(table.getTargetStack()), table.getButtonMask());
+            helper.assertTrue(next.crystals() == (n == 3 ? 12 : 2) && next.base() == (n == 3 ? 10000 : 1000),
+                    "三格或四格基础价错误");
+            table.getItems().setStackInSlot(0, new ItemStack(crystals, next.crystals()));
+            table.addTableMana(next.total());
+            helper.assertTrue(table.tryConfirmEtching(player) && table.getTotalMana() == 0
+                    && table.getLeftCrystalCount() == 0, "余额恰好支付时应全部扣尽");
         }
-        helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 3
-                        && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekAppliedIds(table.getTargetStack()).size() == 10,
-                "三轮总计应消耗 3 次机会并写入 2+4+4=10 个通用刻印");
+        helper.assertTrue(EtchingData.opportunitiesUsed(table.getTargetStack()) == 3
+                        && EtchingData.peekAppliedIds(table.getTargetStack()).size() == 9,
+                "三轮应写入 2+3+4 枚刻印");
         helper.assertFalse(table.tryToggleEtchingSlot(0), "机会耗尽后不得继续选格");
 
-        // 8. 萤红结晶砂轮：方块注册/GUI/原版合并修复与去附魔/武器+草方块洗净全部刻印并重置机会/本源仪式配方核验。
+        // 8. 萤红结晶砂轮：方块注册/GUI/原版合并修复与去附魔/武器+果汁洗净全部刻印并重置机会/本源仪式配方核验。
         final var gsRel = new BlockPos(3, 2, 4);
         final var gsPos = helper.absolutePos(gsRel);
         helper.setBlock(gsRel, TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE.get());
@@ -620,7 +632,7 @@ public final class DemoRegistryGameTests {
         // 8a. 砂轮洗净刻印：保留附魔与原物品魔力 200，清零刻印与蚀刻机会。
         final var etchedWeapon = table.getTargetStack().copy();
         final var cleanse = io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(
-                etchedWeapon, new ItemStack(Items.GRASS_BLOCK, 3));
+                etchedWeapon, new ItemStack(TheKerllos.SOURCE_FRUIT_JUICE.get(), 3));
         helper.assertTrue(!cleanse.isEmpty() && cleanse.cleansing()
                         && cleanse.consumeTop() == 1 && cleanse.consumeBottom() == 1
                         && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(cleanse.output()) == 0
@@ -630,6 +642,16 @@ public final class DemoRegistryGameTests {
                         && ManaStorage.get(ManaStorage.peekItemTag(cleanse.output()), ManaAttribute.MANA1) == 200,
                 "萤红结晶砂轮洗净刻印必须重置蚀刻机会并完整保留附魔与物品魔力");
 
+        var inputs = new net.minecraft.world.SimpleContainer(new ItemStack(TheKerllos.SOURCE_FRUIT_JUICE.get(), 3),
+                etchedWeapon.copy());
+        var reversed = io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(
+                inputs.getItem(0), inputs.getItem(1));
+        int bottles = player.getInventory().countItem(Items.GLASS_BOTTLE);
+        reversed.consumeInputs(inputs, player);
+        helper.assertTrue(reversed.cleansing() && inputs.getItem(0).getCount() == 2 && inputs.getItem(1).isEmpty()
+                && player.getInventory().countItem(Items.GLASS_BOTTLE) == bottles + 1, "洗净一次只扣一瓶并返一个空瓶");
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(
+                etchedWeapon, new ItemStack(Items.GRASS_BLOCK)).isEmpty(), "草方块不得再洗净");
         // 8b. 砂轮原版功能：合并两把受损冰之刃（+5% 耐久奖励）并剔除非诅咒附魔返还经验；
         //     校验禁止空耗两把满耐久白板、魔力超上限拦截、双蚀刻拦截/单侧保留与带诅咒附魔书结构+魔力保持。
         final var bladeA = new ItemStack(TheKerllos.KERLLOS_BLADE.get());

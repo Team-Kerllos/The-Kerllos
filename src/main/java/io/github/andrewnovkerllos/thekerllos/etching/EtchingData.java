@@ -21,7 +21,7 @@ import java.util.List;
  *     <li>轮次命名：{@code STAGE α / β / γ / ε}（普通 3 轮 α→β→γ，部分第四态武器 4 轮 α→β→γ→ε）。</li>
  *     <li>棋盘极性保障：正负交换（{@code %}）每盘随机刷新 若干个；纯正面（{@code +}）与纯负面（{@code -}）的最大四邻域连通块
  *     严格 {@code <= 2}，从而数学保证任意 3 格或 4 格相连选路必定同时包含正面与负面效果。</li>
- *     <li>选格越少代价越高：2 格 = 6 草 + 300 魔力，3 格 = 4 草 + 200 魔力，4 格 = 2 草 + 100 魔力。</li>
+ *     <li>选格越少代价越高：2、3、4 格分别消耗 24、12、2 枚无序结晶，另按等级加算魔力。</li>
  * </ul>
  */
 public final class EtchingData {
@@ -31,7 +31,7 @@ public final class EtchingData {
     public static final int MIN_SELECT = 2;
     public static final int MAX_SELECT = 4;
 
-    public static final int REFRESH_GRASS_COST = 1;
+    public static final int REFRESH_CRYSTAL_COST = 1;
     public static final int REFRESH_MANA_COST = 50;
 
     private static final String[] STAGE_SYMBOLS = {"α", "β", "γ", "ε"};
@@ -57,11 +57,11 @@ public final class EtchingData {
         return "STAGE " + STAGE_SYMBOLS[idx];
     }
 
-    /** 选中 2/3/4 个相连刻印对应的占位草方块消耗：选格越少代价越高。 */
-    public static int grassCostForCount(final int count) {
+    /** 选中 2/3/4 个相连刻印对应的无序结晶消耗：选格越少代价越高。 */
+    public static int crystalCostForCount(final int count) {
         return switch (count) {
-            case 2 -> 6;
-            case 3 -> 4;
+            case 2 -> 24;
+            case 3 -> 12;
             case 4 -> 2;
             default -> 0;
         };
@@ -70,11 +70,38 @@ public final class EtchingData {
     /** 选中 2/3/4 个相连刻印对应的台内魔力消耗：选格越少代价越高。 */
     public static int manaCostForCount(final int count) {
         return switch (count) {
-            case 2 -> 300;
-            case 3 -> 200;
-            case 4 -> 100;
+            case 2 -> 40000;
+            case 3 -> 10000;
+            case 4 -> 1000;
             default -> 0;
         };
+    }
+
+    public record Quote(int crystals, int base, int surcharge) {
+        public int total() { return base + surcharge; }
+    }
+
+    /** 客户端预览与服务端扣费共用。无等级旧盘和纯负面不加价，交换按整枚计算。 */
+    public static Quote quote(String[] board, int selection) {
+        if (board.length != BOARD_SIZE || (selection & ~0xFFFF) != 0 || !isSelectionValid(selection)) return null;
+        int percent = 0;
+        for (int bits = selection; bits != 0; bits &= bits - 1) {
+            String token = board[Integer.numberOfTrailingZeros(bits)];
+            var ins = EtchingRegistry.get(token);
+            if (ins == null) return null;
+            if (ins.polarity() != Polarity.NEGATIVE) {
+                percent += switch (InscriptionRanks.rank(token)) {
+                    case 2 -> 5;
+                    case 3 -> 10;
+                    case 4 -> 20;
+                    case 5 -> 30;
+                    default -> 0;
+                };
+            }
+        }
+        int count = Integer.bitCount(selection);
+        int base = manaCostForCount(count);
+        return new Quote(crystalCostForCount(count), base, base * percent / 100);
     }
 
     /** 判断 16 位按钮掩码是否构成单一四邻域连通块（空集视为连通）。 */
@@ -382,7 +409,7 @@ public final class EtchingData {
     // ------------------------------------------------------------------ 脱敏同步快照
 
     public record ClientSnapshot(boolean hasTarget, int used, int maxOpportunities,
-                                 String[] boardIds, String[] appliedIds, int leftGrassCount, boolean tankBound) {
+                                 String[] boardIds, String[] appliedIds, int leftCrystalCount, boolean tankBound) {
         public static final ClientSnapshot EMPTY =
                 new ClientSnapshot(false, 0, EtchingTargets.STANDARD_OPPORTUNITIES,
                         emptyBoard(), new String[0], 0, false);
@@ -405,7 +432,7 @@ public final class EtchingData {
             sb.append(hasTarget ? '1' : '0').append('|')
                     .append(used).append('|')
                     .append(maxOpportunities).append('|')
-                    .append(leftGrassCount).append('|')
+                    .append(leftCrystalCount).append('|')
                     .append(tankBound ? '1' : '0').append('|');
             for (int i = 0; i < BOARD_SIZE; i++) {
                 if (i > 0) sb.append(',');
@@ -430,7 +457,7 @@ public final class EtchingData {
             final boolean hasTarget = "1".equals(parts[0]);
             final int used = parseIntSafe(parts[1], 0);
             final int maxOpp = Math.max(1, parseIntSafe(parts[2], EtchingTargets.STANDARD_OPPORTUNITIES));
-            final int leftGrass = Math.max(0, parseIntSafe(parts[3], 0));
+            final int leftCrystal = Math.max(0, parseIntSafe(parts[3], 0));
             final boolean bound = "1".equals(parts[4]);
             final String[] board = emptyBoard();
             if (!parts[5].isEmpty()) {
@@ -445,7 +472,7 @@ public final class EtchingData {
             } else {
                 applied = parts[6].split(",", -1);
             }
-            return new ClientSnapshot(hasTarget, used, maxOpp, board, applied, leftGrass, bound);
+            return new ClientSnapshot(hasTarget, used, maxOpp, board, applied, leftCrystal, bound);
         }
 
         private static int parseIntSafe(final String s, final int fallback) {
@@ -457,13 +484,13 @@ public final class EtchingData {
         }
     }
 
-    public static String encodeClientSnapshot(final ItemStack target, final int leftGrassCount,
+    public static String encodeClientSnapshot(final ItemStack target, final int leftCrystalCount,
                                               final boolean tankBound) {
         if (!EtchingTargets.isEtchable(target)) {
             final String[] empty = new String[BOARD_SIZE];
             Arrays.fill(empty, "");
             return new ClientSnapshot(false, 0, EtchingTargets.STANDARD_OPPORTUNITIES,
-                    empty, new String[0], Math.max(0, leftGrassCount), tankBound).encode();
+                    empty, new String[0], Math.max(0, leftCrystalCount), tankBound).encode();
         }
         final int used = opportunitiesUsed(target);
         final int maxOpp = EtchingTargets.maxOpportunities(target);
@@ -476,6 +503,6 @@ public final class EtchingData {
         }
         final List<String> applied = peekAppliedIds(target);
         return new ClientSnapshot(true, used, maxOpp, board, applied.toArray(String[]::new),
-                Math.max(0, leftGrassCount), tankBound).encode();
+                Math.max(0, leftCrystalCount), tankBound).encode();
     }
 }

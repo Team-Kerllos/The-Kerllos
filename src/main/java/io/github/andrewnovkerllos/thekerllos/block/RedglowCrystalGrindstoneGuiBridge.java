@@ -160,12 +160,7 @@ public final class RedglowCrystalGrindstoneGuiBridge implements BlockUIMenuType.
                 final RedglowGrindstoneLogic.Outcome outcome = gsHolder.currentOutcome;
                 if (!taker.level().isClientSide) {
                     if (!outcome.isEmpty()) {
-                        if (outcome.consumeTop() > 0) {
-                            inputs.removeItem(0, outcome.consumeTop());
-                        }
-                        if (outcome.consumeBottom() > 0) {
-                            inputs.removeItem(1, outcome.consumeBottom());
-                        }
+                        outcome.consumeInputs(inputs, taker);
                         if (outcome.experience() > 0 && taker.level() instanceof ServerLevel serverLevel) {
                             final int xp = RedglowGrindstoneLogic.rollExperience(
                                     outcome.experience(), serverLevel.random);

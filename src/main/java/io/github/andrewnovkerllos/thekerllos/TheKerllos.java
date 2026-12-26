@@ -777,6 +777,13 @@ public final class TheKerllos {
             () -> new io.github.andrewnovkerllos.thekerllos.block.SourceLeavesBlock(
                     BlockBehaviour.Properties.copy(Blocks.OAK_LEAVES)));
 
+    public static final RegistryObject<Block> HANGING_SOURCE_FRUIT = BLOCKS.register("hanging_source_fruit",
+            io.github.andrewnovkerllos.thekerllos.block.SourceFruitBlock::new);
+    public static final RegistryObject<Item> SOURCE_FRUIT = ITEMS.register("source_fruit",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> SOURCE_FRUIT_JUICE = ITEMS.register("source_fruit_juice",
+            () -> new Item(new Item.Properties().stacksTo(16)));
+
     public static final RegistryObject<Item> SOURCE_LEAVES_ITEM = ITEMS.register("source_leaves",
             () -> new BlockItem(SOURCE_LEAVES.get(), new Item.Properties()));
 
@@ -952,6 +959,8 @@ public final class TheKerllos {
                         output.accept(SOURCE_BUTTON_ITEM.get());
                         output.accept(SOURCE_LEAVES_ITEM.get());
                         output.accept(SOURCE_SAPLING_ITEM.get());
+                        output.accept(SOURCE_FRUIT.get());
+                        output.accept(SOURCE_FRUIT_JUICE.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get());
                         output.accept(SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get());
@@ -1112,6 +1121,11 @@ public final class TheKerllos {
     /** Client-only lifecycle hooks are kept separate from the common mod entry point. */
     @Mod.EventBusSubscriber(modid = MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ClientModEvents {
+        @SubscribeEvent
+        public static void registerFruitJuiceColor(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+            event.register((stack, layer) -> layer == 0 ? 0x22E2A2 : -1, SOURCE_FRUIT_JUICE.get());
+        }
+
         private ClientModEvents() {
         }
 

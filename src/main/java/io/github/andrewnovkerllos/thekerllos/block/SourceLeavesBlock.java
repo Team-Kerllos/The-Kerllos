@@ -40,6 +40,11 @@ public final class SourceLeavesBlock extends LeavesBlock {
     }
 
     @Override
+    public boolean isRandomlyTicking(BlockState state) {
+        return !state.getValue(PERSISTENT);
+    }
+
+    @Override
     public void randomTick(final BlockState state,
                            final ServerLevel level,
                            final BlockPos pos,
@@ -47,6 +52,14 @@ public final class SourceLeavesBlock extends LeavesBlock {
         if (this.decaying(state) && !hasExtendedLogSupport(level, pos)) {
             dropResources(state, level, pos);
             level.removeBlock(pos, false);
+            return;
+        }
+        // 先抽签再检查下方空间，不扫描整棵树。永久叶和水浸叶不产生果实。
+        if (!state.getValue(PERSISTENT) && !state.getValue(WATERLOGGED) && random.nextInt(64) == 0) {
+            BlockPos below = pos.below();
+            if (!level.isOutsideBuildHeight(below) && level.isEmptyBlock(below)) {
+                level.setBlockAndUpdate(below, io.github.andrewnovkerllos.thekerllos.TheKerllos.HANGING_SOURCE_FRUIT.get().defaultBlockState());
+            }
         }
     }
 

@@ -1,0 +1,150 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "source_fruit_stem_north": "thekerllos:block/source_fruit_stem_north",
+    "source_fruit_stem_up": "thekerllos:block/source_fruit_stem_up",
+    "source_fruit_0_north": "thekerllos:block/source_fruit_0_north",
+    "source_fruit_0_east": "thekerllos:block/source_fruit_0_east",
+    "particle": "thekerllos:block/source_fruit_0_north",
+    "source_fruit_0_up": "thekerllos:block/source_fruit_0_up",
+    "source_fruit_0_down": "thekerllos:block/source_fruit_0_down"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        13,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "texture": "#source_fruit_stem_north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "texture": "#source_fruit_stem_north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "texture": "#source_fruit_stem_north"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "texture": "#source_fruit_stem_north"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#source_fruit_stem_up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#source_fruit_stem_up"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        8,
+        6
+      ],
+      "to": [
+        10,
+        13,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            5
+          ],
+          "texture": "#source_fruit_0_north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            5
+          ],
+          "texture": "#source_fruit_0_east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            5
+          ],
+          "texture": "#source_fruit_0_north"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            5
+          ],
+          "texture": "#source_fruit_0_east"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#source_fruit_0_up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#source_fruit_0_down"
+        }
+      }
+    }
+  ]
+}

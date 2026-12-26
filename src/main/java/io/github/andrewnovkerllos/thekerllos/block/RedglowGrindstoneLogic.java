@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.block;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
@@ -19,7 +20,7 @@ import java.util.Map;
  *
  * <p>支持两类操作：</p>
  * <ol>
- *     <li><b>重铸洗净刻印</b>：任意已蚀刻（含刻印或已消耗蚀刻机会）的可蚀刻武器 + 草方块（M2 占位特殊物品），
+ *     <li><b>重铸洗净刻印</b>：任意已蚀刻（含刻印或已消耗蚀刻机会）的可蚀刻武器 + 一瓶源质果汁，
  *     清除全部刻印并重置蚀刻机会，完整保留原有附魔、耐久、自定义名称与物品自带魔力。</li>
  *     <li><b>原版砂轮全部功能</b>：合并两件同类可耐久装备（含本模组全部可耐久装备，附 5% 原版耐久奖励）并剔除非诅咒附魔，
  *     或单件物品剔除非诅咒附魔并返还经验。</li>
@@ -32,6 +33,14 @@ public final class RedglowGrindstoneLogic {
     public record Outcome(ItemStack output, int consumeTop, int consumeBottom, int experience, boolean cleansing) {
         public static final Outcome EMPTY = new Outcome(ItemStack.EMPTY, 0, 0, 0, false);
 
+        /** 仅由服务端取出结果时调用，刷新预览或取消操作不会返瓶。 */
+        public void consumeInputs(net.minecraft.world.Container inputs, net.minecraft.world.entity.player.Player taker) {
+            if (isEmpty() || taker.level().isClientSide) return;
+            if (consumeTop > 0) inputs.removeItem(0, consumeTop);
+            if (consumeBottom > 0) inputs.removeItem(1, consumeBottom);
+            if (cleansing) taker.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE), false);
+        }
+
         public boolean isEmpty() {
             return output.isEmpty();
         }
@@ -41,7 +50,7 @@ public final class RedglowGrindstoneLogic {
         if (top.isEmpty() && bottom.isEmpty()) {
             return Outcome.EMPTY;
         }
-        // 1. 重铸洗净：可蚀刻武器（有进度） + 草方块（任意顺序）。
+        // 1. 重铸洗净：可蚀刻武器（有进度） + 瓶装源质果汁（任意顺序）。
         final Outcome cleanse = tryCleanse(top, bottom);
         if (!cleanse.isEmpty()) {
             return cleanse;
@@ -66,8 +75,8 @@ public final class RedglowGrindstoneLogic {
         if (top.isEmpty() || bottom.isEmpty()) {
             return Outcome.EMPTY;
         }
-        final boolean topWeapon = isCleanseTarget(top) && bottom.is(Items.GRASS_BLOCK);
-        final boolean bottomWeapon = isCleanseTarget(bottom) && top.is(Items.GRASS_BLOCK);
+        final boolean topWeapon = isCleanseTarget(top) && bottom.is(TheKerllos.SOURCE_FRUIT_JUICE.get());
+        final boolean bottomWeapon = isCleanseTarget(bottom) && top.is(TheKerllos.SOURCE_FRUIT_JUICE.get());
         if (!topWeapon && !bottomWeapon) {
             return Outcome.EMPTY;
         }
