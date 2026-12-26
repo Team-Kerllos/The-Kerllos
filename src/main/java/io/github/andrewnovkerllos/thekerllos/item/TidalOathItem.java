@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownTidalOath;
 import io.github.andrewnovkerllos.thekerllos.entity.TidalWave;
@@ -48,10 +50,20 @@ public final class TidalOathItem extends TridentItem {
     }
 
     public static void syncCooldown(ServerPlayer player) {
-        DomainNetwork.syncUndertow(player, player.getPersistentData().getLong(READY));
+        DomainNetwork.syncUndertow(player, player.getPersistentData().getLong(READY), cooldownDuration(player));
     }
 
     public static void setCooldownEnd(Player player, long readyAt) {
+        setCooldownEnd(player, readyAt, cooldownDuration(player));
+    }
+
+    private static int cooldownDuration(Player player) {
+        int duration = player.getPersistentData().getInt(READY + "_duration");
+        return duration > 0 ? duration : COOLDOWN_TICKS;
+    }
+
+    public static void setCooldownEnd(Player player, long readyAt, int duration) {
+        player.getPersistentData().putInt(READY + "_duration", duration);
         if (readyAt == 0) player.getPersistentData().remove(READY);
         else player.getPersistentData().putLong(READY, readyAt);
         if (player instanceof ServerPlayer server) syncCooldown(server);
@@ -59,7 +71,7 @@ public final class TidalOathItem extends TridentItem {
 
     public static float cooldownProgress(Player player, float partial) {
         long remaining = player.getPersistentData().getLong(READY) - player.level().getGameTime();
-        return net.minecraft.util.Mth.clamp((remaining - partial) / COOLDOWN_TICKS, 0F, 1F);
+        return net.minecraft.util.Mth.clamp((remaining - partial) / cooldownDuration(player), 0F, 1F);
     }
 
     // 内建忠诚只参与附魔判定，不写入可见的附魔列表。
@@ -129,12 +141,15 @@ public final class TidalOathItem extends TridentItem {
                 return InteractionResultHolder.fail(stack);
             }
             TidalWave wave = new TidalWave(player, layers(stack));
+            var stats=CastStats.of(stack);
+            wave.configure(stats);
             if (!level.addFreshEntity(wave)) return InteractionResultHolder.fail(stack);
             if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.TIDAL_OATH)) {
                 wave.discard();
                 return InteractionResultHolder.fail(stack);
             }
-            setCooldownEnd(player, now + COOLDOWN_TICKS);
+            int duration = stats.ticks("cd", COOLDOWN_TICKS);
+            setCooldownEnd(player, now + duration, duration);
             if (layers(stack) > 0) stack.getOrCreateTag().putInt(TICKS, ticks(stack) % 200);
             level.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1F, 1F);
             if (player instanceof ServerPlayer server) DomainNetwork.flashWeapon(server, 0x22E2A2);
@@ -151,6 +166,7 @@ public final class TidalOathItem extends TridentItem {
         if (!player.getAbilities().instabuild) thrown.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(user.getUsedItemHand()));
         ThrownTidalOath projectile = new ThrownTidalOath(player, thrown);
         projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, SHOOT_POWER, 1F);
+        CastStats.of(thrown).launch(projectile,false);
         if (!level.addFreshEntity(projectile)) return;
         if (!player.getAbilities().instabuild) player.getInventory().removeItem(stack);
         level.playSound(null, projectile, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1F, 1F);

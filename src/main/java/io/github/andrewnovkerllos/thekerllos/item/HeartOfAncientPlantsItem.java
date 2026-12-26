@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.CurseSmokeManager;
 import io.github.andrewnovkerllos.thekerllos.DomainExpansionManager;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
@@ -46,24 +48,25 @@ public class HeartOfAncientPlantsItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (level instanceof ServerLevel serverLevel) {
+            var stats=CastStats.of(stack);
             if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.HEART_OF_ANCIENT_PLANTS)) {
                 return InteractionResultHolder.fail(stack);
             }
-            unfoldDomain(serverLevel, player);
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            unfoldDomain(serverLevel, player,stats);
+            player.getCooldowns().addCooldown(this, stats.ticks("cd",COOLDOWN_TICKS));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    private void unfoldDomain(final ServerLevel level, final Player player) {
+    private void unfoldDomain(final ServerLevel level, final Player player,CastStats stats) {
         final Vec3 center = player.position();
         final UUID casterUuid = player.getUUID();
-        applyDomainPulse(level, center, casterUuid, player);
+        applyDomainPulse(level, center, casterUuid, player,stats);
         // GameTests use a FakePlayer that is never added to the level's entity list, so the
         // pulse cannot reach it there; keep the explicit first application for the caster.
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), player);
-        growCropsInRange(level, center, player);
-        DomainExpansionManager.start(level, center, casterUuid);
+        growCropsInRange(level, center, player,stats.radius(DOMAIN_RADIUS));
+        DomainExpansionManager.start(level, center, casterUuid,stats);
     }
 
     /**
@@ -80,36 +83,43 @@ public class HeartOfAncientPlantsItem extends Item {
      */
     public static void applyDomainPulse(final ServerLevel level, final Vec3 center,
                                         @Nullable final UUID casterUuid, @Nullable final Player source) {
+        applyDomainPulse(level,center,casterUuid,source,CastStats.EMPTY);
+    }
+
+    public static void applyDomainPulse(ServerLevel level, Vec3 center, @Nullable UUID casterUuid,
+                                        @Nullable Player source, CastStats stats) {
+        double reach=stats.radius(DOMAIN_RADIUS);
+        int duration=stats.ticks("status",EFFECT_DURATION_TICKS);
         // Preserve the original vertical reach; only horizontal radius is made circular.
-        final AABB area = new AABB(center.x - DOMAIN_RADIUS, center.y - DOMAIN_RADIUS, center.z - DOMAIN_RADIUS,
-                center.x + DOMAIN_RADIUS, center.y + DOMAIN_RADIUS, center.z + DOMAIN_RADIUS);
+        final AABB area = new AABB(center.x - reach, center.y - DOMAIN_RADIUS, center.z - reach,
+                center.x + reach, center.y + DOMAIN_RADIUS, center.z + reach);
         for (final LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                candidate -> candidate.isAlive() && insideCircle(candidate.getX(), candidate.getZ(), center))) {
+                candidate -> candidate.isAlive() && insideCircle(candidate.getX(), candidate.getZ(), center,reach))) {
             if (casterUuid != null && casterUuid.equals(target.getUUID())) {
                 target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EFFECT_DURATION_TICKS, 4), source);
                 continue;
             }
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, EFFECT_DURATION_TICKS, 0), source);
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, duration, 0), source);
             final boolean poisoned = target.addEffect(
-                    new MobEffectInstance(MobEffects.POISON, EFFECT_DURATION_TICKS, 1), source);
+                    new MobEffectInstance(MobEffects.POISON, duration, 1), source);
             final boolean withered = target.addEffect(
-                    new MobEffectInstance(MobEffects.WITHER, EFFECT_DURATION_TICKS, 1), source);
+                    new MobEffectInstance(MobEffects.WITHER, duration, 1), source);
             if (poisoned || withered) {
-                CurseSmokeManager.mark(level, target, EFFECT_DURATION_TICKS);
+                CurseSmokeManager.mark(level, target, duration);
             }
         }
     }
 
-    private static boolean insideCircle(final double x, final double z, final Vec3 center) {
+    private static boolean insideCircle(final double x, final double z, final Vec3 center,double reach) {
         final double dx = x - center.x;
         final double dz = z - center.z;
-        return dx * dx + dz * dz <= DOMAIN_RADIUS * DOMAIN_RADIUS;
+        return dx * dx + dz * dz <= reach * reach;
     }
 
     /** Read each loaded chunk once; never request generation/loading of missing chunks. */
-    private void growCropsInRange(final ServerLevel level, final Vec3 center, final Player caster) {
+    private void growCropsInRange(final ServerLevel level, final Vec3 center, final Player caster,double reach) {
         final BlockPos centerPos = BlockPos.containing(center);
-        final int radius = (int) DOMAIN_RADIUS;
+        final int radius = (int)Math.ceil(reach);
         final int minX = centerPos.getX() - radius;
         final int maxX = centerPos.getX() + radius;
         final int minZ = centerPos.getZ() - radius;
@@ -129,7 +139,7 @@ public class HeartOfAncientPlantsItem extends Item {
                 final int toZ = Math.min(maxZ, (chunkZ << 4) + 15);
                 for (int x = fromX; x <= toX; x++) {
                     for (int z = fromZ; z <= toZ; z++) {
-                        if (!insideCircle(x + 0.5d, z + 0.5d, center)) {
+                        if (!insideCircle(x + 0.5d, z + 0.5d, center,reach)) {
                             continue;
                         }
                         for (int y = minY; y <= maxY; y++) {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.CrumbEffects;
 import io.github.andrewnovkerllos.thekerllos.entity.SoulVortexEntity;
@@ -74,6 +76,8 @@ public final class ReaperItem extends SwordItem {
                 return InteractionResultHolder.fail(stack);
             }
             final SoulVortexEntity vortex = new SoulVortexEntity(player);
+            var stats=CastStats.of(stack);
+            vortex.configure(stats);
             if (!level.addFreshEntity(vortex)) {
                 return InteractionResultHolder.fail(stack);
             }
@@ -81,7 +85,7 @@ public final class ReaperItem extends SwordItem {
                 vortex.discard();
                 return InteractionResultHolder.fail(stack);
             }
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(this, stats.ticks("cd",COOLDOWN_TICKS));
             level.playSound(null, player, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.85F, 0.85F);
             if (player instanceof ServerPlayer serverPlayer) {
                 DomainNetwork.flashWeapon(serverPlayer, 0x5050C8);

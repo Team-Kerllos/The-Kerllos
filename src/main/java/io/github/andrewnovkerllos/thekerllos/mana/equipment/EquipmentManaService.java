@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.mana.equipment;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingProfile;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
@@ -58,6 +60,7 @@ public final class EquipmentManaService {
 
     /** 只读检查玩家当前魔力是否足够支付本次技能，绝不修改玩家或物品 NBT。 */
     public static boolean canAfford(final Player player, final ItemStack stack, final ManaCost baseCost) {
+        if (!CastStats.of(stack).canPayLife(player)) return false;
         final int required = computeEffectiveCost(player, stack, baseCost);
         if (required <= 0) {
             return true;
@@ -69,6 +72,10 @@ public final class EquipmentManaService {
 
     /** 若玩家魔力不足，发送动作栏提示并播放柔和低音（用于蓄力起手预检失败）。 */
     public static void notifyIfInsufficient(final Player player, final ItemStack stack, final ManaCost baseCost) {
+        if (!CastStats.of(stack).canPayLife(player)) {
+            notifyFailure(player,"message.thekerllos.etching.health");
+            return;
+        }
         final int required = computeEffectiveCost(player, stack, baseCost);
         if (required <= 0) {
             return;
@@ -99,8 +106,14 @@ public final class EquipmentManaService {
 
     private static boolean tryConsumeInternal(final Player player, final ItemStack stack,
                                               final ManaCost baseCost, final boolean notifyOnFailure) {
+        CastStats stats=CastStats.of(stack);
+        if(!stats.canPayLife(player)){
+            if(notifyOnFailure)notifyFailure(player,"message.thekerllos.etching.health");
+            return false;
+        }
         final int required = computeEffectiveCost(player, stack, baseCost);
         if (required <= 0) {
+            stats.paid(player,stack,baseCost.attribute(),0);
             return true;
         }
         final ManaAttribute attribute = baseCost.attribute();
@@ -112,6 +125,7 @@ public final class EquipmentManaService {
             return false;
         }
         ManaStorage.set(ManaStorage.playerTag(player), attribute, available - required);
+        stats.paid(player,stack,attribute,required);
         if (player instanceof ServerPlayer serverPlayer) {
             ManaSyncService.sendIfChanged(serverPlayer);
         }

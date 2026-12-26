@@ -65,6 +65,9 @@ public final class EtchingRegistry {
                 -0.08, 0.0, -0.22, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
         register(new EtchingInscription("razor_glass", Polarity.TRADEOFF,
                 0.20, 0.0, 0.0, -0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
+        for (var entry : InscriptionPool.entries()) {
+            register(new EtchingInscription(entry.id(), entry.polarity(), 0,0,0,0,0,0,0,0,0,0));
+        }
     }
 
     private EtchingRegistry() {

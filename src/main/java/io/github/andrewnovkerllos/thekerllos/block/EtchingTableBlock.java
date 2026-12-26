@@ -277,6 +277,38 @@ public class EtchingTableBlock extends BaseEntityBlock {
         private LazyOptional<IItemHandler> itemHandlerCap = LazyOptional.of(() -> automationHandler);
 
         private int buttonMask;
+        private long revision;
+
+        /** 每次打开菜单单独创建。换武器、刷新和结算都会使其他菜单的选择失效。 */
+        public final class Draft {
+            private long seen = revision;
+            private int selection;
+
+            public int mask() {
+                if (seen != revision) {
+                    selection = 0;
+                    seen = revision;
+                }
+                return selection;
+            }
+
+            public boolean toggle(int index) {
+                if (seen != revision || index < 0 || index >= EtchingData.BOARD_SIZE
+                        || !EtchingData.hasRemainingOpportunities(getTargetStack())
+                        || EtchingData.peekBoardIds(getTargetStack())[index].isEmpty()
+                        || !EtchingData.canToggle(selection, index)) return false;
+                selection ^= 1 << index;
+                return true;
+            }
+
+            public boolean confirm(Player actor) {
+                return seen == revision && tryConfirmEtching(actor, selection);
+            }
+
+            public boolean refresh(Player actor) {
+                return seen == revision && tryRefreshBoard(actor);
+            }
+        }
         private int leftMana;
         private int rightMana;
         private int manaCapacity = DEFAULT_MANA_CAPACITY;
@@ -321,9 +353,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
          * 校验并向蚀刻台注入指定属性的魔力。
          *
          * <p>每个三相/四相蚀刻台同时仅能含有三/四种魔力中的一种；
-         * 若接入不被允许的属性，或在台内尚存魔力时强行接入其他种类魔力，则直接原地爆炸！</p>
+         * 若接入不被允许的属性，或在台内尚存魔力时强行接入其他种类魔力，则拒绝输入！</p>
          *
-         * @return 实际充入量；触发异种爆炸时返回 {@code -1}
+         * @return 实际充入量；拒绝输入返回 {@code -1}
          */
         public int injectMana(final ManaAttribute incoming, final int amount) {
             if (amount <= 0) {
@@ -331,7 +363,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
             if (!isAttributeAllowed(incoming)
                     || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != incoming)) {
-                detonateMismatch();
                 return -1;
             }
             final int added = addTableMana(amount);
@@ -341,34 +372,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 sendUpdate();
             }
             return added;
-        }
-
-        /** 异种魔力冲突：保护性保留中槽蚀刻对象与右槽辅料，清空冲突供能并原地引爆蚀刻台。 */
-        private void detonateMismatch() {
-            if (level == null || level.isClientSide || isRemoved()) {
-                return;
-            }
-            final ItemStack savedTarget = items.getStackInSlot(SLOT_TARGET).copy();
-            final ItemStack savedAux = items.getStackInSlot(SLOT_AUXILIARY).copy();
-            leftMana = 0;
-            rightMana = 0;
-            storedAttribute = null;
-            boundTankPos = null;
-            for (int i = 0; i < items.getSlots(); i++) {
-                items.setStackInSlot(i, ItemStack.EMPTY);
-            }
-            final double cx = worldPosition.getX() + 0.5D;
-            final double cy = worldPosition.getY() + 0.5D;
-            final double cz = worldPosition.getZ() + 0.5D;
-            level.removeBlock(worldPosition, false);
-            level.explode(null, cx, cy, cz, 4.0F, Level.ExplosionInteraction.BLOCK);
-            // 在冲击波结算后弹出中槽与右槽物品，避免误放异种燃料直接蒸发玩家武器。
-            if (!savedTarget.isEmpty()) {
-                spawnUnconditionalDrop(level, worldPosition, savedTarget);
-            }
-            if (!savedAux.isEmpty()) {
-                spawnUnconditionalDrop(level, worldPosition, savedAux);
-            }
         }
 
         public Variant variant() {
@@ -431,7 +434,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 EtchingData.ensureBoard(target, level.random);
                 setChanged();
             }
-            if (!EtchingData.hasBoard(target) || !EtchingData.canToggle(buttonMask, index)) {
+            if (!EtchingData.hasBoard(target) || !EtchingData.canToggle(buttonMask, index)
+                    || EtchingData.peekBoardIds(target)[index].isEmpty()) {
                 return false;
             }
             toggleButton(index);
@@ -457,6 +461,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 playFailSound(actor);
                 return false;
             }
+            revision++;
             consumeLeftGrass(EtchingData.REFRESH_GRASS_COST);
             consumeTableMana(EtchingData.REFRESH_MANA_COST);
             setButtonMask(0);
@@ -468,25 +473,30 @@ public class EtchingTableBlock extends BaseEntityBlock {
 
         /** 原子化校验并确认蚀刻（选格越少代价越高：2 格最贵、4 格最省）。 */
         public boolean tryConfirmEtching(@Nullable Player actor) {
+            return tryConfirmEtching(actor, buttonMask);
+        }
+
+        private boolean tryConfirmEtching(@Nullable Player actor, int selection) {
             if (level == null || level.isClientSide) {
                 return false;
             }
             final ItemStack target = getTargetStack();
-            if (!EtchingData.hasRemainingOpportunities(target) || !EtchingData.isSelectionValid(buttonMask)) {
+            if (!EtchingData.hasRemainingOpportunities(target) || !EtchingData.isSelectionValid(selection)) {
                 playFailSound(actor);
                 return false;
             }
-            final int count = Integer.bitCount(buttonMask);
+            final int count = Integer.bitCount(selection);
             final int grassCost = EtchingData.grassCostForCount(count);
             final int manaCost = EtchingData.manaCostForCount(count);
             if (getLeftGrassCount() < grassCost || getTotalMana() < manaCost) {
                 playFailSound(actor);
                 return false;
             }
-            if (!EtchingData.applySelection(target, buttonMask, level.random)) {
+            if (!EtchingData.applySelection(target, selection, level.random)) {
                 playFailSound(actor);
                 return false;
             }
+            revision++;
             consumeLeftGrass(grassCost);
             consumeTableMana(manaCost);
             setButtonMask(0);
@@ -668,6 +678,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
         }
 
         private void onTargetSlotChanged() {
+            revision++;
             if (buttonMask != 0) {
                 setButtonMask(0);
             }
@@ -690,7 +701,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
         }
 
-        /** 左槽放入供能物时，校验单属性排他（异种或混种冲突直接原地爆炸）并抽魔至双无色魔力槽。 */
+        /** 左槽放入供能物时，校验单属性排他（异种或混种冲突拒绝输入）并抽魔至双无色魔力槽。 */
         public void tickLeftSlotFuel() {
             if (isRemoved()) {
                 return;
@@ -711,7 +722,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
                         attrCount++;
                         if (!isAttributeAllowed(attr)
                                 || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != attr)) {
-                            detonateMismatch();
                             return;
                         }
                         singleAttr = attr;
@@ -719,8 +729,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     }
                 }
                 if (attrCount > 1) {
-                    // 单件混杂多种魔力同时强行注入：立即异种冲突爆炸。
-                    detonateMismatch();
+                    // 单件混杂多种魔力同时强行注入：拒绝输入。
                     return;
                 }
             } else {
@@ -735,7 +744,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
             if (!isAttributeAllowed(singleAttr)
                     || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != singleAttr)) {
-                detonateMismatch();
                 return;
             }
             final int free = getFreeManaCapacity();
@@ -798,7 +806,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return null;
         }
 
-        /** 从引力法杖绑定的外部魔力储罐按节奏抽魔；异种魔力接入直接原地爆炸。 */
+        /** 从引力法杖绑定的外部魔力储罐按节奏抽魔；异种魔力接入拒绝输入。 */
         public void tickBoundTankTransfer() {
             if (isRemoved() || boundTankPos == null || level == null) {
                 return;
@@ -826,7 +834,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
             if (!isAttributeAllowed(incoming)
                     || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != incoming)) {
-                detonateMismatch();
                 return;
             }
             final int free = getFreeManaCapacity();
@@ -915,7 +922,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
         @Override
         public CompoundTag getUpdateTag() {
             final CompoundTag tag = new CompoundTag();
-            writeState(tag);
+            tag.putInt(TAG_LEFT_MANA, leftMana);
+            tag.putInt(TAG_RIGHT_MANA, rightMana);
             return tag;
         }
 

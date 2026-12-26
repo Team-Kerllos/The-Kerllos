@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
@@ -33,7 +35,7 @@ public final class VoidBladeItem extends SwordItem {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!target.level().isClientSide && target.isAlive()) {
-            target.addEffect(new MobEffectInstance(VoidEffects.VOID_MARK.get(), MARK_TICKS,
+            target.addEffect(new MobEffectInstance(VoidEffects.VOID_MARK.get(), CastStats.of(stack).ticks("status", MARK_TICKS),
                     0, false, false, true), attacker);
         }
         return super.hurtEnemy(stack, target, attacker);
@@ -46,9 +48,11 @@ public final class VoidBladeItem extends SwordItem {
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide) {
+            var stats=CastStats.of(stack);
+            double radius=stats.radius(RADIUS);
             final List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-                    player.getBoundingBox().inflate(RADIUS),
-                    candidate -> candidate.isAlive() && candidate.distanceToSqr(player) <= RADIUS * RADIUS
+                    player.getBoundingBox().inflate(radius),
+                    candidate -> candidate.isAlive() && candidate.distanceToSqr(player) <= radius * radius
                             && candidate.hasEffect(VoidEffects.VOID_MARK.get()));
             if (targets.isEmpty()) {
                 EquipmentManaService.notifyFailure(player, "message.thekerllos.void_blade.no_target");
@@ -57,11 +61,11 @@ public final class VoidBladeItem extends SwordItem {
             if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.VOID_BLADE)) {
                 return InteractionResultHolder.fail(stack);
             }
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(this, stats.ticks("cd", COOLDOWN_TICKS));
             for (final LivingEntity target : targets) {
                 if (target.removeEffect(VoidEffects.VOID_MARK.get())) {
                     target.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(),
-                            ANNIHILATION_TICKS, 0, false, false, true), player);
+                            stats.ticks("status", ANNIHILATION_TICKS), 0, false, false, true), player);
                 }
             }
             level.playSound(null, player, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.9F, 1.0F);

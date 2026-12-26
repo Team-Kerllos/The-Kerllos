@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
 import io.github.andrewnovkerllos.thekerllos.network.DomainSyncPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +48,16 @@ public final class DomainExpansionManager {
     }
 
     public static void start(final ServerLevel level, final Vec3 center, @Nullable final UUID casterUuid) {
+        start(level,center,casterUuid,CastStats.EMPTY);
+    }
+
+    public static void start(ServerLevel level,Vec3 center,@Nullable UUID casterUuid,CastStats stats){
+        if(casterUuid!=null)ACTIVE_DOMAINS.removeIf(old->{
+            if(!casterUuid.equals(old.casterUuid))return false;
+            var stop=old.packet(0);
+            for(var observer:old.level.players())DomainNetwork.send(observer,stop);
+            return true;
+        });
         if (ACTIVE_DOMAINS.size() >= MAX_DOMAINS) {
             final ActiveDomain evicted = ACTIVE_DOMAINS.remove(0);
             final DomainSyncPacket stop = evicted.packet(0);
@@ -54,7 +66,7 @@ public final class DomainExpansionManager {
                 DomainNetwork.send(player, stop);
             }
         }
-        final ActiveDomain domain = new ActiveDomain(level, center, casterUuid);
+        final ActiveDomain domain = new ActiveDomain(level, center, casterUuid,stats);
         ACTIVE_DOMAINS.add(domain);
         syncNewObservers(domain);
     }
@@ -67,7 +79,7 @@ public final class DomainExpansionManager {
         final Iterator<ActiveDomain> iterator = ACTIVE_DOMAINS.iterator();
         while (iterator.hasNext()) {
             final ActiveDomain domain = iterator.next();
-            if (domain.level.getGameTime() - domain.startTime >= DOMAIN_DURATION_TICKS) {
+            if (domain.level.getGameTime() - domain.startTime >= domain.duration) {
                 iterator.remove();
                 continue;
             }
@@ -75,12 +87,13 @@ public final class DomainExpansionManager {
                 domain.visibilityTicks = 0;
                 syncNewObservers(domain);
             }
-            if (++domain.pulseTicks >= EFFECT_PULSE_INTERVAL) {
-                domain.pulseTicks = 0;
+            domain.pulseTicks+=100+domain.stats.get("pulse");
+            if (domain.pulseTicks >= EFFECT_PULSE_INTERVAL*100) {
+                domain.pulseTicks -= EFFECT_PULSE_INTERVAL*100;
                 final Player caster = domain.casterUuid == null ? null
                         : domain.level.getPlayerByUUID(domain.casterUuid);
                 io.github.andrewnovkerllos.thekerllos.item.HeartOfAncientPlantsItem
-                        .applyDomainPulse(domain.level, domain.center, domain.casterUuid, caster);
+                        .applyDomainPulse(domain.level, domain.center, domain.casterUuid, caster,domain.stats);
             }
         }
     }
@@ -98,7 +111,7 @@ public final class DomainExpansionManager {
             visible.add(id);
             if (domain.observers.add(id)) {
                 if (packet == null) {
-                    packet = domain.packet(DOMAIN_DURATION_TICKS);
+                    packet = domain.packet(domain.duration);
                 }
                 DomainNetwork.send(player, packet);
             }
@@ -156,8 +169,12 @@ public final class DomainExpansionManager {
         final Set<UUID> observers = new HashSet<>();
         int visibilityTicks;
         int pulseTicks;
+        final int duration;
+        final CastStats stats;
 
-        ActiveDomain(final ServerLevel level, final Vec3 center, @Nullable final UUID casterUuid) {
+        ActiveDomain(final ServerLevel level, final Vec3 center, @Nullable final UUID casterUuid,CastStats stats) {
+            this.stats=stats;
+            duration=stats.ticks("duration",DOMAIN_DURATION_TICKS);
             this.level = level;
             this.center = center;
             this.casterUuid = casterUuid;
@@ -166,7 +183,7 @@ public final class DomainExpansionManager {
 
         DomainSyncPacket packet(final int duration) {
             return new DomainSyncPacket(id, level.dimension().location(), center, startTime,
-                    duration, RADIUS, HEIGHT, EXPAND_TICKS);
+                    duration, stats.radius(RADIUS), HEIGHT, EXPAND_TICKS);
         }
     }
 }

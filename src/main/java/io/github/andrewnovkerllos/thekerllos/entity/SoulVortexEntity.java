@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -67,6 +72,15 @@ public final class SoulVortexEntity extends Projectile {
     private final Set<UUID> captured = new LinkedHashSet<>();
     private OrbitRing[] clientOrbits;
 
+    private static final EntityDataAccessor<Float> EXTENT = SynchedEntityData.defineId(SoulVortexEntity.class, EntityDataSerializers.FLOAT);
+
+    public float extent() { return entityData.get(EXTENT); }
+
+    public void configure(CastStats stats) {
+        stats.attach(this);
+        entityData.set(EXTENT,stats.radius(RADIUS));
+    }
+
     public SoulVortexEntity(final EntityType<? extends SoulVortexEntity> type, final Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -80,11 +94,12 @@ public final class SoulVortexEntity extends Projectile {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(EXTENT,(float)RADIUS);
     }
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(RADIUS + 1.0D, LIFT_HEIGHT + 5.0D, RADIUS + 1.0D);
+        return getBoundingBox().inflate(extent() + 1.0D, LIFT_HEIGHT + 5.0D, extent() + 1.0D);
     }
 
     @Override
@@ -140,10 +155,10 @@ public final class SoulVortexEntity extends Projectile {
         final Vec3 origin = position();
         final Vec3 focus = focusPoint();
         final AABB box = new AABB(
-                origin.x - RADIUS, origin.y - RADIUS, origin.z - RADIUS,
-                origin.x + RADIUS, origin.y + RADIUS + LIFT_HEIGHT, origin.z + RADIUS);
-        final double radiusSqr = RADIUS * RADIUS;
-        final double capturedKeepSqr = CAPTURED_KEEP_RADIUS * CAPTURED_KEEP_RADIUS;
+                origin.x - extent(), origin.y - extent(), origin.z - extent(),
+                origin.x + extent(), origin.y + extent() + LIFT_HEIGHT, origin.z + extent());
+        final double radiusSqr = extent() * extent();
+        final double capturedKeepSqr = (extent()+4.0D) * (extent()+4.0D);
         if (level() instanceof ServerLevel server && !captured.isEmpty()) {
             captured.removeIf(uuid -> {
                 final Entity entity = server.getEntity(uuid);
@@ -212,7 +227,7 @@ public final class SoulVortexEntity extends Projectile {
                 server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
                 this, owner);
 
-        final double capturedKeepSqr = CAPTURED_KEEP_RADIUS * CAPTURED_KEEP_RADIUS;
+        final double capturedKeepSqr = (extent()+4.0D) * (extent()+4.0D);
         final Set<LivingEntity> victims = new LinkedHashSet<>();
         for (final UUID uuid : captured) {
             final Entity entity = server.getEntity(uuid);
@@ -223,11 +238,11 @@ public final class SoulVortexEntity extends Projectile {
             }
         }
         final AABB finalBox = new AABB(
-                origin.x - RADIUS, origin.y - RADIUS, origin.z - RADIUS,
-                origin.x + RADIUS, origin.y + RADIUS + LIFT_HEIGHT, origin.z + RADIUS);
+                origin.x - extent(), origin.y - extent(), origin.z - extent(),
+                origin.x + extent(), origin.y + extent() + LIFT_HEIGHT, origin.z + extent());
         for (final LivingEntity living : server.getEntitiesOfClass(LivingEntity.class, finalBox)) {
             if (isEligibleTarget(owner, living)
-                    && (living.distanceToSqr(origin) <= RADIUS * RADIUS
+                    && (living.distanceToSqr(origin) <= extent() * extent()
                     || living.distanceToSqr(focus) <= 3.5D * 3.5D)) {
                 victims.add(living);
             }
@@ -235,7 +250,7 @@ public final class SoulVortexEntity extends Projectile {
 
         for (final LivingEntity victim : victims) {
             if (victim.isAlive()) {
-                victim.hurt(source, EXPLOSION_DAMAGE);
+                victim.hurt(source, CastStats.from(this).skill(EXPLOSION_DAMAGE));
             }
         }
 
@@ -371,7 +386,7 @@ public final class SoulVortexEntity extends Projectile {
             final double baseAngle = tickCount * 0.28D + i * (Math.PI / 3.0D);
             for (int j = 0; j < 4; j += stride) {
                 final double a = baseAngle - j * 0.095D;
-                final double r = RADIUS - j * 0.35D;
+                final double r = extent() - j * 0.35D;
                 final double cos = Math.cos(a);
                 final double sin = Math.sin(a);
                 final double y = cy + 0.35D + 0.75D * Math.sin(a * 2.0D + tickCount * 0.14D);
@@ -382,7 +397,7 @@ public final class SoulVortexEntity extends Projectile {
             }
             if (i % 2 == 0) {
                 final double spiralT = ((tickCount * 0.045D) + i / 6.0D) % 1.0D;
-                final double funnelR = Mth.lerp(spiralT, RADIUS * 0.82D, 1.2D);
+                final double funnelR = Mth.lerp(spiralT, extent() * 0.82D, 1.2D);
                 final double funnelA = baseAngle + spiralT * Math.PI * 2.4D;
                 final double fx = Math.cos(funnelA);
                 final double fz = Math.sin(funnelA);

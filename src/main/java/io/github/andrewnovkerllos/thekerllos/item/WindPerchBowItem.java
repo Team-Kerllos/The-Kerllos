@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.WindField;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
@@ -85,6 +87,12 @@ public final class WindPerchBowItem extends BowItem {
     }
 
     @Override public AbstractArrow customArrow(AbstractArrow arrow) {
+        if(arrow.getOwner() instanceof Player shooter){
+            ItemStack bow=shooter.getUseItem();
+            if(!bow.is(this))bow=shooter.getMainHandItem().is(this)?shooter.getMainHandItem():shooter.getOffhandItem();
+            CastStats.of(bow).attach(arrow);
+            arrow.getPersistentData().putBoolean("thekerllos:launch_bow",true);
+        }
         if (arrow.getOwner() instanceof Player player && player.getPersistentData().getBoolean(CHARGED)) {
             player.getPersistentData().remove(CHARGED);
             arrow.getPersistentData().putBoolean(LIGHT, true);
@@ -94,6 +102,11 @@ public final class WindPerchBowItem extends BowItem {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void join(EntityJoinLevelEvent event) {
+        if(!event.getLevel().isClientSide && event.getEntity() instanceof AbstractArrow fresh
+                && fresh.getPersistentData().getBoolean("thekerllos:launch_bow")){
+            fresh.getPersistentData().remove("thekerllos:launch_bow");
+            CastStats.from(fresh).launch(fresh,true);
+        }
         if (!event.getLevel().isClientSide && event.getEntity() instanceof AbstractArrow arrow
                 && arrow.getPersistentData().getBoolean(LIGHT)) FLIGHT.add(arrow);
     }
@@ -142,16 +155,26 @@ public final class WindPerchBowItem extends BowItem {
     }
 
     public static void syncCooldown(ServerPlayer player) {
-        DomainNetwork.syncWind(player, player.getPersistentData().getLong(READY));
+        DomainNetwork.syncWind(player, player.getPersistentData().getLong(READY), cooldownDuration(player));
     }
 
     public static void setCooldownEnd(Player player, long end) {
+        setCooldownEnd(player, end, cooldownDuration(player));
+    }
+
+    private static int cooldownDuration(Player player) {
+        int duration = player.getPersistentData().getInt(READY + "_duration");
+        return duration > 0 ? duration : 600;
+    }
+
+    public static void setCooldownEnd(Player player, long end, int duration) {
+        player.getPersistentData().putInt(READY + "_duration", duration);
         player.getPersistentData().putLong(READY, end);
         if (player instanceof ServerPlayer server) syncCooldown(server);
     }
 
     public static float cooldownProgress(Player player, float partial) {
-        return Mth.clamp((player.getPersistentData().getLong(READY) - player.level().getGameTime() - partial) / 600F, 0F, 1F);
+        return Mth.clamp((player.getPersistentData().getLong(READY) - player.level().getGameTime() - partial) / cooldownDuration(player), 0F, 1F);
     }
 
     private static WindField active(Player player) {
@@ -161,7 +184,8 @@ public final class WindPerchBowItem extends BowItem {
 
     public static void activate(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || !player.isHolding(TheKerllos.WIND_PERCH_BOW.get())
-                || cooldownProgress(player, 0) > 0 || active(player) != null) return;
+                || cooldownProgress(player, 0) > 0 ) return;
+        WindField previous=active(player);
         ItemStack bow = player.getMainHandItem().is(TheKerllos.WIND_PERCH_BOW.get())
                 ? player.getMainHandItem() : player.getOffhandItem();
         if (!EquipmentManaService.canAfford(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW)) {
@@ -170,13 +194,17 @@ public final class WindPerchBowItem extends BowItem {
         }
         ServerLevel level = player.serverLevel();
         WindField field = new WindField(player);
+        var stats=CastStats.of(bow);
+        field.configure(stats);
         if (!level.addFreshEntity(field)) return;
         if (!EquipmentManaService.tryConsume(player, bow, EquipmentManaRegistry.WIND_PERCH_BOW)) {
             field.discard();
             return;
         }
         if (player.getUseItem().is(TheKerllos.WIND_PERCH_BOW.get())) player.stopUsingItem();
-        setCooldownEnd(player, level.getGameTime() + 600);
+        if(previous!=null)previous.dissipate();
+        int duration = stats.ticks("cd", 600);
+        setCooldownEnd(player, level.getGameTime() + duration, duration);
         DomainNetwork.flashWeapon(player, 0x22E2A2);
         level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_2, SoundSource.PLAYERS, 1, 1.3F);
     }

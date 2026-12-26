@@ -1065,9 +1065,9 @@ public final class TheKerllos {
                 // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
                 io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.installReceiver();
                 io.github.andrewnovkerllos.thekerllos.client.WeaponFlash.installReceiver();
-                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setUndertowReceiver(readyAt -> {
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setUndertowReceiver((readyAt, duration) -> {
                     var player = net.minecraft.client.Minecraft.getInstance().player;
-                    if (player != null) TidalOathItem.setCooldownEnd(player, readyAt);
+                    if (player != null) TidalOathItem.setCooldownEnd(player, readyAt, duration);
                 });
                 io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setManaReceiver(
                         packet -> {
@@ -1081,13 +1081,13 @@ public final class TheKerllos {
                 // The altar's table cloth has transparent cut-outs.
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VOID_SACRIFICE_ALTAR.get(),
                         net.minecraft.client.renderer.RenderType.cutout());
-                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setWindReceiver(readyAt -> {
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setWindReceiver((readyAt, duration) -> {
                     var player = net.minecraft.client.Minecraft.getInstance().player;
-                    if (player != null) WindPerchBowItem.setCooldownEnd(player, readyAt);
+                    if (player != null) WindPerchBowItem.setCooldownEnd(player, readyAt, duration);
                 });
-                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setFateReceiver(readyAt -> {
+                io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setFateReceiver((readyAt, duration) -> {
                     var player = net.minecraft.client.Minecraft.getInstance().player;
-                    if (player != null) FateCrossbowItem.setCooldownEnd(player, readyAt);
+                    if (player != null) FateCrossbowItem.setCooldownEnd(player, readyAt, duration);
                 });
                 io.github.andrewnovkerllos.thekerllos.network.DomainNetwork.setUsurperReceiver(readyAt -> {
                     var player = net.minecraft.client.Minecraft.getInstance().player;

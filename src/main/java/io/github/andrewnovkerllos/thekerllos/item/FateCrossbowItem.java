@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.entity.FateArrow;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
@@ -94,26 +96,42 @@ public final class FateCrossbowItem extends CrossbowItem {
         if (isArmed(stack, player) || cooldownProgress(player, 0) > 0) return;
         float stake = player.getHealth() / 2;
         if (stake <= 0) return;
+        var stats=CastStats.of(stack);
+        if(stake<=stats.get("hpCost")){
+            EquipmentManaService.notifyFailure(player,"message.thekerllos.etching.health");
+            return;
+        }
         if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.FATE_CROSSBOW)) return;
         player.setHealth(player.getHealth() - stake);
         stack.getOrCreateTag().putFloat(STAKE, stake);
         stack.getOrCreateTag().putUUID(CASTER, player.getUUID());
-        setCooldownEnd(player, player.level().getGameTime() + COOLDOWN_TICKS);
+        int duration = stats.ticks("cd", COOLDOWN_TICKS);
+        setCooldownEnd(player, player.level().getGameTime() + duration, duration);
         player.level().playSound(null, player, SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1, 0.5F);
     }
 
     public static void syncCooldown(ServerPlayer player) {
-        DomainNetwork.syncFate(player, player.getPersistentData().getLong(READY));
+        DomainNetwork.syncFate(player, player.getPersistentData().getLong(READY), cooldownDuration(player));
     }
 
     public static void setCooldownEnd(Player player, long end) {
+        setCooldownEnd(player, end, cooldownDuration(player));
+    }
+
+    private static int cooldownDuration(Player player) {
+        int duration = player.getPersistentData().getInt(READY + "_duration");
+        return duration > 0 ? duration : COOLDOWN_TICKS;
+    }
+
+    public static void setCooldownEnd(Player player, long end, int duration) {
+        player.getPersistentData().putInt(READY + "_duration", duration);
         player.getPersistentData().putLong(READY, end);
         if (player instanceof ServerPlayer server) syncCooldown(server);
     }
 
     public static float cooldownProgress(Player player, float partialTick) {
         long remaining = player.getPersistentData().getLong(READY) - player.level().getGameTime();
-        return Mth.clamp((remaining - partialTick) / COOLDOWN_TICKS, 0F, 1F);
+        return Mth.clamp((remaining - partialTick) / cooldownDuration(player), 0F, 1F);
     }
 
     public static boolean isArmed(ItemStack stack, Player player) {
@@ -126,7 +144,9 @@ public final class FateCrossbowItem extends CrossbowItem {
     private static void fire(Player player, ItemStack stack) {
         // 献祭随装填保存，转手后不能借用别人的生命结算。
         float stake = isArmed(stack, player) ? stack.getTag().getFloat(STAKE) : 0;
-        if (!player.level().addFreshEntity(new FateArrow(player, stake))) return;
+        var arrow=new FateArrow(player,stake);
+        CastStats.of(stack).launch(arrow,false);
+        if (!player.level().addFreshEntity(arrow)) return;
         setCharged(stack, false);
         stack.removeTagKey(STAKE);
         stack.removeTagKey(CASTER);

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.CrumbEffects;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
@@ -57,6 +59,7 @@ public final class UsurperItem extends Item {
         }
         if (!level.isClientSide) {
             UsurperOrb orb = new UsurperOrb(player);
+            CastStats.of(stack).launch(orb,false);
             if (!level.addFreshEntity(orb)) return InteractionResultHolder.fail(stack);
             player.getCooldowns().addCooldown(this, 60);
             level.playSound(null, player, SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.65F, 1.4F);
@@ -76,27 +79,29 @@ public final class UsurperItem extends Item {
 
     public static void impact(Player caster, UsurperOrb orb, Vec3 point, Entity directHit) {
         DamageSource source = magic(caster, orb);
+        var stats=CastStats.from(orb);
+        double radius=stats.radius(ORB_RADIUS);
         // 龙的部件可以远离本体中心。直接命中计一次，再排除本体以免范围伤害重复。
         Entity direct = directHit instanceof EnderDragonPart part ? part.parentMob : directHit;
         if (direct instanceof LivingEntity living && eligible(caster, living)
-                && directHit.hurt(source, 10) && living.isAlive()) {
-            advanceMark(caster, living);
+                && directHit.hurt(source, stats.projectile(living,10,false)) && living.isAlive()) {
+            advanceMark(caster, living,stats);
         }
-        var area = new AABB(point, point).inflate(ORB_RADIUS);
+        var area = new AABB(point, point).inflate(radius);
         for (LivingEntity target : caster.level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> e != direct && eligible(caster, e) && e.distanceToSqr(point) <= ORB_RADIUS * ORB_RADIUS)) {
-            if (target.hurt(source, 10) && target.isAlive()) advanceMark(caster, target);
+                e -> e != direct && eligible(caster, e) && e.distanceToSqr(point) <= radius * radius)) {
+            if (target.hurt(source, stats.projectile(target,10,false)) && target.isAlive()) advanceMark(caster, target,stats);
         }
     }
 
-    private static void advanceMark(Player caster, LivingEntity target) {
+    private static void advanceMark(Player caster, LivingEntity target,CastStats stats) {
         var mark = VoidEffects.VOID_MARK.get();
         var old = target.getEffect(mark);
         int previous = old == null ? -1 : old.getAmplifier();
         int next = Math.min(3, previous + 1);
         // 先清旧实例，避免虚无之刃的长时低级标记在新标记结束后重新出现。
         if (old != null && !target.removeEffect(mark)) return;
-        var updated = new MobEffectInstance(mark, 240, next, false, false, true);
+        var updated = new MobEffectInstance(mark, stats.ticks("status",240), next, false, false, true);
         if (target instanceof WitherBoss || target instanceof EnderDragon) {
             // 两种原版首领直接拒绝 addEffect。仅对标记使用强制入口，并补发其跳过的追踪同步。
             target.forceAddEffect(updated, caster);
@@ -109,15 +114,15 @@ public final class UsurperItem extends Item {
         if (next <= previous) return;
         switch (next) {
             case 1 -> {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1), caster);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stats.ticks("status",200), 1), caster);
                 caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200), caster);
             }
             case 2 -> {
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1), caster);
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, stats.ticks("status",200), 1), caster);
                 caster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200), caster);
             }
             case 3 -> {
-                target.addEffect(new MobEffectInstance(MobEffects.WITHER, 160, 1), caster);
+                target.addEffect(new MobEffectInstance(MobEffects.WITHER, stats.ticks("status",160), 1), caster);
                 caster.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 1), caster);
             }
         }
@@ -126,14 +131,16 @@ public final class UsurperItem extends Item {
     public static void activate(ServerPlayer caster, ItemStack stack) {
         if (!stack.is(TheKerllos.USURPER.get()) || !canCast(caster) || remaining(caster) > 0) return;
         var mark = VoidEffects.VOID_MARK.get();
-        var targets = caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(ACTIVE_RADIUS),
-                e -> eligible(caster, e) && e.distanceToSqr(caster) <= ACTIVE_RADIUS * ACTIVE_RADIUS && e.hasEffect(mark));
+        var stats=CastStats.of(stack);
+        double radius=stats.radius(ACTIVE_RADIUS);
+        var targets = caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(radius),
+                e -> eligible(caster, e) && e.distanceToSqr(caster) <= radius * radius && e.hasEffect(mark));
         if (targets.isEmpty()) {
             EquipmentManaService.notifyFailure(caster, "message.thekerllos.void_blade.no_target");
             return;
         }
         if (!EquipmentManaService.tryConsume(caster, stack, EquipmentManaRegistry.USURPER)) return;
-        setCooldownEnd(caster, caster.level().getGameTime() + 300);
+        setCooldownEnd(caster, caster.level().getGameTime() + stats.ticks("cd",300));
         DamageSource source = magic(caster, caster);
         for (LivingEntity target : targets) {
             var effect = target.getEffect(mark);
@@ -141,14 +148,14 @@ public final class UsurperItem extends Item {
             int rank = effect.getAmplifier();
             // 基础和追加伤害合并结算，避免重复触发受击事件。
             float bonus = rank < 3 ? 0 : target.getType().is(Tags.EntityTypes.BOSSES) ? 25 : target.getMaxHealth() * 0.1F;
-            target.hurt(source, 10 + bonus);
+            target.hurt(source, stats.skill(10) + bonus);
             target.removeEffect(mark);
             if (!target.isAlive()) continue;
             if (rank == 1) {
-                target.addEffect(new MobEffectInstance(CrumbEffects.STUN.get(), 80), caster);
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 1), caster);
+                target.addEffect(new MobEffectInstance(CrumbEffects.STUN.get(), stats.ticks("status",80)), caster);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stats.ticks("status",400), 1), caster);
             } else if (rank == 2) {
-                target.addEffect(new MobEffectInstance(CrumbEffects.CRUMB_FRAGILE.get(), 300, 1), caster);
+                target.addEffect(new MobEffectInstance(CrumbEffects.CRUMB_FRAGILE.get(), stats.ticks("status",300), 1), caster);
             }
         }
         caster.level().playSound(null, caster, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.9F, 1.0F);

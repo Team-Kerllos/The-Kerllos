@@ -191,6 +191,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     private ModularUI buildUI(Player player, TableEntity table, @Nullable BoundUIHolder boundHolder) {
         final Variant variant = table.variant();
         final boolean isRemote = player.level().isClientSide;
+        final TableEntity.Draft draft = table.new Draft();
         if (!isRemote && EtchingData.ensureBoard(table.getTargetStack(), player.level().random)) {
             table.setChanged();
         }
@@ -286,10 +287,11 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 if (table.isRemoved() || !(player instanceof ServerPlayer serverPlayer)) {
                     return;
                 }
-                if (!withinReach(serverPlayer, table.getBlockPos())) {
+                if (!withinReach(serverPlayer, table.getBlockPos())
+                    || (FourthState.isFourthStateItem(table.getTargetStack()) && !FourthState.isKnown(serverPlayer))) {
                     return;
                 }
-                table.tryToggleEtchingSlot(index);
+                draft.toggle(index);
             });
             buttons[i] = btn;
             iconOverlays[i] = icon;
@@ -309,10 +311,11 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             if (table.isRemoved() || !(player instanceof ServerPlayer serverPlayer)) {
                 return;
             }
-            if (!withinReach(serverPlayer, table.getBlockPos())) {
+            if (!withinReach(serverPlayer, table.getBlockPos())
+                    || (FourthState.isFourthStateItem(table.getTargetStack()) && !FourthState.isKnown(serverPlayer))) {
                 return;
             }
-            table.tryRefreshBoard(serverPlayer);
+            draft.refresh(serverPlayer);
         });
         root.addChild(refreshBtn);
 
@@ -329,10 +332,11 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             if (table.isRemoved() || !(player instanceof ServerPlayer serverPlayer)) {
                 return;
             }
-            if (!withinReach(serverPlayer, table.getBlockPos())) {
+            if (!withinReach(serverPlayer, table.getBlockPos())
+                    || (FourthState.isFourthStateItem(table.getTargetStack()) && !FourthState.isKnown(serverPlayer))) {
                 return;
             }
-            table.tryConfirmEtching(serverPlayer);
+            draft.confirm(serverPlayer);
         });
         root.addChild(confirmBtn);
 
@@ -366,22 +370,22 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 table.getLeftMana(),
                 table.getRightMana(),
                 table.getManaCapacity(),
-                manaTypeCode(table.getStoredAttribute()),
+                manaTypeCode(table.getStoredAttribute(), player),
                 (!isRemote && FourthState.isKnown(player)) ? 1 : 0
         };
-        final int[] maskHolder = {table.getButtonMask()};
+        final int[] maskHolder = {0};
         final EtchingData.ClientSnapshot[] snapHolder = {
-                EtchingData.ClientSnapshot.decode(encodeTableSnapshot(table))
+                EtchingData.ClientSnapshot.decode(encodeTableSnapshot(table, player))
         };
 
         final Runnable refreshView = () -> updateAllViews(
                 leftBar, rightBar, buttons, iconOverlays, links, refreshBtn, confirmBtn,
                 barState[0], barState[1], barState[2],
                 decodeManaType(barState[3]), barState[4] == 1,
-                maskHolder[0], snapHolder[0]);
+                maskHolder[0], snapHolder[0], isRemote);
         refreshView.run();
 
-        root.addSyncValue(createIntSync("button_mask", isRemote, maskHolder[0], table::getButtonMask,
+        root.addSyncValue(createIntSync("button_mask", isRemote, maskHolder[0], draft::mask,
                 mask -> {
                     maskHolder[0] = mask;
                     refreshView.run();
@@ -399,7 +403,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             refreshView.run();
         }));
         root.addSyncValue(createIntSync("mana_type", isRemote, barState[3],
-                () -> manaTypeCode(table.getStoredAttribute()), type -> {
+                () -> manaTypeCode(table.getStoredAttribute(), player), type -> {
                     barState[3] = type;
                     refreshView.run();
                 }));
@@ -408,8 +412,8 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                     barState[4] = known;
                     refreshView.run();
                 }));
-        root.addSyncValue(createStringSync("etching_state", isRemote, encodeTableSnapshot(table),
-                () -> encodeTableSnapshot(table),
+        root.addSyncValue(createStringSync("etching_state", isRemote, encodeTableSnapshot(table, player),
+                () -> encodeTableSnapshot(table, player),
                 encoded -> {
                     snapHolder[0] = EtchingData.ClientSnapshot.decode(encoded);
                     refreshView.run();
@@ -418,7 +422,8 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         return new ModularUI(UI.of(root), player);
     }
 
-    private static int manaTypeCode(@Nullable ManaAttribute attr) {
+    private static int manaTypeCode(@Nullable ManaAttribute attr, Player player) {
+        if (attr == ManaAttribute.MANA4 && !FourthState.isKnown(player)) return -1;
         return attr == null ? -1 : attr.ordinal();
     }
 
@@ -428,7 +433,9 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         return (code >= 0 && code < values.length) ? values[code] : null;
     }
 
-    private static String encodeTableSnapshot(TableEntity table) {
+    private static String encodeTableSnapshot(TableEntity table, Player player) {
+        if (FourthState.isFourthStateItem(table.getTargetStack()) && !FourthState.isKnown(player))
+            return EtchingData.encodeClientSnapshot(net.minecraft.world.item.ItemStack.EMPTY, table.getLeftGrassCount(), false);
         return EtchingData.encodeClientSnapshot(
                 table.getTargetStack(), table.getLeftGrassCount(), table.hasBoundTank());
     }
@@ -442,7 +449,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                                        Button refreshBtn, Button confirmBtn,
                                        int leftMana, int rightMana, int manaCapacity,
                                        @Nullable ManaAttribute manaAttr, boolean fourthKnown,
-                                       int mask, EtchingData.ClientSnapshot snap) {
+                                       int mask, EtchingData.ClientSnapshot snap, boolean isRemote) {
         leftBar.update(leftMana, manaCapacity, manaAttr, fourthKnown, snap.tankBound());
         rightBar.update(rightMana, manaCapacity, manaAttr, fourthKnown, snap.tankBound());
 
@@ -456,6 +463,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             final EtchingInscription ins = id.isEmpty() ? null : EtchingRegistry.get(id);
             final Button btn = buttons[i];
             final UIElement icon = iconOverlays[i];
+            if (isRemote) btn.setVisible(!activeBoard || ins != null);
             applyGridButtonVisual(btn, pressed, ins != null);
             if (ins != null) {
                 icon.getStyle().backgroundTexture(iconForPolarity(ins.polarity()));

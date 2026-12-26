@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.effect.VoidEffects;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -52,12 +54,13 @@ public final class FateArrow extends AbstractArrow {
         Entity target = hit.getEntity();
         // 箭矢与实体接触即计入命中，无敌帧、非生物实体均不算射失。
         if (!struck.add(target.getId()) || level().isClientSide || !(getOwner() instanceof Player player)) return;
-        float damage = stake > 0 ? 15 : 12;
+        var stats=CastStats.from(this);
+        float damage = stats.projectile(target,stake>0?15:12,stake>0);
         if (stake > 0 && target instanceof LivingEntity living) damage += living.getMaxHealth() * 0.30F;
         if (!target.hurt(damageSources().arrow(this, player), damage)) return;
         if (target instanceof LivingEntity living) {
             if (!living.isAlive()) killed = true;
-            else living.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1), player);
+            else living.addEffect(new MobEffectInstance(MobEffects.WITHER, stats.ticks("status",100), 1), player);
         }
     }
 
@@ -66,12 +69,13 @@ public final class FateArrow extends AbstractArrow {
         if (!level().isClientSide && !isRemoved()) {
             Vec3 pos = hit.getLocation();
             var cloud = new AreaEffectCloud(level(), pos.x, pos.y, pos.z);
-            cloud.setRadius(1);
+            var stats=CastStats.from(this);
+            cloud.setRadius(stats.radius(1));
             cloud.setWaitTime(0);
-            cloud.setDuration(60);
+            cloud.setDuration(stats.ticks("duration",60));
             cloud.setParticle(TheKerllos.VOID_SMOKE.get());
             if (getOwner() instanceof LivingEntity owner) cloud.setOwner(owner);
-            cloud.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), 200, 1));
+            cloud.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(), stats.ticks("status",200), 1));
             level().addFreshEntity(cloud);
         }
         discard();

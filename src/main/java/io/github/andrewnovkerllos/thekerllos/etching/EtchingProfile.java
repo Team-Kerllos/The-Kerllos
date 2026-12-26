@@ -4,7 +4,6 @@ package io.github.andrewnovkerllos.thekerllos.etching;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaScaling;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -31,14 +30,14 @@ public record EtchingProfile(
         return this == EMPTY;
     }
 
-    /** 主动技能魔力消耗倍率（下限 0.65，上限 2.0）。 */
+    /** 主动技能魔力消耗倍率（同类完整加算）。 */
     public double manaCostMultiplier() {
-        return Math.max(0.65D, 1.0D + manaCostDelta);
+        return 1.0D + manaCostDelta;
     }
 
     /** 手持武器时自身承受伤害倍率。 */
     public double damageTakenMultiplier() {
-        return Math.max(0.80D, 1.0D + damageTakenDelta);
+        return 1.0D + damageTakenDelta;
     }
 
     /** 只读解析物品全部已蚀刻刻印，绝不修改物品 NBT。 */
@@ -50,6 +49,16 @@ public record EtchingProfile(
         if (ids.isEmpty()) {
             return EMPTY;
         }
+        var legacy = legacy(stack, ids);
+        CastStats v = CastStats.of(stack);
+        return new EtchingProfile(legacy.attackDamageDelta + v.pct("melee") + v.pct("direct"),
+                legacy.attackSpeedDelta + v.pct("attack"), legacy.manaCostDelta + v.pct("mana"),
+                legacy.durabilitySaveChance + v.pct("save"), legacy.damageTakenDelta + v.pct("taken"),
+                legacy.executeBonus, legacy.firstStrikeBonus, legacy.lastStandBonus,
+                legacy.highHpPenalty, legacy.killManaRestore);
+    }
+
+    static EtchingProfile legacy(ItemStack stack, List<String> ids) {
         final ManaAttribute primary = EquipmentManaRegistry.costOf(stack)
                 .map(c -> c.attribute())
                 .orElse(ManaAttribute.MANA1);
@@ -78,17 +87,7 @@ public record EtchingProfile(
         if (!any) {
             return EMPTY;
         }
-        return new EtchingProfile(
-                Mth.clamp(atk, -0.40D, 0.60D),
-                Mth.clamp(spd, -0.35D, 0.40D),
-                Mth.clamp(mana, -0.35D, 1.00D),
-                Mth.clamp(dur, -0.80D, 0.60D),
-                Mth.clamp(taken, -0.20D, 0.50D),
-                Mth.clamp(exec, 0.0D, 0.60D),
-                Mth.clamp(first, 0.0D, 0.60D),
-                Mth.clamp(stand, 0.0D, 0.60D),
-                Mth.clamp(highPen, -0.40D, 0.0D),
-                Mth.clamp(killMana, 0.0D, 0.10D));
+        return new EtchingProfile(atk, spd, mana, dur, taken, exec, first, stand, highPen, killMana);
     }
 
     private static double scalePositive(final double value, final double scale) {

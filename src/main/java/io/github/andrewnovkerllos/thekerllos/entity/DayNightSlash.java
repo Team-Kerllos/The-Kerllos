@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -197,7 +199,7 @@ public final class DayNightSlash extends Projectile {
 
             hitIds.add(candidate.getId());
             LivingEntity living = (LivingEntity) candidate;
-            if (living.hurt(damageSources().indirectMagic(this, caster), DAMAGE)) {
+            if (living.hurt(damageSources().indirectMagic(this, caster), CastStats.from(this).skill(DAMAGE))) {
                 living.knockback(0.35d, -forward.x, -forward.z);
                 living.hurtMarked = true;
             }

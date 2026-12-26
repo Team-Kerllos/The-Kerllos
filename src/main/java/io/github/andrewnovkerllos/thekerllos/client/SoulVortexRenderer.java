@@ -47,7 +47,7 @@ public final class SoulVortexRenderer extends EntityRenderer<SoulVortexEntity> {
         pose.pushPose();
         pose.translate(0.0D, 0.05D, 0.0D);
         pose.mulPose(Axis.YP.rotationDegrees(-age * 1.6F));
-        final float mainRadius = (float) SoulVortexEntity.RADIUS * expand;
+        final float mainRadius = vortex.extent() * expand;
         drawHorizontalQuad(pose, sigilBuffer, mainRadius, 1.0F, 1.0F, 1.0F, 0.94F * fade);
         pose.popPose();
 
@@ -56,7 +56,7 @@ public final class SoulVortexRenderer extends EntityRenderer<SoulVortexEntity> {
         pose.pushPose();
         pose.translate(0.0D, 0.09D, 0.0D);
         pose.mulPose(Axis.YP.rotationDegrees(age * 3.1F));
-        final float innerRadius = (float) SoulVortexEntity.RADIUS * 0.78F * expand;
+        final float innerRadius = vortex.extent() * 0.78F * expand;
         drawHorizontalQuad(pose, ringBuffer, innerRadius,
                 0.86F + 0.14F * progress, 0.84F + 0.16F * progress, 1.0F, 0.62F * fade * pulse);
         pose.popPose();

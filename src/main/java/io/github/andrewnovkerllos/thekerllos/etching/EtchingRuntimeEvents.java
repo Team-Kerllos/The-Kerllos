@@ -35,6 +35,34 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class EtchingRuntimeEvents {
+    private static final UUID SPEED = UUID.fromString("bb185940-cf05-45bf-a151-782ecc01cc8c");
+    private static final UUID RESIST = UUID.fromString("bb185940-cf05-45bf-a151-782ecc01cc8d");
+
+    @SubscribeEvent
+    public static void tick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if(event.phase!=net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer player))return;
+        CastStats.repair(player);
+        var stats=player.isAlive()&&!player.isSpectator()?CastStats.of(CastStats.held(player)):CastStats.EMPTY;
+        modify(player,SPEED,Attributes.MOVEMENT_SPEED,stats.pct("speed"),AttributeModifier.Operation.MULTIPLY_TOTAL);
+        modify(player,RESIST,Attributes.KNOCKBACK_RESISTANCE,stats.pct("resist"),AttributeModifier.Operation.ADDITION);
+    }
+
+    private static void modify(ServerPlayer player,UUID id,net.minecraft.world.entity.ai.attributes.Attribute attr,
+                               double value,AttributeModifier.Operation operation){
+        var instance=player.getAttribute(attr);
+        if(instance==null)return;
+        var old=instance.getModifier(id);
+        if(old!=null&&old.getAmount()==value)return;
+        if(old!=null)instance.removeModifier(id);
+        if(value!=0)instance.addTransientModifier(new AttributeModifier(id,"蚀刻持有",value,operation));
+    }
+
+    @SubscribeEvent
+    public static void knockback(net.minecraftforge.event.entity.living.LivingKnockBackEvent event){
+        double extra=CastStats.of(CastStats.held(event.getEntity())).pct("knock");
+        if(extra!=0)event.setStrength((float)(event.getStrength()*(1+extra)));
+    }
+
     private static final UUID ATK_DAMAGE_UUID = UUID.fromString("92f040b4-29d7-4f88-a7de-4b92e955f101");
     private static final UUID ATK_SPEED_UUID = UUID.fromString("92f040b4-29d7-4f88-a7de-4b92e955f102");
     private static final long KILL_RESTORE_COOLDOWN_TICKS = 60L;
@@ -119,12 +147,18 @@ public final class EtchingRuntimeEvents {
         }
         float amount = event.getAmount();
 
+        var direct=event.getSource().getDirectEntity();
+        if (direct instanceof net.minecraft.world.entity.projectile.AbstractArrow
+                && !(direct instanceof io.github.andrewnovkerllos.thekerllos.entity.FateArrow)) {
+            amount=CastStats.from(direct).projectile(victim,amount,false);
+        }
         // 1. 攻击者主手持蚀刻武器：条件增减伤（耐久修正已迁至 ItemStack.hurt 真实扣耐久处）。
         if (isApplicableAttackSource(event.getSource())
                 && event.getSource().getEntity() instanceof LivingEntity attacker
                 && attacker != victim) {
             final ItemStack weapon = attacker.getMainHandItem();
-            final EtchingProfile atkProfile = EtchingProfile.of(weapon);
+            final EtchingProfile atkProfile = direct == attacker ? EtchingProfile.of(weapon)
+                    : CastStats.from(direct).legacyProfile();
             if (!atkProfile.isEmpty()) {
                 double mul = 1.0D;
                 final float targetMax = Math.max(1.0F, victim.getMaxHealth());
@@ -142,17 +176,21 @@ public final class EtchingRuntimeEvents {
                 if (atkProfile.highHpPenalty() < 0.0D && targetRatio >= 0.75F) {
                     mul += atkProfile.highHpPenalty();
                 }
-                amount *= (float) Math.max(0.25D, mul);
+                if (direct == attacker && (event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getSource().is(DamageTypes.MOB_ATTACK))) {
+                    var stats=CastStats.of(weapon);
+                    if(victim.getHealth()>=targetMax-0.01F)mul+=stats.pct("first");
+                    if(targetRatio<0.25F)mul+=stats.pct("execute");
+                    if(targetRatio>0.75F)mul+=stats.pct("high");
+                }
+                amount *= (float)mul;
             }
         }
 
         // 2. 受击者主手持蚀刻武器：破绽/狂热承受伤害增幅（排除虚空/无视无敌伤害）。
         if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && event.getSource().getEntity() != victim) {
-            final EtchingProfile defProfile = EtchingProfile.of(victim.getMainHandItem());
-            if (!defProfile.isEmpty() && Math.abs(defProfile.damageTakenDelta()) > 1e-6) {
-                amount *= (float) defProfile.damageTakenMultiplier();
-            }
+            final EtchingProfile defProfile = EtchingProfile.of(CastStats.held(victim));
+            amount *= (float)(defProfile.damageTakenMultiplier()+CastStats.vulnerable(victim));
         }
 
         event.setAmount(amount);
@@ -166,8 +204,10 @@ public final class EtchingRuntimeEvents {
         if (!(event.getSource().getEntity() instanceof ServerPlayer killer) || killer == event.getEntity()) {
             return;
         }
+        var direct = event.getSource().getDirectEntity();
+        var stats = CastStats.from(direct);
         final ItemStack weapon = killer.getMainHandItem();
-        final EtchingProfile profile = EtchingProfile.of(weapon);
+        final EtchingProfile profile = direct == killer ? EtchingProfile.of(weapon) : stats.legacyProfile();
         if (profile.killManaRestore() <= 0.0D) {
             return;
         }
@@ -176,7 +216,8 @@ public final class EtchingRuntimeEvents {
         if (readyAt != null && now < readyAt) {
             return;
         }
-        final ManaAttribute attr = EquipmentManaRegistry.costOf(weapon)
+        final ManaAttribute attr = direct != killer ? ManaAttribute.values()[stats.get("school")]
+                : EquipmentManaRegistry.costOf(weapon)
                 .map(c -> c.attribute())
                 .orElse(ManaAttribute.MANA1);
         final int effectiveMax = EquipmentManaBonusService.effectiveCapacityOf(killer, attr);

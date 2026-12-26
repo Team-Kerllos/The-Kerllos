@@ -11,24 +11,22 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * 蚀刻台 M2 核心数据模型、棋盘极性约束生成器与连通选路校验。
+ * 蚀刻台 M3 核心数据模型、棋盘极性约束生成器与连通选路校验。
  *
  * <p>核心契约：</p>
  * <ul>
  *     <li>轮次命名：{@code STAGE α / β / γ / ε}（普通 3 轮 α→β→γ，部分第四态武器 4 轮 α→β→γ→ε）。</li>
- *     <li>棋盘极性保障：正负交换（{@code %}）每盘随机刷新 2~4 个；纯正面（{@code +}）与纯负面（{@code -}）的最大四邻域连通块
+ *     <li>棋盘极性保障：正负交换（{@code %}）每盘随机刷新 若干个；纯正面（{@code +}）与纯负面（{@code -}）的最大四邻域连通块
  *     严格 {@code <= 2}，从而数学保证任意 3 格或 4 格相连选路必定同时包含正面与负面效果。</li>
  *     <li>选格越少代价越高：2 格 = 6 草 + 300 魔力，3 格 = 4 草 + 200 魔力，4 格 = 2 草 + 100 魔力。</li>
  * </ul>
  */
 public final class EtchingData {
     public static final String TAG_ROOT = "thekerllos:etching";
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
     public static final int BOARD_SIZE = 16;
     public static final int MIN_SELECT = 2;
     public static final int MAX_SELECT = 4;
@@ -214,19 +212,21 @@ public final class EtchingData {
         }
         for (int i = 0; i < BOARD_SIZE; i++) {
             final String id = list.getString(i);
-            out[i] = EtchingRegistry.get(id) != null ? id : "";
+            out[i] = id;
         }
         return out;
     }
 
     public static boolean hasBoard(final ItemStack stack) {
-        final String[] ids = peekBoardIds(stack);
-        for (final String id : ids) {
-            if (id.isEmpty()) {
-                return false;
-            }
+        CompoundTag root = peekRoot(stack);
+        if (root == null || root.getInt(TAG_VERSION) > SCHEMA_VERSION) return false;
+        String[] ids = peekBoardIds(stack);
+        int holes = 0;
+        for (int i=0;i<16;i++) {
+            if (ids[i].isEmpty()) holes |= 1 << i;
+            else if (EtchingRegistry.get(ids[i]) == null) return false;
         }
-        return true;
+        return holes == root.getInt("Holes") && Integer.bitCount(holes) <= 5 && known(stack);
     }
 
     public static List<String> peekAppliedIds(final ItemStack stack) {
@@ -238,9 +238,7 @@ public final class EtchingData {
         final List<String> out = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {
             final String id = list.getString(i);
-            if (EtchingRegistry.get(id) != null) {
-                out.add(id);
-            }
+            out.add(id);
         }
         return out;
     }
@@ -278,27 +276,50 @@ public final class EtchingData {
 
     // ------------------------------------------------------------------ NBT 服务端变更
 
-    public static boolean ensureBoard(final ItemStack stack, final RandomSource random) {
-        if (!hasRemainingOpportunities(stack) || hasBoard(stack)) {
-            return false;
+    private static boolean known(ItemStack stack) {
+        CompoundTag root = peekRoot(stack);
+        if (root != null && (root.getInt(TAG_USED) < 0 || root.contains(TAG_APPLIED_IDS)
+                && (!(root.get(TAG_APPLIED_IDS) instanceof ListTag list)
+                || !list.isEmpty() && list.getElementType() != Tag.TAG_STRING))) return false;
+        return peekAppliedIds(stack).stream().allMatch(id -> EtchingRegistry.get(id) != null);
+    }
+
+    private static String[] nextBoard(ItemStack stack, List<String> used, RandomSource random) {
+        CompoundTag root = peekRoot(stack);
+        List<String> previous = new ArrayList<>();
+        if (root != null) {
+            for (Tag tag : root.getList("Previous", Tag.TAG_STRING)) previous.add(tag.getAsString());
         }
-        final CompoundTag root = getOrCreateRoot(stack);
-        root.put(TAG_BOARD_IDS, toStringList(generateBoardIds(peekAppliedIds(stack), random)));
+        return InscriptionPool.generate(stack, used, Arrays.asList(peekBoardIds(stack)), previous,
+                InscriptionPool.holes(random), random);
+    }
+
+    private static void installBoard(CompoundTag root, String[] ids) {
+        if (root.contains(TAG_BOARD_IDS)) root.put("Previous", root.get(TAG_BOARD_IDS).copy());
+        int holes=0;
+        for(int i=0;i<16;i++) if(ids[i].isEmpty()) holes |= 1 << i;
+        root.putInt("Holes",holes);
+        root.putInt("Revision", root.getInt("Revision")+1);
+        root.put(TAG_BOARD_IDS,toStringList(ids));
+    }
+
+    public static boolean ensureBoard(ItemStack stack, RandomSource random) {
+        CompoundTag root=peekRoot(stack);
+        if (!hasRemainingOpportunities(stack) || !known(stack) || root != null
+                && (root.contains(TAG_BOARD_IDS) || root.getInt(TAG_VERSION)>SCHEMA_VERSION)) return false;
+        String[] ids=nextBoard(stack,peekAppliedIds(stack),random);
+        if(ids==null) return false;
+        installBoard(getOrCreateRoot(stack),ids);
         return true;
     }
 
-    public static boolean refreshBoard(final ItemStack stack, final RandomSource random) {
-        if (!hasRemainingOpportunities(stack)) {
-            return false;
-        }
-        final CompoundTag root = getOrCreateRoot(stack);
-        final String[] previous = peekBoardIds(stack);
-        String[] next = generateBoardIds(peekAppliedIds(stack), random);
-        if (Arrays.equals(previous, next)) {
-            next = generateBoardIds(peekAppliedIds(stack), random);
-        }
-        root.put(TAG_BOARD_IDS, toStringList(next));
-        root.putInt(TAG_REFRESH_COUNT, Math.max(0, root.getInt(TAG_REFRESH_COUNT)) + 1);
+    public static boolean refreshBoard(ItemStack stack, RandomSource random) {
+        if (!hasRemainingOpportunities(stack) || !hasBoard(stack)) return false;
+        String[] ids=nextBoard(stack,peekAppliedIds(stack),random);
+        if(ids==null || Arrays.equals(ids,peekBoardIds(stack))) return false;
+        CompoundTag root=getOrCreateRoot(stack);
+        installBoard(root,ids);
+        root.putInt(TAG_REFRESH_COUNT,root.getInt(TAG_REFRESH_COUNT)+1);
         return true;
     }
 
@@ -316,15 +337,21 @@ public final class EtchingData {
                 merged.add(board[i]);
             }
         }
-        final CompoundTag root = getOrCreateRoot(stack);
         final int nextUsed = opportunitiesUsed(stack) + 1;
+        boolean more = nextUsed < EtchingTargets.maxOpportunities(stack);
+        String[] next = more ? nextBoard(stack,merged,random) : null;
+        if (more && next==null) return false;
+        final CompoundTag root = getOrCreateRoot(stack);
         root.putInt(TAG_USED, nextUsed);
         root.putInt(TAG_REFRESH_COUNT, 0);
         root.put(TAG_APPLIED_IDS, toStringList(merged));
-        if (nextUsed < EtchingTargets.maxOpportunities(stack)) {
-            root.put(TAG_BOARD_IDS, toStringList(generateBoardIds(merged, random)));
+        if (more) {
+            installBoard(root,next);
         } else {
             root.remove(TAG_BOARD_IDS);
+            root.remove("Holes");
+            root.remove("Previous");
+            root.putInt("Revision", root.getInt("Revision") + 1);
         }
         return true;
     }
@@ -341,178 +368,6 @@ public final class EtchingData {
         tag.remove(TAG_ROOT);
         if (tag.isEmpty()) {
             stack.setTag(null);
-        }
-    }
-
-    /**
-     * 生成满足极性硬约束的 16 格通用刻印棋盘：
-     * <ul>
-     *     <li>随机刷新 2~4 个正负交换（{@code %}）格（单连通块不超过 2 格）；</li>
-     *     <li>纯正面（{@code +}）与纯负面（{@code -}）连通块均严格 {@code <= 2}，确保任何 3/4 格选路必含正负效果；</li>
-     *     <li>至少存在一对相邻的纯正面（{@code + +}）格供 2 格高代价精准选路。</li>
-     * </ul>
-     */
-    public static String[] generateBoardIds(final List<String> alreadyApplied, final RandomSource random) {
-        final Polarity[] layout = generateValidPolarityLayout(random);
-        final Set<String> appliedSet = new HashSet<>(alreadyApplied);
-        final String[] result = new String[BOARD_SIZE];
-
-        final List<EtchingInscription> posPool = shuffled(EtchingRegistry.byPolarity(Polarity.POSITIVE), appliedSet, random);
-        final List<EtchingInscription> negPool = shuffled(EtchingRegistry.byPolarity(Polarity.NEGATIVE), appliedSet, random);
-        final List<EtchingInscription> trdPool = shuffled(EtchingRegistry.byPolarity(Polarity.TRADEOFF), appliedSet, random);
-
-        int pi = 0, ni = 0, ti = 0;
-        for (int i = 0; i < BOARD_SIZE; i++) {
-            final EtchingInscription chosen = switch (layout[i]) {
-                case POSITIVE -> posPool.get(pi++ % posPool.size());
-                case NEGATIVE -> negPool.get(ni++ % negPool.size());
-                case TRADEOFF -> trdPool.get(ti++ % trdPool.size());
-            };
-            result[i] = chosen.id();
-        }
-        return result;
-    }
-
-    private static Polarity[] generateValidPolarityLayout(final RandomSource random) {
-        final int maxPos = EtchingRegistry.byPolarity(Polarity.POSITIVE).size();
-        final int maxNeg = EtchingRegistry.byPolarity(Polarity.NEGATIVE).size();
-        final int maxTrd = EtchingRegistry.byPolarity(Polarity.TRADEOFF).size();
-        // 基于 2×1 交错砖墙做随机翻转/旋转/反色，并植入 2~4 个 '%'，同时严格保证：
-        // 1) 纯 + 与纯 - 最大连通块 <= 2；2) 至少存在一对相邻 ++；3) 各极性格数不超过对应池容量（同盘 16 格互不重复）。
-        for (int attempt = 0; attempt < 96; attempt++) {
-            final Polarity[] layout = new Polarity[BOARD_SIZE];
-            final boolean flip = random.nextBoolean();
-            final boolean transpose = random.nextBoolean();
-            final boolean mirrorX = random.nextBoolean();
-            final boolean mirrorY = random.nextBoolean();
-            for (int r = 0; r < 4; r++) {
-                for (int c = 0; c < 4; c++) {
-                    final int rr = mirrorY ? (3 - r) : r;
-                    final int cc = mirrorX ? (3 - c) : c;
-                    final int a = transpose ? cc : rr;
-                    final int b = transpose ? rr : cc;
-                    final boolean isPos = (((b / 2) + a) % 2 == 0) ^ flip;
-                    layout[r * 4 + c] = isPos ? Polarity.POSITIVE : Polarity.NEGATIVE;
-                }
-            }
-            // 随机替换 2~4 格为正负交换 '%'，优先替换负面格以确保负面数 <= 6 且保留相邻 ++。
-            final int wantTradeoff = Math.min(maxTrd, 2 + random.nextInt(3));
-            final int[] order = shuffledIndices(random);
-            int placed = 0;
-            // 先从负面格里挑至少 2 格替换为 '%'，使负面格数由 8 降至 <= 6（<= 负面池容量 6）。
-            for (final int idx : order) {
-                if (placed >= wantTradeoff) {
-                    break;
-                }
-                if (layout[idx] != Polarity.NEGATIVE) {
-                    continue;
-                }
-                layout[idx] = Polarity.TRADEOFF;
-                if (maxComponentSize(layout, Polarity.TRADEOFF) <= 2 && satisfiesPolarityConstraint(layout)) {
-                    placed++;
-                } else {
-                    layout[idx] = Polarity.NEGATIVE;
-                }
-            }
-            for (final int idx : order) {
-                if (placed >= wantTradeoff) {
-                    break;
-                }
-                if (layout[idx] == Polarity.TRADEOFF) {
-                    continue;
-                }
-                final Polarity prev = layout[idx];
-                layout[idx] = Polarity.TRADEOFF;
-                if (maxComponentSize(layout, Polarity.TRADEOFF) <= 2
-                        && satisfiesPolarityConstraint(layout)
-                        && hasAdjacentPair(layout, Polarity.POSITIVE)
-                        && countPolarity(layout, Polarity.POSITIVE) >= 5
-                        && countPolarity(layout, Polarity.NEGATIVE) >= 4) {
-                    placed++;
-                } else {
-                    layout[idx] = prev;
-                }
-            }
-            final int posCnt = countPolarity(layout, Polarity.POSITIVE);
-            final int negCnt = countPolarity(layout, Polarity.NEGATIVE);
-            final int trdCnt = countPolarity(layout, Polarity.TRADEOFF);
-            if (trdCnt >= 2 && trdCnt <= maxTrd
-                    && posCnt <= maxPos && negCnt <= maxNeg
-                    && satisfiesPolarityConstraint(layout)
-                    && hasAdjacentPair(layout, Polarity.POSITIVE)) {
-                return layout;
-            }
-        }
-        // 兜底：8 正面 + 6 负面 + 2 交换（全池 16 格互不重复、必含相邻 ++、纯 + / 纯 - 连通块 <= 2）
-        return new Polarity[]{
-                Polarity.POSITIVE, Polarity.POSITIVE, Polarity.NEGATIVE, Polarity.NEGATIVE,
-                Polarity.NEGATIVE, Polarity.TRADEOFF, Polarity.POSITIVE, Polarity.POSITIVE,
-                Polarity.POSITIVE, Polarity.POSITIVE, Polarity.TRADEOFF, Polarity.NEGATIVE,
-                Polarity.NEGATIVE, Polarity.NEGATIVE, Polarity.POSITIVE, Polarity.POSITIVE
-        };
-    }
-
-    public static boolean hasAdjacentPair(final Polarity[] layout, final Polarity target) {
-        if (layout == null || layout.length != BOARD_SIZE) {
-            return false;
-        }
-        for (int i = 0; i < BOARD_SIZE; i++) {
-            if (layout[i] != target) {
-                continue;
-            }
-            int adj = neighborsOf(i);
-            while (adj != 0) {
-                final int v = Integer.numberOfTrailingZeros(adj);
-                adj &= adj - 1;
-                if (layout[v] == target) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static int countPolarity(final Polarity[] layout, final Polarity target) {
-        int c = 0;
-        for (Polarity p : layout) {
-            if (p == target) c++;
-        }
-        return c;
-    }
-
-    private static int[] shuffledIndices(final RandomSource random) {
-        final int[] arr = new int[BOARD_SIZE];
-        for (int i = 0; i < BOARD_SIZE; i++) arr[i] = i;
-        for (int i = BOARD_SIZE - 1; i > 0; i--) {
-            final int j = random.nextInt(i + 1);
-            final int tmp = arr[i];
-            arr[i] = arr[j];
-            arr[j] = tmp;
-        }
-        return arr;
-    }
-
-    private static List<EtchingInscription> shuffled(final List<EtchingInscription> source,
-                                                     final Set<String> preferAvoid,
-                                                     final RandomSource random) {
-        final List<EtchingInscription> fresh = new ArrayList<>();
-        final List<EtchingInscription> seen = new ArrayList<>();
-        for (EtchingInscription ins : source) {
-            if (preferAvoid.contains(ins.id())) seen.add(ins);
-            else fresh.add(ins);
-        }
-        shuffleInPlace(fresh, random);
-        shuffleInPlace(seen, random);
-        fresh.addAll(seen);
-        return fresh;
-    }
-
-    private static <T> void shuffleInPlace(final List<T> list, final RandomSource random) {
-        for (int i = list.size() - 1; i > 0; i--) {
-            final int j = random.nextInt(i + 1);
-            final T tmp = list.get(i);
-            list.set(i, list.get(j));
-            list.set(j, tmp);
         }
     }
 
@@ -534,12 +389,7 @@ public final class EtchingData {
             if (!hasTarget || used >= maxOpportunities || boardIds.length != BOARD_SIZE) {
                 return false;
             }
-            for (String id : boardIds) {
-                if (id == null || id.isEmpty()) {
-                    return false;
-                }
-            }
-            return true;
+            return Arrays.stream(boardIds).filter(id -> id != null && !id.isEmpty()).count() >= 11;
         }
 
         public String encode() {
@@ -610,7 +460,7 @@ public final class EtchingData {
         final int used = opportunitiesUsed(target);
         final int maxOpp = EtchingTargets.maxOpportunities(target);
         final String[] board;
-        if (used < maxOpp) {
+        if (used < maxOpp && hasBoard(target)) {
             board = peekBoardIds(target);
         } else {
             board = new String[BOARD_SIZE];

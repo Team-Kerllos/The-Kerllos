@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.mana;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
@@ -107,6 +109,7 @@ public final class ManaRecovery {
                     step = (int) Math.min(Integer.MAX_VALUE, doubled / 2L);
                     nextCarry = (doubled & 1L) != 0L;
                 }
+                step = CastStats.recover(player, attribute, step);
                 final int gain = (int) Math.min(step, Math.min(cap - value, poolMax - currentTotal));
                 if (gain > 0) {
                     if (current == null) {

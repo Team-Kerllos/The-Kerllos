@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.BladeAbilityManager;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -156,8 +158,8 @@ public class IceBolt extends ThrowableItemProjectile {
             // or third-party damage is not multiplied while the volley lands.
             if (living.hurt(new DamageSource(level().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ICE_BOLT_DAMAGE_KEY),
-                    this, getOwner()), HIT_DAMAGE) && living.canFreeze()) {
-                BladeAbilityManager.refreshFreeze(living);
+                    this, getOwner()), CastStats.from(this).projectile(living,HIT_DAMAGE,true)) && living.canFreeze()) {
+                BladeAbilityManager.refreshFreeze(living,CastStats.from(this));
             }
         }
     }

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
+import io.github.andrewnovkerllos.thekerllos.etching.InscriptionPool;
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import com.mojang.authlib.GameProfile;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
@@ -44,6 +48,101 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class DemoRegistryGameTests {
+    private static void selectCells(io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity table, int count) {
+        for (int n = 0; n < count; n++) {
+            for (int i = 0; i < 16; i++) {
+                if ((table.getButtonMask() & (1 << i)) == 0 && table.tryToggleEtchingSlot(i)) break;
+            }
+        }
+    }
+
+    private static ItemStack etchedSample(net.minecraft.world.item.Item item, String... ids) {
+        var stack = new ItemStack(item);
+        var root = stack.getOrCreateTagElement(EtchingData.TAG_ROOT);
+        var list = new net.minecraft.nbt.ListTag();
+        for (String id : ids) list.add(net.minecraft.nbt.StringTag.valueOf(id));
+        root.put("AppliedIds", list);
+        root.putInt("Used", 1);
+        root.putInt("Version", 2);
+        return stack;
+    }
+
+    private static void verifyEtchingPool(GameTestHelper helper) {
+        var sword = etchedSample(TheKerllos.DAY_NIGHT_CYCLE.get(), "v3_fury", "v3_flurry", "v3_swift");
+        helper.assertTrue(Math.abs(io.github.andrewnovkerllos.thekerllos.etching.EtchingProfile.of(sword)
+                .attackSpeedDelta() - 0.62) < 1e-6, "攻速应加算至 62%");
+        var domain = etchedSample(TheKerllos.HEART_OF_ANCIENT_PLANTS.get(),
+                "v3_extend", "v3_growth", "v3_prolong", "v3_burn", "v3_lasting");
+        helper.assertTrue(CastStats.of(domain).ticks("duration", 300) == 636, "领域时长应为 31.8 秒");
+        var bolt = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), 0, 0, 0);
+        var bow = etchedSample(TheKerllos.FATE_CROSSBOW.get(), "v3_pierce");
+        CastStats.of(bow).launch(bolt, false);
+        EtchingData.clearAllForReforge(bow);
+        helper.assertTrue(CastStats.from(bolt).projectile(bolt, 15, true) == 16.5F, "发射后沿用原固定伤害");
+        var old = etchedSample(TheKerllos.KERLLOS_BLADE.get(), "blood_barter", "last_stand", "victor_flow");
+        var rng = net.minecraft.util.RandomSource.create(367);
+        helper.assertTrue(EtchingData.ensureBoard(old, rng) && CastStats.of(old).get("hpCost") == 0,
+                "旧血契不得扣血");
+        var saved = old.save(new net.minecraft.nbt.CompoundTag());
+        helper.assertFalse(EtchingData.ensureBoard(ItemStack.of(saved), rng), "读档不得自动换盘");
+        var unknown = etchedSample(TheKerllos.REAPER.get(), "unknown_test");
+        var before = unknown.copy();
+        helper.assertTrue(!EtchingData.ensureBoard(unknown, rng) && !EtchingData.refreshBoard(unknown, rng)
+                && ItemStack.matches(before, unknown), "未知刻印不得覆盖");
+        var weapons = java.util.List.of(TheKerllos.KERLLOS_BLADE, TheKerllos.VOID_BLADE, TheKerllos.DAY_NIGHT_CYCLE,
+                TheKerllos.TIDAL_OATH, TheKerllos.WIND_PERCH_BOW, TheKerllos.FATE_CROSSBOW, TheKerllos.USURPER,
+                TheKerllos.REAPER, TheKerllos.HEART_OF_ANCIENT_PLANTS);
+        int[] sizes = {59, 49, 43, 59, 52, 48, 46, 49, 43};
+        var all = new java.util.HashSet<String>();
+        var paths = new java.util.ArrayList<Integer>();
+        for (int m = 1; m < 65536; m++) if (EtchingData.isSelectionValid(m)) paths.add(m);
+        helper.assertTrue(paths.size() == 189, "选路数量异常");
+        for (int w = 0; w < weapons.size(); w++) {
+            var weapon = new ItemStack(weapons.get(w).get());
+            var pool = InscriptionPool.forItem(weapon);
+            helper.assertTrue(pool.size() == sizes[w], "能力过滤错误 " + weapon);
+            for (var entry : pool) {
+                all.add(entry.id());
+                var sample = weapon.copy();
+                var root = sample.getOrCreateTagElement(EtchingData.TAG_ROOT);
+                var list = new net.minecraft.nbt.ListTag();
+                list.add(net.minecraft.nbt.StringTag.valueOf(entry.id()));
+                root.put("AppliedIds", list);
+                root.putInt("Used", 1);
+                var stats = CastStats.of(sample);
+                entry.values().forEach((k, v) -> helper.assertTrue(stats.get(k) == v, "未聚合 " + entry.id()));
+            }
+            for (int holes = 0; holes <= 5; holes++) {
+                var empty = java.util.List.<String>of();
+                var board = InscriptionPool.generate(weapon, empty, empty, empty, holes,
+                        net.minecraft.util.RandomSource.create(w * 6L + holes));
+                int live = 0, positive = 0, trade = 0;
+                var seen = new java.util.HashSet<String>();
+                for (int i = 0; i < 16; i++) {
+                    if (board[i].isEmpty()) continue;
+                    var entry = InscriptionPool.get(board[i]);
+                    helper.assertTrue(pool.contains(entry) && seen.add(board[i]), "无效或重复候选 " + board[i]);
+                    live |= 1 << i;
+                    switch (entry.polarity()) {
+                        case POSITIVE -> positive |= 1 << i;
+                        case TRADEOFF -> trade |= 1 << i;
+                        default -> { }
+                    }
+                }
+                helper.assertTrue(seen.size() == 16 - holes && EtchingData.isConnected(live), "空缺或连通性错误");
+                int guaranteed = 0;
+                for (int path : paths) {
+                    if ((path & live) != path) continue;
+                    int n = Integer.bitCount(path), p = Integer.bitCount(path & positive), t = Integer.bitCount(path & trade);
+                    helper.assertTrue(n == 2 || (p < n && p + t > 0), "三四格出现纯正或纯负");
+                    if (p + t == n && (p == 2 || n == 4 && p == 1)) guaranteed |= 1 << n;
+                }
+                helper.assertTrue(guaranteed == 28, "三档保底不足 " + weapon + " / " + holes);
+            }
+        }
+        helper.assertTrue(all.size() == 72, "存在不可用刻印");
+    }
+
     private static void clearCompactArena(final GameTestHelper helper) {
         final AABB box = new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(5, 6, 5))).inflate(2);
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
@@ -288,7 +387,7 @@ public final class DemoRegistryGameTests {
         helper.assertFalse(table.hasBoundTank(), "无选定储罐时潜行右键蚀刻台应解除绑定");
         player.setShiftKeyDown(false);
 
-        // 3b. 异种魔力冲突必须原地爆炸（已有本源时强行灌入虚无；以及三相台强行灌入第四态），同时弹出保护中槽武器。
+        // 3b. 错误属性不得损坏机器、余额和武器。
         final var boomRel = new BlockPos(6, 2, 2);
         final var boomPos = helper.absolutePos(boomRel);
         helper.setBlock(boomRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
@@ -297,18 +396,11 @@ public final class DemoRegistryGameTests {
                 "单属性初次注入本源应成功");
         boomTable.getItems().setStackInSlot(1, new ItemStack(TheKerllos.VOID_BLADE.get()));
         helper.assertTrue(boomTable.injectMana(ManaAttribute.MANA2, 25) == -1
-                        && !level.getBlockState(boomPos).is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()),
-                "台内已有本源时强行接入虚无必须触发原地爆炸并炸毁蚀刻台");
-        final var rescued = level.getEntitiesOfClass(ItemEntity.class, new AABB(boomPos).inflate(4),
-                e -> e.getItem().is(TheKerllos.VOID_BLADE.get()));
-        helper.assertTrue(rescued.size() == 1, "异种冲突爆炸后必须弹出保护中槽武器不得静默蒸发");
-        rescued.forEach(net.minecraft.world.entity.Entity::discard);
-
-        helper.setBlock(boomRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
-        final var boomTable2 = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, boomPos);
-        helper.assertTrue(boomTable2 != null && boomTable2.injectMana(ManaAttribute.MANA4, 10) == -1
-                        && !level.getBlockState(boomPos).is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()),
-                "三相蚀刻台强行接入第四态魔力必须触发原地爆炸");
+                        && boomTable.injectMana(ManaAttribute.MANA4, 10) == -1
+                        && boomTable.getTotalMana() == 50 && !boomTable.isRemoved()
+                        && boomTable.getTargetStack().is(TheKerllos.VOID_BLADE.get()),
+                "异种输入必须无损拒绝");
+        boomTable.getItems().extractItem(1, 1, false);
         helper.setBlock(boomRel, net.minecraft.world.level.block.Blocks.AIR);
 
         // 3c. 漏斗自动化包装仅开放左槽输入且禁止抽走中槽武器；未选罐且未绑定时法杖潜行右键返回 PASS 防假挥手。
@@ -352,30 +444,7 @@ public final class DemoRegistryGameTests {
                         && "STAGE γ".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(3, 3))
                         && "STAGE ε".equals(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.stageLabel(4, 4)),
                 "无刻印不得显示 STAGE，第 1/2/3/4 次蚀刻必须依次对应 STAGE α / β / γ / ε");
-        int seenTradeoffBoards = 0;
-        for (int trial = 0; trial < 40; trial++) {
-            final String[] gen = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.generateBoardIds(
-                    java.util.List.of(), level.random);
-            final var pol = new io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity[16];
-            boolean hasTradeoff = false;
-            for (int i = 0; i < 16; i++) {
-                final var ins = io.github.andrewnovkerllos.thekerllos.etching.EtchingRegistry.get(gen[i]);
-                helper.assertTrue(ins != null, "生成棋盘必须全部为已注册通用刻印：" + gen[i]);
-                pol[i] = ins.polarity();
-                if (pol[i] == io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity.TRADEOFF) {
-                    hasTradeoff = true;
-                }
-            }
-            if (hasTradeoff) seenTradeoffBoards++;
-            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.satisfiesPolarityConstraint(pol),
-                    "生成的 4×4 棋盘必须满足纯正/纯负最大连通块 <= 2（保证 3/4 格必含正负）");
-            helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.hasAdjacentPair(
-                            pol, io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity.POSITIVE),
-                    "生成的 4×4 棋盘必须保留至少一对相邻纯正面格供 2 格精准选路");
-            helper.assertTrue(new java.util.HashSet<>(java.util.Arrays.asList(gen)).size() == 16,
-                    "单盘 16 格通用刻印 ID 必须互不重复");
-        }
-        helper.assertTrue(seenTradeoffBoards >= 30, "正负交换刻印应随棋盘随机刷新出现");
+        verifyEtchingPool(helper);
 
         final var heart = new ItemStack(TheKerllos.HEART_OF_ANCIENT_PLANTS.get());
         ManaStorage.set(ManaStorage.itemTag(heart), ManaAttribute.MANA1, 200);
@@ -390,13 +459,16 @@ public final class DemoRegistryGameTests {
                         io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack())),
                 "取出再放回不得重抽棋盘");
 
-        helper.assertTrue(table.tryToggleEtchingSlot(0), "首格 0 应可选中");
-        helper.assertFalse(table.tryToggleEtchingSlot(5), "对角格 5 不得直接相连");
-        helper.assertTrue(table.tryToggleEtchingSlot(1), "相邻格 1 应可选中");
-        helper.assertTrue(table.tryToggleEtchingSlot(2), "相邻格 2 应可选中");
-        helper.assertFalse(table.tryToggleEtchingSlot(1), "撤销中间格 1 会导致 0 与 2 断连，必须拒绝");
-        helper.assertTrue(table.tryToggleEtchingSlot(2), "撤销端点 2 仍连通，应允许");
-        helper.assertTrue(table.getButtonMask() == 0b11, "当前应保持选中 0 与 1 两格");
+        helper.assertFalse(EtchingData.canToggle(1, 5) || EtchingData.canToggle(7, 1), "拒绝对角及断连撤销");
+        final var other = table.new Draft();
+        for (int i = 0; i < 16; i++) {
+            if (initialBoard[i].isEmpty()) helper.assertFalse(other.toggle(i), "空格不可选");
+        }
+        selectCells(table, 2);
+        helper.assertTrue(other.mask() == 0, "两份草稿必须独立");
+        for (int i = 0; i < 16; i++) {
+            if (table.isButtonPressed(i)) helper.assertTrue(other.toggle(i), "第二份草稿选中失败");
+        }
 
         // 5. 选少更贵：选中 2 格需 6 草方块 + 300 魔力，不足拒绝且零扣费。
         table.setLeftMana(250);
@@ -410,6 +482,7 @@ public final class DemoRegistryGameTests {
         table.addTableMana(100);
         table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 6));
         helper.assertTrue(table.tryConfirmEtching(player), "满足 2 格代价后必须成功蚀刻");
+        helper.assertFalse(other.confirm(player) || other.mask() != 0, "旧盘草稿必须作废");
         helper.assertTrue(table.getTotalMana() == 50 && table.getLeftGrassCount() == 0
                         && table.getButtonMask() == 0
                         && io.github.andrewnovkerllos.thekerllos.etching.EtchingData.opportunitiesUsed(table.getTargetStack()) == 1
@@ -429,8 +502,7 @@ public final class DemoRegistryGameTests {
         table.addTableMana(200);
         table.getItems().setStackInSlot(0, new ItemStack(Items.GRASS_BLOCK, 4));
         for (int round = 0; round < 2; round++) {
-            helper.assertTrue(table.tryToggleEtchingSlot(0) && table.tryToggleEtchingSlot(1)
-                    && table.tryToggleEtchingSlot(4) && table.tryToggleEtchingSlot(5), "2x2 闭环 4 格必须合法");
+            selectCells(table, 4);
             helper.assertTrue(table.tryConfirmEtching(player), "4 格仅需 2 草+100 魔力应成功");
         }
         helper.assertTrue(table.getTotalMana() == 0 && table.getLeftGrassCount() == 0

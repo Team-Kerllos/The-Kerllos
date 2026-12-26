@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.entity.DayNightSlash;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
@@ -180,6 +182,7 @@ public final class DayNightCycleItem extends SwordItem {
     public static void setBalanceUntil(Player player, long untilTick) {
         if (untilTick <= player.level().getGameTime()) {
             player.getPersistentData().remove(TAG_BALANCE_UNTIL);
+            player.getPersistentData().remove("thekerllos:balance_stats");
             if (!player.level().isClientSide) ManaRecovery.clearSourceHalfCarry(player);
         } else {
             player.getPersistentData().putLong(TAG_BALANCE_UNTIL, untilTick);
@@ -201,11 +204,13 @@ public final class DayNightCycleItem extends SwordItem {
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide) {
+            var stats=CastStats.of(stack);
             if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.DAY_NIGHT_CYCLE)) {
                 return InteractionResultHolder.fail(stack);
             }
             setLayers(stack, sun - 1, moon - 1);
-            setBalanceUntil(player, level.getGameTime() + BALANCE_DURATION_TICKS);
+            stats.saveBalance(player);
+            setBalanceUntil(player, level.getGameTime() + stats.ticks("duration",BALANCE_DURATION_TICKS));
             level.playSound(null, player, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.35F);
             level.playSound(null, player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 1.15F);
             if (level instanceof ServerLevel serverLevel) {
@@ -233,6 +238,7 @@ public final class DayNightCycleItem extends SwordItem {
         player.getPersistentData().putBoolean(TAG_SLASH_PARITY, solar);
         float roll = solar ? -18.0F : 18.0F;
         DayNightSlash slash = new DayNightSlash(player, roll, solar);
+        CastStats.balance(player).attach(slash);
         if (!level.addFreshEntity(slash)) return false;
         level.playSound(null, player, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 1.25F);
         return true;
@@ -333,6 +339,7 @@ public final class DayNightCycleItem extends SwordItem {
         if (!active) {
             if (player.getPersistentData().contains(TAG_BALANCE_UNTIL)) {
                 player.getPersistentData().remove(TAG_BALANCE_UNTIL);
+            player.getPersistentData().remove("thekerllos:balance_stats");
                 ManaRecovery.clearSourceHalfCarry(player);
             }
             return;

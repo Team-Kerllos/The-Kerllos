@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,6 +48,16 @@ public final class WindField extends Projectile {
     private int remaining = 200;
     private ListTag legacyTridents;
 
+    private static final EntityDataAccessor<Float> EXTENT = SynchedEntityData.defineId(WindField.class, EntityDataSerializers.FLOAT);
+
+    public float extent() { return entityData.get(EXTENT); }
+
+    public void configure(CastStats stats) {
+        stats.attach(this);
+        entityData.set(EXTENT,stats.radius(RADIUS));
+        remaining=stats.ticks("duration",200);
+    }
+
     public WindField(EntityType<? extends WindField> type, Level level) {
         super(type, level);
         noPhysics = true;
@@ -58,6 +70,7 @@ public final class WindField extends Projectile {
     }
 
     @Override protected void defineSynchedData() {
+        entityData.define(EXTENT,(float)RADIUS);
         entityData.define(ICONS, 0L);
     }
 
@@ -66,7 +79,7 @@ public final class WindField extends Projectile {
     }
 
     @Override public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(RADIUS);
+        return getBoundingBox().inflate(extent());
     }
 
     @Override public void tick() {
@@ -89,7 +102,7 @@ public final class WindField extends Projectile {
         }
         setPos(player.getBoundingBox().getCenter());
         if (stored.size() < LIMIT) {
-            for (Projectile shot : level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(RADIUS))) {
+            for (Projectile shot : level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(extent()))) {
                 if (stored.size() == LIMIT) break;
                 capture(player, shot);
             }
@@ -102,7 +115,7 @@ public final class WindField extends Projectile {
         return new Vec3(2.3 * Math.cos(a), 0.35 + 0.65 * Math.sin(a * 2), 2.3 * Math.sin(a));
     }
 
-    private void dissipate() {
+    public void dissipate() {
         if (level() instanceof net.minecraft.server.level.ServerLevel server) {
             for (int i = 0; i < stored.size(); i++) {
                 Vec3 p = position().add(orbit(i, 0));
@@ -117,7 +130,7 @@ public final class WindField extends Projectile {
 
     private void capture(Player player, Projectile shot) {
         int kind = TYPES.indexOf(shot.getType()) + 1;
-        if (kind == 0 || shot.isRemoved() || shot.getOwner() == player || shot.distanceToSqr(this) > RADIUS * RADIUS
+        if (kind == 0 || shot.isRemoved() || shot.getOwner() == player || shot.distanceToSqr(this) > extent() * extent()
                 || shot.isPassenger() || shot.isVehicle() || shot instanceof AbstractArrow arrow && arrow.isNoPhysics()) return;
         if (level().clip(new ClipContext(position(), shot.position(), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) return;
@@ -156,6 +169,7 @@ public final class WindField extends Projectile {
             shot.setOwner(player);
             if (shot instanceof AbstractArrow arrow) arrow.pickup = pickup;
             shot.getPersistentData().putUUID(VOLLEY, getUUID());
+            shot.getPersistentData().remove("thekerllos:cast_stats");
             shot.shoot(direction.x, direction.y, direction.z, shot instanceof AbstractArrow ? 3F : 1.5F, 0);
             if (shot instanceof AbstractHurtingProjectile fire) {
                 fire.xPower = direction.x * 0.1;
@@ -185,7 +199,7 @@ public final class WindField extends Projectile {
             double angle = tickCount * 0.32 + i * Math.PI / 3;
             for (int j = 0; j < 4; j++) {
                 double a = angle - j * 0.075;
-                double r = RADIUS - j * 0.09;
+                double r = extent() - j * 0.09;
                 double x = Math.cos(a), z = Math.sin(a);
                 level().addParticle(j == 0 ? MINT : JADE, getX() + r * x,
                         getY() + 0.4 + 0.85 * Math.sin(a * 2 + tickCount * 0.12), getZ() + r * z,
@@ -202,6 +216,7 @@ public final class WindField extends Projectile {
         if (legacyTridents != null) captured.addAll(legacyTridents);
         tag.put("Captured", captured);
         tag.putInt("Remaining", remaining);
+        tag.putFloat("Extent",extent());
     }
 
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
@@ -222,7 +237,8 @@ public final class WindField extends Projectile {
                 stored.add(data);
             }
         }
-        remaining = Math.min(200, tag.getInt("Remaining"));
+        remaining = tag.getInt("Remaining");
+        if(tag.contains("Extent"))entityData.set(EXTENT,tag.getFloat("Extent"));
         entityData.set(ICONS, icons);
     }
 }

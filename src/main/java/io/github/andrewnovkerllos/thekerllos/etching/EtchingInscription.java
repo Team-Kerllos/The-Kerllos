@@ -50,10 +50,14 @@ public record EtchingInscription(
     }
 
     public MutableComponent displayName() {
+        var entry = InscriptionPool.get(id);
+        if (entry != null) return Component.literal(entry.name()).withStyle(polarity.chatColor);
         return Component.translatable("inscription.thekerllos." + id + ".name").withStyle(polarity.chatColor);
     }
 
     public MutableComponent description() {
+        var entry = InscriptionPool.get(id);
+        if (entry != null) return Component.literal(entry.description()).withStyle(ChatFormatting.GRAY);
         return Component.translatable("inscription.thekerllos." + id + ".desc").withStyle(ChatFormatting.GRAY);
     }
 }

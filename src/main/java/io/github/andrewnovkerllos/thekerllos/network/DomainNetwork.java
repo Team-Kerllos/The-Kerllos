@@ -24,7 +24,7 @@ public final class DomainNetwork {
     // Bumped whenever a message id is added or removed: domain sync, curse smoke, mana sync,
     // fourth-state visibility, weapon flash color, undertow deadline, active skill A, wind deadline,
     // fate deadline, day-night slash request, 权法压制冷却截止时间。
-    private static final String PROTOCOL = "12";
+    private static final String PROTOCOL = "13";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(TheKerllos.MODID, "domain"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static volatile Consumer<DomainSyncPacket> clientReceiver = packet -> { };
@@ -32,9 +32,13 @@ public final class DomainNetwork {
     private static volatile Consumer<ManaSyncPacket> manaReceiver = packet -> { };
     private static volatile Consumer<FourthStateSyncPacket> fourthStateReceiver = packet -> { };
     private static volatile IntConsumer weaponFlashReceiver = color -> { };
-    private static volatile LongConsumer undertowReceiver = readyAt -> { };
-    private static volatile LongConsumer fateReceiver = readyAt -> { };
-    private static volatile LongConsumer windReceiver = readyAt -> { };
+    public interface CooldownReceiver {
+        void accept(long readyAt, int duration);
+    }
+
+    private static volatile CooldownReceiver undertowReceiver = (readyAt, duration) -> { };
+    private static volatile CooldownReceiver fateReceiver = (readyAt, duration) -> { };
+    private static volatile CooldownReceiver windReceiver = (readyAt, duration) -> { };
     private static volatile LongConsumer usurperReceiver = readyAt -> { };
     private static boolean registered;
 
@@ -72,9 +76,12 @@ public final class DomainNetwork {
                 .consumerMainThread((packet, context) -> weaponFlashReceiver.accept(packet.color()))
                 .add();
         CHANNEL.messageBuilder(UndertowCooldown.class, 5, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
-                .decoder(buffer -> new UndertowCooldown(buffer.readLong()))
-                .consumerMainThread((packet, context) -> undertowReceiver.accept(packet.readyAt()))
+                .encoder((packet, buffer) -> {
+                    buffer.writeLong(packet.readyAt());
+                    buffer.writeVarInt(packet.duration());
+                })
+                .decoder(buffer -> new UndertowCooldown(buffer.readLong(), buffer.readVarInt()))
+                .consumerMainThread((packet, context) -> undertowReceiver.accept(packet.readyAt(), packet.duration()))
                 .add();
         CHANNEL.messageBuilder(ActiveSkillA.class, 6, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((packet, buffer) -> { })
@@ -84,14 +91,20 @@ public final class DomainNetwork {
                     if (sender != null) handleSkillA(sender);
                 }).add();
         CHANNEL.messageBuilder(WindCooldown.class, 7, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
-                .decoder(buffer -> new WindCooldown(buffer.readLong()))
-                .consumerMainThread((packet, context) -> windReceiver.accept(packet.readyAt()))
+                .encoder((packet, buffer) -> {
+                    buffer.writeLong(packet.readyAt());
+                    buffer.writeVarInt(packet.duration());
+                })
+                .decoder(buffer -> new WindCooldown(buffer.readLong(), buffer.readVarInt()))
+                .consumerMainThread((packet, context) -> windReceiver.accept(packet.readyAt(), packet.duration()))
                 .add();
         CHANNEL.messageBuilder(FateCooldown.class, 8, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((packet, buffer) -> buffer.writeLong(packet.readyAt()))
-                .decoder(buffer -> new FateCooldown(buffer.readLong()))
-                .consumerMainThread((packet, context) -> fateReceiver.accept(packet.readyAt()))
+                .encoder((packet, buffer) -> {
+                    buffer.writeLong(packet.readyAt());
+                    buffer.writeVarInt(packet.duration());
+                })
+                .decoder(buffer -> new FateCooldown(buffer.readLong(), buffer.readVarInt()))
+                .consumerMainThread((packet, context) -> fateReceiver.accept(packet.readyAt(), packet.duration()))
                 .add();
         CHANNEL.messageBuilder(DayNightSlashRequest.class, 9, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((packet, buffer) -> { })
@@ -140,7 +153,7 @@ public final class DomainNetwork {
 
     private record ActiveSkillA() { }
     private record DayNightSlashRequest() { }
-    private record WindCooldown(long readyAt) { }
+    private record WindCooldown(long readyAt, int duration) { }
     private record UsurperCooldown(long readyAt) { }
 
     public static void setUsurperReceiver(LongConsumer receiver) {
@@ -151,18 +164,18 @@ public final class DomainNetwork {
         if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UsurperCooldown(readyAt));
     }
 
-    private record FateCooldown(long readyAt) { }
+    private record FateCooldown(long readyAt, int duration) { }
 
     public static void requestDayNightSlash() {
         CHANNEL.sendToServer(new DayNightSlashRequest());
     }
 
-    public static void setFateReceiver(LongConsumer receiver) {
+    public static void setFateReceiver(CooldownReceiver receiver) {
         fateReceiver = receiver;
     }
 
-    public static void syncFate(ServerPlayer player, long readyAt) {
-        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FateCooldown(readyAt));
+    public static void syncFate(ServerPlayer player, long readyAt, int duration) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FateCooldown(readyAt, duration));
     }
 
     /** 两端按相同顺序选武器，服务端只信任实际手持物。 */
@@ -189,24 +202,24 @@ public final class DomainNetwork {
         CHANNEL.sendToServer(new ActiveSkillA());
     }
 
-    public static void setWindReceiver(LongConsumer receiver) {
+    public static void setWindReceiver(CooldownReceiver receiver) {
         windReceiver = receiver;
     }
 
-    public static void syncWind(ServerPlayer player, long readyAt) {
-        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WindCooldown(readyAt));
+    public static void syncWind(ServerPlayer player, long readyAt, int duration) {
+        if (canSend(player)) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WindCooldown(readyAt, duration));
     }
 
-    private record UndertowCooldown(long readyAt) {
+    private record UndertowCooldown(long readyAt, int duration) {
     }
 
-    public static void setUndertowReceiver(LongConsumer receiver) {
+    public static void setUndertowReceiver(CooldownReceiver receiver) {
         undertowReceiver = receiver;
     }
 
-    public static void syncUndertow(ServerPlayer player, long readyAt) {
+    public static void syncUndertow(ServerPlayer player, long readyAt, int duration) {
         if (canSend(player)) {
-            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UndertowCooldown(readyAt));
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UndertowCooldown(readyAt, duration));
         }
     }
 

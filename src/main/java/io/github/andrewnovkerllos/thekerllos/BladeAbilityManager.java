@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.entity.IceBolt;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
@@ -90,13 +92,17 @@ public final class BladeAbilityManager {
 
     /** Every hit refreshes a full three-second hold, independently of damage immunity. */
     public static void refreshFreeze(final LivingEntity target) {
+        refreshFreeze(target,CastStats.EMPTY);
+    }
+
+    public static void refreshFreeze(final LivingEntity target,CastStats stats) {
         if (!(target.level() instanceof ServerLevel level) || !target.isAlive() || target.isRemoved()
                 || !target.canFreeze()) {
             return;
         }
         target.setTicksFrozen(FREEZE_VALUE);
         FROZEN_TARGETS.put(target.getUUID(), new FrozenTarget(target, level,
-                level.getGameTime() + FREEZE_DURATION_TICKS));
+                level.getGameTime() + stats.ticks("status",FREEZE_DURATION_TICKS)));
     }
 
     @SubscribeEvent
@@ -129,6 +135,7 @@ public final class BladeAbilityManager {
                 final IceBolt bolt = new IceBolt(cast.level, cast.player);
                 bolt.shootFromRotation(cast.player, cast.player.getXRot(), cast.player.getYRot(),
                         0.0f, BOLT_SPEED, BOLT_SPREAD);
+                cast.stats.launch(bolt,false);
                 cast.level.addFreshEntity(bolt);
                 cast.level.playSound(null, cast.player.blockPosition(), SoundEvents.SNOWBALL_THROW,
                         SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -142,6 +149,8 @@ public final class BladeAbilityManager {
     }
 
     private static void launch(final Cast cast, final long now) {
+        cast.stats=CastStats.of(cast.stack);
+        var blade=cast.stack.getItem();
         if (!EquipmentManaService.tryConsume(cast.player, cast.stack, EquipmentManaRegistry.ICE_BLADE)) {
             cast.charging = false;
             cast.remaining = 0;
@@ -156,12 +165,13 @@ public final class BladeAbilityManager {
         for (final IceBolt bolt : cast.bolts) {
             if (!bolt.isRemoved() && bolt.isOrbiting()) {
                 bolt.launch(look);
+                cast.stats.launch(bolt,false);
             }
         }
         // Once launched, projectiles manage their own lifetime; keep them out of cast.bolts so a
         // subsequent cast after cooldown does not destroy airborne bolts from the previous volley.
         cast.bolts.clear();
-        cast.player.getCooldowns().addCooldown(cast.stack.getItem(), COOLDOWN_TICKS);
+        cast.player.getCooldowns().addCooldown(blade, cast.stats.ticks("cd",COOLDOWN_TICKS));
         cast.player.stopUsingItem();
         cast.stack = ItemStack.EMPTY;
         cast.remaining = FOLLOW_UP_COUNT;
@@ -262,6 +272,7 @@ public final class BladeAbilityManager {
         final long startedAt;
         final List<IceBolt> bolts = new ArrayList<>(ORBIT_COUNT + FOLLOW_UP_COUNT);
         ItemStack stack;
+        CastStats stats=CastStats.EMPTY;
         boolean charging = true;
         int remaining;
         long nextShotAt;

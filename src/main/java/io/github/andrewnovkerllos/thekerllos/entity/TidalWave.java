@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.entity;
 
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
+
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.BlockTags;
@@ -33,6 +38,15 @@ public final class TidalWave extends Projectile {
     private int damage;
     private boolean surfing;
 
+    private static final EntityDataAccessor<Float> EXTENT = SynchedEntityData.defineId(TidalWave.class, EntityDataSerializers.FLOAT);
+
+    public float extent() { return entityData.get(EXTENT); }
+
+    public void configure(CastStats stats) {
+        stats.attach(this);
+        entityData.set(EXTENT,stats.radius(HALF_WIDTH));
+    }
+
     public TidalWave(EntityType<? extends TidalWave> type, Level level) {
         super(type, level);
         noPhysics = true;
@@ -53,6 +67,7 @@ public final class TidalWave extends Projectile {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(EXTENT,(float)HALF_WIDTH);
     }
 
     @Override
@@ -68,7 +83,7 @@ public final class TidalWave extends Projectile {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(HALF_WIDTH + 1, 0, HALF_WIDTH + 1).expandTowards(0, MAX_HEIGHT, 0);
+        return getBoundingBox().inflate(extent() + 1, 0, extent() + 1).expandTowards(0, MAX_HEIGHT, 0);
     }
 
     @Override
@@ -78,9 +93,9 @@ public final class TidalWave extends Projectile {
             if (tickCount < LIFE) {
                 Vec3 forward = Vec3.directionFromRotation(0, getYRot());
                 for (int i = 0; i < 8; i++) {
-                    double side = (random.nextDouble() * 2 - 1) * HALF_WIDTH;
+                    double side = (random.nextDouble() * 2 - 1) * extent();
                     level().addParticle(ParticleTypes.SPLASH, getX() + side * forward.z,
-                            getY() + heightAt(tickCount) * (0.97 - 0.12 * side * side / (HALF_WIDTH * HALF_WIDTH)), getZ() - side * forward.x,
+                            getY() + heightAt(tickCount) * (0.97 - 0.12 * side * side / (extent() * extent())), getZ() - side * forward.x,
                             forward.x * 0.1, 0.07, forward.z * 0.1);
                 }
             }
@@ -107,8 +122,8 @@ public final class TidalWave extends Projectile {
         float height = heightAt(tickCount);
         if (height < 0.1F) return;
         // 只扫描旋转后的浪面包围盒，避免沿坐标轴推进时遍历整片方形区域。
-        double spanX = HALF_WIDTH * Math.abs(direction.z) + HALF_DEPTH * Math.abs(direction.x);
-        double spanZ = HALF_WIDTH * Math.abs(direction.x) + HALF_DEPTH * Math.abs(direction.z);
+        double spanX = extent() * Math.abs(direction.z) + HALF_DEPTH * Math.abs(direction.x);
+        double spanZ = extent() * Math.abs(direction.x) + HALF_DEPTH * Math.abs(direction.z);
         AABB area = new AABB(getX() - spanX, baseY, getZ() - spanZ,
                 getX() + spanX, baseY + height, getZ() + spanZ);
         Vec3 front = position().add(0, Math.min(0.6, height * 0.5), 0);
@@ -124,7 +139,7 @@ public final class TidalWave extends Projectile {
             if (!clear(front, center)) continue;
             if (target instanceof LivingEntity living) {
                 hit.add(target.getId());
-                if (living.hurt(damageSources().indirectMagic(this, caster), damage)) {
+                if (living.hurt(damageSources().indirectMagic(this, caster), CastStats.from(this).skill(damage))) {
                     living.knockback(1.35, -direction.x, -direction.z);
                     living.hurtMarked = true;
                 }
@@ -174,7 +189,7 @@ public final class TidalWave extends Projectile {
 
     private boolean inside(double x, double z, double radius) {
         double dx = x - getX(), dz = z - getZ();
-        return Math.abs(dx * direction.z - dz * direction.x) <= HALF_WIDTH + radius
+        return Math.abs(dx * direction.z - dz * direction.x) <= extent() + radius
                 && Math.abs(dx * direction.x + dz * direction.z) <= HALF_DEPTH + radius;
     }
 
