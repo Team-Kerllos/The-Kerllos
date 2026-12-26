@@ -194,19 +194,14 @@ public final class ManaTooltip {
             final int maxOpp = EtchingTargets.maxOpportunities(event.getItemStack());
             final String stage = EtchingData.stageLabel(used, maxOpp);
             if (!stage.isEmpty()) {
+                event.getToolTip().add(Component.translatable(
+                        "tooltip.thekerllos.etching.header", stage, etchedIds.size())
+                        .withStyle(ChatFormatting.GOLD));
                 if (showInscriptions) {
-                    event.getToolTip().add(Component.translatable(
-                            "tooltip.thekerllos.etching.header", stage, used, maxOpp, etchedIds.size())
-                            .withStyle(ChatFormatting.GOLD));
-                    appendNetChanges(event.getToolTip(), etchedIds);
                     for (var group : InscriptionRanks.groups(etchedIds)) {
                         event.getToolTip().add(Component.literal("· ").withStyle(ChatFormatting.DARK_GRAY)
                                 .append(group.line()));
                     }
-                } else {
-                    event.getToolTip().add(Component.translatable(
-                            "tooltip.thekerllos.etching.compact", stage, used, maxOpp, etchedIds.size())
-                            .withStyle(ChatFormatting.GOLD));
                 }
             }
         }
@@ -251,66 +246,5 @@ public final class ManaTooltip {
                 return;
             }
         }
-    }
-
-    private static void appendNetChanges(java.util.List<Component> tips, java.util.List<String> ids) {
-        java.util.Map<String, Integer> totals = new java.util.LinkedHashMap<>();
-        for (String id : ids) {
-            var entry = io.github.andrewnovkerllos.thekerllos.etching.InscriptionPool.get(id);
-            if (entry != null) entry.values().forEach((key, value) -> totals.merge(key, value, Integer::sum));
-        }
-        var line = new java.util.ArrayList<String>();
-        totals.forEach((key, value) -> {
-            String name = switch (key) {
-                case "mana" -> "耗魔";
-                case "refund" -> "返还";
-                case "regen" -> "回魔";
-                case "speed" -> "移速";
-                case "taken" -> "受伤";
-                case "resist" -> "抗性";
-                case "heal" -> "治疗";
-                case "hasteSec" -> "加速";
-                case "knock" -> "击退";
-                case "slowSec" -> "减速";
-                case "hpCost" -> "耗血";
-                case "cd" -> "冷却";
-                case "melee" -> "近战";
-                case "attack" -> "攻速";
-                case "execute" -> "斩杀";
-                case "first" -> "首击";
-                case "high" -> "高血量";
-                case "shot" -> "弹射";
-                case "velocity" -> "弹速";
-                case "far" -> "远距";
-                case "full" -> "满血";
-                case "near5" -> "近距5格";
-                case "near8" -> "近距8格";
-                case "skill" -> "技能";
-                case "duration" -> "时长";
-                case "absorb" -> "吸收";
-                case "burst" -> "回魔增幅";
-                case "pauseSec" -> "停回";
-                case "vuln" -> "易伤";
-                case "radius" -> "半径";
-                case "pulse" -> "频率";
-                case "status" -> "状态";
-                case "save" -> "节耐";
-                case "repair" -> "修复";
-                case "wear" -> "磨损";
-                case "direct" -> "直伤";
-                default -> key;
-            };
-            String unit = switch (key) {
-                case "hasteSec", "pauseSec", "slowSec" -> "秒";
-                case "hpCost", "heal", "absorb", "repair", "wear" -> "点";
-                default -> "%";
-            };
-            line.add(name + (value > 0 ? "+" : "") + value + unit);
-            if (line.size() == 3) {
-                tips.add(Component.literal(String.join("  ", line)).withStyle(ChatFormatting.AQUA));
-                line.clear();
-            }
-        });
-        if (!line.isEmpty()) tips.add(Component.literal(String.join("  ", line)).withStyle(ChatFormatting.AQUA));
     }
 }
