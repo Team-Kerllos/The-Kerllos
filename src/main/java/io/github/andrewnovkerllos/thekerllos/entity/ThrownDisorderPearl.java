@@ -80,6 +80,9 @@ public final class ThrownDisorderPearl extends ThrowableItemProjectile {
                             SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
                     if (player.isAlive()) {
                         DisorderPearlRecallManager.schedule(player, originDim, originPos, originYRot, originXRot);
+                        // 落地触发二次传送倒计时时，将无序珍珠冷却与剩余 5 秒等待时间对齐。
+                        player.getCooldowns().addCooldown(TheKerllos.DISORDER_PEARL.get(),
+                                DisorderPearlRecallManager.RECALL_DELAY_TICKS);
                     }
                 }
             } else if (owner != null) {

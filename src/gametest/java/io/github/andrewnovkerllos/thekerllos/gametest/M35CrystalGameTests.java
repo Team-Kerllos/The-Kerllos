@@ -256,6 +256,33 @@ public final class M35CrystalGameTests {
                 "无序珍珠落地应同原版末影珍珠扣除 5 点摔落伤害，实际=" + fallDamageTaken[0]);
         helper.assertTrue(DisorderPearlRecallManager.hasPending(player.getUUID()),
                 "传送成功后必须登记 5 秒回溯任务");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
+                "落地触发回溯等待时，无序珍珠冷却必须同步对齐 5 秒（100 刻）");
+        for (int t = 0; t < DisorderPearlRecallManager.RECALL_DELAY_TICKS - 1; t++) {
+            player.getCooldowns().tick();
+        }
+        helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
+                "第 99 刻无序珍珠仍须处于冷却中");
+        player.getCooldowns().tick();
+        helper.assertFalse(player.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
+                "第 100 刻（与二次传送等待时长一致）无序珍珠冷却必须刚好结束");
+
+        // 同时验证直接投掷也写入 100 刻冷却
+        final FakePlayer thrower = newPlayer(helper, "disorder-pearl-thrower", new Vec3(2.5, 2.0, 2.5));
+        try {
+            thrower.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.DISORDER_PEARL.get(), 2));
+            thrower.getMainHandItem().use(helper.getLevel(), thrower, InteractionHand.MAIN_HAND);
+            for (int t = 0; t < DisorderPearlRecallManager.RECALL_DELAY_TICKS - 1; t++) {
+                thrower.getCooldowns().tick();
+            }
+            helper.assertTrue(thrower.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
+                    "投掷无序珍珠后第 99 刻仍须处于冷却中");
+            thrower.getCooldowns().tick();
+            helper.assertFalse(thrower.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
+                    "投掷无序珍珠后第 100 刻冷却必须解除");
+        } finally {
+            thrower.discard();
+        }
 
         // 第 80 刻（4 秒）尚未回溯，仍在落点附近
         helper.runAfterDelay(80, () -> helper.assertTrue(player.position().distanceTo(target) < 0.5D

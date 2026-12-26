@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.DisorderPearlRecallManager;
 import io.github.andrewnovkerllos.thekerllos.entity.ThrownDisorderPearl;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,9 @@ import java.util.List;
  * 无序珍珠：投掷传送效果与原版末影珍珠一致，但在传送成功 5 秒后将使用者传送回初始位置。
  */
 public final class DisorderPearlItem extends Item {
+    /** 冷却时长与传送成功后的二次回溯等待时间保持一致（5 秒 = 100 刻）。 */
+    public static final int COOLDOWN_TICKS = DisorderPearlRecallManager.RECALL_DELAY_TICKS;
+
     public DisorderPearlItem() {
         super(new Properties().stacksTo(16));
     }
@@ -32,7 +36,7 @@ public final class DisorderPearlItem extends Item {
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL,
                 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-        player.getCooldowns().addCooldown(this, 20);
+        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         if (!level.isClientSide) {
             final ThrownDisorderPearl pearl = new ThrownDisorderPearl(level, player);
             pearl.setItem(stack);
