@@ -65,11 +65,10 @@ public final class EtchingRegistry {
                 -0.08, 0.0, -0.22, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
         register(new EtchingInscription("razor_glass", Polarity.TRADEOFF,
                 0.20, 0.0, 0.0, -0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
+        for (var ranked : InscriptionPool.allRanked()) {
+            BY_ID.put(ranked.id(), new EtchingInscription(ranked.id(), ranked.polarity(), 0,0,0,0,0,0,0,0,0,0));
+        }
         for (var entry : InscriptionPool.entries()) {
-            for (int rank = 1; rank <= 5; rank++) {
-                String id = InscriptionPool.ranked(entry.id(), rank);
-                BY_ID.put(id, new EtchingInscription(id, entry.polarity(), 0,0,0,0,0,0,0,0,0,0));
-            }
             register(new EtchingInscription(entry.id(), entry.polarity(), 0,0,0,0,0,0,0,0,0,0));
         }
     }

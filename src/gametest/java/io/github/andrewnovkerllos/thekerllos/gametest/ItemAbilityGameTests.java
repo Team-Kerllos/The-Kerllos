@@ -161,6 +161,11 @@ public final class ItemAbilityGameTests {
         activeOutside.discard();
         helper.assertTrue(UsurperItem.remaining(caster) == 300 && caster.getCooldowns().isOnCooldown(staff),
                 "技能 A 和普通施法冷却独立");
+        // 验证篡位者普攻冷却精确为 2.5 秒（50 刻）。
+        for (int t = 0; t < 49; t++) caster.getCooldowns().tick();
+        helper.assertTrue(caster.getCooldowns().isOnCooldown(staff), "篡位者普攻第 49 刻仍应处于冷却中");
+        caster.getCooldowns().tick();
+        helper.assertFalse(caster.getCooldowns().isOnCooldown(staff), "篡位者普攻第 50 刻（2.5 秒）后必须解除冷却");
         second.addEffect(new MobEffectInstance(mark, 240));
         DomainNetwork.handleSkillA(caster);
         helper.assertTrue(second.hasEffect(mark) && ManaStorage.get(ManaStorage.playerTag(caster), ManaAttribute.MANA2) == 850,

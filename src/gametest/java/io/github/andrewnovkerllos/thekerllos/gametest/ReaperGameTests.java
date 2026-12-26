@@ -70,8 +70,8 @@ public final class ReaperGameTests {
                 .mapToDouble(AttributeModifier::getAmount).sum();
         final double speedMod = mods.get(Attributes.ATTACK_SPEED).stream()
                 .mapToDouble(AttributeModifier::getAmount).sum();
-        helper.assertTrue(Math.abs((1.0D + damageMod) - 9.0D) < 1.0E-4D,
-                "收割者基础伤害必须为 9，实际 " + (1.0D + damageMod));
+        helper.assertTrue(Math.abs((1.0D + damageMod) - 12.0D) < 1.0E-4D,
+                "收割者基础伤害必须为 12，实际 " + (1.0D + damageMod));
         helper.assertTrue(Math.abs((4.0D + speedMod) - 1.2D) < 1.0E-4D,
                 "收割者攻速必须为 1.2，实际 " + (4.0D + speedMod));
         helper.assertTrue(ManaTooltipText.isManaFrameWeapon(reaper),
@@ -165,10 +165,10 @@ public final class ReaperGameTests {
             SoulVortexEntity.applyBacklash(player);
             final var ann = player.getEffect(VoidEffects.ANNIHILATION.get());
             final var blind = player.getEffect(MobEffects.BLINDNESS);
-            helper.assertTrue(ann != null && ann.getAmplifier() == 2 && ann.getDuration() == 200,
-                    "掌魂漩涡结束必须直接无条件施加 10 秒湮灭 III");
-            helper.assertTrue(blind != null && blind.getDuration() == 60,
-                    "掌魂漩涡结束必须直接无条件施加 3 秒失明");
+            helper.assertTrue(ann != null && ann.getAmplifier() == 0 && ann.getDuration() == 200,
+                    "掌魂漩涡结束必须直接无条件施加 10 秒湮灭 I");
+            helper.assertTrue(blind == null,
+                    "掌魂漩涡结束不得再施加失明效果");
             helper.assertTrue(player.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) == 20,
                     "无条件反噬不应扣减背包内虚无魂晶");
         } finally {
@@ -257,7 +257,7 @@ public final class ReaperGameTests {
             escaped.setPos(caster.getX() + 45.0D, caster.getY(), caster.getZ());
         });
 
-        // 5 秒（100 刻）后检查爆炸结算：铁傀儡受 50 点魔法伤害、escaped 脱离后免伤、牛被击杀、法阵移除、无条件触发 10 秒湮灭 III 与 3 秒失明。
+        // 5 秒（100 刻）后检查爆炸结算：铁傀儡受 50 点魔法伤害、escaped 脱离后免伤、牛被击杀、法阵移除、无条件触发 10 秒湮灭 I 且无失明。
         helper.runAfterDelay(105, () -> {
             final float golemDamage = golemStartHp - golem.getHealth();
             helper.assertTrue(Math.abs(golemDamage - 50.0F) < 0.5F,
@@ -271,8 +271,8 @@ public final class ReaperGameTests {
                     caster.getBoundingBox().inflate(6)).isEmpty(), "爆炸结束后掌魂漩涡实体应已销毁");
             final var ann = caster.getEffect(VoidEffects.ANNIHILATION.get());
             final var blind = caster.getEffect(MobEffects.BLINDNESS);
-            helper.assertTrue(ann != null && ann.getAmplifier() == 2 && blind != null,
-                    "爆炸结束后必须无条件赋予施法者湮灭 III 与失明");
+            helper.assertTrue(ann != null && ann.getAmplifier() == 0 && blind == null,
+                    "爆炸结束后必须无条件赋予施法者湮灭 I 且不得施加失明");
             helper.assertTrue(caster.getInventory().countItem(TheKerllos.VOID_SOUL_CRYSTAL.get()) >= 20,
                     "无条件结算不应扣除施法者原有虚无魂晶");
             golem.discard();

@@ -24,7 +24,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,7 +47,7 @@ import java.util.UUID;
  * <p>在脚下展开半径 15 格的法阵，5 秒内将范围内除施法者外的所有生物以漩涡牵引至
  * 法阵正中心上方 5 格处；中心升起超高密度湮灭虚无发光螺旋粒子，聚集点周围生成三层
  * 随机倾角、半径各不相同的环绕发光粒子轨道；5 秒结束时产生虚无魔力爆炸造成 50 点魔法伤害，
- * 并直接无条件赋予施法者 3 秒失明与 10 秒湮灭 Ⅲ。</p>
+ * 并直接无条件赋予施法者 10 秒湮灭 Ⅰ。</p>
  */
 public final class SoulVortexEntity extends Projectile {
     public static final int DURATION_TICKS = 100;
@@ -57,7 +56,6 @@ public final class SoulVortexEntity extends Projectile {
     public static final double LIFT_HEIGHT = 5.0D;
     public static final float EXPLOSION_DAMAGE = 50.0F;
     public static final int PENALTY_ANNIHILATION_TICKS = 200;
-    public static final int PENALTY_BLINDNESS_TICKS = 60;
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(
             Registries.DAMAGE_TYPE, new ResourceLocation(TheKerllos.MODID, "soul_vortex"));
 
@@ -210,11 +208,10 @@ public final class SoulVortexEntity extends Projectile {
         target.hurtMarked = true;
     }
 
-    /** 掌魂漩涡结束时的无条件反噬：赋予施法者 3 秒失明与 10 秒湮灭 Ⅲ。 */
+    /** 掌魂漩涡结束时的无条件反噬：赋予施法者 10 秒湮灭 Ⅰ。 */
     public static void applyBacklash(final Player caster) {
-        caster.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, PENALTY_BLINDNESS_TICKS, 0));
         caster.addEffect(new MobEffectInstance(VoidEffects.ANNIHILATION.get(),
-                PENALTY_ANNIHILATION_TICKS, 2, false, false, true));
+                PENALTY_ANNIHILATION_TICKS, 0, false, false, true));
     }
 
     private void detonate(final Player owner) {
@@ -264,7 +261,7 @@ public final class SoulVortexEntity extends Projectile {
         server.playSound(null, focus.x, focus.y, focus.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.15F, 0.85F);
         server.playSound(null, focus.x, focus.y, focus.z, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.75F, 1.25F);
 
-        // 结束结算后直接无条件赋予施法者 3 秒失明与 10 秒湮灭 Ⅲ。
+        // 结束结算后直接无条件赋予施法者 10 秒湮灭 Ⅰ。
         if (owner.isAlive() && !owner.isRemoved()) {
             applyBacklash(owner);
         }

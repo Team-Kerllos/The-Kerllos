@@ -40,9 +40,14 @@ public final class InscriptionRanks {
         return sep < 0 ? token : token.substring(0, sep);
     }
 
+    public static int version(String token) {
+        int sep = token.indexOf('@');
+        return sep < 0 || sep + 2 >= token.length() || InscriptionPool.get(token) == null ? 0 : token.charAt(sep + 1) - '0';
+    }
+
     public static int rank(String token) {
         int sep = token.indexOf('@');
-        return sep < 0 || InscriptionPool.get(token) == null ? 0 : token.charAt(sep + 2) - '0';
+        return sep < 0 || sep + 2 >= token.length() || InscriptionPool.get(token) == null ? 0 : token.charAt(sep + 2) - '0';
     }
 
     public record Definition(String id, String pattern, Map<String, int[]> levels) {
@@ -54,7 +59,7 @@ public final class InscriptionRanks {
             return text;
         }
 
-        InscriptionPool.Entry at(InscriptionPool.Entry original, int rank) {
+        InscriptionPool.Entry at(InscriptionPool.Entry original, int version, int rank) {
             var values = new TreeMap<String, Integer>();
             if (!levels.keySet().equals(original.values().keySet())) throw new IllegalArgumentException(id);
             levels.forEach((key, series) -> {
@@ -65,8 +70,8 @@ public final class InscriptionRanks {
                         || !pattern.contains("{" + key + "}")) throw new IllegalArgumentException(id + "/" + key);
                 values.put(key, series[rank-1]);
             });
-            // 按效果键排序，保证加载顺序不影响存档。后续调表应保留 v4 定义并另开版本。
-            StringBuilder token = new StringBuilder(id).append("@4").append(rank);
+            // 按效果键排序，保证加载顺序不影响存档。后续调表应保留旧版定义并另开版本。
+            StringBuilder token = new StringBuilder(id).append('@').append(version).append(rank);
             values.values().forEach(value -> token.append(':').append(value));
             return new InscriptionPool.Entry(token.toString(), original.name(), describe(values),
                     original.polarity(), original.requires(), Map.copyOf(values));
@@ -95,8 +100,9 @@ public final class InscriptionRanks {
         Map<String, List<String>> grouped = new LinkedHashMap<>();
         for (String token : tokens) {
             if (EtchingRegistry.get(token) == null) continue;
-            // 未分级存档逐条保留，不能用同名新版解释旧效果。
-            String key = rank(token) == 0 ? "old:" + grouped.size() : base(token);
+            // 未分级存档逐条保留；不同数值版本的同名刻印分开显示，避免混算。
+            int ver = version(token);
+            String key = ver == 0 ? "old:" + grouped.size() : ver + ":" + base(token);
             grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(token);
         }
         List<Group> result = new ArrayList<>();

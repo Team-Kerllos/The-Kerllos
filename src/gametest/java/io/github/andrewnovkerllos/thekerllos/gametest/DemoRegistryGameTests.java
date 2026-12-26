@@ -85,23 +85,44 @@ public final class DemoRegistryGameTests {
         String crush = InscriptionPool.ranked("v3_crush", 3);
         var group = InscriptionRanks.groups(java.util.List.of(one, one)).get(0);
         helper.assertTrue(group.level() == 2 && group.line().getString().contains("Ⅱ")
-                && group.line().getString().contains("+20%"), "同级叠加必须用两枚Ⅰ的实值");
+                && group.line().getString().contains("+30%"), "同级叠加必须用两枚 v5 Ⅰ的实值");
         helper.assertTrue(InscriptionRanks.groups(java.util.List.of(four, five)).get(0).line()
                 .getString().contains("Ⅸ") && InscriptionRanks.numeral(10).equals("Ⅹ"), "罗马等级显示异常");
         var sample = etchedSample(TheKerllos.KERLLOS_BLADE.get(), five, five, one, crush, crush);
         var groups = InscriptionRanks.groups(EtchingData.peekAppliedIds(sample));
         helper.assertTrue(groups.size() == 2 && groups.get(0).line().getString().contains("11")
-                && groups.get(0).totals().get("melee") == 66 && groups.get(1).level() == 6
-                && CastStats.of(sample).get("melee") == 162 && CastStats.of(sample).get("attack") == -52,
+                && groups.get(0).totals().get("melee") == 105 && groups.get(1).level() == 6
+                && CastStats.of(sample).get("melee") == 245 && CastStats.of(sample).get("attack") == -62,
                 "叠加显示与双参数实值必须匹配");
-        var legacy = etchedSample(TheKerllos.KERLLOS_BLADE.get(), "v3_sharp", one, "blood_barter");
-        helper.assertTrue(InscriptionRanks.groups(EtchingData.peekAppliedIds(legacy)).size() == 3
-                && CastStats.of(legacy).get("melee") == 18 && CastStats.of(legacy).get("hpCost") == 0,
-                "旧刻印保留原值且分开显示");
+        var legacy = etchedSample(TheKerllos.KERLLOS_BLADE.get(), "v3_sharp", "v3_sharp@41:10", one, "blood_barter");
+        helper.assertTrue(InscriptionRanks.groups(EtchingData.peekAppliedIds(legacy)).size() == 4
+                && CastStats.of(legacy).get("melee") == 33 && CastStats.of(legacy).get("hpCost") == 0,
+                "旧未分级与 v4/v5 刻印须保留各自原值且按版本分开显示");
         var wear = etchedSample(TheKerllos.KERLLOS_BLADE.get(), InscriptionPool.ranked("v3_brittle", 5),
                 InscriptionPool.ranked("v3_glass", 5));
         int damage = EtchingRuntimeEvents.adjustDurabilityDamage(wear, 100, net.minecraft.util.RandomSource.create(435));
-        helper.assertTrue(damage > 200 && damage < 300, "145% 额外磨损应包含整点和不足整点的部分");
+        helper.assertTrue(damage > 200 && damage < 300, "185% 额外磨损应包含整点和不足整点的部分");
+
+        // 抽样校验 %（正负交换）大幅降频效果：单盘上限 4 格，综合占比应显著低于旧版 40.5%。
+        var tradeRng = net.minecraft.util.RandomSource.create(20261226L);
+        var testSword = new ItemStack(TheKerllos.VOID_BLADE.get());
+        int totalTradeCells = 0, totalLiveCells = 0;
+        for (int i = 0; i < 200; i++) {
+            var b = InscriptionPool.generate(testSword, java.util.List.of(), java.util.List.of(),
+                    java.util.List.of(), 3 + (i % 3), tradeRng);
+            int tCount = 0;
+            for (String id : b) {
+                if (id.isEmpty()) continue;
+                totalLiveCells++;
+                if (InscriptionPool.get(id).polarity() == io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription.Polarity.TRADEOFF) {
+                    tCount++;
+                    totalTradeCells++;
+                }
+            }
+            helper.assertTrue(tCount <= 4, "单盘 % 刻印不得超过 4 格，实际 " + tCount);
+        }
+        helper.assertTrue(totalTradeCells * 100 < totalLiveCells * 20,
+                "% 刻印占比应压低至 20% 以下，实际 " + totalTradeCells + "/" + totalLiveCells);
 
         var state = TheKerllos.FOUR_PHASE_ETCHING_TABLE.get().defaultBlockState();
         var server = new TableEntity(BlockPos.ZERO, state);
@@ -193,13 +214,15 @@ public final class DemoRegistryGameTests {
                         default -> { }
                     }
                 }
-                helper.assertTrue(seen.size() == 16 - holes && EtchingData.isConnected(live), "空缺或连通性错误");
+                helper.assertTrue(seen.size() == 16 - holes && EtchingData.isConnected(live)
+                        && Integer.bitCount(trade) <= 4, "空缺、连通性或 % 格数上限错误");
                 int guaranteed = 0;
                 for (int path : paths) {
                     if ((path & live) != path) continue;
                     int n = Integer.bitCount(path), p = Integer.bitCount(path & positive), t = Integer.bitCount(path & trade);
                     helper.assertTrue(n == 2 || (p < n && p + t > 0), "三四格出现纯正或纯负");
-                    if (p + t == n && (p == 2 || n == 4 && p == 1)) guaranteed |= 1 << n;
+                    helper.assertTrue(n < 4 || p <= 2, "四格纯正面不得超过 2 格");
+                    if (p == 2) guaranteed |= 1 << n;
                 }
                 helper.assertTrue(guaranteed == 28, "三档保底不足 " + weapon + " / " + holes);
             }

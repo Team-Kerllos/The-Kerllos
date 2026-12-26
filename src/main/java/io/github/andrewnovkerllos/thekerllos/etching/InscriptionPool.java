@@ -37,6 +37,8 @@ public final class InscriptionPool {
     private static final Map<String, InscriptionRanks.Definition> PATTERNS = new HashMap<>();
     private static final List<Group> LAYOUTS = new ArrayList<>();
     private static final int[] WEIGHTS = {5,10,20,30,25,10};
+    /** 单盘 %（正负交换）目标格数权重：0 格 25% / 1 格 35% / 2 格 25% / 3 格 12% / 4 格 3%（大幅削减至约 11.8%）。 */
+    private static final int[] TRADE_WEIGHTS = {25, 35, 25, 12, 3};
 
     private static BufferedReader reader(String file) {
         return new BufferedReader(new InputStreamReader(Objects.requireNonNull(
@@ -44,9 +46,30 @@ public final class InscriptionPool {
                 StandardCharsets.UTF_8));
     }
 
+    private static void loadRankedTable(String file, int version, boolean current) throws IOException {
+        int loaded = 0;
+        var seen = new HashSet<String>();
+        try (var levels = reader(file)) {
+            for (var def : new Gson().fromJson(levels, InscriptionRanks.Definition[].class)) {
+                Entry original = ENTRIES.get(def.id());
+                if (original == null || !seen.add(def.id()))
+                    throw new IllegalStateException("重复或未知的刻印等级 " + def.id());
+                if (current) PATTERNS.put(def.id(), def);
+                var tokens = new String[5];
+                for (int rank = 1; rank <= 5; rank++) {
+                    Entry entry = def.at(original, version, rank);
+                    RANKED.put(entry.id(), entry);
+                    tokens[rank - 1] = entry.id();
+                    loaded++;
+                }
+                if (current) TOKENS.put(def.id(), tokens);
+            }
+        }
+        if (loaded != 360) throw new IllegalStateException("刻印等级表不完整 " + file);
+    }
+
     static {
-        try (var definitions = reader("inscriptions.json"); var layouts = reader("layouts.txt");
-             var levels = reader("ranks_v4.json")) {
+        try (var definitions = reader("inscriptions.json"); var layouts = reader("layouts.txt")) {
             for (Entry entry : new Gson().fromJson(definitions, Entry[].class)) {
                 if (!entry.id.matches("v3_[a-z_]+") || ENTRIES.put(entry.id, entry) != null
                         || entry.polarity == null || entry.name.isBlank() || entry.description.isBlank()
@@ -58,19 +81,8 @@ public final class InscriptionPool {
                 }
             }
             if (ENTRIES.size() != 72) throw new IllegalStateException("通用刻印数量不符");
-            for (var def : new Gson().fromJson(levels, InscriptionRanks.Definition[].class)) {
-                Entry original = ENTRIES.get(def.id());
-                if (original == null || PATTERNS.put(def.id(), def) != null)
-                    throw new IllegalStateException("重复或未知的刻印等级 " + def.id());
-                var tokens = new String[5];
-                for (int rank = 1; rank <= 5; rank++) {
-                    Entry entry = def.at(original, rank);
-                    RANKED.put(entry.id(), entry);
-                    tokens[rank-1] = entry.id();
-                }
-                TOKENS.put(def.id(), tokens);
-            }
-            if (RANKED.size() != 360) throw new IllegalStateException("刻印等级表不完整");
+            loadRankedTable("ranks_v4.json", 4, false);
+            loadRankedTable("ranks_v5.json", 5, true);
             // 每行为空缺数、该极性组合的合法布局总数、最多 64 张抽样布局。
             for (String line; (line = layouts.readLine()) != null;) {
                 String[] parts = line.split(" ");
@@ -85,6 +97,8 @@ public final class InscriptionPool {
     }
 
     static Collection<Entry> entries() { return ENTRIES.values(); }
+
+    static Collection<Entry> allRanked() { return RANKED.values(); }
 
     public static Entry get(String id) {
         return id != null && id.indexOf('@') >= 0 ? RANKED.get(id) : ENTRIES.get(id);
@@ -112,6 +126,10 @@ public final class InscriptionPool {
     }
 
     private record Group(int holes, int weight, int[] masks, long[] samples) {
+        int trades() {
+            return Integer.bitCount(masks[2]);
+        }
+
         int deficit(int[] total, int[] fresh) {
             int missing=0;
             for (int k=0;k<3;k++) {
@@ -129,6 +147,12 @@ public final class InscriptionPool {
         throw new AssertionError();
     }
 
+    private static int targetTrades(RandomSource r) {
+        int x = r.nextInt(100);
+        for (int i = 0; i < TRADE_WEIGHTS.length; i++) if ((x -= TRADE_WEIGHTS[i]) < 0) return i;
+        throw new AssertionError();
+    }
+
     public static String[] generate(ItemStack item, List<String> used, List<String> last, List<String> previous,
                                     int holes, RandomSource random) {
         used = used.stream().map(InscriptionRanks::base).toList();
@@ -141,13 +165,16 @@ public final class InscriptionPool {
             total[k]++;
             if (!used.contains(entry.id)) fresh[k]++;
         }
+        int targetTrade = targetTrades(random);
         int best=Integer.MAX_VALUE, weight=0;
         Group chosen=null;
         for (Group layout:LAYOUTS) {
             if (layout.holes<holes) continue;
             int shortage=layout.deficit(total,fresh);
             if (shortage==Integer.MAX_VALUE) continue;
-            int rank=shortage*6+layout.holes;
+            int trades = layout.trades();
+            int tradePenalty = Math.abs(trades - targetTrade) * 2 + (trades > targetTrade ? 1 : 0);
+            int rank=(shortage*6+layout.holes)*16+tradePenalty;
             if (rank>best) continue;
             if (rank<best) { best=rank; weight=0; }
             weight+=layout.weight;
