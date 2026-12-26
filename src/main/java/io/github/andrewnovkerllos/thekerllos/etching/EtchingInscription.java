@@ -51,8 +51,11 @@ public record EtchingInscription(
 
     public MutableComponent displayName() {
         var entry = InscriptionPool.get(id);
-        if (entry != null) return Component.literal(entry.name()).withStyle(polarity.chatColor);
-        return Component.translatable("inscription.thekerllos." + id + ".name").withStyle(polarity.chatColor);
+        var name = entry == null ? Component.translatable("inscription.thekerllos." + id + ".name")
+                : Component.literal(entry.name());
+        int rank = InscriptionRanks.rank(id);
+        return name.withStyle(polarity.chatColor).append(" ").append(rank == 0
+                ? Component.literal("〔旧〕").withStyle(ChatFormatting.DARK_GRAY) : InscriptionRanks.badge(rank));
     }
 
     public MutableComponent description() {

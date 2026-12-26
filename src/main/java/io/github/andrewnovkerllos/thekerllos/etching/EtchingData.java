@@ -26,7 +26,7 @@ import java.util.List;
  */
 public final class EtchingData {
     public static final String TAG_ROOT = "thekerllos:etching";
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
     public static final int BOARD_SIZE = 16;
     public static final int MIN_SELECT = 2;
     public static final int MAX_SELECT = 4;
@@ -284,14 +284,22 @@ public final class EtchingData {
         return peekAppliedIds(stack).stream().allMatch(id -> EtchingRegistry.get(id) != null);
     }
 
-    private static String[] nextBoard(ItemStack stack, List<String> used, RandomSource random) {
+    private static String[] nextBoard(ItemStack stack, List<String> used, int completed, RandomSource random) {
         CompoundTag root = peekRoot(stack);
         List<String> previous = new ArrayList<>();
         if (root != null) {
             for (Tag tag : root.getList("Previous", Tag.TAG_STRING)) previous.add(tag.getAsString());
         }
-        return InscriptionPool.generate(stack, used, Arrays.asList(peekBoardIds(stack)), previous,
+        String[] board = InscriptionPool.generate(stack, used, Arrays.asList(peekBoardIds(stack)), previous,
                 InscriptionPool.holes(random), random);
+        if (board == null) return null;
+        for (int i = 0; i < board.length; i++) {
+            if (!board[i].isEmpty()) {
+                int rank = InscriptionRanks.roll(completed, random.nextInt(1000));
+                board[i] = InscriptionPool.ranked(board[i], rank);
+            }
+        }
+        return board;
     }
 
     private static void installBoard(CompoundTag root, String[] ids) {
@@ -307,7 +315,7 @@ public final class EtchingData {
         CompoundTag root=peekRoot(stack);
         if (!hasRemainingOpportunities(stack) || !known(stack) || root != null
                 && (root.contains(TAG_BOARD_IDS) || root.getInt(TAG_VERSION)>SCHEMA_VERSION)) return false;
-        String[] ids=nextBoard(stack,peekAppliedIds(stack),random);
+        String[] ids=nextBoard(stack, peekAppliedIds(stack), opportunitiesUsed(stack), random);
         if(ids==null) return false;
         installBoard(getOrCreateRoot(stack),ids);
         return true;
@@ -315,7 +323,7 @@ public final class EtchingData {
 
     public static boolean refreshBoard(ItemStack stack, RandomSource random) {
         if (!hasRemainingOpportunities(stack) || !hasBoard(stack)) return false;
-        String[] ids=nextBoard(stack,peekAppliedIds(stack),random);
+        String[] ids=nextBoard(stack, peekAppliedIds(stack), opportunitiesUsed(stack), random);
         if(ids==null || Arrays.equals(ids,peekBoardIds(stack))) return false;
         CompoundTag root=getOrCreateRoot(stack);
         installBoard(root,ids);
@@ -339,7 +347,7 @@ public final class EtchingData {
         }
         final int nextUsed = opportunitiesUsed(stack) + 1;
         boolean more = nextUsed < EtchingTargets.maxOpportunities(stack);
-        String[] next = more ? nextBoard(stack,merged,random) : null;
+        String[] next = more ? nextBoard(stack, merged, nextUsed, random) : null;
         if (more && next==null) return false;
         final CompoundTag root = getOrCreateRoot(stack);
         root.putInt(TAG_USED, nextUsed);

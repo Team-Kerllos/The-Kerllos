@@ -51,6 +51,11 @@ public final class EtchingTableRenderer implements BlockEntityRenderer<TableEnti
         float t = phase - index;
         int color = FastColor.ARGB32.lerp(t * t * (3 - 2 * t),
                 ManaTooltipText.colorOf(index % phases), ManaTooltipText.colorOf((index + 1) % phases));
+        if (table.getTotalMana() > 0) {
+            var stored = table.getStoredAttribute();
+            color = stored != null ? ManaTooltipText.colorOf(stored.ordinal())
+                    : ClientFourthState.isKnown() ? 0xFFFFFF : 0xA5A5A5;
+        }
         float pulse = (float) Math.cos(phase * 2 * Math.PI);
         poses.pushPose();
         poses.translate(0.5, 6.5 / 16.0, 0.5);

@@ -87,7 +87,7 @@ public final class DomainExpansionManager {
                 domain.visibilityTicks = 0;
                 syncNewObservers(domain);
             }
-            domain.pulseTicks+=100+domain.stats.get("pulse");
+            domain.pulseTicks += Math.max(0, 100 + domain.stats.get("pulse"));
             if (domain.pulseTicks >= EFFECT_PULSE_INTERVAL*100) {
                 domain.pulseTicks -= EFFECT_PULSE_INTERVAL*100;
                 final Player caster = domain.casterUuid == null ? null

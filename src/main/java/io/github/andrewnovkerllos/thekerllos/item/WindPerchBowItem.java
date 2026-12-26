@@ -106,6 +106,10 @@ public final class WindPerchBowItem extends BowItem {
                 && fresh.getPersistentData().getBoolean("thekerllos:launch_bow")){
             fresh.getPersistentData().remove("thekerllos:launch_bow");
             CastStats.from(fresh).launch(fresh,true);
+            if (fresh.isRemoved()) {
+                event.setCanceled(true);
+                return;
+            }
         }
         if (!event.getLevel().isClientSide && event.getEntity() instanceof AbstractArrow arrow
                 && arrow.getPersistentData().getBoolean(LIGHT)) FLIGHT.add(arrow);

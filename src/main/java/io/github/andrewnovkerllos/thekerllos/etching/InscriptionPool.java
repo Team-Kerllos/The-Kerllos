@@ -32,6 +32,9 @@ public final class InscriptionPool {
             "full", "near5", "near8", "skill", "duration", "absorb", "burst", "pauseSec", "vuln", "radius",
             "pulse", "status", "save", "repair", "wear", "direct");
     private static final Map<String,Entry> ENTRIES = new LinkedHashMap<>();
+    private static final Map<String, Entry> RANKED = new HashMap<>();
+    private static final Map<String, String[]> TOKENS = new HashMap<>();
+    private static final Map<String, InscriptionRanks.Definition> PATTERNS = new HashMap<>();
     private static final List<Group> LAYOUTS = new ArrayList<>();
     private static final int[] WEIGHTS = {5,10,20,30,25,10};
 
@@ -42,7 +45,8 @@ public final class InscriptionPool {
     }
 
     static {
-        try (var definitions = reader("inscriptions.json"); var layouts = reader("layouts.txt")) {
+        try (var definitions = reader("inscriptions.json"); var layouts = reader("layouts.txt");
+             var levels = reader("ranks_v4.json")) {
             for (Entry entry : new Gson().fromJson(definitions, Entry[].class)) {
                 if (!entry.id.matches("v3_[a-z_]+") || ENTRIES.put(entry.id, entry) != null
                         || entry.polarity == null || entry.name.isBlank() || entry.description.isBlank()
@@ -54,6 +58,19 @@ public final class InscriptionPool {
                 }
             }
             if (ENTRIES.size() != 72) throw new IllegalStateException("通用刻印数量不符");
+            for (var def : new Gson().fromJson(levels, InscriptionRanks.Definition[].class)) {
+                Entry original = ENTRIES.get(def.id());
+                if (original == null || PATTERNS.put(def.id(), def) != null)
+                    throw new IllegalStateException("重复或未知的刻印等级 " + def.id());
+                var tokens = new String[5];
+                for (int rank = 1; rank <= 5; rank++) {
+                    Entry entry = def.at(original, rank);
+                    RANKED.put(entry.id(), entry);
+                    tokens[rank-1] = entry.id();
+                }
+                TOKENS.put(def.id(), tokens);
+            }
+            if (RANKED.size() != 360) throw new IllegalStateException("刻印等级表不完整");
             // 每行为空缺数、该极性组合的合法布局总数、最多 64 张抽样布局。
             for (String line; (line = layouts.readLine()) != null;) {
                 String[] parts = line.split(" ");
@@ -69,7 +86,17 @@ public final class InscriptionPool {
 
     static Collection<Entry> entries() { return ENTRIES.values(); }
 
-    public static Entry get(String id) { return ENTRIES.get(id); }
+    public static Entry get(String id) {
+        return id != null && id.indexOf('@') >= 0 ? RANKED.get(id) : ENTRIES.get(id);
+    }
+
+    static String describe(String base, Map<String, Integer> values) {
+        return PATTERNS.get(base).describe(values);
+    }
+
+    public static String ranked(String base, int rank) {
+        return TOKENS.get(base)[rank - 1];
+    }
 
     public static List<Entry> forItem(ItemStack item) {
         var key = ForgeRegistries.ITEMS.getKey(item.getItem());
@@ -104,6 +131,9 @@ public final class InscriptionPool {
 
     public static String[] generate(ItemStack item, List<String> used, List<String> last, List<String> previous,
                                     int holes, RandomSource random) {
+        used = used.stream().map(InscriptionRanks::base).toList();
+        last = last.stream().map(InscriptionRanks::base).toList();
+        previous = previous.stream().map(InscriptionRanks::base).toList();
         List<Entry> pool=new ArrayList<>(forItem(item));
         int[] total=new int[3], fresh=new int[3];
         for (Entry entry:pool) {

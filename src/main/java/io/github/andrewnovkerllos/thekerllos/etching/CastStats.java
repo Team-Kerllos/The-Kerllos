@@ -78,8 +78,8 @@ public final class CastStats {
     public int get(String key) { return totals.getInt(key); }
     public double pct(String key) { return get(key)/100.0; }
     public int ticks(String key,int base) { return Math.max(1,(int)Math.round(base*(1+pct(key)))); }
-    public float radius(double base) { return (float)(base*(1+pct("radius"))); }
-    public float skill(float fixed) { return (float)(fixed*(1+pct("skill")+pct("direct"))); }
+    public float radius(double base) { return (float) Math.max(0, base * (1 + pct("radius"))); }
+    public float skill(float fixed) { return (float) Math.max(0, fixed * (1 + pct("skill") + pct("direct"))); }
 
     public void attach(Entity entity) {
         if(this==EMPTY) return;
@@ -99,6 +99,10 @@ public final class CastStats {
         if(this==EMPTY) return;
         attach(shot);
         double speed=1+pct("velocity");
+        if (speed <= 0) {
+            shot.discard();
+            return;
+        }
         if(speed==1) return;
         shot.setDeltaMovement(shot.getDeltaMovement().scale(speed));
         if(vanillaBow && shot instanceof AbstractArrow arrow) arrow.setBaseDamage(arrow.getBaseDamage()/speed);
@@ -112,7 +116,7 @@ public final class CastStats {
         if(distance<64)bonus+=pct("near8");
         if(distance<25)bonus+=pct("near5");
         if(target instanceof LivingEntity victim && victim.getHealth()>=victim.getMaxHealth()-0.01F)bonus+=pct("full");
-        return (float)(fixed*(1+bonus));
+        return (float) Math.max(0, fixed * (1 + bonus));
     }
 
     public boolean canPayLife(Player player) { return get("hpCost")==0 || player.getHealth()>get("hpCost"); }
@@ -124,7 +128,7 @@ public final class CastStats {
         if(get("hpCost")>0)player.setHealth(player.getHealth()-get("hpCost"));
         if(get("refund")>0 && paid>0){
             var tag=ManaStorage.playerTag(player);
-            ManaStorage.set(tag,attr,ManaStorage.get(tag,attr)+(int)Math.floor(paid*pct("refund")));
+            ManaStorage.set(tag,attr,ManaStorage.get(tag,attr)+(int)((long) paid * get("refund") / 100));
         }
         if(get("heal")>0 && now>=data.getLong(TIMER+"heal")){
             player.heal(get("heal"));
@@ -166,6 +170,7 @@ public final class CastStats {
         if(EquipmentManaRegistry.costOf(held).map(c->c.attribute()==attr).orElse(false))pct+=of(held).get("regen");
         String carry=TIMER+"carry"+attr.id();
         if(pct==0)return amount;
+        if (pct <= -100) return 0;
         long scaled=(long)amount*(100+pct)+tag.getInt(carry);
         tag.putInt(carry,(int)(scaled%100));
         return (int)Math.min(Integer.MAX_VALUE,scaled/100);
@@ -188,7 +193,7 @@ public final class CastStats {
             int current=ManaStorage.get(ManaStorage.peekPlayerTag(player),attr);
             if(current-20<ManaStorage.playerMin())return;
             ManaStorage.set(ManaStorage.playerTag(player),attr,current-20);
-            stack.setDamageValue(stack.getDamageValue()-1);
+            stack.setDamageValue(Math.max(0, stack.getDamageValue() - of(stack).get("repair")));
             ManaSyncService.sendIfChanged(player);
         });
     }

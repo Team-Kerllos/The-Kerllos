@@ -4,8 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import com.mojang.datafixers.util.Either;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
-import io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription;
-import io.github.andrewnovkerllos.thekerllos.etching.EtchingRegistry;
+import io.github.andrewnovkerllos.thekerllos.etching.InscriptionRanks;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
 import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
 import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
@@ -35,13 +34,15 @@ public final class ManaTooltip {
 
     @SubscribeEvent
     public static void onItemTooltip(final ItemTooltipEvent event) {
+        boolean showInscriptions = Screen.hasControlDown();
+        boolean showSkills = Screen.hasShiftDown() && !showInscriptions;
         if (event.getItemStack().is(TheKerllos.KERLLOS_BLADE.get())) {
-            event.getToolTip().add(Screen.hasShiftDown()
+            event.getToolTip().add(showSkills
                     ? Component.translatable("tooltip.thekerllos.ice_blade.effect").withStyle(ChatFormatting.AQUA)
                     : Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
         }
         if (event.getItemStack().is(TheKerllos.VOID_BLADE.get())) {
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 for (String line : new String[]{"ability", "mark", "cast", "drain", "finish"}) {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.void_blade." + line)
                             .withStyle(style -> style.withColor(0xADA7F7)));
@@ -55,7 +56,7 @@ public final class ManaTooltip {
             var key = ActiveSkillKey.KEY.getTranslatedKeyMessage();
             event.getToolTip().add(Component.translatable("tooltip.thekerllos.usurper.controls", key)
                     .withStyle(style -> style.withColor(0xADA7F7)));
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 for (String line : new String[]{"shot", "mark", "second", "third", "fourth", "cast", "stun", "fragile", "bonus"}) {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.usurper." + line)
                             .withStyle(style -> style.withColor(0xADA7F7)));
@@ -65,7 +66,7 @@ public final class ManaTooltip {
             }
         }
         if (event.getItemStack().is(TheKerllos.REAPER.get())) {
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 for (String line : new String[]{"two_handed", "passive", "cast", "pull", "explode", "toll"}) {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.reaper." + line)
                             .withStyle(style -> style.withColor(0xADA7F7)));
@@ -79,7 +80,7 @@ public final class ManaTooltip {
         if (fate || event.getItemStack().is(TheKerllos.WIND_PERCH_BOW.get())) {
             String prefix = fate ? "tooltip.thekerllos.fate_crossbow." : "tooltip.thekerllos.wind_perch_bow.";
             Component key = ActiveSkillKey.KEY.getTranslatedKeyMessage();
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 String[] lines = fate ? new String[]{"load", "arrow", "cast", "damage", "kill", "hit", "miss"}
                         : new String[]{"speed", "arrow", "cast", "capture"};
                 for (String line : lines) {
@@ -98,7 +99,7 @@ public final class ManaTooltip {
         if (event.getItemStack().is(TheKerllos.TIDAL_OATH.get())) {
             event.getToolTip().add(Math.min(1, event.getToolTip().size()), Component.translatable("tooltip.thekerllos.tidal_oath.layers",
                     TidalOathItem.layers(event.getItemStack())).withStyle(style -> style.withColor(0x22E2A2)));
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 for (String line : new String[]{"passive", "bonus", "cast", "wave", "throw", "drop"}) {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.tidal_oath." + line)
                             .withStyle(style -> style.withColor(0x79EBCD)));
@@ -117,7 +118,7 @@ public final class ManaTooltip {
                             .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
                             .append(Component.translatable("tooltip.thekerllos.day_night_cycle.moon", moon)
                                     .withStyle(style -> style.withColor(0x7DAEEB))));
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.passive_day")
                         .withStyle(style -> style.withColor(0xFCE49E)));
                 event.getToolTip().add(Component.translatable("tooltip.thekerllos.day_night_cycle.passive_night")
@@ -136,13 +137,13 @@ public final class ManaTooltip {
             }
         }
         if (event.getItemStack().is(TheKerllos.HEART_OF_ANCIENT_PLANTS.get())) {
-            event.getToolTip().add(Screen.hasShiftDown()
+            event.getToolTip().add(showSkills
                     ? Component.translatable("tooltip.thekerllos.heart_of_ancient_plants.effect")
                             .withStyle(style -> style.withColor(0x79EBCD))
                     : Component.translatable("tooltip.thekerllos.ice_blade.shift").withStyle(ChatFormatting.GRAY));
         }
         if (event.getItemStack().is(TheKerllos.CRUMB_PIE.get())) {
-            if (Screen.hasShiftDown()) {
+            if (showSkills) {
                 for (String line : new String[]{"food", "pulse", "fragile", "repair"}) {
                     event.getToolTip().add(Component.translatable("tooltip.thekerllos.xie_pie." + line)
                             .withStyle(style -> style.withColor(0x79EBCD)));
@@ -152,7 +153,7 @@ public final class ManaTooltip {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
-        if (Screen.hasShiftDown()) {
+        if (showSkills) {
             EquipmentManaRegistry.costOf(event.getItemStack()).ifPresent(cost -> {
                 final var snapshot = ClientManaState.snapshot();
                 if (snapshot == null) return;
@@ -193,19 +194,14 @@ public final class ManaTooltip {
             final int maxOpp = EtchingTargets.maxOpportunities(event.getItemStack());
             final String stage = EtchingData.stageLabel(used, maxOpp);
             if (!stage.isEmpty()) {
-                if (Screen.hasShiftDown() || Screen.hasControlDown()) {
+                if (showInscriptions) {
                     event.getToolTip().add(Component.translatable(
                             "tooltip.thekerllos.etching.header", stage, used, maxOpp, etchedIds.size())
                             .withStyle(ChatFormatting.GOLD));
                     appendNetChanges(event.getToolTip(), etchedIds);
-                    for (final String id : etchedIds) {
-                        final EtchingInscription ins = EtchingRegistry.get(id);
-                        if (ins != null) {
-                            event.getToolTip().add(Component.literal("· ").withStyle(ChatFormatting.DARK_GRAY)
-                                    .append(ins.displayName())
-                                    .append(Component.literal(" — ").withStyle(ChatFormatting.DARK_GRAY))
-                                    .append(ins.description()));
-                        }
+                    for (var group : InscriptionRanks.groups(etchedIds)) {
+                        event.getToolTip().add(Component.literal("· ").withStyle(ChatFormatting.DARK_GRAY)
+                                .append(group.line()));
                     }
                 } else {
                     event.getToolTip().add(Component.translatable(
@@ -296,7 +292,7 @@ public final class ManaTooltip {
                 case "pauseSec" -> "停回";
                 case "vuln" -> "易伤";
                 case "radius" -> "半径";
-                case "pulse" -> "间隔";
+                case "pulse" -> "频率";
                 case "status" -> "状态";
                 case "save" -> "节耐";
                 case "repair" -> "修复";

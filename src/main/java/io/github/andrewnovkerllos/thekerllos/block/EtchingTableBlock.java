@@ -924,6 +924,10 @@ public class EtchingTableBlock extends BaseEntityBlock {
             final CompoundTag tag = new CompoundTag();
             tag.putInt(TAG_LEFT_MANA, leftMana);
             tag.putInt(TAG_RIGHT_MANA, rightMana);
+            tag.putInt(TAG_MANA_CAPACITY, manaCapacity);
+            // 区块更新会被所有观察者接收，只公开普通三系，隐藏属性不写 ID。
+            ManaAttribute attr = getStoredAttribute();
+            if (attr != null && attr != ManaAttribute.MANA4) tag.putString(TAG_MANA_TYPE, attr.id());
             return tag;
         }
 

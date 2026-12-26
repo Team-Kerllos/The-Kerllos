@@ -95,7 +95,7 @@ public final class TidalWave extends Projectile {
                 for (int i = 0; i < 8; i++) {
                     double side = (random.nextDouble() * 2 - 1) * extent();
                     level().addParticle(ParticleTypes.SPLASH, getX() + side * forward.z,
-                            getY() + heightAt(tickCount) * (0.97 - 0.12 * side * side / (extent() * extent())), getZ() - side * forward.x,
+                            getY() + heightAt(tickCount) * (0.97 - 0.12 * side * side / Math.max(0.0001F, extent() * extent())), getZ() - side * forward.x,
                             forward.x * 0.1, 0.07, forward.z * 0.1);
                 }
             }

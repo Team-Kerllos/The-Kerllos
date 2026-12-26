@@ -21,6 +21,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.Variant;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
+import io.github.andrewnovkerllos.thekerllos.etching.InscriptionRanks;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingInscription;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.FourthState;
@@ -262,6 +263,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         // 中央 4×4 按钮区：显示极性图标（金+、银-、淡蓝%），按四邻域连通规则选路。
         final Button[] buttons = new Button[TableEntity.BUTTON_COUNT];
         final UIElement[] iconOverlays = new UIElement[TableEntity.BUTTON_COUNT];
+        final Label[] badges = new Label[TableEntity.BUTTON_COUNT];
         for (int i = 0; i < TableEntity.BUTTON_COUNT; i++) {
             final int index = i;
             final int row = i / 4;
@@ -283,6 +285,13 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             icon.getStyle().backgroundTexture(TRANSPARENT);
             icon.setVisible(false);
             btn.addChild(icon);
+            Label badge = new Label();
+            badge.textStyle(style -> style.fontSize(6F).textShadow(true)
+                    .adaptiveWidth(true).adaptiveHeight(true));
+            badge.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(12).top(1));
+            badge.setVisible(false);
+            btn.addChild(badge);
+            badges[i] = badge;
             btn.setOnServerClick(event -> {
                 if (table.isRemoved() || !(player instanceof ServerPlayer serverPlayer)) {
                     return;
@@ -379,7 +388,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
         };
 
         final Runnable refreshView = () -> updateAllViews(
-                leftBar, rightBar, buttons, iconOverlays, links, refreshBtn, confirmBtn,
+                leftBar, rightBar, buttons, iconOverlays, badges, links, refreshBtn, confirmBtn,
                 barState[0], barState[1], barState[2],
                 decodeManaType(barState[3]), barState[4] == 1,
                 maskHolder[0], snapHolder[0], isRemote);
@@ -445,7 +454,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
     }
 
     private static void updateAllViews(ManaBarView leftBar, ManaBarView rightBar,
-                                       Button[] buttons, UIElement[] iconOverlays, List<LinkView> links,
+                                       Button[] buttons, UIElement[] iconOverlays, Label[] badges, List<LinkView> links,
                                        Button refreshBtn, Button confirmBtn,
                                        int leftMana, int rightMana, int manaCapacity,
                                        @Nullable ManaAttribute manaAttr, boolean fourthKnown,
@@ -465,6 +474,9 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
             final UIElement icon = iconOverlays[i];
             if (isRemote) btn.setVisible(!activeBoard || ins != null);
             applyGridButtonVisual(btn, pressed, ins != null);
+            int rank = InscriptionRanks.rank(id);
+            badges[i].setVisible(rank > 0);
+            if (rank > 0) badges[i].setText(InscriptionRanks.badge(rank));
             if (ins != null) {
                 icon.getStyle().backgroundTexture(iconForPolarity(ins.polarity()));
                 icon.setVisible(true);
@@ -549,6 +561,8 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                     .withStyle(validSel ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
             if (validSel) {
                 final MutableComponent names = Component.empty();
+                var preview = new ArrayList<>(java.util.Arrays.asList(snap.appliedIds()));
+                var selected = new java.util.HashSet<String>();
                 boolean first = true;
                 for (int i = 0; i < EtchingData.BOARD_SIZE; i++) {
                     if ((mask & (1 << i)) != 0) {
@@ -556,12 +570,19 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                         if (ins != null) {
                             if (!first) names.append(Component.literal("、").withStyle(ChatFormatting.DARK_GRAY));
                             names.append(ins.displayName());
+                            preview.add(ins.id());
+                            selected.add(InscriptionRanks.base(ins.id()));
                             first = false;
                         }
                     }
                 }
                 confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_preview", names)
                         .withStyle(ChatFormatting.GRAY));
+                for (var group : InscriptionRanks.groups(preview)) {
+                    if (group.members().size() > 1 && selected.contains(group.base())) {
+                        confirmTips.add(Component.literal("→ ").append(group.line()));
+                    }
+                }
                 confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_cost",
                         grassCost, manaCost).withStyle(ChatFormatting.GRAY));
                 if (snap.leftGrassCount() < grassCost) {

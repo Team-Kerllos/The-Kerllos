@@ -2,6 +2,9 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
+import io.github.andrewnovkerllos.thekerllos.etching.InscriptionRanks;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingRuntimeEvents;
+import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity;
 import io.github.andrewnovkerllos.thekerllos.etching.InscriptionPool;
 import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
 
@@ -67,6 +70,56 @@ public final class DemoRegistryGameTests {
         return stack;
     }
 
+    @GameTest(template = "tiny", timeoutTicks = 40)
+    public static void rankedEtchingAndManaSync(GameTestHelper helper) {
+        int[][] expected = {{600,260,100,35,5}, {480,290,150,65,15},
+                {380,290,190,100,40}, {320,270,210,130,70}};
+        for (int stage = 0; stage < 4; stage++) {
+            int[] counts = new int[5];
+            for (int ticket = 0; ticket < 1000; ticket++) counts[InscriptionRanks.roll(stage, ticket)-1]++;
+            helper.assertTrue(java.util.Arrays.equals(counts, expected[stage]), "各阶段分布必须精确匹配");
+        }
+        String one = InscriptionPool.ranked("v3_sharp", 1);
+        String four = InscriptionPool.ranked("v3_sharp", 4);
+        String five = InscriptionPool.ranked("v3_sharp", 5);
+        String crush = InscriptionPool.ranked("v3_crush", 3);
+        var group = InscriptionRanks.groups(java.util.List.of(one, one)).get(0);
+        helper.assertTrue(group.level() == 2 && group.line().getString().contains("Ⅱ")
+                && group.line().getString().contains("+20%"), "同级叠加必须用两枚Ⅰ的实值");
+        helper.assertTrue(InscriptionRanks.groups(java.util.List.of(four, five)).get(0).line()
+                .getString().contains("Ⅸ") && InscriptionRanks.numeral(10).equals("Ⅹ"), "罗马等级显示异常");
+        var sample = etchedSample(TheKerllos.KERLLOS_BLADE.get(), five, five, one, crush, crush);
+        var groups = InscriptionRanks.groups(EtchingData.peekAppliedIds(sample));
+        helper.assertTrue(groups.size() == 2 && groups.get(0).line().getString().contains("11")
+                && groups.get(0).totals().get("melee") == 66 && groups.get(1).level() == 6
+                && CastStats.of(sample).get("melee") == 162 && CastStats.of(sample).get("attack") == -52,
+                "叠加显示与双参数实值必须匹配");
+        var legacy = etchedSample(TheKerllos.KERLLOS_BLADE.get(), "v3_sharp", one, "blood_barter");
+        helper.assertTrue(InscriptionRanks.groups(EtchingData.peekAppliedIds(legacy)).size() == 3
+                && CastStats.of(legacy).get("melee") == 18 && CastStats.of(legacy).get("hpCost") == 0,
+                "旧刻印保留原值且分开显示");
+        var wear = etchedSample(TheKerllos.KERLLOS_BLADE.get(), InscriptionPool.ranked("v3_brittle", 5),
+                InscriptionPool.ranked("v3_glass", 5));
+        int damage = EtchingRuntimeEvents.adjustDurabilityDamage(wear, 100, net.minecraft.util.RandomSource.create(435));
+        helper.assertTrue(damage > 200 && damage < 300, "145% 额外磨损应包含整点和不足整点的部分");
+
+        var state = TheKerllos.FOUR_PHASE_ETCHING_TABLE.get().defaultBlockState();
+        var server = new TableEntity(BlockPos.ZERO, state);
+        var client = new TableEntity(BlockPos.ZERO, state);
+        for (var attr : ManaAttribute.values()) {
+            helper.assertTrue(server.injectMana(attr, 2000) == 2000, "两槽充满");
+            var tag = server.getUpdateTag();
+            client.load(tag);
+            helper.assertTrue(!tag.contains("Items") && client.getTotalMana() == 2000
+                    && client.getStoredAttribute() == (attr == ManaAttribute.MANA4 ? null : attr),
+                    "关窗后普通属性保色，隐藏属性不能出现在公开同步中");
+            server.consumeTableMana(2000);
+            client.load(server.getUpdateTag());
+            helper.assertTrue(client.getStoredAttribute() == null && client.getTotalMana() == 0, "耗尽清色");
+        }
+        helper.succeed();
+    }
+
     private static void verifyEtchingPool(GameTestHelper helper) {
         var sword = etchedSample(TheKerllos.DAY_NIGHT_CYCLE.get(), "v3_fury", "v3_flurry", "v3_swift");
         helper.assertTrue(Math.abs(io.github.andrewnovkerllos.thekerllos.etching.EtchingProfile.of(sword)
@@ -102,7 +155,18 @@ public final class DemoRegistryGameTests {
             var pool = InscriptionPool.forItem(weapon);
             helper.assertTrue(pool.size() == sizes[w], "能力过滤错误 " + weapon);
             for (var entry : pool) {
-                all.add(entry.id());
+                if (all.add(entry.id())) {
+                    for (int rank = 1; rank <= 5; rank++) {
+                        var token = InscriptionPool.ranked(entry.id(), rank);
+                        var ranked = InscriptionPool.get(token);
+                        var copy = etchedSample(weapon.getItem(), token);
+                        var restored = ItemStack.of(copy.save(new net.minecraft.nbt.CompoundTag()));
+                        helper.assertTrue(InscriptionRanks.rank(token) == rank && !ranked.description().contains("{"),
+                                "等级或描述异常 " + token);
+                        ranked.values().forEach((k, v) -> helper.assertTrue(CastStats.of(restored).get(k) == v,
+                                "等级实值读档错误 " + token));
+                    }
+                }
                 var sample = weapon.copy();
                 var root = sample.getOrCreateTagElement(EtchingData.TAG_ROOT);
                 var list = new net.minecraft.nbt.ListTag();
@@ -453,6 +517,10 @@ public final class DemoRegistryGameTests {
         final String[] initialBoard = io.github.andrewnovkerllos.thekerllos.etching.EtchingData.peekBoardIds(table.getTargetStack());
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.etching.EtchingData.hasBoard(table.getTargetStack()),
                 "放入古植之心后必须立即生成 16 格通用刻印棋盘");
+        var menu = EtchingData.ClientSnapshot.decode(EtchingData.encodeClientSnapshot(table.getTargetStack(), 0, false));
+        helper.assertTrue(java.util.Arrays.equals(initialBoard, menu.boardIds())
+                && java.util.Arrays.stream(initialBoard).allMatch(id -> id.isEmpty() || InscriptionRanks.rank(id) > 0),
+                "每枚新刻印有级别且菜单同步无损");
         final var removedHeart = table.getItems().extractItem(1, 1, false);
         table.getItems().setStackInSlot(1, removedHeart);
         helper.assertTrue(java.util.Arrays.equals(initialBoard,

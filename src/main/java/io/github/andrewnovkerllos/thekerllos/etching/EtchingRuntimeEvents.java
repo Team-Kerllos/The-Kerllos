@@ -116,12 +116,14 @@ public final class EtchingRuntimeEvents {
                 }
             }
         } else {
-            final double extraChance = -chance;
-            for (int i = 0; i < amount; i++) {
-                if (random.nextDouble() < extraChance) {
-                    adjusted++;
-                }
+            // 合计超过 100% 的额外磨损，先结算整数部分，余数按每点原始损耗独立掷一次。
+            int whole = (int) Math.floor(-chance);
+            double remainder = -chance - whole;
+            long total = (long) amount * (whole + 1L);
+            for (int i = 0; i < amount && remainder > 0; i++) {
+                if (random.nextDouble() < remainder) total++;
             }
+            return (int) Math.min(Integer.MAX_VALUE, total);
         }
         return Math.max(0, adjusted);
     }
@@ -193,7 +195,7 @@ public final class EtchingRuntimeEvents {
             amount *= (float)(defProfile.damageTakenMultiplier()+CastStats.vulnerable(victim));
         }
 
-        event.setAmount(amount);
+        event.setAmount(Math.max(0F, amount));
     }
 
     @SubscribeEvent

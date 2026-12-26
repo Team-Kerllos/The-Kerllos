@@ -66,6 +66,10 @@ public final class EtchingRegistry {
         register(new EtchingInscription("razor_glass", Polarity.TRADEOFF,
                 0.20, 0.0, 0.0, -0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0));
         for (var entry : InscriptionPool.entries()) {
+            for (int rank = 1; rank <= 5; rank++) {
+                String id = InscriptionPool.ranked(entry.id(), rank);
+                BY_ID.put(id, new EtchingInscription(id, entry.polarity(), 0,0,0,0,0,0,0,0,0,0));
+            }
             register(new EtchingInscription(entry.id(), entry.polarity(), 0,0,0,0,0,0,0,0,0,0));
         }
     }
@@ -84,7 +88,7 @@ public final class EtchingRegistry {
     }
 
     public static List<EtchingInscription> all() {
-        return List.copyOf(BY_ID.values());
+        return BY_ID.values().stream().filter(ins -> ins.id().indexOf('@') < 0).toList();
     }
 
     public static List<EtchingInscription> byPolarity(final Polarity polarity) {
