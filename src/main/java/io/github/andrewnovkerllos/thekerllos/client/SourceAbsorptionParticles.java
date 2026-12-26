@@ -87,6 +87,11 @@ public final class SourceAbsorptionParticles {
                     }
                     return particle;
                 });
+        event.registerSpriteSet(TheKerllos.ETCHING_BEAM.get(),
+                sprites -> {
+                    EtchingCrystalBeams.bindSprites(sprites);
+                    return (options, level, x, y, z, vx, vy, vz) -> null;
+                });
     }
 
     /** 单个向目标点汇聚的粒子。 */

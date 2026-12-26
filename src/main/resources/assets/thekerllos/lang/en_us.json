@@ -76,6 +76,7 @@
   "item.thekerllos.disorder_pearl": "Disorder Pearl",
   "entity.thekerllos.thrown_disorder_pearl": "Thrown Disorder Pearl",
   "block.thekerllos.mana_gathering_crystal": "Mana-Gathering Crystal",
+  "block.thekerllos.etching_pedestal": "Etching Pedestal",
   "tooltip.thekerllos.disorder_star.use": "Right-click to freely obtain 1 Disorder Pearl (60s cooldown).",
   "tooltip.thekerllos.disorder_pearl.effect": "Teleports on impact like an Ender Pearl, then returns you to your starting position after 5s.",
   "jei.thekerllos.disorder_crystal": "Player kills have a bonus chance to drop 1: Enderman 1%, Blaze 1.5%, Wither Skeleton 2.5%, Phantom 4%, Witch 5%, Evoker 15% (scaled by Looting).",

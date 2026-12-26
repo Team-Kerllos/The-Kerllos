@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.block;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.etching.EtchingCrystalLinkManager;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingData;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingTargets;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
@@ -16,6 +17,7 @@ import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -37,20 +39,28 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 三相与四相蚀刻台方块。
@@ -112,7 +122,18 @@ public class EtchingTableBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide && !state.is(oldState.getBlock())
+                && level instanceof ServerLevel serverLevel
+                && level.getBlockEntity(pos) instanceof TableEntity table) {
+            EtchingCrystalLinkManager.reconcileTable(serverLevel, pos, table);
+        }
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        List<BlockPos> freedCrystals = List.of();
         if (!state.is(newState.getBlock())
                 && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof TableEntity table) {
@@ -124,8 +145,38 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     spawnUnconditionalDrop(level, pos, stack);
                 }
             }
+            table.unbindTank();
+            freedCrystals = table.getLinkedCrystalsSnapshot();
+            table.applyLinkedCrystals(List.of());
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+        if (!freedCrystals.isEmpty() && level instanceof ServerLevel serverLevel) {
+            EtchingCrystalLinkManager.releaseCrystalsAfterTableRemoval(serverLevel, pos, freedCrystals);
+        }
+    }
+
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        final List<ItemStack> drops = super.getDrops(state, params);
+        final BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (be instanceof TableEntity table) {
+            // 拆台解除全部聚魔水晶链接后，仅保留基础容量 2000（单侧 1000）以内的余额；超额储魔直接消失，空台不写冗余 NBT。
+            final int retained = Math.min(table.getTotalMana(), TableEntity.DEFAULT_MANA_CAPACITY * 2);
+            final ManaAttribute attr = table.getStoredAttribute();
+            if (retained > 0 && attr != null) {
+                final int left = Math.min(retained, TableEntity.DEFAULT_MANA_CAPACITY);
+                final int right = retained - left;
+                for (final ItemStack drop : drops) {
+                    if (drop.is(asItem())) {
+                        final CompoundTag beTag = drop.getOrCreateTagElement("BlockEntityTag");
+                        beTag.putInt("LeftMana", left);
+                        beTag.putInt("RightMana", right);
+                        beTag.putString("ManaType", attr.id());
+                    }
+                }
+            }
+        }
+        return drops;
     }
 
     public static void spawnUnconditionalDrop(Level level, BlockPos pos, ItemStack stack) {
@@ -147,10 +198,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                   BlockEntityType<T> type) {
-        if (level.isClientSide) {
-            return null;
-        }
-        return createTickerHelper(type, TheKerllos.ETCHING_TABLE_BE.get(), TableEntity::serverTick);
+        return createTickerHelper(type, TheKerllos.ETCHING_TABLE_BE.get(),
+                level.isClientSide ? TableEntity::clientTick : TableEntity::serverTick);
     }
 
     /** 判断给定位置的方块实体是否为可供蚀刻台绑定的外部魔力储罐。 */
@@ -201,8 +250,10 @@ public class EtchingTableBlock extends BaseEntityBlock {
         public static final int BUTTON_COUNT = 16;
         public static final int BUTTON_MASK_ALL = (1 << BUTTON_COUNT) - 1;
         public static final int DEFAULT_MANA_CAPACITY = 1000;
-        public static final int TANK_TRANSFER_INTERVAL = 10;
-        public static final int TANK_TRANSFER_RATE = 25;
+        public static final int TANK_TRANSFER_INTERVAL = 20;
+        public static final int EVENT_IMPORT_BOOST = 1;
+        public static final int EVENT_REFRESH_PULSE = 2;
+        public static final int EVENT_CONFIRM_CONVERGE = 3;
 
         private static final String TAG_ITEMS = "Items";
         private static final String TAG_BUTTON_MASK = "ButtonMask";
@@ -211,6 +262,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
         private static final String TAG_MANA_CAPACITY = "ManaCapacity";
         private static final String TAG_BOUND_TANK = "BoundTank";
         private static final String TAG_MANA_TYPE = "ManaType";
+        private static final String TAG_LINKED_CRYSTALS = "LinkedCrystals";
 
         private boolean suppressingSlotCallback;
 
@@ -239,6 +291,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 }
                 if (slot == SLOT_TARGET) {
                     onTargetSlotChanged();
+                } else if (slot == SLOT_LEFT && level != null && !level.isClientSide) {
+                    tickLeftSlotFuel();
                 }
             }
         };
@@ -316,9 +370,83 @@ public class EtchingTableBlock extends BaseEntityBlock {
         private ManaAttribute storedAttribute;
         @Nullable
         private BlockPos boundTankPos;
+        private final List<BlockPos> linkedCrystals = new ArrayList<>();
+        private boolean pendingLoadReconcile;
+        private long clientBeamBoostUntil = Long.MIN_VALUE;
 
         public TableEntity(BlockPos pos, BlockState state) {
             super(TheKerllos.ETCHING_TABLE_BE.get(), pos, state);
+        }
+
+        public List<BlockPos> getLinkedCrystalsSnapshot() {
+            return Collections.unmodifiableList(new ArrayList<>(linkedCrystals));
+        }
+
+        public int getLinkedCrystalCount() {
+            return linkedCrystals.size();
+        }
+
+        public boolean hasLinkedCrystal(final BlockPos crystalPos) {
+            return linkedCrystals.contains(crystalPos);
+        }
+
+        public boolean hasLinkedCrystalInColumn(final int x, final int z) {
+            for (final BlockPos p : linkedCrystals) {
+                if (p.getX() == x && p.getZ() == z) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** 由链接管理器统一更新已绑定的聚魔水晶集合，同步重算容量并在缩容时静默截断超额储魔。 */
+        public void applyLinkedCrystals(final List<BlockPos> nextCrystals) {
+            final int newSideCap = EtchingCrystalLinkManager.sideCapacityForCount(nextCrystals.size());
+            final boolean listChanged = !linkedCrystals.equals(nextCrystals);
+            final boolean capChanged = newSideCap != manaCapacity;
+            if (!listChanged && !capChanged) {
+                return;
+            }
+            linkedCrystals.clear();
+            for (final BlockPos p : nextCrystals) {
+                linkedCrystals.add(p.immutable());
+            }
+            manaCapacity = newSideCap;
+            final int totalBefore = getTotalMana();
+            final int totalAfter = Math.min(totalBefore, manaCapacity * 2);
+            if (totalAfter < totalBefore || leftMana > manaCapacity || rightMana > manaCapacity) {
+                leftMana = Math.min(totalAfter, manaCapacity);
+                rightMana = Math.max(0, totalAfter - leftMana);
+                if (getTotalMana() <= 0) {
+                    storedAttribute = null;
+                }
+            }
+            setChanged();
+            sendUpdate();
+        }
+
+        public boolean isClientBeamBoosting(final long gameTime) {
+            return gameTime <= clientBeamBoostUntil;
+        }
+
+        @Override
+        public boolean triggerEvent(final int id, final int type) {
+            if (id == EVENT_IMPORT_BOOST) {
+                if (level != null && level.isClientSide) {
+                    clientBeamBoostUntil = level.getGameTime() + 20L;
+                }
+                return true;
+            }
+            if (id == EVENT_REFRESH_PULSE || id == EVENT_CONFIRM_CONVERGE) {
+                if (level != null && level.isClientSide) {
+                    final boolean converge = id == EVENT_CONFIRM_CONVERGE;
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                            io.github.andrewnovkerllos.thekerllos.client.EtchingCrystalBeams.triggerPulse(
+                                    level, worldPosition, this, converge));
+                }
+                return true;
+            }
+            return super.triggerEvent(id, type);
         }
 
         @Nullable
@@ -370,6 +498,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 storedAttribute = incoming;
                 setChanged();
                 sendUpdate();
+                if (level != null && !level.isClientSide && !linkedCrystals.isEmpty()) {
+                    level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_IMPORT_BOOST, 0);
+                }
             }
             return added;
         }
@@ -468,6 +599,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
             setChanged();
             level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
                     SoundSource.BLOCKS, 0.7F, 1.15F);
+            if (!linkedCrystals.isEmpty()) {
+                level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_REFRESH_PULSE, 0);
+            }
             return true;
         }
 
@@ -503,6 +637,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
             setChanged();
             level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE,
                     SoundSource.BLOCKS, 0.85F, 1.05F);
+            if (!linkedCrystals.isEmpty()) {
+                level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_CONFIRM_CONVERGE, 0);
+            }
             return true;
         }
 
@@ -660,12 +797,15 @@ public class EtchingTableBlock extends BaseEntityBlock {
 
         public void bindTank(final BlockPos tankPos) {
             final BlockPos immutable = tankPos.immutable();
-            if (immutable.equals(boundTankPos)) {
-                return;
-            }
+            final boolean changed = !immutable.equals(boundTankPos);
             boundTankPos = immutable;
-            setChanged();
-            sendUpdate();
+            if (changed) {
+                setChanged();
+                sendUpdate();
+            }
+            if (level != null && !level.isClientSide) {
+                tickBoundTankTransfer();
+            }
         }
 
         public void unbindTank() {
@@ -695,13 +835,25 @@ public class EtchingTableBlock extends BaseEntityBlock {
             if (level.isClientSide) {
                 return;
             }
+            if (table.pendingLoadReconcile && level instanceof ServerLevel serverLevel) {
+                table.pendingLoadReconcile = false;
+                EtchingCrystalLinkManager.reconcileTable(serverLevel, pos, table);
+            }
             table.tickLeftSlotFuel();
             if (level.getGameTime() % TANK_TRANSFER_INTERVAL == 0L) {
                 table.tickBoundTankTransfer();
             }
         }
 
-        /** 左槽放入供能物时，校验单属性排他（异种或混种冲突拒绝输入）并抽魔至双无色魔力槽。 */
+        public static void clientTick(Level level, BlockPos pos, BlockState state, TableEntity table) {
+            if (!level.isClientSide || table.isRemoved() || table.linkedCrystals.isEmpty()) {
+                return;
+            }
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                    io.github.andrewnovkerllos.thekerllos.client.EtchingCrystalBeams.tick(level, pos, table));
+        }
+
+        /** 左槽放入供能物时，校验单属性排他（异种或混种冲突拒绝输入）并按件批量抽魔至双无色魔力槽（满则停、保留余量）。 */
         public void tickLeftSlotFuel() {
             if (isRemoved()) {
                 return;
@@ -710,7 +862,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
             if (left.isEmpty() || !isLeftSlotFuel(left)) {
                 return;
             }
-            // 扫描该供能物携带的所有正值魔力属性，检测冲突或不支持属性。
             final CompoundTag manaTag = ManaStorage.peekItemTag(left);
             ManaAttribute singleAttr = null;
             int attrCount = 0;
@@ -729,7 +880,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     }
                 }
                 if (attrCount > 1) {
-                    // 单件混杂多种魔力同时强行注入：拒绝输入。
                     return;
                 }
             } else {
@@ -746,51 +896,74 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != singleAttr)) {
                 return;
             }
-            final int free = getFreeManaCapacity();
+            int free = getFreeManaCapacity();
             if (free <= 0) {
                 return;
             }
-            if (singleAttr == ManaAttribute.MANA1) {
-                if (left.getCount() == 1) {
-                    final int drained = SourceCarrier.drainOne(left, free);
-                    if (drained > 0) {
-                        if (injectMana(ManaAttribute.MANA1, drained) < 0) return;
-                        items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
-                    }
-                } else if (free >= availableForSingle) {
-                    final ItemStack one = left.split(1);
-                    final int drained = SourceCarrier.drainOne(one, free);
-                    if (drained > 0) {
-                        if (injectMana(ManaAttribute.MANA1, drained) < 0) return;
-                        if (!one.isEmpty()) {
+            suppressingSlotCallback = true;
+            try {
+                if (singleAttr == ManaAttribute.MANA1) {
+                    // 整堆按件批量吸收，直至余量不足整件（若只剩 1 件则支持部分抽取）。
+                    while (!left.isEmpty() && free > 0) {
+                        if (left.getCount() == 1) {
+                            final int drained = SourceCarrier.drainOne(left, free);
+                            if (drained <= 0 || injectMana(ManaAttribute.MANA1, drained) < 0) {
+                                break;
+                            }
+                            free -= drained;
+                            break;
+                        }
+                        if (free < availableForSingle) {
+                            break;
+                        }
+                        final ItemStack one = left.split(1);
+                        final int drained = SourceCarrier.drainOne(one, free);
+                        if (drained <= 0 || injectMana(ManaAttribute.MANA1, drained) < 0) {
+                            left.grow(1);
+                            break;
+                        }
+                        free -= drained;
+                        if (!one.isEmpty() && level != null) {
                             spawnUnconditionalDrop(level, worldPosition.above(), one);
                         }
-                        items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
-                    }
-                }
-            } else {
-                // 非本源单属性显式供能物（虚无/衍构/第四态）：按单件或整件抽取并写入对应属性（豁免含液虚无魔力储罐销毁）。
-                final boolean preserveFilledTank = left.is(TheKerllos.VOID_MANA_TANK_ITEM.get())
-                        && VoidManaTankItem.storedMana(left) > 0;
-                if (left.getCount() == 1) {
-                    final int used = Math.min(availableForSingle, free);
-                    final CompoundTag writable = ManaStorage.itemTag(left);
-                    ManaStorage.set(writable, singleAttr, availableForSingle - used);
-                    if (ManaStorage.total(writable) == 0L && !preserveFilledTank) {
-                        left.shrink(1);
-                    }
-                    if (injectMana(singleAttr, used) < 0) return;
-                    items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
-                } else if (free >= availableForSingle) {
-                    final ItemStack one = left.split(1);
-                    final CompoundTag writable = ManaStorage.itemTag(one);
-                    ManaStorage.set(writable, singleAttr, 0);
-                    if (injectMana(singleAttr, availableForSingle) < 0) return;
-                    if (preserveFilledTank) {
-                        spawnUnconditionalDrop(level, worldPosition.above(), one);
                     }
                     items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
+                } else {
+                    final boolean preserveFilledTank = left.is(TheKerllos.VOID_MANA_TANK_ITEM.get())
+                            && VoidManaTankItem.storedMana(left) > 0;
+                    while (!left.isEmpty() && free > 0) {
+                        if (left.getCount() == 1) {
+                            final int used = Math.min(availableForSingle, free);
+                            final CompoundTag writable = ManaStorage.itemTag(left);
+                            ManaStorage.set(writable, singleAttr, availableForSingle - used);
+                            if (ManaStorage.total(writable) == 0L && !preserveFilledTank) {
+                                left.shrink(1);
+                            }
+                            if (injectMana(singleAttr, used) < 0) {
+                                break;
+                            }
+                            free -= used;
+                            break;
+                        }
+                        if (free < availableForSingle) {
+                            break;
+                        }
+                        final ItemStack one = left.split(1);
+                        final CompoundTag writable = ManaStorage.itemTag(one);
+                        ManaStorage.set(writable, singleAttr, 0);
+                        if (injectMana(singleAttr, availableForSingle) < 0) {
+                            left.grow(1);
+                            break;
+                        }
+                        free -= availableForSingle;
+                        if (preserveFilledTank && level != null) {
+                            spawnUnconditionalDrop(level, worldPosition.above(), one);
+                        }
+                    }
+                    items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
                 }
+            } finally {
+                suppressingSlotCallback = false;
             }
         }
 
@@ -827,7 +1000,11 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 unbindTank();
                 return;
             }
-            final FluidStack peek = handler.drain(TANK_TRANSFER_RATE, IFluidHandler.FluidAction.SIMULATE);
+            final int free = getFreeManaCapacity();
+            if (free <= 0) {
+                return;
+            }
+            final FluidStack peek = handler.drain(free, IFluidHandler.FluidAction.SIMULATE);
             final ManaAttribute incoming = attributeOfFluid(peek);
             if (incoming == null || peek.getAmount() <= 0) {
                 return;
@@ -836,11 +1013,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != incoming)) {
                 return;
             }
-            final int free = getFreeManaCapacity();
-            if (free <= 0) {
-                return;
-            }
-            final int want = Math.min(free, TANK_TRANSFER_RATE);
+            final int want = Math.min(free, peek.getAmount());
             final FluidStack drained = handler.drain(want, IFluidHandler.FluidAction.EXECUTE);
             if (!drained.isEmpty()) {
                 injectMana(incoming, drained.getAmount());
@@ -886,13 +1059,27 @@ public class EtchingTableBlock extends BaseEntityBlock {
                 }
             }
             buttonMask = tag.contains(TAG_BUTTON_MASK) ? (tag.getInt(TAG_BUTTON_MASK) & BUTTON_MASK_ALL) : 0;
-            manaCapacity = tag.contains(TAG_MANA_CAPACITY)
-                    ? Math.max(1, tag.getInt(TAG_MANA_CAPACITY)) : DEFAULT_MANA_CAPACITY;
+            if (tag.contains(TAG_LINKED_CRYSTALS, Tag.TAG_LONG_ARRAY)) {
+                linkedCrystals.clear();
+                for (final long packed : tag.getLongArray(TAG_LINKED_CRYSTALS)) {
+                    linkedCrystals.add(BlockPos.of(packed));
+                }
+            }
+            if (tag.contains(TAG_MANA_CAPACITY)) {
+                manaCapacity = Math.max(1, tag.getInt(TAG_MANA_CAPACITY));
+            } else if (!linkedCrystals.isEmpty()) {
+                manaCapacity = EtchingCrystalLinkManager.sideCapacityForCount(linkedCrystals.size());
+            } else {
+                manaCapacity = Math.max(DEFAULT_MANA_CAPACITY, manaCapacity);
+            }
             leftMana = tag.contains(TAG_LEFT_MANA) ? clampMana(tag.getInt(TAG_LEFT_MANA), manaCapacity) : 0;
             rightMana = tag.contains(TAG_RIGHT_MANA) ? clampMana(tag.getInt(TAG_RIGHT_MANA), manaCapacity) : 0;
             storedAttribute = (getTotalMana() > 0 && tag.contains(TAG_MANA_TYPE))
                     ? parseAttribute(tag.getString(TAG_MANA_TYPE)) : null;
             boundTankPos = tag.contains(TAG_BOUND_TANK) ? BlockPos.of(tag.getLong(TAG_BOUND_TANK)) : null;
+            if (level == null || !level.isClientSide) {
+                pendingLoadReconcile = true;
+            }
         }
 
         @Nullable
@@ -905,12 +1092,21 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return null;
         }
 
+        private long[] packLinkedCrystals() {
+            final long[] packed = new long[linkedCrystals.size()];
+            for (int i = 0; i < linkedCrystals.size(); i++) {
+                packed[i] = linkedCrystals.get(i).asLong();
+            }
+            return packed;
+        }
+
         private void writeState(CompoundTag tag) {
             tag.put(TAG_ITEMS, items.serializeNBT());
             tag.putInt(TAG_BUTTON_MASK, buttonMask);
             tag.putInt(TAG_LEFT_MANA, leftMana);
             tag.putInt(TAG_RIGHT_MANA, rightMana);
             tag.putInt(TAG_MANA_CAPACITY, manaCapacity);
+            tag.putLongArray(TAG_LINKED_CRYSTALS, packLinkedCrystals());
             if (storedAttribute != null && getTotalMana() > 0) {
                 tag.putString(TAG_MANA_TYPE, storedAttribute.id());
             }
@@ -925,6 +1121,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
             tag.putInt(TAG_LEFT_MANA, leftMana);
             tag.putInt(TAG_RIGHT_MANA, rightMana);
             tag.putInt(TAG_MANA_CAPACITY, manaCapacity);
+            tag.putLongArray(TAG_LINKED_CRYSTALS, packLinkedCrystals());
             // 区块更新会被所有观察者接收，只公开普通三系，隐藏属性不写 ID。
             ManaAttribute attr = getStoredAttribute();
             if (attr != null && attr != ManaAttribute.MANA4) tag.putString(TAG_MANA_TYPE, attr.id());

@@ -76,6 +76,7 @@
   "item.thekerllos.disorder_pearl": "无序珍珠",
   "entity.thekerllos.thrown_disorder_pearl": "掷出的无序珍珠",
   "block.thekerllos.mana_gathering_crystal": "聚魔水晶",
+  "block.thekerllos.etching_pedestal": "蚀刻基座",
   "tooltip.thekerllos.disorder_star.use": "右键无条件获得 1 枚无序珍珠，冷却 60 秒。",
   "tooltip.thekerllos.disorder_pearl.effect": "投掷并传送至落点；传送成功 5 秒后将返回初始位置。",
   "jei.thekerllos.disorder_crystal": "玩家击杀末影人（1%）、烈焰人（1.5%）、凋零骷髅（2.5%）、幻翼（4%）、女巫（5%）、唤魔者（15%）有概率额外掉落 1 枚，抢夺可提高掉率。",

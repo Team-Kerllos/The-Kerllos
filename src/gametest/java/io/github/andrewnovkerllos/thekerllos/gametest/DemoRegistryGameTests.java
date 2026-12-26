@@ -465,10 +465,10 @@ public final class DemoRegistryGameTests {
                 new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
         helper.assertTrue(tankPos.equals(table.getBoundTank()), "引力法杖潜行右键必须绑定外部魔力储罐");
         table.tickBoundTankTransfer();
-        helper.assertTrue(table.getTotalMana() == 25
+        helper.assertTrue(table.getTotalMana() == 500
                         && table.getStoredAttribute() == ManaAttribute.MANA2
-                        && tank.getFluid().getAmount() == 475,
-                "绑定储罐每次输魔必须转入 25 mB 虚无魔力");
+                        && tank.getFluid().isEmpty(),
+                "绑定储罐后应在一秒批量供能内直接导入全部可用虚无魔力 500 mB");
         staff.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(tablePos), net.minecraft.core.Direction.UP, tablePos, false)));
         helper.assertFalse(table.hasBoundTank(), "无选定储罐时潜行右键蚀刻台应解除绑定");

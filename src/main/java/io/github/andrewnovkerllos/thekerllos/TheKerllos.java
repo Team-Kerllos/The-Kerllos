@@ -151,6 +151,10 @@ public final class TheKerllos {
     public static final RegistryObject<SimpleParticleType> REDGLOW_CRYSTALLIZATION =
             PARTICLES.register("redglow_crystallization", () -> new SimpleParticleType(false));
 
+    /** 聚魔水晶向蚀刻台输送能量连线的纯白自发光粒子（客户端按魔力属性实时染色）。 */
+    public static final RegistryObject<SimpleParticleType> ETCHING_BEAM =
+            PARTICLES.register("etching_beam", () -> new SimpleParticleType(false));
+
     /** Domain wall: upward-floating plant-green recolored basin motes forming the ancient plants domain wall. */
     public static final RegistryObject<SimpleParticleType> DOMAIN_WALL =
             PARTICLES.register("domain_wall", () -> new SimpleParticleType(false));
@@ -332,6 +336,17 @@ public final class TheKerllos {
             () -> BlockEntityType.Builder.of(
                     io.github.andrewnovkerllos.thekerllos.block.ManaGatheringCrystalBlock.CrystalEntity::new,
                     MANA_GATHERING_CRYSTAL.get()).build(null));
+
+    /** 蚀刻基座方块：与蚀刻台风格统一，聚魔水晶仅置于其正上方时有效链接 9×9 内蚀刻台。 */
+    public static final RegistryObject<Block> ETCHING_PEDESTAL = BLOCKS.register("etching_pedestal",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.EtchingPedestalBlock(
+                    BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_BRICKS)
+                            .strength(4.0F, 6.0F)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
+    public static final RegistryObject<Item> ETCHING_PEDESTAL_ITEM = ITEMS.register("etching_pedestal",
+            () -> new BlockItem(ETCHING_PEDESTAL.get(), new Item.Properties()));
 
     /** Isomeric honeycomb: drops from naturally generated bee nests (first break guaranteed, 25% thereafter). */
     public static final RegistryObject<Item> ISOMERIC_HONEYCOMB = ITEMS.register("isomeric_honeycomb",
@@ -911,6 +926,7 @@ public final class TheKerllos {
                         output.accept(VOID_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(THREE_PHASE_ETCHING_TABLE.get());
                         output.accept(FOUR_PHASE_ETCHING_TABLE.get());
+                        output.accept(ETCHING_PEDESTAL_ITEM.get());
                         output.accept(RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE.baseResult());
                         output.accept(SOURCE_RITUAL_PEDESTAL_ITEM.get());
                         output.accept(VOID_OBSIDIAN_ITEM.get());
