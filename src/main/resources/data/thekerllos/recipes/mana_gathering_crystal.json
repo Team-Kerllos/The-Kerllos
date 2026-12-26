@@ -1,0 +1,20 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "thekerllos:disorder_star"
+    }
+  },
+  "pattern": [
+    "GGG",
+    "GSG",
+    "GGG"
+  ],
+  "result": {
+    "item": "thekerllos:mana_gathering_crystal"
+  }
+}

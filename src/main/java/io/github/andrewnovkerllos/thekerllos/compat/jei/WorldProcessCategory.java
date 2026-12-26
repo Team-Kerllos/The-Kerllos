@@ -144,7 +144,6 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
 
     static List<Step> crystallization() {
         Item crystal = TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get();
-        Item dust = TheKerllos.REDGLOW_MIXED_DUST.get();
         return List.of(
                 new Step(text("crystallize", RedglowSuspensionBlock.CHAIN_DELAY_TICKS), builder -> {
                     bucketOrFluid(builder, 29, ManaFluids.REDGLOW_SUSPENSION.source.get());
@@ -154,8 +153,7 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
                 }),
                 new Step(text("mine_crystal"), builder -> {
                     builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addItemStack(new ItemStack(crystal));
-                    builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground()
-                            .addItemStacks(List.of(new ItemStack(dust, 2), new ItemStack(dust, 3)));
+                    builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground().addItemStack(new ItemStack(crystal));
                 }));
     }
 }

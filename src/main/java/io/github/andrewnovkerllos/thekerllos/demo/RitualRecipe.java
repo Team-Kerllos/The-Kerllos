@@ -134,9 +134,21 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                     Items.AIR, TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(), Items.AIR),
             2 * SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB,
             TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get(), Map.of());
+    /** 无序之星虚无仪式：四角 4 虚无黑曜石、上下左右相邻 2 同辉锭 + 2 魂焰锭、正中无序结晶，外围 4 本源结晶 + 4 充能萤红混合粉，耗 8 满储罐（8000）虚无魔力。 */
+    public static final RitualRecipe DISORDER_STAR = new RitualRecipe(false, true, List.of(
+            TheKerllos.VOID_OBSIDIAN_ITEM.get(), TheKerllos.CONFLUENCE_INGOT.get(), TheKerllos.VOID_OBSIDIAN_ITEM.get(),
+            TheKerllos.CONFLUENCE_INGOT.get(), TheKerllos.DISORDER_CRYSTAL.get(), TheKerllos.SOUL_FLAME_INGOT.get(),
+            TheKerllos.VOID_OBSIDIAN_ITEM.get(), TheKerllos.SOUL_FLAME_INGOT.get(), TheKerllos.VOID_OBSIDIAN_ITEM.get()),
+            List.of(
+                    TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(),
+                    TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(), TheKerllos.SOURCE_CRYSTAL.get(),
+                    TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(),
+                    TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(), TheKerllos.SOURCE_CRYSTAL.get()),
+            8 * io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity.CAPACITY,
+            TheKerllos.DISORDER_STAR.get(), Map.of());
     public static final List<RitualRecipe> ALL = List.of(
             ICE_BLADE, VITALITY_INGOT, REDGLOW_CRYSTAL_GRINDSTONE, WIND_PERCH_BOW, DAY_NIGHT_CYCLE, TIDAL_OATH,
-            VOID_BLADE, FATE_CROSSBOW, USURPER, REAPER);
+            VOID_BLADE, FATE_CROSSBOW, USURPER, REAPER, DISORDER_STAR);
 
     public static ItemStack displayIngredient(Item item) {
         if (item == TheKerllos.CONFLUENCE_INGOT.get()) {
@@ -182,16 +194,44 @@ public record RitualRecipe(boolean source, boolean shaped, List<Item> core, List
                 materials);
     }
 
-    boolean matches(List<ItemStack> grid, List<ItemStack> ring) {
+    public boolean matches(List<ItemStack> grid, List<ItemStack> ring) {
         if (shaped) {
             if (core.size() != grid.size()) return false;
-            for (int i = 0; i < grid.size(); i++) {
-                if (grid.get(i).getItem() != core.get(i)) return false;
+            if (!matchesCoreExact(grid) && (this != DISORDER_STAR || !matchesCoreRotated(grid))) {
+                return false;
             }
         } else if (!unordered(core, grid)) {
             return false;
         }
         return outerTag != null ? matchesTag(outerTag, outer.size(), ring) : unordered(outer, ring);
+    }
+
+    private boolean matchesCoreExact(List<ItemStack> grid) {
+        for (int i = 0; i < grid.size(); i++) {
+            if (grid.get(i).getItem() != core.get(i)) return false;
+        }
+        return true;
+    }
+
+    /** 允许 3×3 九宫格任意 90°/180°/270° 旋转匹配（用于无序之星的相邻 2 同辉锭 + 2 魂焰锭摆法）。 */
+    private boolean matchesCoreRotated(List<ItemStack> grid) {
+        if (grid.size() != 9) return false;
+        final int[][] rotations = {
+                {6, 3, 0, 7, 4, 1, 8, 5, 2},
+                {8, 7, 6, 5, 4, 3, 2, 1, 0},
+                {2, 5, 8, 1, 4, 7, 0, 3, 6}
+        };
+        for (int[] map : rotations) {
+            boolean ok = true;
+            for (int i = 0; i < 9; i++) {
+                if (grid.get(map[i]).getItem() != core.get(i)) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) return true;
+        }
+        return false;
     }
 
     private static boolean matchesTag(TagKey<Item> tag, int expectedCount, List<ItemStack> slots) {

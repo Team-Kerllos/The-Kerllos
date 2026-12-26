@@ -171,8 +171,16 @@ public final class ManaStorage {
         return TheKerllosConfig.ITEM_MANA_MIN.get();
     }
 
+    private static volatile Integer testItemMaxOverride;
+
+    /** 仅用于测试在内存中临时覆盖物品魔力上限，避免修改磁盘配置触发 NightConfig 异步重载竞态。 */
+    public static void setTestItemMaxOverride(final Integer override) {
+        testItemMaxOverride = override;
+    }
+
     public static int itemMax() {
-        return TheKerllosConfig.ITEM_MANA_MAX.get();
+        final Integer override = testItemMaxOverride;
+        return override != null ? override : TheKerllosConfig.ITEM_MANA_MAX.get();
     }
 
     public static boolean itemCapped() {

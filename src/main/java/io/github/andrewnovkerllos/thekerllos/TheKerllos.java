@@ -299,6 +299,40 @@ public final class TheKerllos {
     public static final RegistryObject<Item> SOURCE_CRYSTAL = ITEMS.register("source_crystal",
             () -> new Item(new Item.Properties()));
 
+    /** 无序结晶：六种生物玩家击杀独立掉落，用于蚀刻台刷新与无序之星虚无仪式。 */
+    public static final RegistryObject<Item> DISORDER_CRYSTAL = ITEMS.register("disorder_crystal",
+            () -> new Item(new Item.Properties()));
+
+    /** 无序之星：虚无仪式产物，右键无条件获得无序珍珠（冷却 60 秒），亦用于合成聚魔水晶。 */
+    public static final RegistryObject<Item> DISORDER_STAR = ITEMS.register("disorder_star",
+            io.github.andrewnovkerllos.thekerllos.item.DisorderStarItem::new);
+
+    /** 无序珍珠：传送效果同原版末影珍珠，传送成功 5 秒后将使用者强制传回初始位置。 */
+    public static final RegistryObject<Item> DISORDER_PEARL = ITEMS.register("disorder_pearl",
+            io.github.andrewnovkerllos.thekerllos.item.DisorderPearlItem::new);
+
+    public static final RegistryObject<EntityType<io.github.andrewnovkerllos.thekerllos.entity.ThrownDisorderPearl>>
+            THROWN_DISORDER_PEARL = ENTITIES.register("thrown_disorder_pearl",
+            () -> EntityType.Builder.<io.github.andrewnovkerllos.thekerllos.entity.ThrownDisorderPearl>of(
+                            io.github.andrewnovkerllos.thekerllos.entity.ThrownDisorderPearl::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("thrown_disorder_pearl"));
+
+    /** 聚魔水晶方块：无底座，任意方块上均可放置，BER 渲染双层纯玻璃旋转框与符文核心，保留自身魔力。 */
+    public static final RegistryObject<Block> MANA_GATHERING_CRYSTAL = BLOCKS.register("mana_gathering_crystal",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.ManaGatheringCrystalBlock(
+                    BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
+                            .noOcclusion()
+                            .lightLevel(state -> 10)));
+
+    public static final RegistryObject<Item> MANA_GATHERING_CRYSTAL_ITEM = ITEMS.register("mana_gathering_crystal",
+            () -> new BlockItem(MANA_GATHERING_CRYSTAL.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.ManaGatheringCrystalBlock.CrystalEntity>>
+            MANA_GATHERING_CRYSTAL_BE = BLOCK_ENTITY_TYPES.register("mana_gathering_crystal",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.ManaGatheringCrystalBlock.CrystalEntity::new,
+                    MANA_GATHERING_CRYSTAL.get()).build(null));
+
     /** Isomeric honeycomb: drops from naturally generated bee nests (first break guaranteed, 25% thereafter). */
     public static final RegistryObject<Item> ISOMERIC_HONEYCOMB = ITEMS.register("isomeric_honeycomb",
             () -> new Item(new Item.Properties()));
@@ -909,6 +943,10 @@ public final class TheKerllos {
                         output.accept(SOURCE_CHISELED_STONE_BRICKS_ITEM.get());
                         output.accept(SOURCE_QUARTZ_PILLAR_ITEM.get());
                         output.accept(SOURCE_CRYSTAL.get());
+                        output.accept(DISORDER_CRYSTAL.get());
+                        output.accept(RitualRecipe.DISORDER_STAR.baseResult());
+                        output.accept(DISORDER_PEARL.get());
+                        output.accept(io.github.andrewnovkerllos.thekerllos.block.ManaGatheringCrystalBlock.sampleItem());
                         var tidalCrystal = SourceEnrichmentBasinBlockEntity.createTidalCrystal();
                         output.accept(tidalCrystal.isEmpty() ? new ItemStack(TIDAL_CRYSTAL.get()) : tidalCrystal);
                         output.accept(ABYSSAL_PEARL.get());
@@ -1028,18 +1066,21 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onLogout(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
             io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.forget(event.getEntity().getUUID());
+            DisorderPearlRecallManager.cancel(event.getEntity().getUUID());
         }
 
         @SubscribeEvent
         public static void onServerTick(final net.minecraftforge.event.TickEvent.ServerTickEvent event) {
             if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.tick(event.getServer());
+                DisorderPearlRecallManager.tick(event.getServer());
             }
         }
 
         @SubscribeEvent
         public static void onServerStopped(final net.minecraftforge.event.server.ServerStoppedEvent event) {
             io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.clear();
+            DisorderPearlRecallManager.clear();
         }
     }
 
@@ -1145,6 +1186,7 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
+            event.registerEntityRenderer(THROWN_DISORDER_PEARL.get(), ThrownItemRenderer::new);
             event.registerEntityRenderer(USURPER_ORB_ENTITY.get(), ctx -> new ThrownItemRenderer<>(ctx, 1.3F, true));
             event.registerEntityRenderer(DAY_NIGHT_SLASH.get(),
                     io.github.andrewnovkerllos.thekerllos.client.DayNightSlashRenderer::new);
@@ -1177,6 +1219,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.VoidRitualPedestalRenderer::table);
             event.registerBlockEntityRenderer(REDGLOW_SUSPENSION_CAULDRON_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.SourceCrystalCauldronRenderer::new);
+            event.registerBlockEntityRenderer(MANA_GATHERING_CRYSTAL_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.ManaGatheringCrystalRenderer::new);
         }
     }
 

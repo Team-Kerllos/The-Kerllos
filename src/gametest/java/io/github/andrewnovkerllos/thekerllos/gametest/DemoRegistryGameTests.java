@@ -647,9 +647,8 @@ public final class DemoRegistryGameTests {
                 "萤红结晶砂轮必须支持合并本模组武器耐久并剔除非诅咒附魔返还经验");
 
         // 魔力超上限时合并必须拦截而非静默丢魔。
-        final int prevItemCap = io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.get();
         try {
-            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(100);
+            ManaStorage.setTestItemMaxOverride(100);
             final var capA = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
             final var capB = new ItemStack(TheKerllos.KERLLOS_BLADE.get());
             capA.setDamageValue(50);
@@ -659,7 +658,7 @@ public final class DemoRegistryGameTests {
             helper.assertTrue(io.github.andrewnovkerllos.thekerllos.block.RedglowGrindstoneLogic.compute(capA, capB).isEmpty(),
                     "合并后总魔力超过 itemMax 时必须拦截，不得静默丢失副件魔力");
         } finally {
-            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(prevItemCap);
+            ManaStorage.setTestItemMaxOverride(null);
         }
 
         // 带普通附魔 + 诅咒 + 魔力的附魔书：必须保留为 ENCHANTED_BOOK（StoredEnchantments）并保留魔力。
@@ -2259,9 +2258,8 @@ public final class DemoRegistryGameTests {
         reloadDrops.forEach(net.minecraft.world.entity.Entity::discard);
 
         // 魔力超上限拦截：铁锭应安全停留在营火上，不得被原版吐出。
-        final int oldItemMax = io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.get();
         try {
-            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(10);
+            ManaStorage.setTestItemMaxOverride(10);
             final var overIron = new ItemStack(Items.IRON_INGOT);
             ManaStorage.set(ManaStorage.itemTag(overIron), ManaAttribute.MANA2, 20);
             campfire.placeFood(player, overIron, 600);
@@ -2275,7 +2273,7 @@ public final class DemoRegistryGameTests {
                             && level.getEntitiesOfClass(ItemEntity.class, new AABB(soulPos).inflate(2)).isEmpty(),
                     "产物超魔力上限被拦截时，原始铁锭必须留在营火槽中不得被吐出");
         } finally {
-            io.github.andrewnovkerllos.thekerllos.TheKerllosConfig.ITEM_MANA_MAX.set(oldItemMax);
+            ManaStorage.setTestItemMaxOverride(null);
         }
 
         player.discard();

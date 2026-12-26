@@ -162,35 +162,32 @@ public final class FluidGameTests {
                 helper.assertFalse(wrongTool.isCorrectToolForDrops(state) || state.canHarvestBlock(level, pos, harvester),
                         "空手或非镐工具不得通过方块采集门禁");
             }
-            // 未打 #minecraft:pickaxes 标签、但声明可采掘 mineable/pickaxe 的第三方模组工具也应正常产出粉末。
+            // 未打 #minecraft:pickaxes 标签、但声明可采掘 mineable/pickaxe 的第三方模组工具也应直接掉落结晶块本体。
             final ItemStack drillStack = new ItemStack(GameTestToolItems.MODDED_DRILL);
             harvester.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, drillStack);
             helper.assertTrue(state.canHarvestBlock(level, pos, harvester),
                     "第三方可镐挖工具应通过方块采集门禁");
             final var table = level.getServer().getLootData().getLootTable(crystal.getLootTable());
             final List<ItemStack> drillDrops = table.getRandomItems(crystalLootParams(helper, pos, state, drillStack), 1L);
-            helper.assertTrue(drillDrops.size() == 1 && drillDrops.get(0).is(TheKerllos.REDGLOW_MIXED_DUST.get())
-                            && drillDrops.get(0).getCount() >= 2 && drillDrops.get(0).getCount() <= 3,
-                    "战利品表不得因硬编码 #minecraft:pickaxes 导致第三方镐类工具零掉落");
+            helper.assertTrue(drillDrops.size() == 1 && drillDrops.get(0).is(crystal.asItem())
+                            && drillDrops.get(0).getCount() == 1,
+                    "M3.5 起任意有效镐（含第三方镐类工具）均应直接掉落 1 块荧红结晶块");
 
             final LootParams normalLoot = crystalLootParams(helper, pos, state, pickaxe);
             final LootParams fortuneLoot = crystalLootParams(helper, pos, state, fortune);
             final List<ItemStack> silkDrops = table.getRandomItems(crystalLootParams(helper, pos, state, silk), 1L);
             helper.assertTrue(silkDrops.size() == 1 && silkDrops.get(0).is(crystal.asItem())
                             && silkDrops.get(0).getCount() == 1, "精准采集应只掉落一块结晶块");
-            boolean fortuneIncreasedDrop = false;
-            for (long seed = 1; seed <= 32; seed++) {
+            for (long seed = 1; seed <= 8; seed++) {
                 final List<ItemStack> plain = table.getRandomItems(normalLoot, seed);
                 final List<ItemStack> bonus = table.getRandomItems(fortuneLoot, seed);
-                helper.assertTrue(plain.size() == 1 && plain.get(0).is(TheKerllos.REDGLOW_MIXED_DUST.get())
-                                && plain.get(0).getCount() >= 2 && plain.get(0).getCount() <= 3,
-                        "普通镐应掉落 2 到 3 个萤红混合粉");
-                helper.assertTrue(bonus.size() == 1 && bonus.get(0).is(TheKerllos.REDGLOW_MIXED_DUST.get())
-                                && bonus.get(0).getCount() >= plain.get(0).getCount() && bonus.get(0).getCount() <= 12,
-                        "时运 III 应保持基础掉落量，最高 12 个");
-                fortuneIncreasedDrop |= bonus.get(0).getCount() > 3;
+                helper.assertTrue(plain.size() == 1 && plain.get(0).is(crystal.asItem())
+                                && plain.get(0).getCount() == 1,
+                        "普通有效镐应直接掉落 1 块荧红结晶块，不再掉粉");
+                helper.assertTrue(bonus.size() == 1 && bonus.get(0).is(crystal.asItem())
+                                && bonus.get(0).getCount() == 1,
+                        "时运镐同样应只掉落 1 块荧红结晶块");
             }
-            helper.assertTrue(fortuneIncreasedDrop, "时运 III 应有机会使掉落量超过 3 个");
         } finally {
             harvester.discard();
         }

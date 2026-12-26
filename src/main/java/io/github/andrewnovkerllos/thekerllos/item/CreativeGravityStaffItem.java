@@ -45,7 +45,8 @@ public final class CreativeGravityStaffItem extends GlintingItem {
         private static final List<Item> ITEMS = ForgeRegistries.ITEMS.getValues().stream()
                 .filter(item -> item instanceof SwordItem || item instanceof TridentItem
                         || item instanceof ProjectileWeaponItem || item instanceof AxeItem
-                        || item instanceof HeartOfAncientPlantsItem || item instanceof UsurperItem)
+                        || item instanceof HeartOfAncientPlantsItem || item instanceof UsurperItem
+                        || item instanceof DisorderStarItem)
                 .toList();
     }
 

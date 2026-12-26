@@ -78,6 +78,10 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
                 Component.translatable("jei.thekerllos.abyssal_pearl"));
         registration.addIngredientInfo(TheKerllos.VOID_SOUL_CRYSTAL.get(),
                 Component.translatable("jei.thekerllos.void_soul_crystal"));
+        registration.addIngredientInfo(TheKerllos.DISORDER_CRYSTAL.get(),
+                Component.translatable("jei.thekerllos.disorder_crystal"));
+        registration.addIngredientInfo(TheKerllos.DISORDER_PEARL.get(),
+                Component.translatable("jei.thekerllos.disorder_pearl"));
         registration.addRecipes(SoulSacrificeCategory.TYPE, List.of(SoulSacrificeRecipe.values()));
         registration.addRecipes(SoulCampfireCategory.TYPE, List.of(SoulCampfireCategory.Recipe.soulFlameIngot()));
         registration.addRecipes(ManaAbsorptionCategory.RECIPE_TYPE,

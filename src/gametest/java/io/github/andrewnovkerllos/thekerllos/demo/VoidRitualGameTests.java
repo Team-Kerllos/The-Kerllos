@@ -358,7 +358,8 @@ public final class VoidRitualGameTests {
             helper.assertTrue(displayItems.stream().anyMatch(stack -> ItemStack.matches(stack, base)),
                     "创造栏仪式产物样品应与 JEI 标准产物一致：" + recipe.result());
             if (recipe.result() != TheKerllos.VITALITY_INGOT.get()
-                    && recipe.result() != TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get()) {
+                    && recipe.result() != TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get()
+                    && recipe.result() != TheKerllos.DISORDER_STAR.get()) {
                 helper.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.isManaFrameWeapon(base)
                                 && !io.github.andrewnovkerllos.thekerllos.mana.ManaSpectrum.from(
                                         ManaStorage.peekItemTag(base), false).isEmpty()
