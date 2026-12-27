@@ -206,7 +206,7 @@ public final class ManaTooltip {
             }
         }
         event.getToolTip().addAll(ManaTooltipText.buildAnimatedLines(
-                ManaStorage.peekItemTag(event.getItemStack()),
+                ManaTooltipText.effectiveDisplayTag(event.getItemStack()),
                 ClientFourthState.isKnown(),
                 Util.getMillis()));
     }

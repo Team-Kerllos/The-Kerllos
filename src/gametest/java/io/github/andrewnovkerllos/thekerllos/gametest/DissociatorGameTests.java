@@ -92,6 +92,62 @@ public final class DissociatorGameTests {
         tank.refill();
         h.assertTrue(tank.amount() == 4000 && !tank.drain(4001)
                 && tank.getBlockState().getValue(ConstructionTankBlock.CHARGE) == 6, "满罐与超额扣费保护");
+
+        // 校验衍构魔力储罐 Forge IFluidHandler 流体接口、排他过滤、客户端同步、以及绑定蚀刻台输魔。
+        var cap = tank.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
+                net.minecraft.core.Direction.UP).orElseThrow(AssertionError::new);
+        h.assertTrue(cap.getTanks() == 1 && cap.getTankCapacity(0) == 4000
+                        && cap.getFluidInTank(0).getAmount() == 4000
+                        && cap.getFluidInTank(0).getFluid().isSame(
+                                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.CONSTRUCT.source.get()),
+                "储罐 IFluidHandler 应实时映射 4000 mB 衍构魔力流体");
+        var drained = cap.drain(1500, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        h.assertTrue(drained.getAmount() == 1500 && tank.amount() == 2500
+                        && Math.abs(tank.fillRatio() - 2500.0F / 4000.0F) < 1e-4F,
+                "抽取 1500 mB 后余额与液面比例必须同步更新为 2500");
+        h.assertTrue(cap.fill(new net.minecraftforge.fluids.FluidStack(
+                                net.minecraft.world.level.material.Fluids.WATER, 500),
+                        net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0
+                        && cap.fill(new net.minecraftforge.fluids.FluidStack(
+                                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get(), 500),
+                        net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0,
+                "衍构魔力储罐必须拒绝水与非衍构魔力流体");
+        int filled = cap.fill(new net.minecraftforge.fluids.FluidStack(
+                        io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.CONSTRUCT.source.get(), 2000),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        h.assertTrue(filled == 1500 && tank.amount() == 4000, "超容注入必须精准截断至 4000 mB 上限");
+
+        // 校验可作为蚀刻台绑定外部储罐批量供给衍构魔力。
+        var tableRel = new BlockPos(4, 2, 2);
+        var tablePos = h.absolutePos(tableRel);
+        h.setBlock(tableRel, TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
+        h.assertTrue(io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.isBindableManaTank(level, pos),
+                "衍构魔力储罐必须允许蚀刻台通过引力法杖绑定");
+        var table = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, tablePos);
+        h.assertTrue(table != null, "测试蚀刻台应就绪");
+        table.bindTank(pos);
+        h.assertTrue(table.getTotalMana() == 2000
+                        && table.getStoredAttribute() == ManaAttribute.MANA3
+                        && tank.amount() == 2000,
+                "绑定蚀刻台应立即批量转入 2000 mB 衍构魔力且储罐精准余留 2000 mB");
+
+        // 校验本源结晶悬浮窗只读补显固有 25 本源（不写 NBT，显式归零不回落，余晶显示实际余额）。
+        var plainCrystal = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get());
+        var plainDisplay = io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.effectiveDisplayTag(plainCrystal);
+        h.assertTrue(!plainCrystal.hasTag()
+                        && ManaStorage.get(plainDisplay, ManaAttribute.MANA1) == 25,
+                "普通本源结晶应只读补显 25 本源且不写入 NBT");
+        var zeroCrystal = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get());
+        ManaStorage.set(ManaStorage.itemTag(zeroCrystal), ManaAttribute.MANA1, 0);
+        h.assertTrue(io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.buildLines(
+                        io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.effectiveDisplayTag(zeroCrystal)).isEmpty(),
+                "显式归零的本源结晶不得回落补显 25");
+        var partialCrystal = new ItemStack(TheKerllos.SOURCE_CRYSTAL.get());
+        ManaStorage.set(ManaStorage.itemTag(partialCrystal), ManaAttribute.MANA1, 9);
+        h.assertTrue(ManaStorage.get(
+                        io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.effectiveDisplayTag(partialCrystal),
+                        ManaAttribute.MANA1) == 9,
+                "余晶应按显式余额 9 显示");
         h.succeed();
     }
 

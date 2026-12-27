@@ -1283,6 +1283,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.SourceEnrichmentBasinRenderer::new);
             event.registerBlockEntityRenderer(VOID_MANA_TANK_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
+            event.registerBlockEntityRenderer(CONSTRUCTION_TANK_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.ConstructionTankRenderer::new);
             event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
             event.registerBlockEntityRenderer(ETCHING_TABLE_BE.get(),

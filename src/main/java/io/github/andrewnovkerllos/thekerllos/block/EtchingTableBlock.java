@@ -207,7 +207,9 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return false;
         }
         final BlockEntity be = level.getBlockEntity(pos);
-        return be instanceof VoidManaTankBlockEntity || be instanceof SourceEnrichmentBasinBlockEntity;
+        return be instanceof VoidManaTankBlockEntity
+                || be instanceof SourceEnrichmentBasinBlockEntity
+                || be instanceof ConstructionTankBlock.Tank;
     }
 
     /** 三相与四相蚀刻台的 GUI 差分配置：两款均使用双无色魔力槽。 */

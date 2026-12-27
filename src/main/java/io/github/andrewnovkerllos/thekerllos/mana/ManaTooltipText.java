@@ -111,4 +111,28 @@ public final class ManaTooltipText {
     public static int colorOf(final int index) {
         return COLORS[index];
     }
+
+    /**
+     * 返回供悬浮窗只读展示的魔力标签：优先读取物品显式 {@code thekerllos:mana} 标签；
+     * 对于无显式标签的普通本源结晶，在内存副本中补显固有本源（25 点），绝不写回物品 NBT，
+     * 以同时保持纯净堆叠、显式归零防刷魔与守恒语义。
+     */
+    public static CompoundTag effectiveDisplayTag(final ItemStack stack) {
+        if (stack.isEmpty()) {
+            return new CompoundTag();
+        }
+        final CompoundTag explicit = stack.getTagElement(ManaStorage.TAG_KEY);
+        if (explicit != null) {
+            return explicit;
+        }
+        if (stack.is(io.github.andrewnovkerllos.thekerllos.TheKerllos.SOURCE_CRYSTAL.get())) {
+            final int inherent = SourceCarrier.inherentSource(stack.getItem());
+            if (inherent > 0) {
+                final CompoundTag virtual = new CompoundTag();
+                ManaStorage.set(virtual, ManaAttribute.MANA1, inherent);
+                return virtual;
+            }
+        }
+        return new CompoundTag();
+    }
 }
