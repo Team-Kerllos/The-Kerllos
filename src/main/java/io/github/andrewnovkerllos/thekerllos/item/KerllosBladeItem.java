@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.BladeAbilityManager;
+import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaService;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,7 +46,7 @@ public class KerllosBladeItem extends SwordItem {
         if (!target.level().isClientSide) {
             target.setTicksFrozen(Math.max(target.getTicksFrozen(), MELEE_FREEZE_TICKS));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    SLOWNESS_DURATION_TICKS, 0), attacker);
+                    CastStats.of(stack).ticks("status", SLOWNESS_DURATION_TICKS), 0), attacker);
         }
         return super.hurtEnemy(stack, target, attacker);
     }

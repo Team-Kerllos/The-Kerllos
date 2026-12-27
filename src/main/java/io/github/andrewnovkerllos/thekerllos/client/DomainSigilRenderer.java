@@ -75,8 +75,8 @@ public final class DomainSigilRenderer {
         return Double.isFinite(center.x) && Double.isFinite(center.y) && Double.isFinite(center.z)
                 && Math.abs(center.x) <= 30_000_000 && Math.abs(center.z) <= 30_000_000
                 && Math.abs(center.y) <= 30_000_000
-                && packet.duration() > 0 && packet.duration() <= 300
-                && Float.isFinite(packet.radius()) && packet.radius() > 0.0f && packet.radius() <= 20.0f
+                && packet.duration() > 0 && packet.duration() <= 6000
+                && Float.isFinite(packet.radius()) && packet.radius() > 0.0f && packet.radius() <= 128.0f
                 && Float.isFinite(packet.height()) && packet.height() > 0.0f && packet.height() <= 50.0f
                 && packet.expandTicks() > 0 && packet.expandTicks() <= packet.duration();
     }

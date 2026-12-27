@@ -409,6 +409,7 @@ public final class SoulVortexEntity extends Projectile {
     protected void addAdditionalSaveData(final CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Elapsed", elapsed);
+        tag.putFloat("Extent", extent());
         final ListTag list = new ListTag();
         for (final UUID uuid : captured) {
             list.add(NbtUtils.createUUID(uuid));
@@ -420,6 +421,14 @@ public final class SoulVortexEntity extends Projectile {
     protected void readAdditionalSaveData(final CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         elapsed = Mth.clamp(tag.getInt("Elapsed"), 0, DURATION_TICKS);
+        if (tag.contains("Extent")) {
+            final float savedExtent = tag.getFloat("Extent");
+            if (Float.isFinite(savedExtent) && savedExtent >= 0.0F) {
+                entityData.set(EXTENT, savedExtent);
+            }
+        } else {
+            entityData.set(EXTENT, CastStats.from(this).radius(RADIUS));
+        }
         captured.clear();
         final ListTag list = tag.getList("Captured", Tag.TAG_INT_ARRAY);
         for (final Tag entry : list) {

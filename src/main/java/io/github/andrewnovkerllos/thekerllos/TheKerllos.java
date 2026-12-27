@@ -1099,6 +1099,7 @@ public final class TheKerllos {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 PrimalBadgeItem.grantOnFirstLogin(player);
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
+                DisorderPearlRecallManager.onLogin(player);
                 TidalOathItem.syncCooldown(player);
                 WindPerchBowItem.syncCooldown(player);
                 FateCrossbowItem.syncCooldown(player);
@@ -1132,7 +1133,11 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onLogout(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
             io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.forget(event.getEntity().getUUID());
-            DisorderPearlRecallManager.cancel(event.getEntity().getUUID());
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                DisorderPearlRecallManager.onLogout(player);
+            } else {
+                DisorderPearlRecallManager.cancel(event.getEntity().getUUID());
+            }
         }
 
         @SubscribeEvent

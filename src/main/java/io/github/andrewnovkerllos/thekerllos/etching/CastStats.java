@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.etching;
 
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaBonusService;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
 import io.github.andrewnovkerllos.thekerllos.network.ManaSyncService;
 import net.minecraft.nbt.CompoundTag;
@@ -98,11 +99,8 @@ public final class CastStats {
     public void launch(Entity shot,boolean vanillaBow) {
         if(this==EMPTY) return;
         attach(shot);
-        double speed=1+pct("velocity");
-        if (speed <= 0) {
-            shot.discard();
-            return;
-        }
+        // 负弹射物速度叠加时保底 10% 初速，避免提前 discard 吞毁潮汐之誓或误触逆命之弩射失惩罚。
+        double speed = Math.max(0.1D, 1.0D + pct("velocity"));
         if(speed==1) return;
         shot.setDeltaMovement(shot.getDeltaMovement().scale(speed));
         if(vanillaBow && shot instanceof AbstractArrow arrow) arrow.setBaseDamage(arrow.getBaseDamage()/speed);
@@ -127,15 +125,35 @@ public final class CastStats {
         long now=player.level().getGameTime();
         if(get("hpCost")>0)player.setHealth(player.getHealth()-get("hpCost"));
         if(get("refund")>0 && paid>0){
-            var tag=ManaStorage.playerTag(player);
-            ManaStorage.set(tag,attr,ManaStorage.get(tag,attr)+(int)((long) paid * get("refund") / 100));
+            int refund = Math.min(paid, (int) Math.min(Integer.MAX_VALUE, (long) paid * get("refund") / 100L));
+            if (refund > 0) {
+                var peek = ManaStorage.peekPlayerTag(player);
+                int current = ManaStorage.get(peek, attr);
+                int cap = EquipmentManaBonusService.effectiveCapacityOf(player, attr);
+                long globalRoom = Math.max(0L, ManaStorage.playerMax() - ManaStorage.totalExcept(peek, attr));
+                int ceiling = (int) Math.min(cap, globalRoom);
+                int next = Math.min(ceiling, (int) Math.min(Integer.MAX_VALUE, (long) current + refund));
+                if (next > current) {
+                    ManaStorage.set(ManaStorage.playerTag(player), attr, next);
+                    if (player instanceof ServerPlayer sp) {
+                        ManaSyncService.sendIfChanged(sp);
+                    }
+                }
+            }
         }
         if(get("heal")>0 && now>=data.getLong(TIMER+"heal")){
             player.heal(get("heal"));
             data.putLong(TIMER+"heal",now+200);
         }
         if(get("absorb")>0 && now>=data.getLong(TIMER+"ward")){
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,120,get("absorb")/4-1));
+            int absorb = get("absorb");
+            int amp = Math.max(0, (absorb + 3) / 4 - 1);
+            float before = player.getAbsorptionAmount();
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, amp));
+            float expected = Math.max(before, (float) absorb);
+            if (player.getAbsorptionAmount() > expected) {
+                player.setAbsorptionAmount(expected);
+            }
             data.putLong(TIMER+"ward",now+300);
         }
         if(get("hasteSec")>0)player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,20*get("hasteSec")));

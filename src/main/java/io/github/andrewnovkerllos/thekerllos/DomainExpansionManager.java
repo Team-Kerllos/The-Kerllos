@@ -182,8 +182,9 @@ public final class DomainExpansionManager {
         }
 
         DomainSyncPacket packet(final int duration) {
+            final int safeDuration = Math.max(1, duration);
             return new DomainSyncPacket(id, level.dimension().location(), center, startTime,
-                    duration, stats.radius(RADIUS), HEIGHT, EXPAND_TICKS);
+                    safeDuration, stats.radius(RADIUS), HEIGHT, Math.min(EXPAND_TICKS, safeDuration));
         }
     }
 }

@@ -455,11 +455,13 @@ public class EtchingTableBlock extends BaseEntityBlock {
             return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TableEntity table ? table : null;
         }
 
-        /** 判断物品是否可放入左槽作为魔力供能物（通用本源供能物或携带显式魔力的非武器/非法杖物品）。 */
+        /** 判断物品是否可放入左槽作为魔力供能物（通用本源供能物或携带显式魔力的非武器/非法杖/非可复用衍构容器物品）。 */
         public static boolean isLeftSlotFuel(final ItemStack stack) {
             if (stack.isEmpty() || EtchingTargets.isEtchable(stack)
                     || stack.getItem() instanceof GravityStaffItem
-                    || stack.getItem() instanceof CreativeGravityStaffItem) {
+                    || stack.getItem() instanceof CreativeGravityStaffItem
+                    || stack.is(TheKerllos.CONSTRUCTION_TANK_ITEM.get())
+                    || stack.is(TheKerllos.CONSTRUCTION_CELL.get())) {
                 return false;
             }
             if (SourceCarrier.isSourceEnergyProvider(stack)) {
@@ -494,7 +496,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     || (getTotalMana() > 0 && storedAttribute != null && storedAttribute != incoming)) {
                 return -1;
             }
-            final int added = addTableMana(amount);
+            final int added = addTableManaQuiet(amount);
             if (added > 0) {
                 storedAttribute = incoming;
                 setChanged();
@@ -697,6 +699,15 @@ public class EtchingTableBlock extends BaseEntityBlock {
 
         /** 向双无色魔力槽充入魔力（优先填左槽，余量填右槽），返回实际充入量。 */
         public int addTableMana(int amount) {
+            final int added = addTableManaQuiet(amount);
+            if (added > 0) {
+                setChanged();
+                sendUpdate();
+            }
+            return added;
+        }
+
+        private int addTableManaQuiet(int amount) {
             if (amount <= 0) {
                 return 0;
             }
@@ -710,8 +721,6 @@ public class EtchingTableBlock extends BaseEntityBlock {
             if (added > 0) {
                 leftMana += addLeft;
                 rightMana += addRight;
-                setChanged();
-                sendUpdate();
             }
             return added;
         }
@@ -837,6 +846,8 @@ public class EtchingTableBlock extends BaseEntityBlock {
             if (table.pendingLoadReconcile && level instanceof ServerLevel serverLevel) {
                 table.pendingLoadReconcile = false;
                 EtchingCrystalLinkManager.reconcileTable(serverLevel, pos, table);
+                // 重新放置带 BlockEntityTag 的含魔蚀刻台时，即使水晶列表未变动也须同步储魔与属性色到客户端。
+                table.sendUpdate();
             }
             table.tickLeftSlotFuel();
             if (level.getGameTime() % TANK_TRANSFER_INTERVAL == 0L) {
@@ -901,14 +912,16 @@ public class EtchingTableBlock extends BaseEntityBlock {
             }
             suppressingSlotCallback = true;
             try {
+                int totalDrained = 0;
                 if (singleAttr == ManaAttribute.MANA1) {
-                    // 整堆按件批量吸收，直至余量不足整件（若只剩 1 件则支持部分抽取）。
+                    // 整堆按件批量吸收，循环结束后统一注入一次魔力与同步包，避免单刻触发多达 64 次块事件风暴。
                     while (!left.isEmpty() && free > 0) {
                         if (left.getCount() == 1) {
                             final int drained = SourceCarrier.drainOne(left, free);
-                            if (drained <= 0 || injectMana(ManaAttribute.MANA1, drained) < 0) {
+                            if (drained <= 0) {
                                 break;
                             }
+                            totalDrained += drained;
                             free -= drained;
                             break;
                         }
@@ -917,10 +930,11 @@ public class EtchingTableBlock extends BaseEntityBlock {
                         }
                         final ItemStack one = left.split(1);
                         final int drained = SourceCarrier.drainOne(one, free);
-                        if (drained <= 0 || injectMana(ManaAttribute.MANA1, drained) < 0) {
+                        if (drained <= 0) {
                             left.grow(1);
                             break;
                         }
+                        totalDrained += drained;
                         free -= drained;
                         if (!one.isEmpty() && level != null) {
                             spawnUnconditionalDrop(level, worldPosition.above(), one);
@@ -928,19 +942,22 @@ public class EtchingTableBlock extends BaseEntityBlock {
                     }
                     items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
                 } else {
-                    final boolean preserveFilledTank = left.is(TheKerllos.VOID_MANA_TANK_ITEM.get())
-                            && VoidManaTankItem.storedMana(left) > 0;
+                    final boolean preserveContainer = left.is(TheKerllos.VOID_MANA_TANK_ITEM.get())
+                            || left.is(TheKerllos.CONSTRUCTION_TANK_ITEM.get())
+                            || left.is(TheKerllos.CONSTRUCTION_CELL.get());
                     while (!left.isEmpty() && free > 0) {
                         if (left.getCount() == 1) {
                             final int used = Math.min(availableForSingle, free);
                             final CompoundTag writable = ManaStorage.itemTag(left);
                             ManaStorage.set(writable, singleAttr, availableForSingle - used);
-                            if (ManaStorage.total(writable) == 0L && !preserveFilledTank) {
-                                left.shrink(1);
+                            if (ManaStorage.total(writable) == 0L) {
+                                if (preserveContainer) {
+                                    clearZeroedManaTag(left);
+                                } else {
+                                    left.shrink(1);
+                                }
                             }
-                            if (injectMana(singleAttr, used) < 0) {
-                                break;
-                            }
+                            totalDrained += used;
                             free -= used;
                             break;
                         }
@@ -950,19 +967,33 @@ public class EtchingTableBlock extends BaseEntityBlock {
                         final ItemStack one = left.split(1);
                         final CompoundTag writable = ManaStorage.itemTag(one);
                         ManaStorage.set(writable, singleAttr, 0);
-                        if (injectMana(singleAttr, availableForSingle) < 0) {
-                            left.grow(1);
-                            break;
+                        if (preserveContainer) {
+                            clearZeroedManaTag(one);
+                            if (level != null) {
+                                spawnUnconditionalDrop(level, worldPosition.above(), one);
+                            }
                         }
+                        totalDrained += availableForSingle;
                         free -= availableForSingle;
-                        if (preserveFilledTank && level != null) {
-                            spawnUnconditionalDrop(level, worldPosition.above(), one);
-                        }
                     }
                     items.setStackInSlot(SLOT_LEFT, left.isEmpty() ? ItemStack.EMPTY : left);
                 }
+                if (totalDrained > 0) {
+                    injectMana(singleAttr, totalDrained);
+                }
             } finally {
                 suppressingSlotCallback = false;
+            }
+        }
+
+        private static void clearZeroedManaTag(final ItemStack stack) {
+            final CompoundTag root = stack.getTag();
+            if (root == null) {
+                return;
+            }
+            root.remove(ManaStorage.TAG_KEY);
+            if (root.isEmpty()) {
+                stack.setTag(null);
             }
         }
 

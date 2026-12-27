@@ -79,6 +79,10 @@ public final class InscriptionRanks {
     }
 
     public record Group(String base, List<String> members, int level, Map<String, Integer> totals) {
+        public int version() {
+            return members.isEmpty() ? 0 : InscriptionRanks.version(members.get(0));
+        }
+
         public MutableComponent line() {
             var ins = EtchingRegistry.get(members.get(0));
             if (level == 0 || members.size() == 1)
@@ -91,7 +95,7 @@ public final class InscriptionRanks {
                 if (i > 0) text.append(Component.literal("＋").withStyle(ChatFormatting.GRAY));
                 text.append(badge(rank(members.get(i))));
             }
-            return text.append(Component.literal("） — " + InscriptionPool.describe(base, totals))
+            return text.append(Component.literal("） — " + InscriptionPool.describe(version(), base, totals))
                     .withStyle(ChatFormatting.GRAY));
         }
     }

@@ -3,7 +3,12 @@ package io.github.andrewnovkerllos.thekerllos.etching;
 
 import com.google.gson.Gson;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.io.*;
@@ -35,6 +40,7 @@ public final class InscriptionPool {
     private static final Map<String, Entry> RANKED = new HashMap<>();
     private static final Map<String, String[]> TOKENS = new HashMap<>();
     private static final Map<String, InscriptionRanks.Definition> PATTERNS = new HashMap<>();
+    private static final Map<String, InscriptionRanks.Definition> VERSIONED_PATTERNS = new HashMap<>();
     private static final List<Group> LAYOUTS = new ArrayList<>();
     private static final int[] WEIGHTS = {5,10,20,30,25,10};
     /** 单盘 %（正负交换）目标格数权重：0 格 25% / 1 格 35% / 2 格 25% / 3 格 12% / 4 格 3%（大幅削减至约 11.8%）。 */
@@ -54,6 +60,7 @@ public final class InscriptionPool {
                 Entry original = ENTRIES.get(def.id());
                 if (original == null || !seen.add(def.id()))
                     throw new IllegalStateException("重复或未知的刻印等级 " + def.id());
+                VERSIONED_PATTERNS.put(version + ":" + def.id(), def);
                 if (current) PATTERNS.put(def.id(), def);
                 var tokens = new String[5];
                 for (int rank = 1; rank <= 5; rank++) {
@@ -108,16 +115,35 @@ public final class InscriptionPool {
         return PATTERNS.get(base).describe(values);
     }
 
+    static String describe(int version, String base, Map<String, Integer> values) {
+        final InscriptionRanks.Definition def = VERSIONED_PATTERNS.getOrDefault(version + ":" + base, PATTERNS.get(base));
+        return def.describe(values);
+    }
+
     public static String ranked(String base, int rank) {
         return TOKENS.get(base)[rank - 1];
     }
 
     public static List<Entry> forItem(ItemStack item) {
+        if (item.isEmpty()) return List.of();
         var key = ForgeRegistries.ITEMS.getKey(item.getItem());
         String flags = key != null && key.getNamespace().equals("thekerllos")
                 ? FLAGS.getOrDefault(key.getPath(), "") : "";
-        if (flags.isEmpty()) return List.of();
-        return ENTRIES.values().stream().filter(e -> e.accepts(flags)).toList();
+        if (flags.isEmpty()) {
+            if (!EtchingTargets.isEtchable(item)) return List.of();
+            flags = inferFallbackFlags(item);
+        }
+        final String resolvedFlags = flags;
+        return ENTRIES.values().stream().filter(e -> e.accepts(resolvedFlags)).toList();
+    }
+
+    private static String inferFallbackFlags(final ItemStack stack) {
+        final StringBuilder sb = new StringBuilder();
+        final Item item = stack.getItem();
+        if (item instanceof SwordItem || item instanceof AxeItem || item instanceof TridentItem) sb.append('m');
+        if (item instanceof ProjectileWeaponItem || item instanceof TridentItem) sb.append('r');
+        if (stack.isDamageableItem()) sb.append('d');
+        return sb.toString();
     }
 
     private static int[] masks(long packed) {

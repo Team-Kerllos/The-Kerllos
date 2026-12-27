@@ -72,9 +72,16 @@ public final class ManaGatheringCrystalBlock extends Block implements EntityBloc
                             @Nullable final LivingEntity placer, final ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof CrystalEntity be) {
+            // 防止创造模式 Ctrl+中键复制携带旧 BlockEntityTag.LinkedTable 污染新放置水晶。
+            if (be.getLinkedTable() != null) {
+                be.setLinkedTable(null);
+            }
             final CompoundTag mana = stack.getTagElement(ManaStorage.TAG_KEY);
             if (mana != null && !mana.isEmpty()) {
                 be.setItemMana(mana);
+            }
+            if (level instanceof ServerLevel serverLevel) {
+                EtchingCrystalLinkManager.onCrystalOrPedestalChanged(serverLevel, pos);
             }
         }
     }

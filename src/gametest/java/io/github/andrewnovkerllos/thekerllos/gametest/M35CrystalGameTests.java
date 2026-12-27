@@ -267,7 +267,7 @@ public final class M35CrystalGameTests {
         helper.assertFalse(player.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
                 "第 100 刻（与二次传送等待时长一致）无序珍珠冷却必须刚好结束");
 
-        // 同时验证直接投掷也写入 100 刻冷却
+        // 同时验证直接投掷也写入 100 刻冷却，且 P1-3 回归：二次落地不得覆写最早原点、下线重登保留待回溯。
         final FakePlayer thrower = newPlayer(helper, "disorder-pearl-thrower", new Vec3(2.5, 2.0, 2.5));
         try {
             thrower.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.DISORDER_PEARL.get(), 2));
@@ -280,6 +280,20 @@ public final class M35CrystalGameTests {
             thrower.getCooldowns().tick();
             helper.assertFalse(thrower.getCooldowns().isOnCooldown(TheKerllos.DISORDER_PEARL.get()),
                     "投掷无序珍珠后第 100 刻冷却必须解除");
+            final Vec3 firstOrigin = new Vec3(2.5, 2.0, 2.5);
+            final Vec3 spoofOrigin = new Vec3(9.5, 2.0, 9.5);
+            DisorderPearlRecallManager.schedule(thrower, helper.getLevel().dimension(), firstOrigin, 0F, 0F);
+            DisorderPearlRecallManager.schedule(thrower, helper.getLevel().dimension(), spoofOrigin, 0F, 0F);
+            DisorderPearlRecallManager.onLogout(thrower);
+            helper.assertFalse(DisorderPearlRecallManager.hasPending(thrower.getUUID()),
+                    "下线后内存待回溯应挂起至持久化标签");
+            DisorderPearlRecallManager.onLogin(thrower);
+            helper.assertTrue(DisorderPearlRecallManager.hasPending(thrower.getUUID()),
+                    "重登录后必须恢复未完成的 5 秒强制回溯");
+            final var savedRecall = thrower.getPersistentData().getCompound("thekerllos:disorder_pearl_recall");
+            helper.assertTrue(Math.abs(savedRecall.getDouble("X") - firstOrigin.x) < 1e-4D,
+                    "后续高抛珍珠落地不得覆写最早的初始回溯原点");
+            DisorderPearlRecallManager.cancel(thrower);
         } finally {
             thrower.discard();
         }

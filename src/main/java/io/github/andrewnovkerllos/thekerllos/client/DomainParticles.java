@@ -125,8 +125,8 @@ public final class DomainParticles {
                 && Double.isFinite(packet.center().z)
                 && Math.abs(packet.center().x) <= 30_000_000 && Math.abs(packet.center().z) <= 30_000_000
                 && Math.abs(packet.center().y) <= 30_000_000
-                && packet.duration() > 0 && packet.duration() <= 300
-                && Float.isFinite(packet.radius()) && packet.radius() > 0 && packet.radius() <= 20
+                && packet.duration() > 0 && packet.duration() <= 6000
+                && Float.isFinite(packet.radius()) && packet.radius() > 0 && packet.radius() <= 128
                 && Float.isFinite(packet.height()) && packet.height() > 0 && packet.height() <= 50
                 && packet.expandTicks() > 0 && packet.expandTicks() <= packet.duration();
     }

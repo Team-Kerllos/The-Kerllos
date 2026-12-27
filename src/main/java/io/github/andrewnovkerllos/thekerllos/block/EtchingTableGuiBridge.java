@@ -572,7 +572,7 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                             if (!first) names.append(Component.literal("、").withStyle(ChatFormatting.DARK_GRAY));
                             names.append(ins.displayName());
                             preview.add(ins.id());
-                            selected.add(InscriptionRanks.base(ins.id()));
+                            selected.add(InscriptionRanks.version(ins.id()) + ":" + InscriptionRanks.base(ins.id()));
                             first = false;
                         }
                     }
@@ -580,7 +580,8 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
                 confirmTips.add(Component.translatable("gui.thekerllos.etching_table.confirm_preview", names)
                         .withStyle(ChatFormatting.GRAY));
                 for (var group : InscriptionRanks.groups(preview)) {
-                    if (group.members().size() > 1 && selected.contains(group.base())) {
+                    if (group.members().size() > 1
+                            && selected.contains(group.version() + ":" + group.base())) {
                         confirmTips.add(Component.literal("→ ").append(group.line()));
                     }
                 }
@@ -810,11 +811,11 @@ public final class EtchingTableGuiBridge implements BlockUIMenuType.BlockUI {
 
         private static Component buildTooltipLine(int current, int capacity,
                                                   @Nullable ManaAttribute attr, boolean fourthKnown) {
-            if (attr == null || current <= 0) {
+            if (current <= 0) {
                 return Component.translatable("gui.thekerllos.etching_table.mana_slot", current, capacity)
                         .withStyle(ChatFormatting.GRAY);
             }
-            if (attr == ManaAttribute.MANA4 && !fourthKnown) {
+            if (attr == null || (attr == ManaAttribute.MANA4 && !fourthKnown)) {
                 return Component.literal("???")
                         .withStyle(ChatFormatting.OBFUSCATED, ChatFormatting.WHITE)
                         .append(Component.literal("：" + current + " / " + capacity)

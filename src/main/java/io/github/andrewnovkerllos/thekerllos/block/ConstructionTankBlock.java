@@ -265,7 +265,9 @@ public final class ConstructionTankBlock extends HorizontalDirectionalBlock impl
         @Override
         protected void saveAdditional(CompoundTag tag) {
             super.saveAdditional(tag);
-            tag.put(TAG_MATERIAL_MANA, mana.copy());
+            if (!mana.isEmpty() && ManaStorage.total(mana) > 0L) {
+                tag.put(TAG_MATERIAL_MANA, mana.copy());
+            }
         }
 
         @Override

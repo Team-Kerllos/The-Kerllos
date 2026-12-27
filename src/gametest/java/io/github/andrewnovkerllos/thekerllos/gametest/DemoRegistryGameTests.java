@@ -161,6 +161,52 @@ public final class DemoRegistryGameTests {
         CastStats.of(bow).launch(bolt, false);
         EtchingData.clearAllForReforge(bow);
         helper.assertTrue(CastStats.from(bolt).projectile(bolt, 15, true) == 16.5F, "发射后沿用原固定伤害");
+        // P0-1 回归：极端负弹射物速度（<=-100%）须保底 10% 初速而非 discard 吞毁潮汐之誓/逆命之弩。
+        var slowTrident = etchedSample(TheKerllos.TIDAL_OATH.get(),
+                InscriptionPool.ranked("v3_heavy_arrow", 5),
+                InscriptionPool.ranked("v3_headwind", 5),
+                InscriptionPool.ranked("v3_headwind", 1));
+        var slowArrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), 0, 0, 0);
+        slowArrow.setDeltaMovement(1.0D, 0.0D, 0.0D);
+        CastStats.of(slowTrident).launch(slowArrow, false);
+        helper.assertTrue(!slowArrow.isRemoved() && Math.abs(slowArrow.getDeltaMovement().x - 0.1D) < 1e-6,
+                "极端负速度刻印不得提前销毁弹射物，应保底 10% 初速");
+        // P2-1 / P2-2 回归：回流受实扣与全局 playerMax 双重封顶；法护Ⅳ精确赋予 22 点伤害吸收。
+        var refundProbe = net.minecraftforge.common.util.FakePlayerFactory.get(helper.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "etch-refund-probe"));
+        try {
+            var pTag = ManaStorage.playerTag(refundProbe);
+            ManaStorage.set(ManaStorage.playerMaxTag(refundProbe), ManaAttribute.MANA1, 20000);
+            ManaStorage.set(pTag, ManaAttribute.MANA1, 19950);
+            var overRefund = etchedSample(TheKerllos.VOID_BLADE.get(),
+                    InscriptionPool.ranked("v3_refund", 5), InscriptionPool.ranked("v3_refund", 5),
+                    InscriptionPool.ranked("v3_refund", 5), InscriptionPool.ranked("v3_refund", 5),
+                    InscriptionPool.ranked("v3_ward", 4));
+            CastStats.of(overRefund).paid(refundProbe, overRefund, ManaAttribute.MANA1, 100);
+            helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(refundProbe), ManaAttribute.MANA1) == 20000,
+                    "回流刻印不得超实扣且不得突破全局 playerMax 上限");
+            helper.assertTrue(Math.abs(refundProbe.getAbsorptionAmount() - 22.0F) < 1e-4F,
+                    "法护Ⅳ（absorb=22）应精确赋予 22 点伤害吸收，实际=" + refundProbe.getAbsorptionAmount());
+            // P2-3 回归：SoulVortexEntity 须持久化 EXTENT 半径。
+            var vortex = new io.github.andrewnovkerllos.thekerllos.entity.SoulVortexEntity(refundProbe);
+            vortex.configure(CastStats.of(etchedSample(TheKerllos.REAPER.get(), InscriptionPool.ranked("v3_spread", 5))));
+            float expectedExtent = vortex.extent();
+            var vortexTag = new net.minecraft.nbt.CompoundTag();
+            vortex.saveWithoutId(vortexTag);
+            var restoredVortex = new io.github.andrewnovkerllos.thekerllos.entity.SoulVortexEntity(
+                    TheKerllos.SOUL_VORTEX.get(), helper.getLevel());
+            restoredVortex.load(vortexTag);
+            helper.assertTrue(Math.abs(restoredVortex.extent() - expectedExtent) < 1e-4F && expectedExtent > 15.0F,
+                    "掌魂漩涡读档后必须保留刻印半径 Extent");
+        } finally {
+            refundProbe.discard();
+        }
+        // P2-6 回归：瓶装源质果汁配方必须接入魔力守恒。
+        var juiceRecipe = helper.getLevel().getRecipeManager()
+                .byKey(new net.minecraft.resources.ResourceLocation(TheKerllos.MODID, "source_fruit_juice"))
+                .orElse(null);
+        helper.assertTrue(juiceRecipe instanceof io.github.andrewnovkerllos.thekerllos.recipe.ManaInheritingShapelessRecipe,
+                "瓶装源质果汁必须使用 ManaInheritingShapelessRecipe 接入魔力守恒");
         var old = etchedSample(TheKerllos.KERLLOS_BLADE.get(), "blood_barter", "last_stand", "victor_flow");
         var rng = net.minecraft.util.RandomSource.create(367);
         helper.assertTrue(EtchingData.ensureBoard(old, rng) && CastStats.of(old).get("hpCost") == 0,
@@ -525,9 +571,17 @@ public final class DemoRegistryGameTests {
         table.tickLeftSlotFuel();
         helper.assertTrue(table.getTotalMana() == 25
                         && table.getItems().getStackInSlot(0).is(TheKerllos.VOID_MANA_TANK_ITEM.get())
+                        && table.getItems().getStackInSlot(0).getTagElement(ManaStorage.TAG_KEY) == null
                         && io.github.andrewnovkerllos.thekerllos.item.VoidManaTankItem.storedMana(
                                 table.getItems().getStackInSlot(0)) == 200,
-                "抽取含液虚无储罐附带的显式虚无魔力后不得销毁储罐本体");
+                "抽取含液虚无储罐附带的显式虚无魔力后不得销毁储罐本体且须清理归零的 thekerllos:mana 标签");
+        // P1-2 回归：衍构魔力储罐与衍构魔力单元不得作为蚀刻台左槽一次性燃料被误吞销毁。
+        var chargedTank = new ItemStack(TheKerllos.CONSTRUCTION_TANK_ITEM.get());
+        ManaStorage.set(ManaStorage.itemTag(chargedTank), ManaAttribute.MANA3, 125);
+        helper.assertFalse(table.getItems().isItemValid(0, chargedTank), "衍构魔力储罐不得作为左槽一次性燃料");
+        helper.assertFalse(table.getItems().isItemValid(0,
+                io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock.chargedCell()),
+                "衍构魔力单元不得作为左槽一次性燃料");
         table.getItems().setStackInSlot(0, ItemStack.EMPTY);
         table.setLeftMana(0);
         table.setRightMana(0);

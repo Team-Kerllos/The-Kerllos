@@ -18,8 +18,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.ITeleporter;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -58,31 +60,35 @@ public final class ThrownDisorderPearl extends ThrowableItemProjectile {
                 final boolean fake = player instanceof FakePlayer;
                 final boolean accepting = fake
                         || (player.connection != null && player.connection.isAcceptingMessages());
-                if (accepting && player.level() == level() && !player.isSleeping() && player.isAlive()) {
-                    final ResourceKey<Level> originDim = player.level().dimension();
-                    final Vec3 originPos = player.position();
-                    final float originYRot = player.getYRot();
-                    final float originXRot = player.getXRot();
+                if (accepting && player.level() == level() && !player.isSleeping()
+                        && player.isAlive() && !player.isSpectator()) {
+                    final EntityTeleportEvent teleportEvent = new EntityTeleportEvent(player, getX(), getY(), getZ());
+                    if (!MinecraftForge.EVENT_BUS.post(teleportEvent)) {
+                        final ResourceKey<Level> originDim = player.level().dimension();
+                        final Vec3 originPos = player.position();
+                        final float originYRot = player.getYRot();
+                        final float originXRot = player.getXRot();
 
-                    final double destX = getX();
-                    final double destY = getY();
-                    final double destZ = getZ();
-                    if (player.isPassenger()) {
-                        player.dismountTo(destX, destY, destZ);
-                    } else if (fake || player.connection == null) {
-                        player.moveTo(destX, destY, destZ, player.getYRot(), player.getXRot());
-                    } else {
-                        player.teleportTo(destX, destY, destZ);
-                    }
-                    player.resetFallDistance();
-                    player.hurt(damageSources().fall(), 5.0F);
-                    level().playSound(null, destX, destY, destZ,
-                            SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
-                    if (player.isAlive()) {
-                        DisorderPearlRecallManager.schedule(player, originDim, originPos, originYRot, originXRot);
-                        // 落地触发二次传送倒计时时，将无序珍珠冷却与剩余 5 秒等待时间对齐。
-                        player.getCooldowns().addCooldown(TheKerllos.DISORDER_PEARL.get(),
-                                DisorderPearlRecallManager.RECALL_DELAY_TICKS);
+                        final double destX = teleportEvent.getTargetX();
+                        final double destY = teleportEvent.getTargetY();
+                        final double destZ = teleportEvent.getTargetZ();
+                        if (player.isPassenger()) {
+                            player.dismountTo(destX, destY, destZ);
+                        } else if (fake || player.connection == null) {
+                            player.moveTo(destX, destY, destZ, player.getYRot(), player.getXRot());
+                        } else {
+                            player.teleportTo(destX, destY, destZ);
+                        }
+                        player.resetFallDistance();
+                        player.hurt(damageSources().fall(), 5.0F);
+                        level().playSound(null, destX, destY, destZ,
+                                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+                        if (player.isAlive()) {
+                            DisorderPearlRecallManager.schedule(player, originDim, originPos, originYRot, originXRot);
+                            // 落地触发二次传送倒计时时，将无序珍珠冷却与剩余 5 秒等待时间对齐。
+                            player.getCooldowns().addCooldown(TheKerllos.DISORDER_PEARL.get(),
+                                    DisorderPearlRecallManager.RECALL_DELAY_TICKS);
+                        }
                     }
                 }
             } else if (owner != null) {
