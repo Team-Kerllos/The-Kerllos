@@ -82,6 +82,11 @@ public final class CreativeGravityStaffItem extends GlintingItem {
             if (!level.isClientSide) tank.refill();
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (level.getBlockEntity(pos) instanceof io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity core) {
+            if (!player.isCreative()) return InteractionResult.FAIL;
+            if (!level.isClientSide) core.refill();
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.getBlockEntity(pos) instanceof VoidManaTankBlockEntity tank) {
             if (!player.isCreative()) {
                 return InteractionResult.FAIL;

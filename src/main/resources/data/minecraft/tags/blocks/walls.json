@@ -3,6 +3,7 @@
   "values": [
     "thekerllos:void_obsidian_wall",
     "thekerllos:source_crystal_stone_brick_wall",
-    "thekerllos:void_obsidian_brick_wall"
+    "thekerllos:void_obsidian_brick_wall",
+    "thekerllos:construct_alloy_brick_wall"
   ]
 }

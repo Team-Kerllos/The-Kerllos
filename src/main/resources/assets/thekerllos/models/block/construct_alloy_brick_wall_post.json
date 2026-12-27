@@ -1,0 +1,87 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "thekerllos:block/construct_alloy_bricks",
+    "base": "thekerllos:block/construct_alloy_bricks",
+    "emissive": "thekerllos:block/construct_alloy_bricks_emissive"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        16,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#base",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        }
+      },
+      "__comment": "Center post"
+    },
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        16,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#emissive",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#emissive",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#emissive"
+        },
+        "south": {
+          "texture": "#emissive"
+        },
+        "west": {
+          "texture": "#emissive"
+        },
+        "east": {
+          "texture": "#emissive"
+        }
+      },
+      "__comment": "Center post",
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

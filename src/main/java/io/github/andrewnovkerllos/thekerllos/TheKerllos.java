@@ -283,6 +283,91 @@ public final class TheKerllos {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MODID);
     public static final RegistryObject<MenuType<DissociatorMenu>> DISSOCIATOR_MENU = MENUS.register("dissociator",
             () -> new MenuType<>(DissociatorMenu::new, FeatureFlags.DEFAULT_FLAGS));
+
+    /** 衍构系列建筑砖块与装饰构件（闪长合金块、衍构合金砖套、錾制衍构合金砖、衍构合金柱）。 */
+    public static final RegistryObject<Block> DIORITE_ALLOY_BLOCK = BLOCKS.register("diorite_alloy_block",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(4.0F, 6.0F)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Item> DIORITE_ALLOY_BLOCK_ITEM = ITEMS.register("diorite_alloy_block",
+            () -> new BlockItem(DIORITE_ALLOY_BLOCK.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ALLOY_BRICKS = BLOCKS.register("construct_alloy_bricks",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(4.0F, 6.0F)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Item> CONSTRUCT_ALLOY_BRICKS_ITEM = ITEMS.register("construct_alloy_bricks",
+            () -> new BlockItem(CONSTRUCT_ALLOY_BRICKS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ALLOY_BRICK_STAIRS = BLOCKS.register("construct_alloy_brick_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(
+                    () -> CONSTRUCT_ALLOY_BRICKS.get().defaultBlockState(),
+                    BlockBehaviour.Properties.copy(CONSTRUCT_ALLOY_BRICKS.get())));
+    public static final RegistryObject<Item> CONSTRUCT_ALLOY_BRICK_STAIRS_ITEM = ITEMS.register("construct_alloy_brick_stairs",
+            () -> new BlockItem(CONSTRUCT_ALLOY_BRICK_STAIRS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ALLOY_BRICK_SLAB = BLOCKS.register("construct_alloy_brick_slab",
+            () -> new net.minecraft.world.level.block.SlabBlock(
+                    BlockBehaviour.Properties.copy(CONSTRUCT_ALLOY_BRICKS.get())));
+    public static final RegistryObject<Item> CONSTRUCT_ALLOY_BRICK_SLAB_ITEM = ITEMS.register("construct_alloy_brick_slab",
+            () -> new BlockItem(CONSTRUCT_ALLOY_BRICK_SLAB.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ALLOY_BRICK_WALL = BLOCKS.register("construct_alloy_brick_wall",
+            () -> new net.minecraft.world.level.block.WallBlock(
+                    BlockBehaviour.Properties.copy(CONSTRUCT_ALLOY_BRICKS.get())));
+    public static final RegistryObject<Item> CONSTRUCT_ALLOY_BRICK_WALL_ITEM = ITEMS.register("construct_alloy_brick_wall",
+            () -> new BlockItem(CONSTRUCT_ALLOY_BRICK_WALL.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CHISELED_CONSTRUCT_ALLOY_BRICKS = BLOCKS.register(
+            "chiseled_construct_alloy_bricks",
+            () -> new Block(BlockBehaviour.Properties.copy(CONSTRUCT_ALLOY_BRICKS.get())));
+    public static final RegistryObject<Item> CHISELED_CONSTRUCT_ALLOY_BRICKS_ITEM = ITEMS.register(
+            "chiseled_construct_alloy_bricks",
+            () -> new BlockItem(CHISELED_CONSTRUCT_ALLOY_BRICKS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ALLOY_PILLAR = BLOCKS.register("construct_alloy_pillar",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(
+                    BlockBehaviour.Properties.copy(CONSTRUCT_ALLOY_BRICKS.get())));
+    public static final RegistryObject<Item> CONSTRUCT_ALLOY_PILLAR_ITEM = ITEMS.register("construct_alloy_pillar",
+            () -> new BlockItem(CONSTRUCT_ALLOY_PILLAR.get(), new Item.Properties()));
+
+    /** 衍构装配阵四大专用方块（装配台、装配平台、置物台、16000 mB 装配核心）。 */
+    public static final RegistryObject<Block> CONSTRUCT_ASSEMBLY_TABLE = BLOCKS.register("construct_assembly_table",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.ShapedBlock(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(),
+                    io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.TABLE_SHAPE));
+    public static final RegistryObject<Item> CONSTRUCT_ASSEMBLY_TABLE_ITEM = ITEMS.register("construct_assembly_table",
+            () -> new BlockItem(CONSTRUCT_ASSEMBLY_TABLE.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ASSEMBLY_PLATFORM = BLOCKS.register("construct_assembly_platform",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.ShapedBlock(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(),
+                    io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.PLATFORM_SHAPE));
+    public static final RegistryObject<Item> CONSTRUCT_ASSEMBLY_PLATFORM_ITEM = ITEMS.register("construct_assembly_platform",
+            () -> new BlockItem(CONSTRUCT_ASSEMBLY_PLATFORM.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_PEDESTAL = BLOCKS.register("construct_pedestal",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.ShapedBlock(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(),
+                    io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.PEDESTAL_SHAPE));
+    public static final RegistryObject<Item> CONSTRUCT_PEDESTAL_ITEM = ITEMS.register("construct_pedestal",
+            () -> new BlockItem(CONSTRUCT_PEDESTAL.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> CONSTRUCT_ASSEMBLY_CORE = BLOCKS.register("construct_assembly_core",
+            () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(4.5F, 6.0F).requiresCorrectToolForDrops().noOcclusion()
+                            .lightLevel(state -> 8)));
+    public static final RegistryObject<Item> CONSTRUCT_ASSEMBLY_CORE_ITEM = ITEMS.register("construct_assembly_core",
+            () -> new BlockItem(CONSTRUCT_ASSEMBLY_CORE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity>>
+            CONSTRUCT_ASSEMBLY_CORE_BE = BLOCK_ENTITY_TYPES.register("construct_assembly_core",
+            () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity::new,
+                    CONSTRUCT_ASSEMBLY_CORE.get()).build(null));
     public static final RegistryObject<Item> VITALITY_INGOT = ITEMS.register("vitality_ingot",
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FROST_CRYSTAL_INGOT = ITEMS.register("frost_crystal_ingot",
@@ -951,6 +1036,17 @@ public final class TheKerllos {
                         output.accept(CONSTRUCTION_TANK_ITEM.get());
                         output.accept(CONSTRUCTION_CELL.get());
                         output.accept(ConstructionTankBlock.chargedCell());
+                        output.accept(DIORITE_ALLOY_BLOCK_ITEM.get());
+                        output.accept(CONSTRUCT_ALLOY_BRICKS_ITEM.get());
+                        output.accept(CONSTRUCT_ALLOY_BRICK_STAIRS_ITEM.get());
+                        output.accept(CONSTRUCT_ALLOY_BRICK_SLAB_ITEM.get());
+                        output.accept(CONSTRUCT_ALLOY_BRICK_WALL_ITEM.get());
+                        output.accept(CHISELED_CONSTRUCT_ALLOY_BRICKS_ITEM.get());
+                        output.accept(CONSTRUCT_ALLOY_PILLAR_ITEM.get());
+                        output.accept(CONSTRUCT_ASSEMBLY_TABLE_ITEM.get());
+                        output.accept(CONSTRUCT_ASSEMBLY_PLATFORM_ITEM.get());
+                        output.accept(CONSTRUCT_PEDESTAL_ITEM.get());
+                        output.accept(CONSTRUCT_ASSEMBLY_CORE_ITEM.get());
                         output.accept(RitualRecipe.VITALITY_INGOT.baseResult());
                         output.accept(FROST_CRYSTAL_INGOT.get());
                         output.accept(SourceGildedIngotItem.sample(SOURCE_GILDED_INGOT.get()));
@@ -1290,6 +1386,8 @@ public final class TheKerllos {
                     io.github.andrewnovkerllos.thekerllos.client.VoidManaTankRenderer::new);
             event.registerBlockEntityRenderer(CONSTRUCTION_TANK_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.ConstructionTankRenderer::new);
+            event.registerBlockEntityRenderer(CONSTRUCT_ASSEMBLY_CORE_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.ConstructAssemblyCoreRenderer::new);
             event.registerBlockEntityRenderer(VOID_SACRIFICE_ALTAR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.VoidSacrificeAltarRenderer::new);
             event.registerBlockEntityRenderer(ETCHING_TABLE_BE.get(),

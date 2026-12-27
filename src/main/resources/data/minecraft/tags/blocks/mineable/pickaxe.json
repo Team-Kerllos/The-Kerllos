@@ -31,6 +31,17 @@
     "thekerllos:void_obsidian_brick_stairs",
     "thekerllos:void_obsidian_brick_slab",
     "thekerllos:void_obsidian_brick_wall",
-    "thekerllos:mana_gathering_crystal"
+    "thekerllos:mana_gathering_crystal",
+    "thekerllos:diorite_alloy_block",
+    "thekerllos:construct_alloy_bricks",
+    "thekerllos:construct_alloy_brick_stairs",
+    "thekerllos:construct_alloy_brick_slab",
+    "thekerllos:construct_alloy_brick_wall",
+    "thekerllos:chiseled_construct_alloy_bricks",
+    "thekerllos:construct_alloy_pillar",
+    "thekerllos:construct_assembly_table",
+    "thekerllos:construct_assembly_platform",
+    "thekerllos:construct_pedestal",
+    "thekerllos:construct_assembly_core"
   ]
 }

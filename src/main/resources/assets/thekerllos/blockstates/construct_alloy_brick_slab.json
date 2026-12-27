@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "thekerllos:block/construct_alloy_brick_slab"
+    },
+    "type=double": {
+      "model": "thekerllos:block/construct_alloy_bricks"
+    },
+    "type=top": {
+      "model": "thekerllos:block/construct_alloy_brick_slab_top"
+    }
+  }
+}

@@ -148,6 +148,42 @@ public final class DissociatorGameTests {
                         io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText.effectiveDisplayTag(partialCrystal),
                         ManaAttribute.MANA1) == 9,
                 "余晶应按显式余额 9 显示");
+
+        // 校验衍构系列建材（闪长合金块、衍构合金砖套、錾制衍构合金砖、衍构合金柱）与装配阵 4 方块注册，及 16000 mB 装配核心。
+        var corePos = h.absolutePos(new BlockPos(2, 2, 4));
+        level.setBlockAndUpdate(corePos, TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get().defaultBlockState());
+        var core = (io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity)
+                level.getBlockEntity(corePos);
+        h.assertTrue(core != null && core.getTankCapacity(0) == 16000 && core.amount() == 0,
+                "衍构装配核心容量必须为 16000 mB 且初始为空");
+        var coreEmptyDrops = net.minecraft.world.level.block.Block.getDrops(core.getBlockState(), level, corePos, core);
+        h.assertTrue(coreEmptyDrops.size() == 1 && !coreEmptyDrops.get(0).hasTag(),
+                "空衍构装配核心挖下不得携带冗余 NBT");
+        h.assertTrue(core.fill(new net.minecraftforge.fluids.FluidStack(
+                        io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.VOID.source.get(), 1000),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0,
+                "衍构装配核心必须拒绝非衍构魔力流体");
+        core.refill();
+        h.assertTrue(core.amount() == 16000 && Math.abs(core.fillRatio() - 1.0F) < 1e-4F,
+                "衍构装配核心补满后应精确持有 16000 mB 衍构魔力");
+        var coreFullDrops = net.minecraft.world.level.block.Block.getDrops(core.getBlockState(), level, corePos, core);
+        h.assertTrue(coreFullDrops.size() == 1
+                        && coreFullDrops.get(0).getTagElement("BlockEntityTag") != null
+                        && coreFullDrops.get(0).getTagElement("BlockEntityTag").getCompound("Tank").getInt("Amount") == 16000,
+                "满魔衍构装配核心挖下必须完整保留 16000 mB 储量");
+        h.assertTrue(io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.isBindableManaTank(level, corePos),
+                "衍构装配核心必须支持蚀刻台绑定供能");
+        h.assertTrue(TheKerllos.DIORITE_ALLOY_BLOCK.isPresent()
+                        && TheKerllos.CONSTRUCT_ALLOY_BRICKS.isPresent()
+                        && TheKerllos.CONSTRUCT_ALLOY_BRICK_STAIRS.isPresent()
+                        && TheKerllos.CONSTRUCT_ALLOY_BRICK_SLAB.isPresent()
+                        && TheKerllos.CONSTRUCT_ALLOY_BRICK_WALL.isPresent()
+                        && TheKerllos.CHISELED_CONSTRUCT_ALLOY_BRICKS.isPresent()
+                        && TheKerllos.CONSTRUCT_ALLOY_PILLAR.isPresent()
+                        && TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.isPresent()
+                        && TheKerllos.CONSTRUCT_ASSEMBLY_PLATFORM.isPresent()
+                        && TheKerllos.CONSTRUCT_PEDESTAL.isPresent(),
+                "全部衍构建材与装配阵专用方块均须正确注册");
         h.succeed();
     }
 
