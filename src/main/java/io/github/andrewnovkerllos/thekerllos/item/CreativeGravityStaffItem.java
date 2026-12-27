@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.item;
 
+import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
@@ -76,6 +77,11 @@ public final class CreativeGravityStaffItem extends GlintingItem {
         }
         final Level level = context.getLevel();
         final BlockPos pos = context.getClickedPos();
+        if (level.getBlockEntity(pos) instanceof ConstructionTankBlock.Tank tank) {
+            if (!player.isCreative()) return InteractionResult.FAIL;
+            if (!level.isClientSide) tank.refill();
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.getBlockEntity(pos) instanceof VoidManaTankBlockEntity tank) {
             if (!player.isCreative()) {
                 return InteractionResult.FAIL;

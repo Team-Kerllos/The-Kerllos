@@ -48,22 +48,114 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
     }
 
     public static final List<Feed> FEEDS = List.of(
+            new Feed(5, Items.REDSTONE),
+            new Feed(20, Items.REDSTONE_TORCH),
+            new Feed(45, Items.REDSTONE_BLOCK),
+            new Feed(80, Items.REPEATER),
+            new Feed(200, Items.COMPARATOR),
+            new Feed(55, Items.TARGET),
+            new Feed(8, Items.LEVER),
+            new Feed(4, Items.OAK_BUTTON, Items.SPRUCE_BUTTON, Items.BIRCH_BUTTON,
+                    Items.JUNGLE_BUTTON, Items.ACACIA_BUTTON, Items.DARK_OAK_BUTTON,
+                    Items.MANGROVE_BUTTON, Items.CHERRY_BUTTON, Items.BAMBOO_BUTTON,
+                    Items.CRIMSON_BUTTON, Items.WARPED_BUTTON),
+            new Feed(5, Items.STONE_BUTTON, Items.POLISHED_BLACKSTONE_BUTTON),
+            new Feed(8, Items.OAK_PRESSURE_PLATE, Items.SPRUCE_PRESSURE_PLATE, Items.BIRCH_PRESSURE_PLATE,
+                    Items.JUNGLE_PRESSURE_PLATE, Items.ACACIA_PRESSURE_PLATE, Items.DARK_OAK_PRESSURE_PLATE,
+                    Items.MANGROVE_PRESSURE_PLATE, Items.CHERRY_PRESSURE_PLATE, Items.BAMBOO_PRESSURE_PLATE,
+                    Items.CRIMSON_PRESSURE_PLATE, Items.WARPED_PRESSURE_PLATE),
+            new Feed(10, Items.STONE_PRESSURE_PLATE, Items.POLISHED_BLACKSTONE_PRESSURE_PLATE),
+            new Feed(50, Items.LIGHT_WEIGHTED_PRESSURE_PLATE),
+            new Feed(40, Items.HEAVY_WEIGHTED_PRESSURE_PLATE),
+            new Feed(180, Items.SCULK_SENSOR),
+            new Feed(320, Items.CALIBRATED_SCULK_SENSOR),
+            new Feed(160, Items.SCULK_SHRIEKER),
+            new Feed(20, Items.AMETHYST_BLOCK),
+            new Feed(4, Items.WHITE_WOOL, Items.ORANGE_WOOL, Items.MAGENTA_WOOL,
+                    Items.LIGHT_BLUE_WOOL, Items.YELLOW_WOOL, Items.LIME_WOOL,
+                    Items.PINK_WOOL, Items.GRAY_WOOL, Items.LIGHT_GRAY_WOOL,
+                    Items.CYAN_WOOL, Items.PURPLE_WOOL, Items.BLUE_WOOL,
+                    Items.BROWN_WOOL, Items.GREEN_WOOL, Items.RED_WOOL,
+                    Items.BLACK_WOOL),
+            new Feed(25, Items.TRIPWIRE_HOOK),
+            new Feed(1, Items.STRING),
+            new Feed(90, Items.LECTERN),
+            new Feed(300, Items.DAYLIGHT_DETECTOR),
+            new Feed(35, Items.LIGHTNING_ROD),
+            new Feed(100, Items.PISTON),
+            new Feed(125, Items.STICKY_PISTON),
+            new Feed(36, Items.SLIME_BLOCK),
+            new Feed(40, Items.HONEY_BLOCK),
+            new Feed(60, Items.DISPENSER),
+            new Feed(40, Items.DROPPER),
+            new Feed(150, Items.HOPPER),
+            new Feed(20, Items.CHEST),
+            new Feed(15, Items.BARREL),
+            new Feed(75, Items.CHISELED_BOOKSHELF),
+            new Feed(30, Items.FURNACE),
+            new Feed(55, Items.TRAPPED_CHEST),
+            new Feed(260, Items.JUKEBOX),
+            new Feed(250, Items.OBSERVER),
+            new Feed(65, Items.NOTE_BLOCK),
+            new Feed(15, Items.COMPOSTER),
+            new Feed(70, Items.CAULDRON),
+            new Feed(10, Items.RAIL),
+            new Feed(35, Items.POWERED_RAIL),
+            new Feed(30, Items.DETECTOR_RAIL),
+            new Feed(25, Items.ACTIVATOR_RAIL),
+            new Feed(8, Items.OAK_DOOR, Items.SPRUCE_DOOR, Items.BIRCH_DOOR,
+                    Items.JUNGLE_DOOR, Items.ACACIA_DOOR, Items.DARK_OAK_DOOR,
+                    Items.MANGROVE_DOOR, Items.CHERRY_DOOR, Items.BAMBOO_DOOR,
+                    Items.CRIMSON_DOOR, Items.WARPED_DOOR),
+            new Feed(32, Items.IRON_DOOR),
+            new Feed(15, Items.OAK_FENCE_GATE, Items.SPRUCE_FENCE_GATE, Items.BIRCH_FENCE_GATE,
+                    Items.JUNGLE_FENCE_GATE, Items.ACACIA_FENCE_GATE, Items.DARK_OAK_FENCE_GATE,
+                    Items.MANGROVE_FENCE_GATE, Items.CHERRY_FENCE_GATE, Items.BAMBOO_FENCE_GATE,
+                    Items.CRIMSON_FENCE_GATE, Items.WARPED_FENCE_GATE),
+            new Feed(10, Items.OAK_TRAPDOOR, Items.SPRUCE_TRAPDOOR, Items.BIRCH_TRAPDOOR,
+                    Items.JUNGLE_TRAPDOOR, Items.ACACIA_TRAPDOOR, Items.DARK_OAK_TRAPDOOR,
+                    Items.MANGROVE_TRAPDOOR, Items.CHERRY_TRAPDOOR, Items.BAMBOO_TRAPDOOR,
+                    Items.CRIMSON_TRAPDOOR, Items.WARPED_TRAPDOOR),
+            new Feed(45, Items.IRON_TRAPDOOR),
+            new Feed(80, Items.TNT),
+            new Feed(350, Items.REDSTONE_LAMP),
+            new Feed(120, Items.BELL),
+            new Feed(12, Items.ARMOR_STAND),
+            new Feed(20, Items.REDSTONE_ORE, Items.DEEPSLATE_REDSTONE_ORE),
             new Feed(1, Items.STICK),
-            new Feed(2, Items.OAK_PLANKS, Items.SPRUCE_PLANKS, Items.BIRCH_PLANKS, Items.JUNGLE_PLANKS,
-                    Items.ACACIA_PLANKS, Items.DARK_OAK_PLANKS, Items.MANGROVE_PLANKS, Items.CHERRY_PLANKS,
-                    Items.BAMBOO_PLANKS, Items.CRIMSON_PLANKS, Items.WARPED_PLANKS),
-            new Feed(10, Items.CRAFTING_TABLE), new Feed(15, Items.BARREL), new Feed(20, Items.CHEST),
-            new Feed(5, Items.IRON_BARS), new Feed(10, Items.RAIL), new Feed(20, Items.REDSTONE_TORCH),
-            new Feed(25, Items.TRIPWIRE_HOOK), new Feed(40, Items.DROPPER), new Feed(60, Items.DISPENSER),
-            new Feed(80, Items.REPEATER), new Feed(100, Items.PISTON), new Feed(125, Items.STICKY_PISTON),
-            new Feed(150, Items.HOPPER), new Feed(200, Items.COMPARATOR), new Feed(250, Items.OBSERVER),
-            new Feed(300, Items.DAYLIGHT_DETECTOR), new Feed(350, Items.REDSTONE_LAMP), new Feed(500, Items.ANVIL));
+            new Feed(2, Items.OAK_PLANKS, Items.SPRUCE_PLANKS, Items.BIRCH_PLANKS,
+                    Items.JUNGLE_PLANKS, Items.ACACIA_PLANKS, Items.DARK_OAK_PLANKS,
+                    Items.MANGROVE_PLANKS, Items.CHERRY_PLANKS, Items.BAMBOO_PLANKS,
+                    Items.CRIMSON_PLANKS, Items.WARPED_PLANKS),
+            new Feed(10, Items.CRAFTING_TABLE),
+            new Feed(5, Items.IRON_BARS),
+            new Feed(500, Items.ANVIL));
     private static final Map<Item, Integer> VALUES = new java.util.IdentityHashMap<>();
     static {
         for (Feed feed : FEEDS) for (Item item : feed.items()) VALUES.put(item, feed.amount());
     }
 
     private int stored, grinding, fusing;
+    private long spinningUntil = Long.MIN_VALUE;
+    private final Map<Player, Exposure> trapped = new java.util.WeakHashMap<>();
+
+    private static final class Exposure {
+        long last = Long.MIN_VALUE;
+        int ticks;
+    }
+
+    public void grindPlayer(Player player) {
+        long now = player.level().getGameTime();
+        Exposure exposure = trapped.computeIfAbsent(player, ignored -> new Exposure());
+        if (exposure.last == now) return;
+        if (exposure.last != now - 1) exposure.ticks = 0;
+        exposure.last = now;
+        spinningUntil = now + 2;
+        if (++exposure.ticks % 10 == 0) {
+            int step = Math.min(9, exposure.ticks / 10 - 1);
+            player.hurt(player.damageSources().generic(), 0.4F * (1 << step));
+        }
+    }
     private CompoundTag materialMana;
     private boolean dirtyResult = true;
     private ItemStack result = ItemStack.EMPTY;
@@ -142,7 +234,7 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, DissociatorBlockEntity machine) {
-        boolean running = machine.process();
+        boolean running = machine.process() || level.getGameTime() < machine.spinningUntil;
         if (running != state.getValue(BlockStateProperties.LIT)) {
             level.setBlock(pos, state.setValue(BlockStateProperties.LIT, running), Block.UPDATE_CLIENTS);
         }

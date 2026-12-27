@@ -2,6 +2,8 @@
   "item.thekerllos.diorite_alloy_blank": "闪长合金粗胚",
   "item.thekerllos.construction_crystal": "衍构结晶",
   "item.thekerllos.construction_core": "衍构核心",
+  "block.thekerllos.construction_mana_tank": "衍构魔力储罐",
+  "item.thekerllos.construction_cell": "衍构魔力单元",
   "block.thekerllos.dissociator": "衍构解离机",
   "jei.thekerllos.dissociation": "衍构解离",
   "jei.thekerllos.crystal_fusion": "衍构融合",

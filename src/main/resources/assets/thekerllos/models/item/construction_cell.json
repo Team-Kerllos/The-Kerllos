@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thekerllos:item/construction_cell_0"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:charge": 0.166666
+      },
+      "model": "thekerllos:item/construction_cell_1"
+    },
+    {
+      "predicate": {
+        "thekerllos:charge": 0.333332
+      },
+      "model": "thekerllos:item/construction_cell_2"
+    },
+    {
+      "predicate": {
+        "thekerllos:charge": 0.499999
+      },
+      "model": "thekerllos:item/construction_cell_3"
+    },
+    {
+      "predicate": {
+        "thekerllos:charge": 0.666666
+      },
+      "model": "thekerllos:item/construction_cell_4"
+    },
+    {
+      "predicate": {
+        "thekerllos:charge": 0.833332
+      },
+      "model": "thekerllos:item/construction_cell_5"
+    },
+    {
+      "predicate": {
+        "thekerllos:charge": 0.999999
+      },
+      "model": "thekerllos:item/construction_cell_6"
+    }
+  ]
+}

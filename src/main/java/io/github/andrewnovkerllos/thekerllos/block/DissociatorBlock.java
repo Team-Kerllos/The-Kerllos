@@ -9,6 +9,9 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -51,8 +54,36 @@ public final class DissociatorBlock extends BaseEntityBlock {
         }
     }
 
+    private static final VoxelShape MOUTH = Shapes.or(box(0, 0, 0, 16, 6, 16),
+            box(0, 6, 0, 16, 16, 2), box(0, 6, 14, 16, 16, 16),
+            box(0, 6, 2, 2, 16, 14), box(14, 6, 2, 16, 16, 14));
+    private static final Vec3 DRAG = new Vec3(0.55, 0.13, 0.55);
+
+    private static boolean vulnerable(Player player) {
+        return player.isAlive() && !player.isCreative() && !player.isSpectator() && !player.isPassenger();
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (context instanceof EntityCollisionContext c && c.getEntity() instanceof Player player
+                && vulnerable(player) && player.getY() < pos.getY() + 0.9999) return MOUTH;
+        return getShape(state, level, pos, context);
+    }
+
+    @Override
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (!(entity instanceof Player player) || !vulnerable(player) || player.getY() >= pos.getY() + 1
+                || player.getY() < pos.getY() || Math.abs(player.getX() - pos.getX() - 0.5) > 0.375
+                || Math.abs(player.getZ() - pos.getZ() - 0.5) > 0.375) return;
+        player.makeStuckInBlock(state, DRAG);
+        player.setDeltaMovement(player.getDeltaMovement().with(Direction.Axis.Y, -0.08));
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof DissociatorBlockEntity machine) {
+            machine.grindPlayer(player);
+        }
+    }
+
     public DissociatorBlock() {
-        super(Properties.copy(Blocks.BLAST_FURNACE).lightLevel(s -> 0).noOcclusion());
+        super(Properties.copy(Blocks.BLAST_FURNACE).lightLevel(s -> 0).noOcclusion().dynamicShape());
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH)
                 .setValue(BlockStateProperties.LIT, false));
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.command;
 
+import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -548,6 +549,10 @@ public final class ManaCommand {
         final ManaAttribute attribute = attribute(context);
         final int value = IntegerArgumentType.getInteger(context, "value");
         final CompoundTag peek = ManaStorage.peekItemTag(stack);
+        if (value > ConstructionTankBlock.limit(stack, attribute)) {
+            source.sendFailure(Component.literal("无法执行：超出衍构魔力容量"));
+            return 0;
+        }
         final String rejection = ManaStorage.reject(peek, attribute, value, ManaStorage.itemMin(),
                 ManaStorage.itemCapped() ? ManaStorage.itemMax() : Integer.MAX_VALUE, ManaStorage.itemCapped());
         if (rejection != null) {
@@ -577,6 +582,10 @@ public final class ManaCommand {
         final int before = ManaStorage.get(peek, attribute);
         final long target = "sub".equals(mode) ? (long) before - amount : (long) before + amount;
         final int value = (int) Math.max(ManaStorage.itemMin(), Math.min(Integer.MAX_VALUE, target));
+        if (value > ConstructionTankBlock.limit(stack, attribute)) {
+            source.sendFailure(Component.literal("无法执行：超出衍构魔力容量"));
+            return 0;
+        }
         final String rejection = ManaStorage.reject(peek, attribute, value, ManaStorage.itemMin(),
                 ManaStorage.itemCapped() ? ManaStorage.itemMax() : Integer.MAX_VALUE, ManaStorage.itemCapped());
         if (rejection != null) {
@@ -657,7 +666,8 @@ public final class ManaCommand {
         final long toCurrent = Math.max(0, ManaStorage.get(peekTo, attribute));
         final long available = Math.max(0L, fromCurrent - sourceMin);
         // A player target is additionally limited by that attribute's capacity.
-        final long capacity = toItem ? Integer.MAX_VALUE : ManaStorage.capacityOf(player, attribute);
+        final long capacity = toItem ? ConstructionTankBlock.limit(stack, attribute)
+                : ManaStorage.capacityOf(player, attribute);
         final long ceiling = Math.min(capacity, valueCeiling(peekTo, attribute, !toItem));
         final long space = Math.max(0L, ceiling - toCurrent);
         // 物品的 NBT 表示每件的余额，玩家池则记录总量。

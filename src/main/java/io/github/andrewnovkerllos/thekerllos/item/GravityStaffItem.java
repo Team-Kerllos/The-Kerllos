@@ -3,6 +3,8 @@ package io.github.andrewnovkerllos.thekerllos.item;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
+import net.minecraft.world.entity.Entity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
@@ -35,6 +37,9 @@ import java.util.WeakHashMap;
 public final class GravityStaffItem extends Item {
     public static final int CHARGE_TICKS = 40;
     private static final int CHARGE_AMOUNT = 25;
+    private static final String CONSTRUCTION_BASE = "thekerllos:construction_base";
+    private final Map<Player, StandingCharge> standing = new WeakHashMap<>();
+
     private static final String TAG_BOUND_TANK = "thekerllos:bound_tank";
     private static final String TAG_TANK_POS = "Pos";
     private static final String TAG_TANK_DIM = "Dim";
@@ -54,7 +59,51 @@ public final class GravityStaffItem extends Item {
         if (ManaStorage.get(mana, ManaAttribute.MANA2) > 0) {
             return 1.0F;
         }
-        return ManaStorage.get(mana, ManaAttribute.MANA1) > 0 ? 0.5F : 0.0F;
+        if (ManaStorage.get(mana, ManaAttribute.MANA1) > 0) return 0.5F;
+        // 旧法杖可能自带材料衍构魔力，仅站罐新增的部分决定形态。
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.contains(CONSTRUCTION_BASE)
+                && ManaStorage.get(mana, ManaAttribute.MANA3) > tag.getInt(CONSTRUCTION_BASE) ? 0.75F : 0F;
+    }
+
+    private static final class StandingCharge {
+        ItemStack staff;
+        ConstructionTankBlock.Tank tank;
+        int lastTick;
+        int ticks;
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (level.isClientSide || !(entity instanceof Player player)) return;
+        ItemStack main = player.getMainHandItem();
+        if (stack != main && (stack != player.getOffhandItem() || main.is(this))) return;
+        if (!player.isAlive() || player.isSpectator() || !player.onGround() || player.isPassenger()
+                || player.getAbilities().flying || player.isUsingItem() || modelForm(stack) != 0F) {
+            standing.remove(player);
+            return;
+        }
+        BlockPos pos = BlockPos.containing(player.getX(), player.getY() - 0.01, player.getZ());
+        if (!(level.getBlockEntity(pos) instanceof ConstructionTankBlock.Tank tank)
+                || player.getY() - pos.getY() < 0.9374 || tank.amount() < CHARGE_AMOUNT) {
+            standing.remove(player);
+            return;
+        }
+        StandingCharge progress = standing.computeIfAbsent(player, ignored -> new StandingCharge());
+        if (progress.staff != stack || progress.tank != tank || progress.lastTick + 1 != player.tickCount) {
+            progress.staff = stack;
+            progress.tank = tank;
+            progress.ticks = 0;
+        }
+        progress.lastTick = player.tickCount;
+        if (++progress.ticks < CHARGE_TICKS) return;
+        standing.remove(player);
+        int base = Math.max(0, ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA3));
+        if (base > Integer.MAX_VALUE - CHARGE_AMOUNT || !canAccept(stack, ManaAttribute.MANA3, base + CHARGE_AMOUNT)
+                || !tank.drain(CHARGE_AMOUNT)) return;
+        stack.getOrCreateTag().putInt(CONSTRUCTION_BASE, base);
+        ManaStorage.set(ManaStorage.itemTag(stack), ManaAttribute.MANA3, base + CHARGE_AMOUNT);
+        level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 1F);
     }
 
     private record Charge(ItemStack staff, @Nullable VoidManaTankBlockEntity tank) {

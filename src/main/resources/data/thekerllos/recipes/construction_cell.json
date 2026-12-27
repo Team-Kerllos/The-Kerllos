@@ -1,0 +1,21 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CAC",
+    "CCC"
+  ],
+  "key": {
+    "A": {
+      "item": "thekerllos:diorite_alloy_ingot"
+    },
+    "C": {
+      "item": "thekerllos:construction_crystal"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construction_cell",
+    "count": 1
+  }
+}

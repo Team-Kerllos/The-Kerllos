@@ -2,6 +2,9 @@
 package io.github.andrewnovkerllos.thekerllos.gametest;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import net.minecraft.world.InteractionHand;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
@@ -51,6 +54,70 @@ public final class DissociatorGameTests {
             h.assertTrue(!recipe.matches(grid, level), "少一点衍构不能冒充满晶");
         }
         return result;
+    }
+
+    @GameTest(template = "compact_arena")
+    public static void constructionStorage(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var a = TheKerllos.DIORITE_ALLOY_INGOT.get();
+        var c = TheKerllos.CONSTRUCTION_CRYSTAL.get();
+        var g = Items.GLASS;
+        var cell = craft(h, c,c,c,c,a,c,c,c,c);
+        h.assertTrue(cell.is(TheKerllos.CONSTRUCTION_CELL.get()) && mana(cell) == 1000
+                && ConstructionTankBlock.cellLevel(cell) == 1, "单元应继承八枚结晶");
+        ManaStorage.set(ManaStorage.itemTag(cell), ManaAttribute.MANA3, 500);
+        h.assertTrue(ConstructionTankBlock.cellLevel(cell) == 0.5F
+                && ConstructionTankBlock.cellLevel(new ItemStack(cell.getItem())) == 0, "单元中间和空档");
+        var item = craft(h, a,g,a,g,c,g,a,g,a);
+        var block = TheKerllos.CONSTRUCTION_TANK.get();
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var tank = (ConstructionTankBlock.Tank) level.getBlockEntity(pos);
+        var player = h.makeMockSurvivalPlayer();
+        block.setPlacedBy(level, pos, tank.getBlockState(), player, item);
+        h.assertTrue(item.is(block.asItem()) && tank.amount() == 125, "储罐应继承结晶余额");
+        player.setPos(pos.getX()+0.5, pos.getY()+1, pos.getZ()+0.5);
+        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        for (int tick = 1; tick <= 100; tick++) {
+            player.tickCount++;
+            player.setOnGround(tick != 20);
+            staff.inventoryTick(level, player, 0, true);
+            if (tick == 59) h.assertTrue(tank.amount() == 125 && mana(staff) == 0, "离罐必须重新计时");
+            if (tick == 60) h.assertTrue(tank.amount() == 100 && mana(staff) == 25, "持续站罐应充能");
+        }
+        h.assertTrue(tank.amount() == 100 && GravityStaffItem.modelForm(staff.copy()) == 0.75F, "形态排他");
+        var drops = net.minecraft.world.level.block.Block.getDrops(tank.getBlockState(), level, pos, tank);
+        h.assertTrue(drops.size() == 1 && mana(drops.get(0)) == 100, "拆下仅保留余量");
+        tank.refill();
+        h.assertTrue(tank.amount() == 4000 && !tank.drain(4001)
+                && tank.getBlockState().getValue(ConstructionTankBlock.CHARGE) == 6, "满罐与超额扣费保护");
+        h.succeed();
+    }
+
+    @GameTest(template = "compact_arena", timeoutTicks = 100)
+    public static void dissociatorHazard(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var block = TheKerllos.DISSOCIATOR.get();
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var player = h.makeMockSurvivalPlayer();
+        player.setPos(pos.getX()+0.5, pos.getY()+0.9375, pos.getZ()+0.5);
+        int[] ticks = {0};
+        h.onEachTick(() -> {
+            int tick = ++ticks[0];
+            if (player.invulnerableTime > 0) player.invulnerableTime--;
+            var state = level.getBlockState(pos);
+            block.entityInside(state, level, pos, player);
+            block.entityInside(state, level, pos, player);
+            if (tick == 1) h.assertTrue(player.getDeltaMovement().y < 0, "应向下拉扯");
+            if (tick == 50) h.assertTrue(Math.abs(player.getHealth() - 7.6F) < 0.01F, "五次指数伤害");
+            if (tick == 59) h.assertTrue(player.isAlive(), "不应提前致死");
+            if (tick == 60) {
+                h.assertTrue(!player.isAlive(), "第六次伤害应致死");
+                h.succeed();
+            }
+        });
     }
 
     @GameTest(template = "tiny")
@@ -133,7 +200,7 @@ public final class DissociatorGameTests {
         var inv = m.inventory();
         var chest = new ItemStack(Items.CHEST);
         chest.getOrCreateTagElement("BlockEntityTag").putString("LootTable","test");
-        h.assertTrue(!inv.isItemValid(0, chest) && DissociatorBlockEntity.FEEDS.size() == 20, "白名单保护");
+        h.assertTrue(!inv.isItemValid(0, chest) && DissociatorBlockEntity.FEEDS.size() == 59, "白名单保护");
         var drain = m.getCapability(ForgeCapabilities.FLUID_HANDLER).orElseThrow(IllegalStateException::new);
         for (var feed : DissociatorBlockEntity.FEEDS) {
             for (Item item : feed.items()) {

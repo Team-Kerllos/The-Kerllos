@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.recipe;
 
+import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
 import com.google.gson.JsonObject;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
@@ -47,13 +48,25 @@ public class ManaInheritingShapedRecipe extends ShapedRecipe {
                         < DissociatorBlockEntity.STANDARD) return ItemStack.EMPTY;
             }
         }
-        return ManaConservation.assembleFromContainer(super.getResultItem(registryAccess), 0, container);
+        ItemStack output = ManaConservation.assembleFromContainer(super.getResultItem(registryAccess), 0, container);
+        int limit = ConstructionTankBlock.limit(output, ManaAttribute.MANA3);
+        if (limit != Integer.MAX_VALUE && ManaStorage.get(ManaStorage.peekItemTag(output), ManaAttribute.MANA3) > limit) {
+            return ItemStack.EMPTY;
+        }
+        return output;
     }
 
     @Override
     public ItemStack getResultItem(final RegistryAccess registryAccess) {
         if (super.getResultItem(registryAccess).is(TheKerllos.CONSTRUCTION_CORE.get())) {
             return DissociatorBlockEntity.standardCore();
+        }
+        ItemStack result = super.getResultItem(registryAccess);
+        if (result.is(TheKerllos.CONSTRUCTION_CELL.get())) return ConstructionTankBlock.chargedCell();
+        if (result.is(TheKerllos.CONSTRUCTION_TANK_ITEM.get())) {
+            ItemStack tank = result.copy();
+            ManaStorage.set(ManaStorage.itemTag(tank), ManaAttribute.MANA3, DissociatorBlockEntity.STANDARD);
+            return tank;
         }
         return ManaConservation.displayCraftingResult(super.getResultItem(registryAccess), getIngredients());
     }

@@ -12,6 +12,12 @@
     },
     {
       "predicate": {
+        "thekerllos:staff_form": 0.75
+      },
+      "model": "thekerllos:item/gravity_staff_construction"
+    },
+    {
+      "predicate": {
         "thekerllos:staff_form": 1.0
       },
       "model": "thekerllos:item/gravity_staff_void"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorMenu;
@@ -262,6 +263,16 @@ public final class TheKerllos {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CONSTRUCTION_CORE = ITEMS.register("construction_core",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Block> CONSTRUCTION_TANK = BLOCKS.register("construction_mana_tank",
+            ConstructionTankBlock::new);
+    public static final RegistryObject<Item> CONSTRUCTION_TANK_ITEM = ITEMS.register("construction_mana_tank",
+            () -> new BlockItem(CONSTRUCTION_TANK.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<net.minecraft.world.level.block.entity.BlockEntityType<ConstructionTankBlock.Tank>>
+            CONSTRUCTION_TANK_BE = BLOCK_ENTITY_TYPES.register("construction_mana_tank",
+            () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    ConstructionTankBlock.Tank::new, CONSTRUCTION_TANK.get()).build(null));
+    public static final RegistryObject<Item> CONSTRUCTION_CELL = ITEMS.register("construction_cell",
+            () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Block> DISSOCIATOR = BLOCKS.register("dissociator", DissociatorBlock::new);
     public static final RegistryObject<Item> DISSOCIATOR_ITEM = ITEMS.register("dissociator",
             () -> new BlockItem(DISSOCIATOR.get(), new Item.Properties()));
@@ -937,6 +948,9 @@ public final class TheKerllos {
                         output.accept(DissociatorBlockEntity.standardCrystal());
                         output.accept(DissociatorBlockEntity.standardCore());
                         output.accept(DISSOCIATOR_ITEM.get());
+                        output.accept(CONSTRUCTION_TANK_ITEM.get());
+                        output.accept(CONSTRUCTION_CELL.get());
+                        output.accept(ConstructionTankBlock.chargedCell());
                         output.accept(RitualRecipe.VITALITY_INGOT.baseResult());
                         output.accept(FROST_CRYSTAL_INGOT.get());
                         output.accept(SourceGildedIngotItem.sample(SOURCE_GILDED_INGOT.get()));
@@ -1215,6 +1229,9 @@ public final class TheKerllos {
                         new net.minecraft.resources.ResourceLocation(MODID, "throwing"),
                         (stack, level, entity, seed) -> entity != null && entity.isUsingItem()
                                 && entity.getUseItem() == stack ? 1.0F : 0.0F);
+                net.minecraft.client.renderer.item.ItemProperties.register(CONSTRUCTION_CELL.get(),
+                        new net.minecraft.resources.ResourceLocation(MODID, "charge"),
+                        (stack, level, entity, seed) -> ConstructionTankBlock.cellLevel(stack));
                 net.minecraft.client.renderer.item.ItemProperties.register(GRAVITY_STAFF.get(),
                         new net.minecraft.resources.ResourceLocation(MODID, "staff_form"),
                         (stack, level, entity, seed) -> GravityStaffItem.modelForm(stack));
