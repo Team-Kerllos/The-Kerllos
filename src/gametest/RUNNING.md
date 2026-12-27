@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 111 个 `thekerllos` 命名空间测试（按单批次压缩归组，断言与覆盖范围完整），全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
+预期：执行全部 116 个 `thekerllos` 命名空间测试（按单批次压缩归组，断言与覆盖范围完整），全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -47,10 +47,11 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 111 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 116 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |
+| `DissociatorGameTests`（5） | 粗胚、高炉、衍构核心满晶校验、四方向接口、20 种解离配方、储魔边界、余晶融合、真实漏斗、菜单快捷移动及拆机掉落。 |
 | `FateCrossbowGameTests`（2） | 三把武器富集池黑名单、弩附魔限制、逆命之弩主动技能 A 双持优先级、副手触发、装填门槛、无锁定强化、穿透击杀单次返还、非生物命中、落点雾团、潜行普通装填、装填与低血量保护、穿盾穿敌与墙体阻挡、凋零、当前生命献祭、击杀、未击杀和射失结算。 |
 | `WindPerchGameTests`（2） | 风栖弦移速周期与换手清理、单箭重力减半、白名单与半径、排除原版三叉戟与潮汐之誓、齐射和火球加速度、冷却、十二枚上限与到期消散。 |
 | `TidalOathGameTests`（4） | 海绵催化、远古守卫者掉落、潮汐之誓仪式空位与无序外围、供魔余量和 1550 本源显示、六向发射时生成包与速度包同步后的浪面朝向、浪顶斜穿与越顶对照、潮汐之誓断续计时、属性和换手清理、零层和满层伤害、水中前冲、十格宽七格高浪面与发射方向、水平高度锁定、反弹与灭火、冷却遮罩进度、冷却期间投掷、创造法杖重置权限与范围、隐藏忠诚回收和海洋之心掉落。 |

@@ -4,6 +4,9 @@ package io.github.andrewnovkerllos.thekerllos.recipe;
 import com.google.gson.JsonObject;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
+import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
@@ -31,18 +34,27 @@ public class ManaInheritingShapedRecipe extends ShapedRecipe {
 
     @Override
     public boolean matches(final CraftingContainer container, final Level level) {
-        return super.matches(container, level)
-                && !ManaConservation.assembleFromContainer(
-                super.getResultItem(RegistryAccess.EMPTY), 0, container).isEmpty();
+        return super.matches(container, level) && !assemble(container, RegistryAccess.EMPTY).isEmpty();
     }
 
     @Override
     public ItemStack assemble(final CraftingContainer container, final RegistryAccess registryAccess) {
+        if (super.getResultItem(registryAccess).is(TheKerllos.CONSTRUCTION_CORE.get())) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                ItemStack crystal = container.getItem(i);
+                if (crystal.is(TheKerllos.CONSTRUCTION_CRYSTAL.get())
+                        && ManaStorage.get(ManaStorage.peekItemTag(crystal), ManaAttribute.MANA3)
+                        < DissociatorBlockEntity.STANDARD) return ItemStack.EMPTY;
+            }
+        }
         return ManaConservation.assembleFromContainer(super.getResultItem(registryAccess), 0, container);
     }
 
     @Override
     public ItemStack getResultItem(final RegistryAccess registryAccess) {
+        if (super.getResultItem(registryAccess).is(TheKerllos.CONSTRUCTION_CORE.get())) {
+            return DissociatorBlockEntity.standardCore();
+        }
         return ManaConservation.displayCraftingResult(super.getResultItem(registryAccess), getIngredients());
     }
 

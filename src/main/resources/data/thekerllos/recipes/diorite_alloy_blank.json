@@ -1,0 +1,24 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DID",
+    "CDC",
+    "DID"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diorite"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "thekerllos:diorite_alloy_blank",
+    "count": 4
+  }
+}

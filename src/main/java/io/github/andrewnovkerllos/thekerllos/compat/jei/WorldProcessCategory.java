@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.compat.jei;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.RedglowSuspensionBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceCrystalCauldronBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import java.util.ArrayList;
@@ -35,6 +36,8 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
     record Step(Component note, Consumer<IRecipeLayoutBuilder> slots) {}
 
     static final RecipeType<Step> PRODUCTION = type("source_production");
+    static final RecipeType<Step> DISSOCIATION = type("dissociation");
+    static final RecipeType<Step> FUSION = type("crystal_fusion");
     static final RecipeType<Step> PREPARATION = type("redglow_preparation");
     static final RecipeType<Step> CRYSTALLIZATION = type("redglow_crystallization");
 
@@ -76,7 +79,7 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
 
     @Override
     public void draw(Step step, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-        arrow.draw(graphics, type == PRODUCTION ? PRODUCTION_ARROW_X : DEFAULT_ARROW_X, SLOT_Y);
+        arrow.draw(graphics, type == PRODUCTION || type == DISSOCIATION ? PRODUCTION_ARROW_X : DEFAULT_ARROW_X, SLOT_Y);
         graphics.drawWordWrap(Minecraft.getInstance().font, step.note(), 4, 30, getWidth() - 8, 0x404040);
     }
 
@@ -94,6 +97,29 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
             builder.addSlot(INPUT, PRODUCTION_INPUT_X, SLOT_Y).setStandardSlotBackground().addIngredients(ingredient);
             fluidOutput(builder, PRODUCTION_OUTPUT_X, ManaFluids.SOURCE.source.get(), amount);
         });
+    }
+
+    static List<Step> dissociation() {
+        return DissociatorBlockEntity.FEEDS.stream().map(feed ->
+                new Step(text("dissociate_note", feed.amount()), builder -> {
+                    builder.addSlot(INPUT, PRODUCTION_INPUT_X, SLOT_Y).setStandardSlotBackground()
+                            .addIngredients(Ingredient.of(feed.items().toArray(Item[]::new)));
+                    fluidOutput(builder, PRODUCTION_OUTPUT_X, ManaFluids.CONSTRUCT.source.get(), feed.amount());
+                })).toList();
+    }
+
+    static List<Step> fusion() {
+        return List.of(new Step(text("fusion_note"), builder -> {
+            builder.addSlot(INPUT, 11, SLOT_Y).setStandardSlotBackground()
+                    .addItemStack(new ItemStack(TheKerllos.SOURCE_CRYSTAL.get()));
+            builder.addSlot(INPUT, 34, SLOT_Y).setStandardSlotBackground()
+                    .addItemStack(new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get()));
+            builder.addSlot(INPUT, 57, SLOT_Y).setStandardSlotBackground()
+                    .addFluidStack(ManaFluids.CONSTRUCT.source.get(), DissociatorBlockEntity.COST)
+                    .setFluidRenderer(DissociatorBlockEntity.COST, false, 16, 16);
+            builder.addSlot(OUTPUT, DEFAULT_OUTPUT_X, SLOT_Y).setOutputSlotBackground()
+                    .addItemStack(DissociatorBlockEntity.standardCrystal());
+        }));
     }
 
     static List<Step> production() {

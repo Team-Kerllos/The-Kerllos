@@ -1,0 +1,10 @@
+{
+  "type": "thekerllos:mana_inheriting_blasting",
+  "category": "misc",
+  "cookingtime": 100,
+  "experience": 0.7,
+  "ingredient": {
+    "item": "thekerllos:diorite_alloy_blank"
+  },
+  "result": "thekerllos:diorite_alloy_ingot"
+}

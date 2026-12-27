@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "thekerllos:block/dissociator_body",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "thekerllos:block/dissociator_body",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "thekerllos:block/dissociator_body",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thekerllos:block/dissociator_body",
+      "y": 270
+    }
+  }
+}

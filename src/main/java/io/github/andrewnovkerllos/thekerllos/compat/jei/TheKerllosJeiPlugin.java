@@ -59,6 +59,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     public void registerCategories(final IRecipeCategoryRegistration registration) {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
+                new WorldProcessCategory(gui, WorldProcessCategory.DISSOCIATION, TheKerllos.DISSOCIATOR_ITEM.get()),
+                new WorldProcessCategory(gui, WorldProcessCategory.FUSION, TheKerllos.DISSOCIATOR_ITEM.get()),
                 new ManaAbsorptionCategory(gui),
                 new SoulSacrificeCategory(gui),
                 new SoulCampfireCategory(gui),
@@ -72,6 +74,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
+        registration.addRecipes(WorldProcessCategory.DISSOCIATION, WorldProcessCategory.dissociation());
+        registration.addRecipes(WorldProcessCategory.FUSION, WorldProcessCategory.fusion());
         registration.addIngredientInfo(TheKerllos.CONFLUENCE_INGOT.get(),
                 Component.translatable("jei.thekerllos.confluence_ingot"));
         registration.addIngredientInfo(TheKerllos.ABYSSAL_PEARL.get(),
@@ -96,6 +100,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalysts(WorldProcessCategory.DISSOCIATION, TheKerllos.DISSOCIATOR_ITEM.get());
+        registration.addRecipeCatalysts(WorldProcessCategory.FUSION, TheKerllos.DISSOCIATOR_ITEM.get());
         registration.addRecipeCatalysts(SoulSacrificeCategory.TYPE,
                 TheKerllos.VOID_SACRIFICE_ALTAR_ITEM.get(), TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get());
         registration.addRecipeCatalysts(SoulCampfireCategory.TYPE,

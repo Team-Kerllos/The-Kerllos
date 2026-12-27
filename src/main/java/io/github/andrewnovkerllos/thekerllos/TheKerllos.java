@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import io.github.andrewnovkerllos.thekerllos.block.DissociatorBlock;
+import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.block.DissociatorMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.flag.FeatureFlags;
+
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -250,6 +256,22 @@ public final class TheKerllos {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> DIORITE_ALLOY_INGOT = ITEMS.register("diorite_alloy_ingot",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> DIORITE_ALLOY_BLANK = ITEMS.register("diorite_alloy_blank",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CONSTRUCTION_CRYSTAL = ITEMS.register("construction_crystal",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CONSTRUCTION_CORE = ITEMS.register("construction_core",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Block> DISSOCIATOR = BLOCKS.register("dissociator", DissociatorBlock::new);
+    public static final RegistryObject<Item> DISSOCIATOR_ITEM = ITEMS.register("dissociator",
+            () -> new BlockItem(DISSOCIATOR.get(), new Item.Properties()));
+    public static final RegistryObject<net.minecraft.world.level.block.entity.BlockEntityType<DissociatorBlockEntity>>
+            DISSOCIATOR_BE = BLOCK_ENTITY_TYPES.register("dissociator",
+            () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    DissociatorBlockEntity::new, DISSOCIATOR.get()).build(null));
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MODID);
+    public static final RegistryObject<MenuType<DissociatorMenu>> DISSOCIATOR_MENU = MENUS.register("dissociator",
+            () -> new MenuType<>(DissociatorMenu::new, FeatureFlags.DEFAULT_FLAGS));
     public static final RegistryObject<Item> VITALITY_INGOT = ITEMS.register("vitality_ingot",
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FROST_CRYSTAL_INGOT = ITEMS.register("frost_crystal_ingot",
@@ -910,7 +932,11 @@ public final class TheKerllos {
                         output.accept(FROST_STEEL_INGOT.get());
                         output.accept(SOUL_FLAME_INGOT.get());
                         output.accept(MOLTEN_GOLD_INGOT.get());
+                        output.accept(DIORITE_ALLOY_BLANK.get());
                         output.accept(DIORITE_ALLOY_INGOT.get());
+                        output.accept(DissociatorBlockEntity.standardCrystal());
+                        output.accept(DissociatorBlockEntity.standardCore());
+                        output.accept(DISSOCIATOR_ITEM.get());
                         output.accept(RitualRecipe.VITALITY_INGOT.baseResult());
                         output.accept(FROST_CRYSTAL_INGOT.get());
                         output.accept(SourceGildedIngotItem.sample(SOURCE_GILDED_INGOT.get()));
@@ -994,6 +1020,7 @@ public final class TheKerllos {
         modEventBus.addListener(this::commonSetup);
 
         ITEMS.register(modEventBus);
+        MENUS.register(modEventBus);
         ENTITIES.register(modEventBus);
         BLOCKS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
@@ -1131,6 +1158,8 @@ public final class TheKerllos {
 
         @SubscribeEvent
         public static void onClientSetup(final FMLClientSetupEvent event) {
+            event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
+                    DISSOCIATOR_MENU.get(), io.github.andrewnovkerllos.thekerllos.client.DissociatorScreen::new));
             LOGGER.info("The Kerllos client setup complete");
             event.enqueueWork(() -> {
                 // Wired here, next to the renderer registration, so smoke does not depend on a separate hook.
@@ -1215,6 +1244,8 @@ public final class TheKerllos {
 
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(DISSOCIATOR_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.DissociatorRenderer::new);
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);
             event.registerEntityRenderer(THROWN_DISORDER_PEARL.get(), ThrownItemRenderer::new);
             event.registerEntityRenderer(USURPER_ORB_ENTITY.get(), ctx -> new ThrownItemRenderer<>(ctx, 1.3F, true));
