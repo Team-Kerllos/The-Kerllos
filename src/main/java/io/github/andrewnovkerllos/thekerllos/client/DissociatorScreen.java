@@ -16,7 +16,8 @@ public final class DissociatorScreen extends AbstractContainerScreen<Dissociator
         return new ResourceLocation(TheKerllos.MODID, "textures/gui/dissociator/" + name + ".png");
     }
     private static final ResourceLocation PANEL = sprite("panel");
-    private static final ResourceLocation TANK = sprite("tank");
+    private static final ResourceLocation TANK = new ResourceLocation(TheKerllos.MODID,
+            "textures/gui/mana_fill_construct.png");
     private static final ResourceLocation PULSE = sprite("pulse");
     private static final ResourceLocation DRIVE = sprite("drive");
 
@@ -33,11 +34,14 @@ public final class DissociatorScreen extends AbstractContainerScreen<Dissociator
         g.blit(PANEL, x, y, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
         int amount = menu.stored();
         if (amount > 0) {
-            int frame = (int) (minecraft.level.getGameTime() % 32);
+            // 与魔力透镜共用 128×8 的流沙帧和玩家时钟，旋转后从槽底向上裁切。
+            int frame = (minecraft.player.tickCount / 2) % 12;
             int height = Mth.ceil(47f * amount / DissociatorBlockEntity.CAPACITY);
-            int top = 67 - height;
-            g.blit(TANK, x + 78, y + top, 0, frame * 47 + 47 - height, 20, height, 20, 47 * 32);
-            g.fill(x + 78, y + top, x + 98, y + top + 1, 0xffffba50);
+            g.pose().pushPose();
+            g.pose().translate(x + 78, y + 67, 0);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-90));
+            g.blit(TANK, 0, 0, height, 20, 0f, frame * 8f, height, 8, 128, 96);
+            g.pose().popPose();
         }
         if (menu.grinding() > 0) {
             int frame = menu.grinding() * 10 / DissociatorBlockEntity.GRIND_TIME;
@@ -54,17 +58,8 @@ public final class DissociatorScreen extends AbstractContainerScreen<Dissociator
         renderBackground(g);
         super.render(g, x, y, partial);
         renderTooltip(g, x, y);
-        if (menu.getCarried().isEmpty()) {
-            if (isHovering(73, 14, 30, 59, x, y)) {
-                g.renderTooltip(font, Component.translatable("gui.thekerllos.stored", menu.stored()), x, y);
-            } else if (hoveredSlot != null && !hoveredSlot.hasItem()) {
-                switch (hoveredSlot.index) {
-                    case 0 -> g.renderTooltip(font, Component.translatable("gui.thekerllos.dissociation"), x, y);
-                    case 1 -> g.renderTooltip(font, TheKerllos.SOURCE_CRYSTAL.get().getDescription(), x, y);
-                    case 2 -> g.renderTooltip(font, TheKerllos.REDGLOW_MIXED_DUST.get().getDescription(), x, y);
-                    case 3 -> g.renderTooltip(font, Component.translatable("gui.thekerllos.fusion"), x, y);
-                }
-            }
+        if (menu.getCarried().isEmpty() && isHovering(73, 14, 30, 59, x, y)) {
+            g.renderTooltip(font, Component.translatable("gui.thekerllos.stored", menu.stored()), x, y);
         }
     }
 }

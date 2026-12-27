@@ -48,11 +48,11 @@ public final class DissociatorRenderer implements BlockEntityRenderer<Dissociato
             var model = mc.getModelManager().getModel(side < 0 ? LEFT : RIGHT);
             pose.pushPose();
             double x = (8 + side * 3) / 16.0;
-            pose.translate(x, 13.5 / 16, 0);
-            // 齿尖沿圆周经过对侧辊面时留出机械间隙。
-            if (running) pose.scale(0.92f, 0.92f, 1);
+            pose.translate(x, 13.0 / 16, 0);
+            // 交错刀盘以各自轴心旋转，保持启停前后尺寸一致。
+            pose.scale(0.92f, 0.92f, 1);
             pose.mulPose(Axis.ZP.rotationDegrees(side * angle));
-            pose.translate(-x, -13.5 / 16, 0);
+            pose.translate(-x, -13.0 / 16, 0);
             modelRenderer.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), state,
                     model, 1, 1, 1, light, overlay);
             pose.popPose();
