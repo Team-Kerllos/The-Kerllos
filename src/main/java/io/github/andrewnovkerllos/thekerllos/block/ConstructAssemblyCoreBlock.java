@@ -38,22 +38,22 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 衍构装配核心：容量 {@value #CAPACITY} mB，仅接收衍构魔力流体（{@code mana3}）。
- * 底座高 1 格并内置透明玻璃储魔仓，上方由 BER 渲染悬浮衍构红棱晶与双层垂直旋转方环。
+ * 储罐机身改绘自衍构魔力储罐（1:1 标准像素），上方由 BER 渲染悬浮对称红晶正方体与双层垂直旋转方环。
  */
 public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
     /** 衍构装配核心单座最大衍构魔力储量（mB）。 */
     public static final int CAPACITY = 16000;
-    /** 内腔渲染范围（位于玻璃板 2..3 / 13..14 与上下盖 4..13 之间）。 */
+    /** 内腔渲染范围（与衍构魔力储罐一致：位于玻璃板 2..3 / 13..14 与上下圈 4..12 之间）。 */
     public static final float INNER_MIN = 3.0F / 16.0F;
     public static final float INNER_MAX = 13.0F / 16.0F;
     public static final float BOTTOM = 4.0F / 16.0F;
-    public static final float TOP = 12.95F / 16.0F;
+    public static final float TOP = 11.95F / 16.0F;
 
     private static final VoxelShape SHAPE = Shapes.or(
-            box(1, 0, 1, 15, 4, 15),
-            box(2, 4, 2, 14, 13, 14),
-            box(1, 13, 1, 15, 16, 15),
-            box(4, 16, 4, 12, 17, 12));
+            box(1, 0, 1, 15, 3, 15),
+            box(2, 3, 2, 14, 13, 14),
+            box(1, 13, 1, 15, 15, 15),
+            box(5, 15, 5, 11, 16, 11));
 
     public ConstructAssemblyCoreBlock(final Properties properties) {
         super(properties);
