@@ -149,6 +149,14 @@ public final class GravityStaffItem extends Item {
         final Level level = context.getLevel();
         final BlockPos clickedPos = context.getClickedPos();
         if (context.getHand() == InteractionHand.MAIN_HAND && player != null && player.isShiftKeyDown()) {
+            if (level.getBlockEntity(clickedPos) instanceof io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity assembly
+                    && assembly.table) {
+                if (!level.isClientSide) {
+                    if (!assembly.result().isEmpty()) assembly.collect(player);
+                    else assembly.activate(player);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             if (level.getBlockEntity(clickedPos) instanceof DemoCraftingBlockEntity table) {
                 if (level instanceof ServerLevel server) {
                     RitualCrafting.start(server, table, player);

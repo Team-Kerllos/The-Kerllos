@@ -2,6 +2,9 @@
 package io.github.andrewnovkerllos.thekerllos;
 
 import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
+import io.github.andrewnovkerllos.thekerllos.block.AssemblyBlock;
+import io.github.andrewnovkerllos.thekerllos.block.AssemblyMenu;
+import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorMenu;
@@ -333,10 +336,8 @@ public final class TheKerllos {
 
     /** 衍构装配阵四大专用方块（装配台、装配平台、置物台、16000 mB 装配核心）。 */
     public static final RegistryObject<Block> CONSTRUCT_ASSEMBLY_TABLE = BLOCKS.register("construct_assembly_table",
-            () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.ShapedBlock(
-                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
-                            .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(),
-                    io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.TABLE_SHAPE));
+            () -> new AssemblyBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(), true));
     public static final RegistryObject<Item> CONSTRUCT_ASSEMBLY_TABLE_ITEM = ITEMS.register("construct_assembly_table",
             () -> new BlockItem(CONSTRUCT_ASSEMBLY_TABLE.get(), new Item.Properties()));
 
@@ -349,12 +350,20 @@ public final class TheKerllos {
             () -> new BlockItem(CONSTRUCT_ASSEMBLY_PLATFORM.get(), new Item.Properties()));
 
     public static final RegistryObject<Block> CONSTRUCT_PEDESTAL = BLOCKS.register("construct_pedestal",
-            () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.ShapedBlock(
-                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
-                            .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(),
-                    io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyBlocks.PEDESTAL_SHAPE));
+            () -> new AssemblyBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(4.0F, 6.0F).requiresCorrectToolForDrops().noOcclusion(), false));
     public static final RegistryObject<Item> CONSTRUCT_PEDESTAL_ITEM = ITEMS.register("construct_pedestal",
             () -> new BlockItem(CONSTRUCT_PEDESTAL.get(), new Item.Properties()));
+
+    public static final RegistryObject<net.minecraft.world.level.block.entity.BlockEntityType<AssemblyEntity>>
+            ASSEMBLY_BE = BLOCK_ENTITY_TYPES.register("construct_assembly",
+            () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(AssemblyEntity::new,
+                    CONSTRUCT_ASSEMBLY_TABLE.get(), CONSTRUCT_PEDESTAL.get()).build(null));
+    public static final RegistryObject<MenuType<AssemblyMenu>> ASSEMBLY_MENU = MENUS.register("construct_assembly",
+            () -> new MenuType<>(AssemblyMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    public static final RegistryObject<team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType>
+            ASSEMBLY_FIELD = PARTICLES.register("assembly_field",
+            team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType::new);
 
     public static final RegistryObject<Block> CONSTRUCT_ASSEMBLY_CORE = BLOCKS.register("construct_assembly_core",
             () -> new io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock(
@@ -1274,6 +1283,8 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onClientSetup(final FMLClientSetupEvent event) {
             event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
+                    ASSEMBLY_MENU.get(), io.github.andrewnovkerllos.thekerllos.client.AssemblyScreen::new));
+            event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
                     DISSOCIATOR_MENU.get(), io.github.andrewnovkerllos.thekerllos.client.DissociatorScreen::new));
             LOGGER.info("The Kerllos client setup complete");
             event.enqueueWork(() -> {
@@ -1352,6 +1363,8 @@ public final class TheKerllos {
             io.github.andrewnovkerllos.thekerllos.client.CurseSmokeParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.DomainParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);
+            event.registerSpriteSet(ASSEMBLY_FIELD.get(),
+                    team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
             event.registerSpriteSet(VOID_CIRCLE_SPIRAL.get(),
                     team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
             event.registerSpriteSet(VOID_RITUAL_ARRAY_SIGIL.get(),
@@ -1362,6 +1375,8 @@ public final class TheKerllos {
 
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(ASSEMBLY_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.AssemblyRenderer::new);
             event.registerBlockEntityRenderer(DISSOCIATOR_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.DissociatorRenderer::new);
             event.registerEntityRenderer(ICE_BOLT_ENTITY.get(), ThrownItemRenderer::new);

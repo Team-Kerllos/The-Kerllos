@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.multiblock;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.StairsShape;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public final class ConstructAssemblyArray {
+    private ConstructAssemblyArray() {}
+
+    public record Part(BlockPos offset, BlockState state) {}
+    public static final List<BlockPos> STANDS = stands();
+
+    private static List<BlockPos> stands() {
+        var offsets = new ArrayList<BlockPos>();
+        // 西北、西南、东北、东南，每角依次为拐点、横臂、纵臂。
+        for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) {
+            offsets.add(new BlockPos(3*x, 0, 3*z));
+            offsets.add(new BlockPos(2*x, 0, 3*z));
+            offsets.add(new BlockPos(3*x, 0, 2*z));
+        }
+        return List.copyOf(offsets);
+    }
+
+    private static class Template {
+        static final List<Part> PARTS = load();
+    }
+
+    public static List<Part> parts() {
+        return Template.PARTS;
+    }
+
+    private static List<Part> load() {
+        try (var stream = ConstructAssemblyArray.class.getResourceAsStream(
+                "/data/thekerllos/structures/construct_assembly_array.nbt")) {
+            var nbt = NbtIo.readCompressed(Objects.requireNonNull(stream));
+            var palette = nbt.getList("palette", Tag.TAG_COMPOUND);
+            var states = new ArrayList<BlockState>();
+            for (int i = 0; i < palette.size(); i++) {
+                states.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompound(i)));
+            }
+            var blocks = nbt.getList("blocks", Tag.TAG_COMPOUND);
+            var parts = new ArrayList<Part>();
+            for (int i = 0; i < blocks.size(); i++) {
+                var block = blocks.getCompound(i);
+                var state = states.get(block.getInt("state"));
+                if (state.isAir()) continue;
+                var pos = block.getList("pos", Tag.TAG_INT);
+                parts.add(new Part(new BlockPos(pos.getInt(0)-7, pos.getInt(1)-2, pos.getInt(2)-7), state));
+            }
+            if (parts.size() != 631) throw new IOException("装配阵模板与已确认的结构不符");
+            return List.copyOf(parts);
+        } catch (IOException e) {
+            throw new IllegalStateException("无法读取衍构装配阵", e);
+        }
+    }
+
+    private static BlockState normalize(BlockState state) {
+        if (state.getBlock() instanceof StairBlock && state.getValue(StairBlock.SHAPE) == StairsShape.OUTER_LEFT) {
+            return state.setValue(StairBlock.SHAPE, StairsShape.OUTER_RIGHT)
+                    .setValue(StairBlock.FACING, state.getValue(StairBlock.FACING).getCounterClockWise());
+        }
+        return state;
+    }
+
+    public static boolean formed(Level level, BlockPos center) {
+        if (!level.hasChunksAt(center.offset(-7, -2, -7), center.offset(7, 10, 7))) return false;
+        var target = new BlockPos.MutableBlockPos();
+        for (var part : parts()) {
+            target.setWithOffset(center, part.offset);
+            var current = level.getBlockState(target);
+            if (current != part.state && normalize(current) != normalize(part.state)) return false;
+        }
+        return true;
+    }
+}

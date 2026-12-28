@@ -40,18 +40,21 @@ public final class DissociatorScreen extends AbstractContainerScreen<Dissociator
             g.pose().pushPose();
             g.pose().translate(x + 78, y + 67, 0);
             g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-90));
-            g.blit(TANK, 0, 0, height, 20, 0f, frame * 8f, height, 8, 128, 96);
+            // 横向使用原像素，第二段镜像拼接以免纹理接缝，末段只取四列。
+            g.blit(TANK, 0, 0, 0, frame * 8, height, 8, 128, 96);
+            for (int row = 0; row < 8; row++) {
+                g.blit(TANK, 0, 8 + row, 0, frame * 8 + 7 - row, height, 1, 128, 96);
+            }
+            g.blit(TANK, 0, 16, 0, frame * 8, height, 4, 128, 96);
             g.pose().popPose();
         }
+        int tick = minecraft.player.tickCount;
         if (menu.grinding() > 0) {
-            int frame = menu.grinding() * 10 / DissociatorBlockEntity.GRIND_TIME;
-            g.blit(DRIVE, x + 13, y + 47, 0, frame * 16, 58, 16, 58, 160);
+            g.blit(DRIVE, x + 10, y + 44, 0, tick % 48 * 23, 62, 23, 62, 1104);
         }
         if (menu.fusing() > 0) {
-            g.blit(PULSE, x + 103, y + 36, 0, menu.fusing() * 26, 48, 26, 48, 1040);
+            g.blit(PULSE, x + 103, y + 36, 0, tick % 24 * 42, 58, 42, 58, 1008);
         }
-        String value = amount + "/2000";
-        g.drawString(font, value, x + 88 - font.width(value) / 2, y + 78, 0xffffd484, false);
     }
 
     @Override public void render(GuiGraphics g, int x, int y, float partial) {

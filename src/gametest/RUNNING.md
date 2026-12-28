@@ -14,7 +14,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 依赖未缓存时移除 `--offline`。独立工作目录为 `run-gametest/`；其世界、日志与生成文件不应提交。首次运行如服务器要求接受 EULA，应由开发者自行阅读并确认。
 
-预期：执行全部 118 个 `thekerllos` 命名空间测试（按单批次压缩归组，断言与覆盖范围完整），全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
+预期：执行全部 120 个 `thekerllos` 命名空间测试（装配阵使用独立批次，断言与覆盖范围完整），全部通过，GameTestServer 自动退出，Gradle 成功结束。日志位于 `run-gametest/logs/latest.log`。仅编译成功不能代替 GameTest 通过。判定以日志中的 `All N required tests passed` 行为准（服务端崩溃不会传播退出码）。`runGameTestServer` 启动前会自动清理 `run-gametest/world/entities` 与 `playerdata`（保留已生成的区块缓存以避免重复生成出生点），并保持异步写盘与关闭版本检查。连续本地迭代时可追加 `--daemon -x downloadAssets -x extractNatives` 复用 Gradle 进程并跳过已缓存资源校验（交付或装 jar 前执行 `.\gradlew.bat --stop` 关闭残留 daemon）。
 
 构建发布包后可检查测试隔离：
 
@@ -47,10 +47,11 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 古植之心领域持续 300 tick，每 20 tick 脉冲一次 60 tick 效果；首次脉冲在 use 内同步施加，测试在 use 返回后、原版扣减前检查。选择苦力怕验证中毒，因为原版亡灵免疫中毒；测试不要求突破原版效果免疫。
 
-全部 118 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
+全部 120 个测试按类分组（除上表 11 项核心物品能力/语言/协议包示例外，全量类分布如下）：
 
 | 测试类 | 覆盖 |
 | --- | --- |
+| `AssemblyGameTests`（2） | 置物台整组存取与存档、实际装配阵模板、外围映射、配方拒绝、零耗魔启动、取消和结算。 |
 | `DissociatorGameTests`（7） | 粗胚、高炉、衍构核心满晶校验、四方向接口、59 组解离原料、辊口伤害、储罐与单元合成及站罐充能、储魔边界、余晶融合、真实漏斗、菜单快捷移动及拆机掉落。 |
 | `FateCrossbowGameTests`（2） | 三把武器富集池黑名单、弩附魔限制、逆命之弩主动技能 A 双持优先级、副手触发、装填门槛、无锁定强化、穿透击杀单次返还、非生物命中、落点雾团、潜行普通装填、装填与低血量保护、穿盾穿敌与墙体阻挡、凋零、当前生命献祭、击杀、未击杀和射失结算。 |
 | `WindPerchGameTests`（2） | 风栖弦移速周期与换手清理、单箭重力减半、白名单与半径、排除原版三叉戟与潮汐之誓、齐射和火球加速度、冷却、十二枚上限与到期消散。 |
@@ -84,7 +85,7 @@ D:\bin\jar.exe tf build\libs\<实际发布jar文件名>.jar |
 
 ## 环境与测试方法
 
-- 测试按场景选用六档自带模板（均关闭类名前缀）：`thekerllos:tiny`（1×2×1，用于纯逻辑/注册/配方/网络包/NBT/标签与无外溢单方块测试）、`thekerllos:compact_arena`（5×6×5，用于单方块机器/掉落物/炼药锅/近距冰弹与局部交互测试）、`thekerllos:medium_arena`（9×7×9，用于献祭台脉冲/结晶连锁/双表隔离测试）、`thekerllos:small_arena`（17×9×15，用于 9×7×9 虚无仪式阵、9×9 祭坛边界与 7.5 格扩展半径测试）、`thekerllos:tree_arena`（32×32×32，用于 1×1 与 2×2 本源树自包含生长测试）与 `thekerllos:ability_arena`（48×7×48，仅用于 20 格半径古植之心领域测试）。同时关闭测试端 DEBUG/REGISTRIES 冗余日志，在短生命周期 JVM 上使用 C1 编译层与 ParallelGC，且每次启动前自动清理残留实体与玩家数据（保留 `region` 区块缓存）。
+- 测试按场景选用六档自带模板及装配阵实际结构模板（均关闭类名前缀）：`thekerllos:tiny`（1×2×1，用于纯逻辑/注册/配方/网络包/NBT/标签与无外溢单方块测试）、`thekerllos:compact_arena`（5×6×5，用于单方块机器/掉落物/炼药锅/近距冰弹与局部交互测试）、`thekerllos:medium_arena`（9×7×9，用于献祭台脉冲/结晶连锁/双表隔离测试）、`thekerllos:small_arena`（17×9×15，用于 9×7×9 虚无仪式阵、9×9 祭坛边界与 7.5 格扩展半径测试）、`thekerllos:tree_arena`（32×32×32，用于 1×1 与 2×2 本源树自包含生长测试）与 `thekerllos:ability_arena`（48×7×48，仅用于 20 格半径古植之心领域测试）。同时关闭测试端 DEBUG/REGISTRIES 冗余日志，在短生命周期 JVM 上使用 C1 编译层与 ParallelGC，且每次启动前自动清理残留实体与玩家数据（保留 `region` 区块缓存）。
 - Forge 47.3.0 mapped/universal JAR 中未发现可直接依赖的 `data/forge/structures/empty.nbt`，因此提交标准 gzip NBT 模板。`generate_template.py` 可用 Python 3 标准库确定性重建；**运行测试不需要 Python**。
 - 测试 FakePlayer 不加入玩家列表或世界实体列表。其 `tick()` 为空且没有真实网络连接，因此正常蓄满测试每服务器 tick 调用一次原生 `ServerPlayer.doTick()` 推进蓄力，避免自动 tick 加手动 tick 的双重推进。真实猪、冰弹仍由 ServerLevel 推进。
 - FakePlayerNetHandler 的 `handleSetCarriedItem()` 是空实现。切槽测试临时构造原生 `ServerGamePacketListenerImpl` 处理实际切槽包，然后在 finally 还原 FakePlayer handler；同时断言实际栏位变化和使用停止，不能用 FakePlayer 的空回调冒充切槽。另有不经回调的 tick 兜底测试。
