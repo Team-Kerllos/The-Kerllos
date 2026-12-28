@@ -179,7 +179,6 @@
   "jei.thekerllos.mix": "Fill the crystal cauldron with water. Drop in slime and dust with at least %s Source. Water converts 1:1. Full pot shown.",
   "jei.thekerllos.collect": "Use an empty bucket on the crystal cauldron when it holds %s mB of suspension.",
   "jei.thekerllos.crystallize": "Place a source against a shown block. The block stays. Only adjacent sources crystallize, one step every %s ticks.",
-  "jei.thekerllos.mine_crystal": "Mine with any valid pickaxe to obtain 1 Redglow Crystal Block directly.",
   "jei.thekerllos.mana_absorption": "Mana Absorption",
   "jei.thekerllos.void_ritual_array": "Void Ritual Array",
   "jei.thekerllos.construct_assembly": "衍构装配",

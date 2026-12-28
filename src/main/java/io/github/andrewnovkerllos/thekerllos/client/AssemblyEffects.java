@@ -52,6 +52,8 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
     private double x, y, z;
     private float u, v;
     private float time;
+    private final org.joml.Vector3f right = new org.joml.Vector3f();
+    private final org.joml.Vector3f up = new org.joml.Vector3f();
 
     private AssemblyEffects(AssemblyEntity tile) {
         this.tile = tile;
@@ -152,19 +154,52 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
                 arc(a[0], a[1], b[0], b[1], 1.04, i);
                 arc(a[0], a[1], 0, 0, 1.04, 8+i);
             }
-            for (int i = 0; i < 3; i++) {
-                double phase = ((age + 16*i) % 48)/48;
-                double height = 7.99 - phase*7.05;
-                int alpha = (int)(30+220*phase);
-                for (int j = 0; j < 4; j++) {
-                    var a = TOP[j];
-                    var b = TOP[(j+1)%4];
-                    line(a[0]*.25, height, a[1]*.25, b[0]*.25, height, b[1]*.25, .022, 0xff432a, alpha);
-                }
+            for (int i = 0; i < 6; i++) {
+                double phase = ((age + 8*i) % 48)/48;
+                square(camera, 1.5, 7.99 - phase*7.05, 48, .037, (int)(30+220*phase), 0xff432a);
             }
             AssemblyPrint.draw(this, camera, Math.min(1, age/(AssemblyEntity.DURATION-10)));
         }
+        if (tile.completionTime() >= 0) {
+            float elapsed = level.getGameTime() - tile.completionTime() + partial;
+            if (elapsed >= 0 && elapsed < 34) ripple(camera, elapsed);
+        }
         buffer = null;
+    }
+
+    private void ripple(Camera camera, float elapsed) {
+        // 同一条 3×3 边沿依次激起三道波峰，前沿急速推出，随后减速、回落和消散。
+        for (int i = 0; i < 3; i++) {
+            double t = (elapsed - 5*i)/24.0;
+            if (t < 0 || t >= 1) continue;
+            double fade = 1-t;
+            double radius = 1.5 + (5.5-i*.65)*(1-fade*fade);
+            double height = 1.09 + (.48-i*.1)*Math.sin(Math.PI*t)*fade;
+            square(camera, radius, height, 128, (.082-i*.012)*(1-.45*t),
+                    (int)((255-40*i)*fade), i == 0 && t < .13 ? 0xffd6a0 : 0xff3828);
+        }
+    }
+
+    private void square(Camera camera, double radius, double height, int samples, double size, int alpha, int color) {
+        right.set((float)size,0,0).rotate(camera.rotation());
+        up.set(0,(float)size,0).rotate(camera.rotation());
+        for (int edge = 0; edge < 4; edge++) {
+            var a = TOP[edge];
+            var b = TOP[(edge+1)%4];
+            double ax = a[0]*radius/6, az = a[1]*radius/6;
+            double bx = b[0]*radius/6, bz = b[1]*radius/6;
+            line(ax, height, az, bx, height, bz, size*.85, 0xff1018, alpha/2);
+            // 每个拐角只采样一次。固定点数使波向外传播时自然疏开。
+            for (int j = 0; j < samples; j++) {
+                double t = (double)j/samples;
+                double px = ax+(bx-ax)*t, pz = az+(bz-az)*t;
+                int rgb = j%8 == 0 ? 0xffb697 : color;
+                point(px-right.x-up.x,height-right.y-up.y,pz-right.z-up.z,rgb,alpha);
+                point(px+right.x-up.x,height+right.y-up.y,pz+right.z-up.z,rgb,alpha);
+                point(px+right.x+up.x,height+right.y+up.y,pz+right.z+up.z,rgb,alpha);
+                point(px-right.x+up.x,height-right.y+up.y,pz-right.z+up.z,rgb,alpha);
+            }
+        }
     }
 
     private void seal(double height, double radius, double angle) {

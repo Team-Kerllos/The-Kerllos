@@ -179,7 +179,6 @@
   "jei.thekerllos.mix": "向镶晶炼药锅加水，将粘液球和至少含 %s 点本源的充能粉投入锅口。水等量转化，图示为满锅。",
   "jei.thekerllos.collect": "锅内悬浊液达到 %s mB 后，手持空桶右键镶晶炼药锅舀取。",
   "jei.thekerllos.crystallize": "在世界中让悬浊液源头与任一所示方块共面接触，触发方块保留。每 %s 刻沿相邻源头传播一格，流动液无效。",
-  "jei.thekerllos.mine_crystal": "使用任意有效镐采集即可直接获得 1 个荧红结晶块（精准采集与时运同样掉落本体）。",
   "jei.thekerllos.mana_absorption": "魔力吸收",
   "jei.thekerllos.void_ritual_array": "虚无仪式阵",
   "jei.thekerllos.construct_assembly": "衍构装配",

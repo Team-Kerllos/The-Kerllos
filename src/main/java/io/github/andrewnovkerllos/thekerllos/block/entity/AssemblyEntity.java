@@ -35,6 +35,9 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
     private ItemStack result = ItemStack.EMPTY;
     private boolean formed;
     private long start = -1;
+    // 仅客户端记录本次成功出货的时刻，不存档，也不随取件清空。
+    private long completionTime = -1;
+    public long completionTime() { return completionTime; }
     private boolean loading;
 
     public AssemblyEntity(BlockPos pos, BlockState state) {
@@ -214,7 +217,12 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
     }
 
     @Override public void onDataPacket(net.minecraft.network.Connection connection, ClientboundBlockEntityDataPacket packet) {
-        if (packet.getTag() != null) handleUpdateTag(packet.getTag());
+        if (packet.getTag() == null) return;
+        boolean wasRunning = running();
+        handleUpdateTag(packet.getTag());
+        if (wasRunning && !running() && formed && !result.isEmpty() && level != null) {
+            completionTime = level.getGameTime();
+        }
     }
 
     @Override protected void saveAdditional(CompoundTag tag) {

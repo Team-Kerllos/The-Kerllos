@@ -176,10 +176,6 @@ final class WorldProcessCategory implements IRecipeCategory<WorldProcessCategory
                     builder.addSlot(CATALYST, 51, 6).setStandardSlotBackground()
                             .addIngredients(Ingredient.of(Items.ICE, Items.PACKED_ICE, Items.BLUE_ICE, Items.MAGMA_BLOCK));
                     builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground().addItemStack(new ItemStack(crystal));
-                }),
-                new Step(text("mine_crystal"), builder -> {
-                    builder.addSlot(INPUT, 40, 6).setStandardSlotBackground().addItemStack(new ItemStack(crystal));
-                    builder.addSlot(OUTPUT, 136, 6).setOutputSlotBackground().addItemStack(new ItemStack(crystal));
                 }));
     }
 }
