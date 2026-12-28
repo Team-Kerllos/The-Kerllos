@@ -102,14 +102,14 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
         return valid;
     }
 
-    private static final class Recipe {
+    public static final class Recipe {
         static final Item ALLOY = TheKerllos.DIORITE_ALLOY_INGOT.get();
         static final Item GOLD = TheKerllos.MOLTEN_GOLD_INGOT.get();
-        static final List<Item> GRID = List.of(
+        public static final List<Item> GRID = List.of(
                 GOLD, TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get(), GOLD,
                 ALLOY, Items.ENCHANTING_TABLE, ALLOY,
                 ALLOY, TheKerllos.CONSTRUCTION_CORE.get(), ALLOY);
-        static final List<Item> OUTER = List.of(TheKerllos.SOURCE_GILDED_INGOT.get(),
+        public static final List<Item> OUTER = List.of(TheKerllos.SOURCE_GILDED_INGOT.get(),
                 TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.CONSTRUCTION_CORE.get(),
                 TheKerllos.CONSTRUCTION_CRYSTAL.get(), TheKerllos.VOID_REACTION_CORE.get(),
                 TheKerllos.VOID_OBSIDIAN_ITEM.get(), TheKerllos.DISORDER_CRYSTAL.get(),

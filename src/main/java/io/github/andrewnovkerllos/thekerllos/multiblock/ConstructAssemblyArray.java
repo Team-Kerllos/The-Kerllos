@@ -6,6 +6,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,6 +15,7 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
@@ -39,6 +42,12 @@ public final class ConstructAssemblyArray {
 
     public static List<Part> parts() {
         return Template.PARTS;
+    }
+
+    public static List<ItemStack> ingredients() {
+        var counts = new LinkedHashMap<Item, Integer>();
+        for (var part : parts()) counts.merge(part.state.getBlock().asItem(), 1, Integer::sum);
+        return counts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
     }
 
     private static List<Part> load() {

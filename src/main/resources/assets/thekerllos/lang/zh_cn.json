@@ -182,6 +182,8 @@
   "jei.thekerllos.mine_crystal": "使用任意有效镐采集即可直接获得 1 个荧红结晶块（精准采集与时运同样掉落本体）。",
   "jei.thekerllos.mana_absorption": "魔力吸收",
   "jei.thekerllos.void_ritual_array": "虚无仪式阵",
+  "jei.thekerllos.construct_assembly": "衍构装配",
+  "jei.thekerllos.construct_assembly_array": "衍构装配阵",
   "jei.thekerllos.source_ritual_array": "本源仪式阵",
   "jei.thekerllos.source_ritual_array.all": "全部",
   "jei.thekerllos.source_ritual_array.layer_all": "全部（共 %s 层）",

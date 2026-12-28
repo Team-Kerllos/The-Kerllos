@@ -182,6 +182,8 @@
   "jei.thekerllos.mine_crystal": "Mine with any valid pickaxe to obtain 1 Redglow Crystal Block directly.",
   "jei.thekerllos.mana_absorption": "Mana Absorption",
   "jei.thekerllos.void_ritual_array": "Void Ritual Array",
+  "jei.thekerllos.construct_assembly": "衍构装配",
+  "jei.thekerllos.construct_assembly_array": "衍构装配阵",
   "jei.thekerllos.source_ritual_array": "Source Ritual Array",
   "jei.thekerllos.source_ritual_array.all": "All",
   "jei.thekerllos.source_ritual_array.layer_all": "All (%s layers)",

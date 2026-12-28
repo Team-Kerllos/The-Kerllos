@@ -1364,7 +1364,7 @@ public final class TheKerllos {
             io.github.andrewnovkerllos.thekerllos.client.DomainParticles.registerProviders(event);
             io.github.andrewnovkerllos.thekerllos.client.SourceAbsorptionParticles.registerProviders(event);
             event.registerSpriteSet(ASSEMBLY_FIELD.get(),
-                    team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
+                    io.github.andrewnovkerllos.thekerllos.client.AssemblyEffects::provider);
             event.registerSpriteSet(VOID_CIRCLE_SPIRAL.get(),
                     team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType.Factory::new);
             event.registerSpriteSet(VOID_RITUAL_ARRAY_SIGIL.get(),

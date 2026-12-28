@@ -10,6 +10,8 @@ import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
+import io.github.andrewnovkerllos.thekerllos.client.AssemblyScreen;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -29,6 +31,14 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
         return UID;
+    }
+
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        for (int x : new int[]{9, 129}) {
+            registration.addRecipeClickArea(AssemblyScreen.class, x, 64, 38, 10,
+                    AssemblyCategory.TYPE, AssemblyArrayCategory.TYPE);
+        }
     }
 
     @Override
@@ -59,6 +69,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
     public void registerCategories(final IRecipeCategoryRegistration registration) {
         var gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
+                new AssemblyCategory(gui),
+                new AssemblyArrayCategory(gui),
                 new WorldProcessCategory(gui, WorldProcessCategory.DISSOCIATION, TheKerllos.DISSOCIATOR_ITEM.get()),
                 new WorldProcessCategory(gui, WorldProcessCategory.FUSION, TheKerllos.DISSOCIATOR_ITEM.get()),
                 new ManaAbsorptionCategory(gui),
@@ -74,6 +86,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
+        registration.addRecipes(AssemblyCategory.TYPE, List.of(AssemblyCategory.Trial.THREE_PHASE));
+        registration.addRecipes(AssemblyArrayCategory.TYPE, List.of(AssemblyArrayCategory.Preview.INSTANCE));
         registration.addRecipes(WorldProcessCategory.DISSOCIATION, WorldProcessCategory.dissociation());
         registration.addRecipes(WorldProcessCategory.FUSION, WorldProcessCategory.fusion());
         registration.addIngredientInfo(TheKerllos.CONFLUENCE_INGOT.get(),
@@ -100,6 +114,11 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalysts(AssemblyCategory.TYPE, TheKerllos.CONSTRUCT_ASSEMBLY_TABLE_ITEM.get(),
+                TheKerllos.CONSTRUCT_PEDESTAL_ITEM.get(), TheKerllos.GRAVITY_STAFF.get());
+        registration.addRecipeCatalysts(AssemblyArrayCategory.TYPE, TheKerllos.CONSTRUCT_ASSEMBLY_TABLE_ITEM.get(),
+                TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get(), TheKerllos.CONSTRUCT_ASSEMBLY_PLATFORM_ITEM.get(),
+                TheKerllos.CONSTRUCT_PEDESTAL_ITEM.get());
         registration.addRecipeCatalysts(WorldProcessCategory.DISSOCIATION, TheKerllos.DISSOCIATOR_ITEM.get());
         registration.addRecipeCatalysts(WorldProcessCategory.FUSION, TheKerllos.DISSOCIATOR_ITEM.get());
         registration.addRecipeCatalysts(SoulSacrificeCategory.TYPE,

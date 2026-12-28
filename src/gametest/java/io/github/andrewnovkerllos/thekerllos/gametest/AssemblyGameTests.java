@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.block.AssemblyMenu;
 import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +44,13 @@ public final class AssemblyGameTests {
 
     @GameTest(batch = "constructAssembly", template = "construct_assembly_array", timeoutTicks = 210)
     public static void assemblyTrial(GameTestHelper h) {
+        var materials = ConstructAssemblyArray.ingredients();
+        h.assertTrue(materials.size() == 11 && materials.stream().mapToInt(ItemStack::getCount).sum() == 631,
+                "装配阵预览应按物品合并全部 631 块方块");
+        h.assertTrue(materials.stream().anyMatch(s -> s.is(TheKerllos.CONSTRUCT_PEDESTAL_ITEM.get())
+                && s.getCount() == 12), "装配阵应有十二座置物台");
+        h.assertTrue(ConstructAssemblyArray.parts().stream().map(p -> p.offset().getY()).distinct().count() == 13,
+                "十三层预览不能漏层");
         var level = h.getLevel();
         // GameTest 的结构起点与模板局部原点可能相差结构方块的高度。
         var origin = h.absolutePos(BlockPos.ZERO);
@@ -52,7 +60,7 @@ public final class AssemblyGameTests {
         var tile = (AssemblyEntity) level.getBlockEntity(pos);
         h.assertTrue(tile != null, "装配台实体未生成 " + level.getBlockState(pos));
         if (!tile.checkStructure()) {
-            for (var part : io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray.parts()) {
+            for (var part : ConstructAssemblyArray.parts()) {
                 var actual = level.getBlockState(pos.offset(part.offset()));
                 h.assertTrue(actual == part.state(), part.offset() + " expected " + part.state() + " actual " + actual);
             }

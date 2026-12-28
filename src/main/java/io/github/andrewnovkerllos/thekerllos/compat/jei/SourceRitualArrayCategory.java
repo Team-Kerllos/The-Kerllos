@@ -95,7 +95,14 @@ public final class SourceRitualArrayCategory
             allPositions.add(local);
         }
 
-        final UIElement root = new UIElement().layout(layout -> layout.width(WIDTH).height(HEIGHT));
+        return preview(world, allPositions, SourceRitualArrayMultiblock.ingredients(), DemoRegistry.SOURCE_ITEM.get(),
+                SourceRitualArrayMultiblock.SIZE_Y, new Vector3f(5.5f, 4.5f, 5.5f), 18.0f, SCENE_H, HEIGHT, SCENE_BG, SLOT_BG);
+    }
+
+    static ModularUI preview(TrackedDummyWorld world, List<BlockPos> allPositions, List<ItemStack> ingredients,
+                             net.minecraft.world.item.Item catalyst, int layers, Vector3f center, float zoom,
+                             int sceneHeight, int height, IGuiTexture sceneBg, IGuiTexture slotBg) {
+        final UIElement root = new UIElement().layout(layout -> layout.width(WIDTH).height(height));
 
         // 顶部 3D 场景视口
         final Scene scene = new Scene();
@@ -107,23 +114,23 @@ public final class SourceRitualArrayCategory
                 .setScalable(true)
                 .setShowHoverBlockTips(true)
                 .setAllowXEILookup(true)
-                .setCenter(new Vector3f(5.5f, 4.5f, 5.5f))
+                .setCenter(center)
                 .setCameraYawAndPitch(25.0f, -35.0f)
-                .setZoom(18.0f)
-                .layout(layout -> layout.width(WIDTH).height(SCENE_H));
-        scene.getStyle().backgroundTexture(SCENE_BG);
+                .setZoom(zoom)
+                .layout(layout -> layout.width(WIDTH).height(sceneHeight));
+        scene.getStyle().backgroundTexture(sceneBg);
         root.addChild(scene);
 
         // 中部逐层预览控制栏：全部 / 上一层 / 下一层 + 当前层文本
-        // layerIndex = -1 表示显示全部 9 层；0..8 表示仅显示对应层（y = 0..8）。
+        // layerIndex = -1 表示显示全部层，其余索引只显示对应层。
         final int[] layerState = {-1};
         final Label layerLabel = new Label();
-        layerLabel.setText(layerText(-1));
+        layerLabel.setText(layerText(-1, layers));
         layerLabel.layout(layout -> layout.width(80).height(BAR_H).marginLeft(4));
 
         final Runnable refreshLayer = () -> {
             final int layer = layerState[0];
-            layerLabel.setText(layerText(layer));
+            layerLabel.setText(layerText(layer, layers));
             if (layer < 0) {
                 scene.setRenderedCore(allPositions);
             } else {
@@ -146,12 +153,12 @@ public final class SourceRitualArrayCategory
                     refreshLayer.run();
                 });
         final Button prevBtn = makeControlButton(Component.literal("-"), 22, event -> {
-            layerState[0] = layerState[0] <= 0 ? SourceRitualArrayMultiblock.SIZE_Y - 1 : layerState[0] - 1;
+            layerState[0] = layerState[0] <= 0 ? layers - 1 : layerState[0] - 1;
             refreshLayer.run();
         });
         prevBtn.layout(layout -> layout.marginLeft(3));
         final Button nextBtn = makeControlButton(Component.literal("+"), 22, event -> {
-            layerState[0] = layerState[0] < 0 || layerState[0] >= SourceRitualArrayMultiblock.SIZE_Y - 1
+            layerState[0] = layerState[0] < 0 || layerState[0] >= layers - 1
                     ? 0 : layerState[0] + 1;
             refreshLayer.run();
         });
@@ -163,23 +170,23 @@ public final class SourceRitualArrayCategory
         controlBar.addChild(layerLabel);
         root.addChild(controlBar);
 
-        // 底部 8 种所需材料总览（8 × 18 = 144px，居中摆在 176px 宽内）
-        final List<ItemStack> ingredients = SourceRitualArrayMultiblock.ingredients();
-        final UIElement materialRow = new UIElement().layout(layout -> layout.width(WIDTH)
-                .height(SLOT_SIZE)
-                .marginTop(4)
-                .flexDirection(FlexDirection.ROW));
-        for (int i = 0; i < ingredients.size(); i++) {
-            final ItemStack stack = ingredients.get(i);
-            final IngredientIO io = stack.is(DemoRegistry.SOURCE_ITEM.get())
-                    ? IngredientIO.CATALYST : IngredientIO.INPUT;
-            final int left = i == 0 ? (WIDTH - ingredients.size() * SLOT_SIZE) / 2 : 0;
-            final ItemSlot slot = new ItemSlot().setItem(stack).xeiRecipeIngredient(io);
-            slot.layout(layout -> layout.width(SLOT_SIZE).height(SLOT_SIZE).marginLeft(left));
-            slot.getStyle().backgroundTexture(SLOT_BG);
-            materialRow.addChild(slot);
+        int rows = (ingredients.size() + 8) / 9;
+        int columns = (ingredients.size() + rows - 1) / rows;
+        for (int first = 0; first < ingredients.size(); first += columns) {
+            int count = Math.min(columns, ingredients.size() - first);
+            var row = new UIElement().layout(layout -> layout.width(WIDTH).height(SLOT_SIZE)
+                    .marginTop(2).flexDirection(FlexDirection.ROW));
+            for (int i = 0; i < count; i++) {
+                var stack = ingredients.get(first + i);
+                var io = stack.is(catalyst) ? IngredientIO.CATALYST : IngredientIO.INPUT;
+                int left = i == 0 ? (WIDTH - count * SLOT_SIZE) / 2 : 0;
+                var slot = new ItemSlot().setItem(stack).xeiRecipeIngredient(io);
+                slot.layout(layout -> layout.width(SLOT_SIZE).height(SLOT_SIZE).marginLeft(left));
+                slot.getStyle().backgroundTexture(slotBg);
+                row.addChild(slot);
+            }
+            root.addChild(row);
         }
-        root.addChild(materialRow);
 
         return new ModularUI(UI.of(root));
     }
@@ -192,12 +199,12 @@ public final class SourceRitualArrayCategory
         return button;
     }
 
-    private static Component layerText(final int layer) {
+    private static Component layerText(final int layer, int layers) {
         if (layer < 0) {
             return Component.translatable("jei.thekerllos.source_ritual_array.layer_all",
-                    SourceRitualArrayMultiblock.SIZE_Y);
+                    layers);
         }
         return Component.translatable("jei.thekerllos.source_ritual_array.layer_single",
-                layer + 1, SourceRitualArrayMultiblock.SIZE_Y);
+                layer + 1, layers);
     }
 }

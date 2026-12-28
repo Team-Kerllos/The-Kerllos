@@ -6,7 +6,23 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.Particle;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.phys.Vec3;
@@ -16,12 +32,18 @@ import team.lodestar.lodestone.systems.particle.world.LodestoneWorldParticle;
 import team.lodestar.lodestone.systems.particle.world.behaviors.LodestoneParticleBehavior;
 import team.lodestar.lodestone.systems.particle.world.behaviors.components.LodestoneBehaviorComponent;
 
-import java.lang.ref.WeakReference;
-import java.util.WeakHashMap;
+import java.util.HashMap;
 
 /** 一个阵共用一个 Lodestone 粒子实例，在同一粒子批次绘制完整光场。 */
+@Mod.EventBusSubscriber(modid = TheKerllos.MODID, value = Dist.CLIENT)
 public final class AssemblyEffects implements LodestoneBehaviorComponent, LodestoneParticleBehavior {
-    private static final WeakHashMap<AssemblyEntity, WeakReference<Particle>> FIELDS = new WeakHashMap<>();
+    private static final HashMap<BlockPos, AssemblyEffects> FIELDS = new HashMap<>();
+    private static final ResourceLocation TEXTURE = new ResourceLocation(TheKerllos.MODID,
+            "textures/particle/assembly_field.png");
+    private static LodestoneWorldParticleType.Factory factory;
+    private LodestoneWorldParticle particle;
+    private Matrix4f pose;
+    private final double[] heights = new double[97];
     private static final int[][] TOP = {{-6,-6},{6,-6},{6,6},{-6,6}};
     private static final int[][] CORES = {{-4,-3},{-3,-4},{3,-4},{4,-3},{4,3},{3,4},{-3,4},{-4,3}};
     private final AssemblyEntity tile;
@@ -36,19 +58,68 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
         center = Vec3.atBottomCenterOf(tile.getBlockPos());
     }
 
+    public static LodestoneWorldParticleType.Factory provider(SpriteSet sprites) {
+        factory = new LodestoneWorldParticleType.Factory(sprites);
+        return factory;
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ClientLevel) FIELDS.clear();
+    }
+
     public static void tick(AssemblyEntity tile) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || !tile.getBlockPos().closerToCenterThan(mc.player.position(), 64)) return;
-        var ref = FIELDS.get(tile);
-        if (ref != null && ref.get() instanceof LodestoneWorldParticle current && current.isAlive()) return;
-        var effect = new AssemblyEffects(tile);
+        if (factory == null || mc.player == null || tile.getLevel() != mc.level
+                || !tile.getBlockPos().closerToCenterThan(mc.player.position(), 64)) return;
+        var effect = FIELDS.get(tile.getBlockPos());
+        if (effect == null || effect.tile != tile) {
+            effect = new AssemblyEffects(tile);
+            FIELDS.put(tile.getBlockPos(), effect);
+        }
+        // 独立推进 Lodestone 粒子，过期在本刻补齐，不等原版粒子队列下一次入队。
+        if (effect.particle != null) effect.particle.tick();
+        if (effect.particle != null && effect.particle.isAlive()) return;
         var options = WorldParticleBuilder.create(TheKerllos.ASSEMBLY_FIELD, effect)
                 .setSpritePicker(SimpleParticleOptions.ParticleSpritePicker.FIRST_INDEX)
                 .setRenderType(ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT)
                 .setLifetime(200).setFullBrightLighting().enableNoClip().disableCull().getParticleOptions();
         var p = effect.center;
-        var field = mc.particleEngine.createParticle(options, p.x, p.y, p.z, 0, 0, 0);
-        if (field != null) FIELDS.put(tile, new WeakReference<>(field));
+        effect.particle = (LodestoneWorldParticle) factory.createParticle(options, mc.level, p.x, p.y, p.z, 0, 0, 0);
+    }
+
+    // 和本源仪式阵同一渲染阶段，保留场景遮挡，光场内部不争写深度。
+    @SubscribeEvent
+    public static void drawFields(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || FIELDS.isEmpty()) return;
+        var mc = Minecraft.getInstance();
+        FIELDS.values().removeIf(field -> field.tile.isRemoved() || !field.tile.formed()
+                || field.tile.getLevel() != mc.level || mc.player == null
+                || !field.tile.getBlockPos().closerToCenterThan(mc.player.position(), 64));
+        if (FIELDS.isEmpty()) return;
+        var tess = Tesselator.getInstance();
+        var builder = tess.getBuilder();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.setShader(GameRenderer::getRendertypeEyesShader);
+        RenderSystem.setShaderTexture(0, TEXTURE);
+        try {
+            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+            for (var field : FIELDS.values()) {
+                if (field.particle == null) continue;
+                field.pose = event.getPoseStack().last().pose();
+                field.particle.render(builder, event.getCamera(), event.getPartialTick());
+            }
+            tess.end();
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
     }
 
     @Override public LodestoneParticleBehavior getBehaviorType() { return this; }
@@ -65,15 +136,14 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
         x = center.x - camera.getPosition().x;
         y = center.y - camera.getPosition().y;
         z = center.z - camera.getPosition().z;
-        u = (particle.getU0()+particle.getU1())*.5F;
-        v = (particle.getV0()+particle.getV1())*.5F;
+        u = v = .5F;
         time = level.getGameTime()%1200 + partial;
         double angle = time * Math.PI / 300;
-        seal(particle, 11.35, 4.1, angle);
-        seal(particle, 11.43, 2.46, -angle*1.5);
+        seal(11.35, 4.1, angle);
+        seal(11.43, 2.46, -angle*1.5);
         for (int i = 0; i < 4; i++) {
             int[] a = TOP[i], b = TOP[(i+1)%4];
-            arc(a[0], a[1], b[0], b[1], 9.55, i);
+            wave(a[0], a[1], b[0], b[1]);
         }
         if (tile.running()) {
             float age = Math.max(0, level.getGameTime() - tile.startTime() + partial);
@@ -97,14 +167,41 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
         buffer = null;
     }
 
-    private void seal(LodestoneWorldParticle p, double height, double radius, double angle) {
+    private void seal(double height, double radius, double angle) {
         double c = Math.cos(angle)*radius, s = Math.sin(angle)*radius;
-        for (int side = 1; side >= -1; side -= 2) {
-            for (int j = 0; j < 4; j++) {
-                int i = (4+j*side)%4;
-                int dx = i==0 || i==3 ? -1 : 1, dz = i<2 ? -1 : 1;
-                vertex(dx*c-dz*s, height, dx*s+dz*c, dx<0 ? p.getU0() : p.getU1(),
-                        dz<0 ? p.getV0() : p.getV1(), 0xffffff, 235);
+        // 已关闭背面剔除，每个法阵只画一次。
+        for (int i = 0; i < 4; i++) {
+            int dx = i==0 || i==3 ? -1 : 1, dz = i<2 ? -1 : 1;
+            vertex(dx*c-dz*s, height, dx*s+dz*c, dx<0 ? 0 : 1, dz<0 ? 0 : 1, 0xffffff, 235);
+        }
+    }
+
+    private void wave(int ax, int az, int bx, int bz) {
+        // 每条边三个完整波长，端点平滑收束到錾制砖中心。40 刻前进一个波长。
+        int n = heights.length - 1;
+        double phase = time * Math.PI / 20;
+        heights[0] = heights[n] = 9.55;
+        for (int i = 1; i < n; i++) {
+            double t = (double)i/n;
+            double envelope = Math.min(1, 12 * Math.min(t, 1-t));
+            heights[i] = 9.55 + .32 * envelope * Math.sin(6*Math.PI*t - phase);
+        }
+        // 相邻线段共享截面，外晕、红带和亮芯自外向内绘制。
+        double dx = (bx-ax)/(double)n, dz = (bz-az)/(double)n;
+        double nx = -dz*(y+9.55), ny = dz*(x+ax)-dx*(z+az), nz = dx*(y+9.55);
+        double length = Math.sqrt(nx*nx+ny*ny+nz*nz);
+        if (length < .00001) { ny = 1; length = 1; }
+        for (int layer = 0; layer < 3; layer++) {
+            double width = (layer == 0 ? .115 : layer == 1 ? .047 : .017)/length;
+            double rx = nx*width, ry = ny*width, rz = nz*width;
+            int color = layer == 0 ? 0xff1018 : layer == 1 ? 0xff2331 : 0xffb9a0;
+            int opacity = layer == 0 ? 65 : 235;
+            for (int i = 0; i < n; i++) {
+                double px = ax+i*dx, pz = az+i*dz;
+                point(px-rx,heights[i]-ry,pz-rz,color,opacity);
+                point(px+dx-rx,heights[i+1]-ry,pz+dz-rz,color,opacity);
+                point(px+dx+rx,heights[i+1]+ry,pz+dz+rz,color,opacity);
+                point(px+rx,heights[i]+ry,pz+rz,color,opacity);
             }
         }
     }
@@ -115,7 +212,7 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
         line(ax, height, az, bx, height, bz, .028, 0xff1925, 226);
         double last = 0;
         for (int i = 1; i <= n; i++) {
-            double delta = i == n ? 0 : Math.sin((int)(time/2)*13.7 + i*42.23 + seed*5.3)*.048;
+            double delta = i == n ? 0 : Math.sin(time*Math.PI/5 + i*42.23 + seed*5.3)*.048;
             double a = (i-1.0)/n, b = (double)i/n;
             line(ax+(bx-ax)*a, height+last, az+(bz-az)*a,
                     ax+(bx-ax)*b, height+delta, az+(bz-az)*b, .012, 0xffb697, 245);
@@ -142,7 +239,8 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
     }
 
     private void vertex(double dx, double dy, double dz, float tu, float tv, int rgb, int alpha) {
-        buffer.vertex(x+dx,y+dy,z+dz).uv(tu,tv).color(rgb>>16&255,rgb>>8&255,rgb&255,alpha)
-                .uv2(LightTexture.FULL_BRIGHT).endVertex();
+        buffer.vertex(pose, (float)(x+dx), (float)(y+dy), (float)(z+dz))
+                .color(rgb>>16&255,rgb>>8&255,rgb&255,alpha).uv(tu,tv)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
     }
 }
