@@ -62,7 +62,13 @@ public class ManaInheritingShapedRecipe extends ShapedRecipe {
             return DissociatorBlockEntity.standardCore();
         }
         ItemStack result = super.getResultItem(registryAccess);
-        if (result.is(TheKerllos.CONSTRUCTION_CELL.get())) return ConstructionTankBlock.chargedCell();
+        if (result.is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get())
+                || result.is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE_ITEM.get())) {
+            ItemStack sample = result.copy();
+            int crystals = result.is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get()) ? 2 : 5;
+            ManaStorage.set(ManaStorage.itemTag(sample), ManaAttribute.MANA3, crystals * DissociatorBlockEntity.STANDARD);
+            return sample;
+        }
         if (result.is(TheKerllos.CONSTRUCTION_TANK_ITEM.get())) {
             ItemStack tank = result.copy();
             ManaStorage.set(ManaStorage.itemTag(tank), ManaAttribute.MANA3, DissociatorBlockEntity.STANDARD);

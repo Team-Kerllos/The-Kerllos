@@ -1,0 +1,24 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "SRS",
+    "ASA"
+  ],
+  "key": {
+    "A": {
+      "item": "thekerllos:diorite_alloy_ingot"
+    },
+    "S": {
+      "item": "minecraft:polished_diorite"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construct_assembly_platform",
+    "count": 8
+  }
+}

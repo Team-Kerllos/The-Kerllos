@@ -1,0 +1,8 @@
+{
+  "type": "thekerllos:mana_stonecutting",
+  "ingredient": {
+    "item": "thekerllos:polished_void_obsidian"
+  },
+  "result": "thekerllos:void_obsidian_brick_slab",
+  "count": 2
+}

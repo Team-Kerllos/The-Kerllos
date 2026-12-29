@@ -33,6 +33,115 @@ import net.minecraftforge.items.IItemHandler;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class DissociatorGameTests {
+    @GameTest(batch = "constructionLogistics", template = "compact_arena")
+    public static void assemblyMaterials(GameTestHelper h) {
+        var a = TheKerllos.DIORITE_ALLOY_INGOT.get();
+        var g = Items.GLASS;
+        var s = Items.POLISHED_DIORITE;
+        var k = TheKerllos.CONSTRUCTION_CORE.get();
+        var p = Items.PISTON;
+        var core = craft(h, a,g,a,g,k,g,a,p,a);
+        h.assertTrue(core.is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get()) && core.getCount()==2
+                && mana(core)==250, "两座装配核心各继承250点");
+        var table = craft(h, a,TheKerllos.CONSTRUCTION_CRYSTAL.get(),a,p,k,p,a,Items.CRAFTING_TABLE,a);
+        h.assertTrue(table.is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE_ITEM.get()) && mana(table)==625, "装配台材料魔力");
+        h.assertTrue(craft(h, a,s,a,s,Items.REDSTONE,s,a,s,a).getCount()==8, "装配平台一出八");
+        h.assertTrue(craft(h, s,s,s,s,a,s,s,s,s).getCount()==8, "合金块一出八");
+        h.assertTrue(craft(h, Items.GOLD_NUGGET,g,Items.GOLD_NUGGET,Items.AIR,a,Items.AIR,s,s,s)
+                .getCount()==4, "置物台一出四");
+
+        var level = h.getLevel();
+        var player = h.makeMockSurvivalPlayer();
+        var menu = new net.minecraft.world.inventory.StonecutterMenu(1, player.getInventory());
+        var brick = new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get(), 2);
+        menu.getSlot(0).set(brick);
+        int index = -1;
+        for (int i=0; i<menu.getRecipes().size(); i++) {
+            if (menu.getRecipes().get(i).getResultItem(level.registryAccess())
+                    .is(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get())) index=i;
+        }
+        h.assertTrue(index>=0 && menu.clickMenuButton(player,index), "应可切制本源台阶");
+        var slabs = menu.getSlot(1).getItem();
+        h.assertTrue(slabs.getCount()==2 && !slabs.hasTag(), "一块固有20点的砖应切出两块普通台阶");
+        var changed = brick.copy();
+        ManaStorage.set(ManaStorage.itemTag(changed), ManaAttribute.MANA3, 3);
+        menu.getSlot(0).set(changed);
+        h.assertTrue(menu.getSlot(1).getItem().isEmpty() && menu.getRecipes().stream().noneMatch(
+                recipe -> recipe.getResultItem(level.registryAccess()).is(slabs.getItem())), "换堆后不得继承旧预览或均分奇数魔力");
+        var even = brick.copy();
+        ManaStorage.set(ManaStorage.itemTag(even), ManaAttribute.MANA3, 6);
+        menu.getSlot(0).set(even);
+        menu.clickMenuButton(player,index);
+        h.assertTrue(mana(menu.getSlot(1).getItem())==3, "切石按单件分摊附加属性");
+        h.succeed();
+    }
+
+    private static void useCarrier(Player player, ItemStack held, BlockPos pos, boolean reverse) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        player.setShiftKeyDown(reverse);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                net.minecraft.core.Direction.UP, pos, false);
+        held.getItem().onItemUseFirst(held, new net.minecraft.world.item.context.UseOnContext(
+                player, InteractionHand.MAIN_HAND, hit));
+        player.setShiftKeyDown(false);
+    }
+
+    @GameTest(batch = "constructionLogistics", template = "compact_arena")
+    public static void manualConstructionTransfer(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(2, 2, 2));
+        var player = h.makeMockSurvivalPlayer();
+        var cell = new ItemStack(TheKerllos.CONSTRUCTION_CELL.get());
+        var portable = new ItemStack(TheKerllos.CONSTRUCTION_TANK_ITEM.get());
+        level.setBlockAndUpdate(p, TheKerllos.DISSOCIATOR.get().defaultBlockState());
+        var machine = (DissociatorBlockEntity)level.getBlockEntity(p);
+        var tag = machine.saveWithoutMetadata();
+        tag.putInt("Stored", 1800);
+        tag.putInt("Fusing", 1);
+        machine.load(tag);
+        useCarrier(player, cell, p, false);
+        useCarrier(player, portable, p, false);
+        h.assertTrue(mana(cell)==1000 && mana(portable)==700 && machine.stored()==100, "解离机应保留融合费用");
+        useCarrier(player, portable, p, true);
+        h.assertTrue(machine.stored()==100, "解离机禁止回灌");
+
+        level.setBlockAndUpdate(p, TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState());
+        var tank = (ConstructionTankBlock.Tank)level.getBlockEntity(p);
+        useCarrier(player, cell, p, true);
+        h.assertTrue(tank.amount()==1000 && mana(cell)==0 && !cell.isEmpty(), "放电后应保留空单元");
+        useCarrier(player, cell, p, false);
+        h.assertTrue(tank.amount()==0 && mana(cell)==1000, "应可从储罐回充");
+
+        level.setBlockAndUpdate(p, TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get().defaultBlockState());
+        var core = (io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity)level.getBlockEntity(p);
+        var material = new ItemStack(TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get());
+        ManaStorage.set(ManaStorage.itemTag(material), ManaAttribute.MANA3, 250);
+        core.setMaterialMana(material);
+        core.refill();
+        core.drain(250, IFluidHandler.FluidAction.EXECUTE);
+        useCarrier(player, cell, p, false);
+        h.assertTrue(core.amount()==16000 && mana(cell)==750, "核心仅收剩余空间");
+        useCarrier(player, portable, p, true);
+        h.assertTrue(core.amount()==12700 && mana(portable)==4000, "核心可向手持罐放电");
+        useCarrier(player, portable, p, false);
+        var drop = net.minecraft.world.level.block.Block.getDrops(core.getBlockState(), level, p, core).get(0);
+        h.assertTrue(mana(drop)==250 && core.amount()==16000 && mana(portable)==700, "材料与工作量必须独立");
+
+        level.setBlockAndUpdate(p, TheKerllos.THREE_PHASE_ETCHING_TABLE.get().defaultBlockState());
+        var table = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, p);
+        useCarrier(player, cell, p, false);
+        h.assertTrue(table.getTotalMana()==750 && mana(cell)==0, "单元直充蚀刻台");
+        useCarrier(player, cell, p, true);
+        h.assertTrue(table.getTotalMana()==750 && mana(cell)==0, "禁止反抽蚀刻台");
+        level.removeBlock(p, false);
+        level.setBlockAndUpdate(p, TheKerllos.THREE_PHASE_ETCHING_TABLE.get().defaultBlockState());
+        table = io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity.at(level, p);
+        table.injectMana(ManaAttribute.MANA1, 1);
+        useCarrier(player, portable, p, false);
+        h.assertTrue(table.getTotalMana()==1 && mana(portable)==700, "异种拒收不得吞魔");
+        h.succeed();
+    }
+
     private static int mana(ItemStack stack) {
         return ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA3);
     }
@@ -44,7 +153,8 @@ public final class DissociatorGameTests {
         }, 3, 3);
         for (int i = 0; i < items.length; i++) {
             grid.setItem(i, items[i] == TheKerllos.CONSTRUCTION_CRYSTAL.get()
-                    ? DissociatorBlockEntity.standardCrystal() : new ItemStack(items[i]));
+                    ? DissociatorBlockEntity.standardCrystal() : items[i] == TheKerllos.CONSTRUCTION_CORE.get()
+                    ? DissociatorBlockEntity.standardCore() : new ItemStack(items[i]));
         }
         var level = h.getLevel();
         var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
@@ -63,9 +173,10 @@ public final class DissociatorGameTests {
         var a = TheKerllos.DIORITE_ALLOY_INGOT.get();
         var c = TheKerllos.CONSTRUCTION_CRYSTAL.get();
         var g = Items.GLASS;
-        var cell = craft(h, c,c,c,c,a,c,c,c,c);
-        h.assertTrue(cell.is(TheKerllos.CONSTRUCTION_CELL.get()) && mana(cell) == 1000
-                && ConstructionTankBlock.cellLevel(cell) == 1, "单元应继承八枚结晶");
+        var cell = craft(h, Items.AIR, Items.GOLD_NUGGET, Items.AIR, a, TheKerllos.REDGLOW_MIXED_DUST.get(),
+                a, Items.AIR, Items.COPPER_INGOT, Items.AIR);
+        h.assertTrue(cell.is(TheKerllos.CONSTRUCTION_CELL.get()) && mana(cell) == 0
+                && ConstructionTankBlock.cellLevel(cell) == 0, "新制单元应为空");
         ManaStorage.set(ManaStorage.itemTag(cell), ManaAttribute.MANA3, 500);
         h.assertTrue(ConstructionTankBlock.cellLevel(cell) == 0.5F
                 && ConstructionTankBlock.cellLevel(new ItemStack(cell.getItem())) == 0, "单元中间和空档");

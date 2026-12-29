@@ -34,6 +34,14 @@ public final class AssemblyBlock extends BaseEntityBlock {
         return table ? ConstructAssemblyBlocks.TABLE_SHAPE : ConstructAssemblyBlocks.PEDESTAL_SHAPE;
     }
 
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+                            net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof AssemblyEntity tile) {
+            tile.setMaterialMana(stack);
+        }
+    }
+
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

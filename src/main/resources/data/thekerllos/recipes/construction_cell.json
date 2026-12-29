@@ -2,16 +2,22 @@
   "type": "thekerllos:mana_inheriting_shaped",
   "category": "misc",
   "pattern": [
-    "CCC",
-    "CAC",
-    "CCC"
+    " N ",
+    "AMA",
+    " C "
   ],
   "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
     "A": {
       "item": "thekerllos:diorite_alloy_ingot"
     },
+    "M": {
+      "item": "thekerllos:redglow_mixed_dust"
+    },
     "C": {
-      "item": "thekerllos:construction_crystal"
+      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

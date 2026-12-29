@@ -1,0 +1,27 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AGA",
+    "GKG",
+    "APA"
+  ],
+  "key": {
+    "A": {
+      "item": "thekerllos:diorite_alloy_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "K": {
+      "item": "thekerllos:construction_core"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construct_assembly_core",
+    "count": 2
+  }
+}

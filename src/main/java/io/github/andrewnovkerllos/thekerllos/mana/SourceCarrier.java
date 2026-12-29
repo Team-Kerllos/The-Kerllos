@@ -19,8 +19,8 @@ public final class SourceCarrier {
             ItemTags.create(new ResourceLocation(TheKerllos.MODID, "source_energy_providers"));
 
     public static final int SOURCE_BLOCK_INHERENT = SourceEnrichmentBasinBlockEntity.SOURCE_BLOCK_INFUSE_COST_MB;
-    public static final int SOURCE_STAIRS_INHERENT = 150;
-    public static final int SOURCE_SLAB_INHERENT = 50;
+    public static final int SOURCE_STAIRS_INHERENT = SOURCE_BLOCK_INHERENT;
+    public static final int SOURCE_SLAB_INHERENT = SOURCE_BLOCK_INHERENT / 2;
 
     private SourceCarrier() {}
 

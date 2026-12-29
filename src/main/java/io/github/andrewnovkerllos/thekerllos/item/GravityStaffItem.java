@@ -51,6 +51,13 @@ public final class GravityStaffItem extends Item {
         super(new Properties().stacksTo(1));
     }
 
+    public static ItemStack constructionSample() {
+        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        staff.getOrCreateTag().putInt(CONSTRUCTION_BASE, 0);
+        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA3, CHARGE_AMOUNT);
+        return staff;
+    }
+
     public static float modelForm(final ItemStack stack) {
         final CompoundTag mana = stack.getTagElement(ManaStorage.TAG_KEY);
         if (mana == null) {

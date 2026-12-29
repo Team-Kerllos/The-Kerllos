@@ -349,23 +349,23 @@ public final class ManaConservationGameTests {
         final var recipes = level.getRecipeManager();
         final var access = level.registryAccess();
 
-        helper.assertTrue(SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get())) == 100
-                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get())) == 100
-                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get())) == 100
-                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get())) == 100
-                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get())) == 150
-                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get())) == 50,
-                "本源建筑全套应按 100/150/50 拥有固有本源");
+        helper.assertTrue(SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get())) == 20
+                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get())) == 20
+                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get())) == 20
+                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM.get())) == 20
+                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get())) == 20
+                        && SourceCarrier.available(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM.get())) == 10,
+                "本源建筑全套应按 20/20/10 拥有固有本源");
 
         // 作为四角载体被抽取后转为显式余额，耗尽即销毁。
         final ItemStack brick = new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get());
-        helper.assertTrue(SourceCarrier.drainOne(brick, 60) == 60
-                        && SourceCarrier.available(brick) == 40 && !brick.isEmpty(),
-                "抽取部分固有本源后应保留剩余 40 显式余额");
-        helper.assertTrue(SourceCarrier.drainOne(brick, 40) == 40 && brick.isEmpty(),
+        helper.assertTrue(SourceCarrier.drainOne(brick, 12) == 12
+                        && SourceCarrier.available(brick) == 8 && !brick.isEmpty(),
+                "抽取部分固有本源后应保留剩余 8 显式余额");
+        helper.assertTrue(SourceCarrier.drainOne(brick, 8) == 8 && brick.isEmpty(),
                 "余额耗尽时方块载体应销毁");
 
-        // 6 普通砖 -> 4 普通楼梯（无冗余 NBT，固有 150）。
+        // 6 普通砖 -> 6 普通楼梯（无冗余 NBT，固有 20）。
         final var stairsGrid = grid();
         for (final int slot : new int[]{0, 3, 4, 6, 7, 8}) {
             stairsGrid.setItem(slot, new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()));
@@ -373,27 +373,27 @@ public final class ManaConservationGameTests {
         final var stairsRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, stairsGrid, level).orElseThrow();
         final ItemStack plainStairs = stairsRecipe.assemble(stairsGrid, access);
         helper.assertTrue(plainStairs.is(TheKerllos.SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM.get())
-                        && plainStairs.getCount() == 4 && !plainStairs.hasTag(),
-                "6 块普通本源镶晶石砖应合成 4 个无冗余标签楼梯（固有 150）");
+                        && plainStairs.getCount() == 6 && !plainStairs.hasTag(),
+                "6 块普通本源镶晶石砖应合成 6 个无冗余标签楼梯（固有 20）");
 
-        // 6 块显式 120 本源砖 -> 4 个显式 180 本源楼梯（720/4=180）。
+        // 6 块显式 120 本源砖 -> 6 个显式 120 本源楼梯（720/6=120）。
         for (final int slot : new int[]{0, 3, 4, 6, 7, 8}) {
             stairsGrid.setItem(slot, withMana(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()), 120, 0, 0, 0));
         }
         final ItemStack extraStairs = recipes.getRecipeFor(RecipeType.CRAFTING, stairsGrid, level)
                 .orElseThrow().assemble(stairsGrid, access);
-        helper.assertTrue(extraStairs.getCount() == 4 && manaOf(extraStairs, ManaAttribute.MANA1) == 180,
-                "720 本源整除 4 个楼梯应各得 180 本源");
+        helper.assertTrue(extraStairs.getCount() == 6 && manaOf(extraStairs, ManaAttribute.MANA1) == 120,
+                "720 本源整除 6 个楼梯应各得 120 本源");
 
-        // 合计 601 本源不能被 4 整除 -> 拦截。
+        // 合计 201 本源不能被 6 整除 -> 拦截。
         stairsGrid.setItem(0, withMana(new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()), 101, 0, 0, 0));
         for (final int slot : new int[]{3, 4, 6, 7, 8}) {
             stairsGrid.setItem(slot, new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()));
         }
         helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING, stairsGrid, level).isEmpty(),
-                "601 本源无法被 4 个楼梯整除时必须拦截合成");
+                "201 本源无法被 6 个楼梯整除时必须拦截合成");
 
-        // 3 普通砖 -> 6 普通台阶（无冗余 NBT，固有 50）。
+        // 3 普通砖 -> 6 普通台阶（无冗余 NBT，固有 10）。
         final var slabGrid = grid();
         for (int s = 0; s < 3; s++) {
             slabGrid.setItem(s, new ItemStack(TheKerllos.SOURCE_CRYSTAL_STONE_BRICKS_ITEM.get()));
@@ -424,25 +424,25 @@ public final class ManaConservationGameTests {
         final var tableRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, table, level).orElseThrow();
         final var tableOutput = tableRecipe.assemble(table, access);
         helper.assertTrue(tableOutput.is(io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.SOURCE_ITEM.get())
-                        && tableOutput.getCount() == 1 && manaOf(tableOutput, ManaAttribute.MANA1) == 325,
-                "本源仪式台应按指定九宫格产出一座并继承 325 本源");
+                        && tableOutput.getCount() == 1 && manaOf(tableOutput, ManaAttribute.MANA1) == 85,
+                "本源仪式台应按指定九宫格产出一座并继承 85 本源");
         table.setItem(4, new ItemStack(Items.BOOK));
         helper.assertFalse(tableRecipe.matches(table, level), "仪式台中央必须使用附魔台");
 
         final var pedestal = grid();
         pedestal.setItem(0, new ItemStack(Items.GOLD_NUGGET));
-        pedestal.setItem(1, withMana(new ItemStack(crystal), 9, 3, 0, 0));
+        pedestal.setItem(1, withMana(new ItemStack(crystal), 9, 4, 0, 0));
         pedestal.setItem(2, new ItemStack(Items.GOLD_NUGGET));
         pedestal.setItem(4, new ItemStack(TheKerllos.SOURCE_QUARTZ_PILLAR_ITEM.get()));
         pedestal.setItem(6, new ItemStack(brick));
-        pedestal.setItem(7, new ItemStack(Items.POLISHED_DIORITE));
+        for (int slot : new int[]{3, 5, 7}) pedestal.setItem(slot, new ItemStack(crystal));
         pedestal.setItem(8, new ItemStack(brick));
         final var pedestalRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, pedestal, level).orElseThrow();
         final var pedestalOutput = pedestalRecipe.assemble(pedestal, access);
         helper.assertTrue(pedestalOutput.is(TheKerllos.SOURCE_RITUAL_PEDESTAL_ITEM.get())
-                        && pedestalOutput.getCount() == 1
-                        && manaOf(pedestalOutput, ManaAttribute.MANA1) == 309
-                        && manaOf(pedestalOutput, ManaAttribute.MANA2) == 3,
+                        && pedestalOutput.getCount() == 4
+                        && manaOf(pedestalOutput, ManaAttribute.MANA1) == 36
+                        && manaOf(pedestalOutput, ManaAttribute.MANA2) == 1,
                 "本源仪式基座应消耗指定材料并按实际数值继承余晶的混合魔力");
         pedestal.setItem(3, new ItemStack(brick));
         helper.assertFalse(pedestalRecipe.matches(pedestal, level), "基座中排两边须留空");
@@ -485,7 +485,7 @@ public final class ManaConservationGameTests {
         final var voidGrid = grid();
         voidGrid.setItem(0, withMana(new ItemStack(Items.SOUL_SAND), 12, 8, 0, 0));
         voidGrid.setItem(1, new ItemStack(Items.LAPIS_LAZULI));
-        voidGrid.setItem(2, withMana(new ItemStack(Items.SOUL_SOIL), 0, 0, 6, 0));
+        voidGrid.setItem(2, withMana(new ItemStack(Items.SOUL_SOIL), 0, 0, 8, 0));
         voidGrid.setItem(3, new ItemStack(Items.LAPIS_LAZULI));
         voidGrid.setItem(4, withMana(new ItemStack(Items.OBSIDIAN), 0, 4, 0, 0));
         voidGrid.setItem(5, new ItemStack(Items.LAPIS_LAZULI));
@@ -495,9 +495,9 @@ public final class ManaConservationGameTests {
         final var voidRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, voidGrid, level).orElseThrow();
         final ItemStack voidObsidian = voidRecipe.assemble(voidGrid, access);
         helper.assertTrue(voidObsidian.is(TheKerllos.VOID_OBSIDIAN_ITEM.get())
-                        && manaOf(voidObsidian, ManaAttribute.MANA1) == 12
-                        && manaOf(voidObsidian, ManaAttribute.MANA2) == 12
-                        && manaOf(voidObsidian, ManaAttribute.MANA3) == 6,
+                        && manaOf(voidObsidian, ManaAttribute.MANA1) == 3
+                        && manaOf(voidObsidian, ManaAttribute.MANA2) == 3
+                        && manaOf(voidObsidian, ManaAttribute.MANA3) == 2 && voidObsidian.getCount() == 4,
                 "灵魂沙与灵魂土的魔力应全部转入虚无黑曜石");
         final var remainders = voidRecipe.getRemainingItems(voidGrid);
         helper.assertTrue(remainders.get(0).is(Items.SAND) && !ManaConservation.hasExplicitMana(remainders.get(0))

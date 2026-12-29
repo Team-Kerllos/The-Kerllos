@@ -763,8 +763,8 @@ public final class AltarSacrificeGameTests {
         helper.assertTrue(found.isPresent(), "Void obsidian crafting recipe must match");
         final var recipe = found.get();
         final ItemStack result = recipe.assemble(grid, registryAccess);
-        helper.assertTrue(result.is(TheKerllos.VOID_OBSIDIAN_ITEM.get()) && result.getCount() == 1,
-                "Void obsidian recipe must produce 1 void obsidian");
+        helper.assertTrue(result.is(TheKerllos.VOID_OBSIDIAN_ITEM.get()) && result.getCount() == 4,
+                "虚无黑曜石一次产出四块");
         final var remaining = recipe.getRemainingItems(grid);
         helper.assertTrue(remaining.get(0).is(Items.SAND) && remaining.get(0).getCount() == 1,
                 "Soul sand at slot 0 must convert to sand in-place");
@@ -874,11 +874,11 @@ public final class AltarSacrificeGameTests {
                         && brickWallRecipe.get().assemble(brickWallGrid, registryAccess).getCount() == 6,
                 "Void obsidian brick wall recipe must output 6");
 
-        // 4. Still no stonecutter recipes.
+        // 4. 验证虚无黑曜石切石配方。
         final boolean hasStonecutting = recipeManager
                 .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.STONECUTTING).stream()
-                .anyMatch(r -> r.getId().getNamespace().equals(TheKerllos.MODID));
-        helper.assertFalse(hasStonecutting, "No stonecutter recipes should exist for void obsidian");
+                .anyMatch(r -> r.getId().getNamespace().equals(TheKerllos.MODID) && r.getId().getPath().endsWith("_from_void_obsidian"));
+        helper.assertTrue(hasStonecutting, "应允许切制虚无黑曜石");
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 80)

@@ -70,7 +70,7 @@ public class SourceEnrichmentBasinBlockEntity extends BlockEntity implements IFl
     /** 铁锭 + 本源魔力 → 冰霜钢锭 所需的魔力，mB。 */
     public static final int ALLOY_COST_MB = 100;
     /** 原版建筑方块（石英柱/石砖/錾制石砖）+ 本源魔力 → 本源建筑方块 所需的魔力，mB（本源结晶催化）。 */
-    public static final int SOURCE_BLOCK_INFUSE_COST_MB = 100;
+    public static final int SOURCE_BLOCK_INFUSE_COST_MB = 20;
     /** 萤红混合粉 → 充能萤红混合粉 所需的魔力，mB（红石火把催化）。 */
     public static final int CHARGE_DUST_COST_MB = 500;
     /** 每个充能萤红混合粉固定携带的本源魔力。 */

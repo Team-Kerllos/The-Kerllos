@@ -1,0 +1,17 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "thekerllos:construct_alloy_bricks"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construct_alloy_brick_wall",
+    "count": 6
+  }
+}

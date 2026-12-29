@@ -19,6 +19,11 @@
               "op": "replace",
               "source": "Tank",
               "target": "BlockEntityTag.Tank"
+            },
+            {
+              "op": "replace",
+              "source": "MaterialMana",
+              "target": "\"thekerllos:mana\""
             }
           ]
         }

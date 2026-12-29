@@ -354,7 +354,7 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
             return stack.isFluidEqual(getFluidInTank(0)) ? drain(stack.getAmount(), action) : FluidStack.EMPTY;
         }
         @Override public FluidStack drain(int amount, FluidAction action) {
-            int take = Math.min(stored, amount);
+            int take = Math.min(stored - (fusing > 0 ? COST : 0), amount);
             if (take <= 0 || isRemoved()) return FluidStack.EMPTY;
             if (action.execute()) {
                 stored -= take;

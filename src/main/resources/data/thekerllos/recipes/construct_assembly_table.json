@@ -1,0 +1,30 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "PKP",
+    "ATA"
+  ],
+  "key": {
+    "A": {
+      "item": "thekerllos:diorite_alloy_ingot"
+    },
+    "C": {
+      "item": "thekerllos:construction_crystal"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "K": {
+      "item": "thekerllos:construction_core"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construct_assembly_table",
+    "count": 1
+  }
+}

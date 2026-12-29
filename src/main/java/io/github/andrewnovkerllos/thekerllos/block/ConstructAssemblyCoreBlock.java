@@ -60,6 +60,14 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+                            net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CoreEntity tile) {
+            tile.setMaterialMana(stack);
+        }
+    }
+
+    @Override
     public RenderShape getRenderShape(final BlockState state) {
         return RenderShape.MODEL;
     }
@@ -89,14 +97,21 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
 
     /** 衍构装配核心方块实体：16,000 mB 衍构魔力流体储仓，暴露六面 Forge 流体能力并实时同步客户端。 */
     public static final class CoreEntity extends BlockEntity implements IFluidHandler {
+        private CompoundTag materialMana = new CompoundTag();
+
+        public void setMaterialMana(net.minecraft.world.item.ItemStack stack) {
+            materialMana = io.github.andrewnovkerllos.thekerllos.mana.ManaStorage.peekItemTag(stack).copy();
+            setChanged();
+        }
+
         private static final String TAG_TANK = "Tank";
 
         private final FluidTank tank = new FluidTank(CAPACITY, this::isConstructMana) {
             @Override
             protected void onContentsChanged() {
                 setChanged();
-                if (level != null && !level.isClientSide) {
-                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    server.getChunkSource().blockChanged(worldPosition);
                 }
             }
         };
@@ -146,6 +161,7 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
         @Override
         protected void saveAdditional(final CompoundTag tag) {
             super.saveAdditional(tag);
+            if (!materialMana.isEmpty()) tag.put("MaterialMana", materialMana.copy());
             if (!tank.getFluid().isEmpty()) {
                 tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
             }
@@ -154,6 +170,7 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
         @Override
         public void load(final CompoundTag tag) {
             super.load(tag);
+            materialMana = tag.getCompound("MaterialMana").copy();
             if (!tag.contains(TAG_TANK, Tag.TAG_COMPOUND)) {
                 tank.setFluid(FluidStack.EMPTY);
                 return;

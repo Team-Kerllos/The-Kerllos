@@ -693,7 +693,7 @@ public final class ItemAbilityGameTests {
             }
             final var recipe = level.getRecipeManager().getRecipeFor(type, grid, level).orElseThrow();
             final var output = recipe.assemble(grid, level.registryAccess());
-            helper.assertTrue(output.is(outputs.get(i)) && output.getCount() == (i == 0 ? 4 : 6),
+            helper.assertTrue(output.is(outputs.get(i)) && output.getCount() == 6,
                     "镶晶石砖衍生配方产物或数量有误 " + output);
         }
     }
@@ -887,8 +887,8 @@ public final class ItemAbilityGameTests {
                 net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level);
         helper.assertTrue(found.isPresent(), "Void ritual pedestal crafting recipe must match");
         final ItemStack result = found.get().assemble(grid, level.registryAccess());
-        helper.assertTrue(result.is(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get()) && result.getCount() == 1,
-                "Void ritual pedestal recipe must output 1 void_ritual_pedestal");
+        helper.assertTrue(result.is(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get()) && result.getCount() == 4,
+                "虚无仪式基座应一次产出四座");
     }
 
     private static void checkSourceEnrichmentBasinRecipeIsRegistered(final GameTestHelper helper) {

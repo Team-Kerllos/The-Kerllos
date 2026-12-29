@@ -1,0 +1,8 @@
+{
+  "type": "thekerllos:mana_stonecutting",
+  "ingredient": {
+    "item": "thekerllos:void_obsidian_bricks"
+  },
+  "result": "thekerllos:void_obsidian_brick_wall",
+  "count": 1
+}

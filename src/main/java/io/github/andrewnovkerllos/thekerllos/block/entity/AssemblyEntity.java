@@ -34,6 +34,13 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
     public final SimpleContainer items;
     private ItemStack result = ItemStack.EMPTY;
     private boolean formed;
+    private CompoundTag materialMana = new CompoundTag();
+
+    public void setMaterialMana(net.minecraft.world.item.ItemStack stack) {
+        materialMana = io.github.andrewnovkerllos.thekerllos.mana.ManaStorage.peekItemTag(stack).copy();
+        setChanged();
+    }
+
     private long start = -1;
     // 仅客户端记录本次成功出货的时刻，不存档，也不随取件清空。
     private long completionTime = -1;
@@ -148,8 +155,8 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
     public void activate(Player player) {
         if (!table || level == null || level.isClientSide || running() || !result.isEmpty()) return;
         var staff = player.getMainHandItem();
-        if (!(staff.getItem() instanceof GravityStaffItem) || GravityStaffItem.modelForm(staff) != 0.5F) {
-            player.displayClientMessage(Component.literal("需要本源形态的引力法杖"), true);
+        if (!(staff.getItem() instanceof GravityStaffItem) || GravityStaffItem.modelForm(staff) != 0.75F) {
+            player.displayClientMessage(Component.literal("需要衍构形态的引力法杖"), true);
         } else if (!checkStructure()) {
             player.displayClientMessage(Component.literal("衍构装配阵尚未成型"), true);
         } else if (assemble(false).isEmpty()) {
@@ -227,6 +234,7 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
 
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        if (!materialMana.isEmpty()) tag.put("MaterialMana", materialMana.copy());
         tag.put("Result", result.save(new CompoundTag()));
         for (int i = 0; i < items.getContainerSize(); i++) {
             tag.put("Slot" + i, items.getItem(i).save(new CompoundTag()));
@@ -235,6 +243,7 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
 
     @Override public void load(CompoundTag tag) {
         super.load(tag);
+        materialMana = tag.getCompound("MaterialMana").copy();
         start = -1;
         formed = false;
         result = ItemStack.of(tag.getCompound("Result"));

@@ -1,0 +1,8 @@
+{
+  "type": "thekerllos:mana_stonecutting",
+  "ingredient": {
+    "item": "thekerllos:construct_alloy_bricks"
+  },
+  "result": "thekerllos:construct_alloy_brick_slab",
+  "count": 2
+}

@@ -3,8 +3,8 @@
   "category": "misc",
   "pattern": [
     "NCN",
-    " P ",
-    "BDB"
+    "CPC",
+    "BCB"
   ],
   "key": {
     "N": {
@@ -18,13 +18,10 @@
     },
     "B": {
       "item": "thekerllos:source_crystal_stone_bricks"
-    },
-    "D": {
-      "item": "minecraft:polished_diorite"
     }
   },
   "result": {
     "item": "thekerllos:source_ritual_pedestal",
-    "count": 1
+    "count": 4
   }
 }

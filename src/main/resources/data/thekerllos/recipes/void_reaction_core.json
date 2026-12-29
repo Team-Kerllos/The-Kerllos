@@ -1,16 +1,20 @@
 {
   "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
   "pattern": [
-    "ELE",
-    "LXL",
-    "ELE"
+    "LEL",
+    "VXV",
+    "LVL"
   ],
   "key": {
+    "L": {
+      "item": "minecraft:lapis_lazuli"
+    },
     "E": {
       "item": "minecraft:echo_shard"
     },
-    "L": {
-      "item": "minecraft:lapis_lazuli"
+    "V": {
+      "item": "thekerllos:void_obsidian"
     },
     "X": {
       "item": "minecraft:ender_eye"

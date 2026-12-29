@@ -1,0 +1,21 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SAS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:polished_diorite"
+    },
+    "A": {
+      "item": "thekerllos:diorite_alloy_ingot"
+    }
+  },
+  "result": {
+    "item": "thekerllos:diorite_alloy_block",
+    "count": 8
+  }
+}

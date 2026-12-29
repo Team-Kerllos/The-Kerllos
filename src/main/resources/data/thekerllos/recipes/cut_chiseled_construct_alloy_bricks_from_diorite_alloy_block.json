@@ -1,0 +1,8 @@
+{
+  "type": "thekerllos:mana_stonecutting",
+  "ingredient": {
+    "item": "thekerllos:diorite_alloy_block"
+  },
+  "result": "thekerllos:chiseled_construct_alloy_bricks",
+  "count": 1
+}

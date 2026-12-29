@@ -266,16 +266,20 @@ public final class TheKerllos {
             () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CONSTRUCTION_CORE = ITEMS.register("construction_core",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<io.github.andrewnovkerllos.thekerllos.recipe.ManaStonecuttingRecipe.Serializer>
+            MANA_STONECUTTING = RECIPE_SERIALIZERS.register("mana_stonecutting",
+            io.github.andrewnovkerllos.thekerllos.recipe.ManaStonecuttingRecipe.Serializer::new);
+
     public static final RegistryObject<Block> CONSTRUCTION_TANK = BLOCKS.register("construction_mana_tank",
             ConstructionTankBlock::new);
     public static final RegistryObject<Item> CONSTRUCTION_TANK_ITEM = ITEMS.register("construction_mana_tank",
-            () -> new BlockItem(CONSTRUCTION_TANK.get(), new Item.Properties().stacksTo(1)));
+            io.github.andrewnovkerllos.thekerllos.item.ConstructionTransfer.TankItem::new);
     public static final RegistryObject<net.minecraft.world.level.block.entity.BlockEntityType<ConstructionTankBlock.Tank>>
             CONSTRUCTION_TANK_BE = BLOCK_ENTITY_TYPES.register("construction_mana_tank",
             () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
                     ConstructionTankBlock.Tank::new, CONSTRUCTION_TANK.get()).build(null));
     public static final RegistryObject<Item> CONSTRUCTION_CELL = ITEMS.register("construction_cell",
-            () -> new Item(new Item.Properties().stacksTo(1)));
+            io.github.andrewnovkerllos.thekerllos.item.ConstructionTransfer.Cell::new);
     public static final RegistryObject<Block> DISSOCIATOR = BLOCKS.register("dissociator", DissociatorBlock::new);
     public static final RegistryObject<Item> DISSOCIATOR_ITEM = ITEMS.register("dissociator",
             () -> new BlockItem(DISSOCIATOR.get(), new Item.Properties()));

@@ -87,17 +87,17 @@
 条件（三者缺一不可）：
 
 1. 置物台上**放有 1 枚本源结晶**（`thekerllos:source_crystal`）作为催化剂；
-2. 池内有 **≥100 mB 本源魔力**；
+2. 池内有 **≥20 mB 本源魔力**；
 3. 池中投入**原版石英柱**（`minecraft:quartz_pillar`）、**原版石砖**（`minecraft:stone_bricks`）或**原版錾制石砖**（`minecraft:chiseled_stone_bricks`）。
 
 满足后每 5 tick 自动按件结算：
 
-- 单个方块扣除 **100 mB** 本源魔力，消耗对应原版方块
+- 单个方块扣除 **20 mB** 本源魔力，消耗对应原版方块
 - 石英柱 → 在池正上方产出**本源石英柱**（`thekerllos:source_quartz_pillar`）
 - 石砖 → 在池正上方产出**本源镶晶石砖**（`thekerllos:source_crystal_stone_bricks`）
 - 錾制石砖 → 在池正上方产出**本源錾制石砖**（`thekerllos:source_chiseled_stone_bricks`）
 - **催化剂本源结晶留在置物台上，不会被消耗**
-- 500 mB 满池一次可连续转化 5 个方块，余下原料留在掉落物里；可在 JEI 的「魔力吸收」分类查看。
+- 500 mB 满池一次可连续转化 25 个方块，余下原料留在掉落物里；可在 JEI 的「魔力吸收」分类查看。
 
 ## 富集黑名单
 

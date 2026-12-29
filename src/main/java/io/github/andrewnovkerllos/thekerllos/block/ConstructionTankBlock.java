@@ -175,8 +175,8 @@ public final class ConstructionTankBlock extends HorizontalDirectionalBlock impl
                     state = state.setValue(CHARGE, bars);
                     level.setBlock(worldPosition, state, Block.UPDATE_CLIENTS);
                 }
-                if (!level.isClientSide) {
-                    level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    server.getChunkSource().blockChanged(worldPosition);
                 }
             }
         }

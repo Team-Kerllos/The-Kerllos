@@ -68,8 +68,9 @@ public final class AssemblyGameTests {
         }
         var player = h.makeMockSurvivalPlayer();
         player.setPos(pos.getX()+.5, pos.getY()+1, pos.getZ()+.5);
-        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        var staff = io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem.constructionSample();
+        var emptyStaff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, emptyStaff);
         var gold = TheKerllos.MOLTEN_GOLD_INGOT.get();
         var alloy = TheKerllos.DIORITE_ALLOY_INGOT.get();
         var core = TheKerllos.CONSTRUCTION_CORE.get();
@@ -87,7 +88,10 @@ public final class AssemblyGameTests {
         h.assertTrue(menu.getCarried().isEmpty() && menu.quickMoveStack(player,9).isEmpty(), "禁止取出镜像");
         tile.activate(player);
         h.assertTrue(!tile.running(), "空杖不得启动");
-        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA1, 25);
+        ManaStorage.set(ManaStorage.itemTag(emptyStaff), ManaAttribute.MANA1, 25);
+        tile.activate(player);
+        h.assertTrue(!tile.running(), "本源杖不得启动");
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         tile.items.setItem(4, new ItemStack(Items.BOOK));
         tile.activate(player);
         h.assertTrue(!tile.running(), "中央配方错位不得启动");
@@ -117,7 +121,7 @@ public final class AssemblyGameTests {
                     && tile.result().getCount() == 1, "应仅生成一台三相蚀刻台");
             for (int i = 0; i < 9; i++) h.assertTrue(tile.items.getItem(i).getCount() == 1, "中央扣费错误");
             for (int i = 0; i < 8; i++) h.assertTrue(tile.stand(i*5%12).items.getItem(0).getCount() == 1, "外围扣费错误");
-            h.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA1) == 25,
+            h.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA3) == 25,
                     "试装配方不应扣除法杖魔力");
             tile.collect(player);
             tile.collect(player);

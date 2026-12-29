@@ -6,9 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.item.SourceGildedIngotItem;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -69,8 +67,7 @@ final class AssemblyCategory implements IRecipeCategory<AssemblyCategory.Trial> 
             builder.addSlot(INPUT, coord(offset.getX()), coord(offset.getZ())).addItemStack(stack);
             ManaConservation.addItemMana(mana, stack);
         }
-        var staff = new ItemStack(TheKerllos.GRAVITY_STAFF.get());
-        ManaStorage.set(ManaStorage.itemTag(staff), ManaAttribute.MANA1, 25);
+        var staff = io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem.constructionSample();
         builder.addSlot(CATALYST, 148, 12).setStandardSlotBackground().addItemStack(staff);
         var result = new ItemStack(TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
         var sample = ManaConservation.applyExact(result, mana);

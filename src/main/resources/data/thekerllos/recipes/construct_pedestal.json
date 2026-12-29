@@ -1,0 +1,27 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NGN",
+    " A ",
+    "SSS"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "A": {
+      "item": "thekerllos:diorite_alloy_ingot"
+    },
+    "S": {
+      "item": "minecraft:polished_diorite"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construct_pedestal",
+    "count": 4
+  }
+}

@@ -1,18 +1,19 @@
 {
   "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
   "pattern": [
-    "LCL",
-    "LPL",
-    "LLL"
+    "LVL",
+    "G G",
+    "LVL"
   ],
   "key": {
     "L": {
       "item": "minecraft:lapis_lazuli"
     },
-    "C": {
-      "item": "thekerllos:void_reaction_core"
+    "V": {
+      "item": "thekerllos:void_obsidian"
     },
-    "P": {
+    "G": {
       "item": "minecraft:glass_pane"
     }
   },
