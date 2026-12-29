@@ -154,9 +154,10 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
                 arc(a[0], a[1], b[0], b[1], 1.04, i);
                 arc(a[0], a[1], 0, 0, 1.04, 8+i);
             }
-            for (int i = 0; i < 6; i++) {
-                double phase = ((age + 8*i) % 48)/48;
-                square(camera, 1.5, 7.99 - phase*7.05, 48, .037, (int)(30+220*phase), 0xff432a);
+            final int layers = 18;
+            for (int i = 0; i < layers; i++) {
+                double phase = (age / 48.0 + (double)i / layers) % 1.0;
+                square(camera, 1.5, 4.0 - phase*(4.0 - .94), 48, .037, (int)(30+220*phase), 0xff432a);
             }
             AssemblyPrint.draw(this, camera, Math.min(1, age/(AssemblyEntity.DURATION-10)));
         }
