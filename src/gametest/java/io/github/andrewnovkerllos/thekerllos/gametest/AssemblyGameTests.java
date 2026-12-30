@@ -7,6 +7,8 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructLine.Port;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,6 +23,61 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class AssemblyGameTests {
+    @GameTest(batch = "constructLogistics", template = "construct_assembly_array")
+    public static void optionalRoofAndPorts(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = h.absolutePos(BlockPos.ZERO);
+        var pos = BlockPos.betweenClosedStream(origin, origin.offset(15, 8, 15))
+                .filter(p -> level.getBlockState(p).is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get()))
+                .findFirst().orElseThrow().immutable();
+        var port = TheKerllos.CONSTRUCT_PORT.get().defaultBlockState();
+        int count = 0, roof = 0;
+        for (var part : ConstructAssemblyArray.parts()) {
+            if (ConstructAssemblyArray.optional(part)) {
+                level.removeBlock(pos.offset(part.offset()),false);
+                roof++;
+                h.assertTrue(ConstructAssemblyArray.formed(level,pos),"顶盖应逐格可省");
+            }
+            if (part.state().is(TheKerllos.DIORITE_ALLOY_BLOCK.get())) {
+                level.setBlockAndUpdate(pos.offset(part.offset()),port);
+                count++;
+            }
+        }
+        h.assertTrue(count==52 && roof==9 && ConstructAssemblyArray.formed(level,pos),"允许全换接口并移除顶盖");
+        var base = pos.east();
+        var old = level.getBlockState(base);
+        level.setBlockAndUpdate(base,port);
+        h.assertTrue(!ConstructAssemblyArray.formed(level,pos),"底部装配平台仍为必需");
+        level.setBlockAndUpdate(base,old);
+        var input = pos.offset(-3,-1,0);
+        var wire = input.above();
+        h.assertTrue(level.isEmptyBlock(wire) && level.isEmptyBlock(wire.above()),"测试接线位置应为空");
+        level.setBlockAndUpdate(wire.above(),TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState());
+        var tank = (io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock.Tank)
+                level.getBlockEntity(wire.above());
+        tank.fill(new net.minecraftforge.fluids.FluidStack(
+                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.CONSTRUCT.source.get(),1000),
+                net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        level.setBlockAndUpdate(wire,TheKerllos.REDGLOW_LINE.get().defaultBlockState());
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(tank.amount()==600 && level.getBlockState(input).getValue(Port.LIT),"接口输入应亮起并均分八核");
+            for (var part : ConstructAssemblyArray.parts()) if (part.state().is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get()))
+                h.assertTrue(((CoreEntity)level.getBlockEntity(pos.offset(part.offset()))).amount()==50,"八核均衡");
+            level.setBlockAndUpdate(input,level.getBlockState(input).cycle(Port.OUTPUT));
+            h.runAfterDelay(8, () -> {
+                h.assertTrue(tank.amount()==1000 && level.getBlockState(input).getValue(Port.LIT),"输出时发光并返还全部魔力");
+                h.runAfterDelay(7, () -> {
+                    h.assertTrue(!level.getBlockState(input).getValue(Port.LIT),"空闲必须熄灭");
+                    level.setBlockAndUpdate(wire.north(),TheKerllos.REDGLOW_LINE.get().defaultBlockState());
+                    h.runAfterDelay(24, () -> {
+                        h.assertTrue(tank.amount()==0,"同阵输入输出接在同一网时不得借储罐回流");
+                        h.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     @GameTest(batch = "constructAssembly", template = "compact_arena")
     public static void pedestalStorage(GameTestHelper h) {
         var pos = new BlockPos(1,1,1);
@@ -45,8 +102,8 @@ public final class AssemblyGameTests {
     @GameTest(batch = "constructAssembly", template = "construct_assembly_array", timeoutTicks = 210)
     public static void assemblyTrial(GameTestHelper h) {
         var materials = ConstructAssemblyArray.ingredients();
-        h.assertTrue(materials.size() == 11 && materials.stream().mapToInt(ItemStack::getCount).sum() == 631,
-                "装配阵预览应按物品合并全部 631 块方块");
+        h.assertTrue(materials.size() == 11 && materials.stream().mapToInt(ItemStack::getCount).sum() == 622,
+                "装配阵预览应按物品合并必需的 622 块方块");
         h.assertTrue(materials.stream().anyMatch(s -> s.is(TheKerllos.CONSTRUCT_PEDESTAL_ITEM.get())
                 && s.getCount() == 12), "装配阵应有十二座置物台");
         h.assertTrue(ConstructAssemblyArray.parts().stream().map(p -> p.offset().getY()).distinct().count() == 13,

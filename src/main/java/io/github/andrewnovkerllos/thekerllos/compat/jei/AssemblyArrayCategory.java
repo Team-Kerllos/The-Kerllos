@@ -42,6 +42,7 @@ final class AssemblyArrayCategory extends ModularUIRecipeCategory<AssemblyArrayC
         var world = new TrackedDummyWorld();
         var positions = new ArrayList<BlockPos>();
         for (var part : ConstructAssemblyArray.parts()) {
+            if (ConstructAssemblyArray.optional(part)) continue;
             var local = part.offset().offset(7, 2, 7);
             world.addBlock(local, BlockInfo.fromBlockState(part.state()));
             positions.add(local);

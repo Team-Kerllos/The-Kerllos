@@ -42,6 +42,7 @@
     "thekerllos:construct_assembly_table",
     "thekerllos:construct_assembly_platform",
     "thekerllos:construct_pedestal",
+    "thekerllos:construct_port",
     "thekerllos:construct_assembly_core"
   ]
 }

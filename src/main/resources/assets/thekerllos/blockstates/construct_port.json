@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "lit=false,output=false": {
+      "model": "thekerllos:block/construct_port"
+    },
+    "lit=true,output=false": {
+      "model": "thekerllos:block/construct_port_lit"
+    },
+    "lit=false,output=true": {
+      "model": "thekerllos:block/construct_port_out"
+    },
+    "lit=true,output=true": {
+      "model": "thekerllos:block/construct_port_out_lit"
+    }
+  }
+}

@@ -90,6 +90,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
         registration.addRecipes(AssemblyArrayCategory.TYPE, List.of(AssemblyArrayCategory.Preview.INSTANCE));
         registration.addRecipes(WorldProcessCategory.DISSOCIATION, WorldProcessCategory.dissociation());
         registration.addRecipes(WorldProcessCategory.FUSION, WorldProcessCategory.fusion());
+        registration.addIngredientInfo(TheKerllos.CONSTRUCT_PORT_ITEM.get(),
+                Component.translatable("jei.thekerllos.construct_port"));
         registration.addIngredientInfo(TheKerllos.CONFLUENCE_INGOT.get(),
                 Component.translatable("jei.thekerllos.confluence_ingot"));
         registration.addIngredientInfo(TheKerllos.ABYSSAL_PEARL.get(),
@@ -117,7 +119,8 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
         registration.addRecipeCatalysts(AssemblyCategory.TYPE, TheKerllos.CONSTRUCT_ASSEMBLY_TABLE_ITEM.get(),
                 TheKerllos.CONSTRUCT_PEDESTAL_ITEM.get(), TheKerllos.GRAVITY_STAFF.get());
         registration.addRecipeCatalysts(AssemblyArrayCategory.TYPE, TheKerllos.CONSTRUCT_ASSEMBLY_TABLE_ITEM.get(),
-                TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get(), TheKerllos.CONSTRUCT_ASSEMBLY_PLATFORM_ITEM.get(),
+                TheKerllos.CONSTRUCT_PORT_ITEM.get(), TheKerllos.CONSTRUCT_ASSEMBLY_CORE_ITEM.get(),
+                TheKerllos.CONSTRUCT_ASSEMBLY_PLATFORM_ITEM.get(),
                 TheKerllos.CONSTRUCT_PEDESTAL_ITEM.get());
         registration.addRecipeCatalysts(WorldProcessCategory.DISSOCIATION, TheKerllos.DISSOCIATOR_ITEM.get());
         registration.addRecipeCatalysts(WorldProcessCategory.FUSION, TheKerllos.DISSOCIATOR_ITEM.get());

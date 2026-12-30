@@ -1,0 +1,20 @@
+{
+  "type": "thekerllos:mana_inheriting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "DAD",
+    " D "
+  ],
+  "key": {
+    "D": {
+      "item": "thekerllos:redglow_mixed_dust"
+    },
+    "A": {
+      "item": "thekerllos:diorite_alloy_block"
+    }
+  },
+  "result": {
+    "item": "thekerllos:construct_port"
+  }
+}

@@ -9,6 +9,7 @@ import io.github.andrewnovkerllos.thekerllos.block.DissociatorBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,6 +34,73 @@ import net.minecraftforge.items.IItemHandler;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class DissociatorGameTests {
+    @GameTest(batch = "constructLogistics", template = "medium_arena")
+    public static void loopAndEtchingPriority(GameTestHelper h) {
+        var l = h.getLevel();
+        var p = h.absolutePos(new BlockPos(3,2,3));
+        for (var q : java.util.List.of(p,p.east(),p.south(),p.east().south())) {
+            l.setBlockAndUpdate(q.below(),Blocks.STONE.defaultBlockState());
+            l.setBlockAndUpdate(q,TheKerllos.REDGLOW_LINE.get().defaultBlockState());
+        }
+        l.setBlockAndUpdate(p.west(),TheKerllos.DISSOCIATOR.get().defaultBlockState());
+        var machine = (DissociatorBlockEntity)l.getBlockEntity(p.west());
+        var tag = machine.saveWithoutMetadata();
+        tag.putInt("Stored",271);
+        machine.load(tag);
+        l.setBlockAndUpdate(p.north(),TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState());
+        var tank = (ConstructionTankBlock.Tank)l.getBlockEntity(p.north());
+        tank.fill(new net.minecraftforge.fluids.FluidStack(
+                io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.CONSTRUCT.source.get(),500),
+                IFluidHandler.FluidAction.EXECUTE);
+        var target = p.east(2);
+        var table = TheKerllos.THREE_PHASE_ETCHING_TABLE.get().defaultBlockState();
+        l.setBlockAndUpdate(target,table);
+        l.setBlockAndUpdate(target.south(),table);
+        var valid = (TableEntity)l.getBlockEntity(target);
+        var wrong = (TableEntity)l.getBlockEntity(target.south());
+        wrong.injectMana(ManaAttribute.MANA1,1);
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(valid.getTotalMana()==200 && machine.stored()==71 && tank.amount()==500,
+                    "环路仅结算一次，优先解离机供魔");
+            h.runAfterDelay(4, () -> {
+                h.assertTrue(valid.getTotalMana()==400 && wrong.getTotalMana()==1 && tank.amount()==371
+                        && machine.stored()==0,"储罐补差，异种魔力拒收");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(batch = "constructLogistics", template = "medium_arena")
+    public static void dustRateAndSteps(GameTestHelper h) {
+        var l = h.getLevel();
+        var p = h.absolutePos(new BlockPos(3,2,3));
+        var wire = TheKerllos.REDGLOW_LINE.get().defaultBlockState();
+        l.setBlockAndUpdate(p.west(),TheKerllos.DISSOCIATOR.get().defaultBlockState());
+        var machine = (DissociatorBlockEntity)l.getBlockEntity(p.west());
+        var tag = machine.saveWithoutMetadata();
+        tag.putInt("Stored",2000);
+        machine.load(tag);
+        l.setBlockAndUpdate(p.below(),Blocks.STONE.defaultBlockState());
+        l.setBlockAndUpdate(p.east(),Blocks.STONE.defaultBlockState());
+        var upper = p.east().above();
+        l.setBlockAndUpdate(p,wire);
+        l.setBlockAndUpdate(upper,wire);
+        var tank = TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState();
+        l.setBlockAndUpdate(upper.north(),tank);
+        l.setBlockAndUpdate(upper.south(),tank);
+        var a = (ConstructionTankBlock.Tank)l.getBlockEntity(upper.north());
+        var b = (ConstructionTankBlock.Tank)l.getBlockEntity(upper.south());
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(a.amount()==500 && b.amount()==500 && machine.stored()==1000,
+                    "爬墙分叉每秒合计 1000，实际 " + a.amount()+"/"+b.amount()+"/"+machine.stored());
+            l.removeBlock(upper,false);
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(machine.stored()==1000,"断路不扣魔");
+                h.succeed();
+            });
+        });
+    }
+
     @GameTest(batch = "constructionLogistics", template = "compact_arena")
     public static void assemblyMaterials(GameTestHelper h) {
         var a = TheKerllos.DIORITE_ALLOY_INGOT.get();

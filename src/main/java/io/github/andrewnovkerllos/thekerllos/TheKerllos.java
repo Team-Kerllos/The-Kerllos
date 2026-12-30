@@ -5,6 +5,7 @@ import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
 import io.github.andrewnovkerllos.thekerllos.block.AssemblyBlock;
 import io.github.andrewnovkerllos.thekerllos.block.AssemblyMenu;
 import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructLine;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorBlock;
 import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.DissociatorMenu;
@@ -411,8 +412,15 @@ public final class TheKerllos {
             () -> new PrimalBadgeItem(new Item.Properties().stacksTo(1)));
 
     /** Redglow mixed dust: crafting material only; no recipe or use has been assigned yet. */
+    public static final RegistryObject<Block> CONSTRUCT_PORT = BLOCKS.register("construct_port", ConstructLine.Port::new);
+    public static final RegistryObject<Item> CONSTRUCT_PORT_ITEM = ITEMS.register("construct_port",
+            () -> new BlockItem(CONSTRUCT_PORT.get(), new Item.Properties()));
+    public static final RegistryObject<Block> REDGLOW_LINE = BLOCKS.register("redglow_mixed_dust", ConstructLine.Dust::new);
     public static final RegistryObject<Item> REDGLOW_MIXED_DUST = ITEMS.register("redglow_mixed_dust",
-            () -> new Item(new Item.Properties()));
+            () -> new BlockItem(REDGLOW_LINE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<ConstructLine.Node>> LINE_BE = BLOCK_ENTITY_TYPES.register(
+            "construct_line", () -> BlockEntityType.Builder.of(ConstructLine.Node::new,
+                    REDGLOW_LINE.get(), CONSTRUCT_PORT.get()).build(null));
 
     /** Powered redglow dust: same material, permanently glinting for display only (no enchantment). */
     public static final RegistryObject<Item> POWERED_REDGLOW_MIXED_DUST =
@@ -1050,6 +1058,7 @@ public final class TheKerllos {
                         output.accept(CONSTRUCTION_CELL.get());
                         output.accept(ConstructionTankBlock.chargedCell());
                         output.accept(DIORITE_ALLOY_BLOCK_ITEM.get());
+                        output.accept(CONSTRUCT_PORT_ITEM.get());
                         output.accept(CONSTRUCT_ALLOY_BRICKS_ITEM.get());
                         output.accept(CONSTRUCT_ALLOY_BRICK_STAIRS_ITEM.get());
                         output.accept(CONSTRUCT_ALLOY_BRICK_SLAB_ITEM.get());
@@ -1379,6 +1388,8 @@ public final class TheKerllos {
 
         @SubscribeEvent
         public static void onRegisterRenderers(final net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(LINE_BE.get(),
+                    io.github.andrewnovkerllos.thekerllos.client.LineRenderer::new);
             event.registerBlockEntityRenderer(ASSEMBLY_BE.get(),
                     io.github.andrewnovkerllos.thekerllos.client.AssemblyRenderer::new);
             event.registerBlockEntityRenderer(DISSOCIATOR_BE.get(),

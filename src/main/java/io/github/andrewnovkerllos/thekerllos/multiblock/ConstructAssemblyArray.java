@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.multiblock;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtIo;
@@ -44,9 +45,13 @@ public final class ConstructAssemblyArray {
         return Template.PARTS;
     }
 
+    public static boolean optional(Part part) {
+        return part.offset.getY() == 8 && part.state.is(TheKerllos.CONSTRUCT_ASSEMBLY_PLATFORM.get());
+    }
+
     public static List<ItemStack> ingredients() {
         var counts = new LinkedHashMap<Item, Integer>();
-        for (var part : parts()) counts.merge(part.state.getBlock().asItem(), 1, Integer::sum);
+        for (var part : parts()) if (!optional(part)) counts.merge(part.state.getBlock().asItem(), 1, Integer::sum);
         return counts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
     }
 
@@ -89,6 +94,8 @@ public final class ConstructAssemblyArray {
         for (var part : parts()) {
             target.setWithOffset(center, part.offset);
             var current = level.getBlockState(target);
+            if (optional(part) && current.isAir()) continue;
+            if (part.state.is(TheKerllos.DIORITE_ALLOY_BLOCK.get()) && current.is(TheKerllos.CONSTRUCT_PORT.get())) continue;
             if (current != part.state && normalize(current) != normalize(part.state)) return false;
         }
         return true;

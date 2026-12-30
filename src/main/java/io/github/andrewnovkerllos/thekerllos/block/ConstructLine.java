@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: MIT
+package io.github.andrewnovkerllos.thekerllos.block;
+
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.*;
+
+public abstract class ConstructLine extends BaseEntityBlock {
+    protected ConstructLine(Properties props) { super(props); }
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new Node(p, s); }
+    @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity placer, ItemStack stack) {
+        if (l.getBlockEntity(p) instanceof Node node) {
+            node.material = ManaStorage.peekItemTag(stack).copy();
+            node.setChanged();
+        }
+    }
+
+    public static final class Port extends ConstructLine {
+        public static final BooleanProperty OUTPUT = BooleanProperty.create("output");
+        public static final BooleanProperty LIT = BooleanProperty.create("lit");
+        public Port() {
+            super(Properties.copy(Blocks.IRON_BLOCK));
+            registerDefaultState(defaultBlockState().setValue(OUTPUT, false).setValue(LIT, false));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            b.add(OUTPUT, LIT);
+        }
+        @Override public RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
+        @Override public InteractionResult use(BlockState s, Level l, BlockPos p, Player player,
+                                                InteractionHand hand, BlockHitResult hit) {
+            if (!player.isShiftKeyDown() || !player.getItemInHand(hand).isEmpty() || !player.mayBuild())
+                return InteractionResult.PASS;
+            if (!l.isClientSide) l.setBlockAndUpdate(p, s.cycle(OUTPUT));
+            return InteractionResult.sidedSuccess(l.isClientSide);
+        }
+        @Override public void tick(BlockState s, ServerLevel l, BlockPos p, RandomSource random) {
+            if (l.getBlockEntity(p) instanceof Node n && n.until > l.getGameTime())
+                l.scheduleTick(p, this, (int)(n.until - l.getGameTime()));
+            else l.setBlock(p, s.setValue(LIT, false), 2);
+        }
+    }
+
+    public static final class Dust extends ConstructLine {
+        private static final VoxelShape SHAPE = box(0,0,0,16,1,16);
+        public Dust() { super(Properties.of().noCollission().instabreak().sound(SoundType.STONE)); }
+        @Override public RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return SHAPE;
+        }
+        @Override public boolean canSurvive(BlockState s, LevelReader l, BlockPos p) {
+            var base = l.getBlockState(p.below());
+            return base.isFaceSturdy(l,p.below(),Direction.UP) || base.is(Blocks.HOPPER) || endpoint(base.getBlock());
+        }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+            if (ConstructGrid.fits(ctx.getLevel(),ctx.getClickedPos())) return defaultBlockState();
+            if (ctx.getPlayer() != null && ctx.getLevel().isClientSide)
+                ctx.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "message.thekerllos.line_limit"),true);
+            return null;
+        }
+        @Override public BlockState updateShape(BlockState s, Direction d, BlockState other, LevelAccessor l,
+                                                BlockPos p, BlockPos q) {
+            if (d == Direction.DOWN && !canSurvive(s,l,p)) return Blocks.AIR.defaultBlockState();
+            if (l instanceof ServerLevel server) ConstructGrid.dirty(server);
+            return s;
+        }
+        @Override public void neighborChanged(BlockState s, Level l, BlockPos p, Block block, BlockPos q, boolean piston) {
+            if (l instanceof ServerLevel server) ConstructGrid.dirty(server);
+        }
+    }
+
+    public static boolean endpoint(Block b) {
+        return b instanceof Port || b instanceof ConstructionTankBlock || b instanceof DissociatorBlock
+                || b instanceof ConstructAssemblyCoreBlock || b instanceof EtchingTableBlock;
+    }
+
+    // 低端上方必须留空。上下两端使用同一通行条件。
+    public static BlockPos link(Level l, BlockPos p, Direction d) {
+        var q = p.relative(d);
+        if (!l.hasChunkAt(q)) return null;
+        var side = l.getBlockState(q);
+        if (side.getBlock() instanceof Dust) return q;
+        if (d.getAxis().isVertical()) return null;
+        if (l.getBlockState(q.above()).getBlock() instanceof Dust && l.getBlockState(p.above()).isAir())
+            return q.above();
+        if (side.isAir() && l.getBlockState(q.below()).getBlock() instanceof Dust) return q.below();
+        return null;
+    }
+
+    public static final class Node extends BlockEntity {
+        private CompoundTag material = new CompoundTag();
+        public long until;
+        public int flow;
+        BlockPos center;
+        public Node(BlockPos p, BlockState s) { super(TheKerllos.LINE_BE.get(), p, s); }
+        @Override public void onLoad() {
+            super.onLoad();
+            if (level instanceof ServerLevel server && getBlockState().getBlock() instanceof Dust)
+                ConstructGrid.track(server, worldPosition, true);
+        }
+        @Override public void setRemoved() {
+            if (level instanceof ServerLevel server && getBlockState().getBlock() instanceof Dust)
+                ConstructGrid.track(server, worldPosition, false);
+            super.setRemoved();
+        }
+        @Override public void onChunkUnloaded() {
+            if (level instanceof ServerLevel server && getBlockState().getBlock() instanceof Dust)
+                ConstructGrid.track(server, worldPosition, false);
+            super.onChunkUnloaded();
+        }
+        void glow(ServerLevel l) {
+            until = l.getGameTime()+5;
+            var s = getBlockState();
+            if (!s.getValue(Port.LIT)) {
+                l.setBlock(worldPosition,s.setValue(Port.LIT,true),2);
+                l.scheduleTick(worldPosition,s.getBlock(),5);
+            }
+        }
+        @Override public boolean triggerEvent(int event, int data) {
+            if (event != 1 || level == null) return super.triggerEvent(event,data);
+            flow = data;
+            until = level.getGameTime()+6;
+            return true;
+        }
+        @Override protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
+            if (!material.isEmpty()) tag.put("MaterialMana",material.copy());
+        }
+        @Override public void load(CompoundTag tag) {
+            super.load(tag);
+            material = tag.getCompound("MaterialMana").copy();
+        }
+    }
+}
