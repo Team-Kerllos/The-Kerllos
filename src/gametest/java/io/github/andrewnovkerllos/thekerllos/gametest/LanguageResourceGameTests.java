@@ -53,7 +53,8 @@ public final class LanguageResourceGameTests {
                     "message.thekerllos.void_blade.no_target",
                     "tooltip.thekerllos.mana_cost", "tooltip.thekerllos.mana_cost_hidden",
                     "tooltip.thekerllos.equip_max_mana", "tooltip.thekerllos.heart_of_ancient_plants.effect",
-                    "death.attack.thekerllos.dissociator", "death.attack.thekerllos.dissociator.player"}) {
+                    "death.attack.thekerllos.dissociator", "death.attack.thekerllos.dissociator.player",
+                    "config.jade.plugin_thekerllos.construct_pedestal_held_item"}) {
                 assertTranslation(helper, language, key, locale);
             }
         }

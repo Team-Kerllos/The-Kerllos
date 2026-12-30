@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.compat.jade;
 
+import io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.SourceEnrichmentBasinBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidRitualPedestalBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidSacrificeAltarBlockEntity;
@@ -32,7 +33,8 @@ public class HeldItemProvider implements IBlockComponentProvider {
     @Override
     public void appendTooltip(final ITooltip tooltip, final BlockAccessor accessor,
                               final IPluginConfig config) {
-        final ItemStack held = heldItem(accessor.getBlockEntity());
+        final BlockEntity blockEntity = accessor.getBlockEntity();
+        final ItemStack held = heldItem(blockEntity);
         if (held.isEmpty()) {
             return;
         }
@@ -42,12 +44,18 @@ public class HeldItemProvider implements IBlockComponentProvider {
             return;
         }
         tooltip.add(tooltip.getElementHelper().item(held));
-        tooltip.add(held.getCount() > 1
-                ? Component.literal(held.getCount() + " × ").append(held.getHoverName())
-                : held.getHoverName());
-        if (held.getItem() instanceof SourceGildedIngotItem) {
+        tooltip.add(formatLabel(blockEntity, held));
+        if (held.getItem() instanceof SourceGildedIngotItem && !(blockEntity instanceof AssemblyEntity)) {
             tooltip.add(SourceGildedIngotItem.progressLine(held));
         }
+    }
+
+    private static Component formatLabel(final BlockEntity blockEntity, final ItemStack held) {
+        final boolean showCount = held.getCount() > 1
+                || (blockEntity instanceof AssemblyEntity assembly && !assembly.table);
+        return showCount
+                ? Component.literal(held.getCount() + " × ").append(held.getHoverName())
+                : held.getHoverName();
     }
 
     private static ItemStack heldItem(final BlockEntity blockEntity) {
@@ -59,6 +67,9 @@ public class HeldItemProvider implements IBlockComponentProvider {
         }
         if (blockEntity instanceof VoidRitualPedestalBlockEntity pedestal) {
             return pedestal.getHeld();
+        }
+        if (blockEntity instanceof AssemblyEntity assembly) {
+            return assembly.table ? assembly.result() : assembly.items.getItem(0);
         }
         return ItemStack.EMPTY;
     }

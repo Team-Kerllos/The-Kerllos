@@ -2,6 +2,7 @@
 package io.github.andrewnovkerllos.thekerllos.compat.jade;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.block.AssemblyBlock;
 import io.github.andrewnovkerllos.thekerllos.block.SourceEnrichmentBasinBlock;
 import io.github.andrewnovkerllos.thekerllos.block.VoidRitualPedestalBlock;
 import io.github.andrewnovkerllos.thekerllos.block.VoidSacrificeAltarBlock;
@@ -26,6 +27,8 @@ public final class TheKerllosJadePlugin implements IWailaPlugin {
             new ResourceLocation(TheKerllos.MODID, "altar_held_item");
     public static final ResourceLocation PEDESTAL_HELD =
             new ResourceLocation(TheKerllos.MODID, "pedestal_held_item");
+    public static final ResourceLocation CONSTRUCT_PEDESTAL_HELD =
+            new ResourceLocation(TheKerllos.MODID, "construct_pedestal_held_item");
     public static final ResourceLocation VOID_SAND_NAME =
             new ResourceLocation(TheKerllos.MODID, "void_sand_name");
 
@@ -37,6 +40,8 @@ public final class TheKerllosJadePlugin implements IWailaPlugin {
                 VoidSacrificeAltarBlock.class);
         registration.registerBlockComponent(new HeldItemProvider(PEDESTAL_HELD),
                 VoidRitualPedestalBlock.class);
+        registration.registerBlockComponent(new HeldItemProvider(CONSTRUCT_PEDESTAL_HELD),
+                AssemblyBlock.class);
         registration.registerEntityComponent(new IEntityComponentProvider() {
             private final ResourceLocation uid = new ResourceLocation(TheKerllos.MODID, "tempering");
 

@@ -93,9 +93,15 @@ public final class AssemblyGameTests {
         var copy = new AssemblyEntity(stand.getBlockPos(), stand.getBlockState());
         copy.load(stand.saveWithoutMetadata());
         h.assertTrue(copy.items.getItem(0).getCount() == 64, "物品堆应持久化");
+        var synced = new AssemblyEntity(stand.getBlockPos(), stand.getBlockState());
+        synced.handleUpdateTag(stand.getUpdateTag());
+        h.assertTrue(synced.items.getItem(0).is(Items.IRON_INGOT) && synced.items.getItem(0).getCount() == 64,
+                "客户端同步包应携带置物台完整物品数量供渲染与 Jade 读取");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         stand.exchange(player);
         h.assertTrue(stand.items.isEmpty() && player.getInventory().countItem(Items.IRON_INGOT) == 64, "整组取回");
+        synced.handleUpdateTag(stand.getUpdateTag());
+        h.assertTrue(synced.items.getItem(0).isEmpty(), "取回后客户端同步包应清空置物台显示");
         h.succeed();
     }
 

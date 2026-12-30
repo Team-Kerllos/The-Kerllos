@@ -361,6 +361,7 @@
   "config.jade.plugin_thekerllos.basin_held_item": "Basin Held Item",
   "config.jade.plugin_thekerllos.altar_held_item": "Altar Held Item",
   "config.jade.plugin_thekerllos.pedestal_held_item": "Pedestal Held Item",
+  "config.jade.plugin_thekerllos.construct_pedestal_held_item": "Construct Pedestal Held Item",
   "config.jade.plugin_thekerllos.void_sand_name": "Void Sand Core Name",
   "block.thekerllos.void_obsidian_bricks": "Void Obsidian Bricks",
   "block.thekerllos.void_obsidian_brick_stairs": "Void Obsidian Brick Stairs",
