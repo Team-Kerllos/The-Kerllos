@@ -93,6 +93,12 @@ public final class DissociatorGameTests {
         h.runAfterDelay(20, () -> {
             h.assertTrue(a.amount()==500 && b.amount()==500 && machine.stored()==1000,
                     "爬墙分叉每秒合计 1000，实际 " + a.amount()+"/"+b.amount()+"/"+machine.stored());
+            var low = (io.github.andrewnovkerllos.thekerllos.block.ConstructLine.Node)l.getBlockEntity(p);
+            var high = (io.github.andrewnovkerllos.thekerllos.block.ConstructLine.Node)l.getBlockEntity(upper);
+            h.assertTrue(low.offset(Direction.EAST)==0 && high.offset(Direction.WEST)==2
+                    && high.incoming(Direction.WEST) && !low.incoming(Direction.EAST),"爬升须计入立面长度");
+            h.assertTrue(high.active(Direction.NORTH,l.getGameTime()) && high.active(Direction.SOUTH,l.getGameTime()),
+                    "轮流供魔时两支路均应连续发光");
             l.removeBlock(upper,false);
             h.runAfterDelay(5, () -> {
                 h.assertTrue(machine.stored()==1000,"断路不扣魔");
@@ -526,6 +532,26 @@ public final class DissociatorGameTests {
             var out = (HopperBlockEntity) level.getBlockEntity(pos.below());
             h.assertTrue(mana(out.getItem(0)) == 125, "上、左、右漏斗应自动投料并由下漏斗取出结晶");
         });
+    }
+
+    @GameTest(batch = "constructLogistics", template = "compact_arena")
+    public static void dissociatorContinuousDrive(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2,2,2));
+        h.getLevel().setBlockAndUpdate(pos,TheKerllos.DISSOCIATOR.get().defaultBlockState());
+        var m = (DissociatorBlockEntity)h.getLevel().getBlockEntity(pos);
+        var player = h.makeMockSurvivalPlayer();
+        var menu = (io.github.andrewnovkerllos.thekerllos.block.DissociatorMenu)
+                m.createMenu(1,player.getInventory(),player);
+        m.inventory().setStackInSlot(0,new ItemStack(Items.PISTON,5));
+        m.inventory().setStackInSlot(1,new ItemStack(TheKerllos.SOURCE_CRYSTAL.get(),2));
+        m.inventory().setStackInSlot(2,new ItemStack(TheKerllos.REDGLOW_MIXED_DUST.get(),2));
+        for (int tick=1; tick<=101; tick++) {
+            advance(m,1);
+            h.assertTrue((menu.grinding()>0)==(tick<=100),"解离动画工作态异常 "+tick);
+            h.assertTrue((menu.fusing()>0)==(tick>20 && tick<=100),"融合动画工作态异常 "+tick);
+        }
+        h.assertTrue(m.stored()==300 && m.inventory().getStackInSlot(3).getCount()==2,"产量与耗时保持不变");
+        h.succeed();
     }
 
     @GameTest(template = "compact_arena")

@@ -280,11 +280,15 @@ public final class ConstructGrid {
 
         private void pulse(ServerLevel l, BlockPos a, BlockPos b) {
             var path = routes.computeIfAbsent(new Route(ends.get(a),ends.get(b)),this::path);
+            // 四格一周期。相邻中心的水平距离为一格，台阶另计一格立面。
+            int distance = 0;
             for (int i=0; i<path.size(); i++) {
                 var p = path.get(i);
-                if (!(l.getBlockEntity(p) instanceof Node n) || n.until > l.getGameTime()+2) continue;
-                int flow = side(p,i==0 ? a : path.get(i-1)) | side(p,i+1==path.size() ? b : path.get(i+1)) << 3;
-                l.blockEvent(p,TheKerllos.REDGLOW_LINE.get(),1,flow);
+                if (i > 0) distance = (distance + 1 + Math.abs(p.getY()-path.get(i-1).getY())) & 3;
+                int in = side(p,i==0 ? a : path.get(i-1));
+                int out = side(p,i+1==path.size() ? b : path.get(i+1));
+                if (l.getBlockEntity(p) instanceof Node n && n.needsPulse(in,out,distance,l.getGameTime()))
+                    l.blockEvent(p,TheKerllos.REDGLOW_LINE.get(),1+distance,in | (out << 3));
             }
         }
         private static int side(BlockPos p, BlockPos q) {

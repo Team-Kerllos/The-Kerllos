@@ -171,9 +171,11 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
             setChanged();
         }
     };
+    // 菜单只同步本刻是否工作。结算刻仍在工作，存档进度可以正常归零。
+    private boolean driveActive, fusionActive;
     private final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
-            return switch (index) { case 0 -> stored; case 1 -> grinding; default -> fusing; };
+            return switch (index) { case 0 -> stored; case 1 -> driveActive ? 1 : 0; default -> fusionActive ? 1 : 0; };
         }
         @Override public int getCount() { return 3; }
         @Override public void set(int index, int value) {}
@@ -242,7 +244,8 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
 
     private boolean process() {
         // 两条进度独立。输出堵塞不消耗融合原料，也不妨碍解离。
-        if (canFuse()) {
+        fusionActive = canFuse();
+        if (fusionActive) {
             if (++fusing == FUSE_TIME) {
                 dirtyResult = true;
                 if (canFuse()) {
@@ -260,7 +263,8 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
             setChanged();
         }
         int gain = value(inventory.getStackInSlot(FEED));
-        if (gain == 0 || stored + gain > CAPACITY) {
+        driveActive = gain > 0 && stored + gain <= CAPACITY;
+        if (!driveActive) {
             if (grinding != 0) {
                 grinding = 0;
                 setChanged();

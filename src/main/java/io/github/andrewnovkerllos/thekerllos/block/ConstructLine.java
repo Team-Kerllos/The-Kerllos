@@ -108,7 +108,19 @@ public abstract class ConstructLine extends BaseEntityBlock {
     public static final class Node extends BlockEntity {
         private CompoundTag material = new CompoundTag();
         public long until;
-        public int flow;
+        // 每条支路独立续亮，避免轮询多个目标时互相覆盖。仅粉线收到事件后分配。
+        private long[] expiry;
+        private int[] offsets;
+        public int phase;
+        public boolean active(Direction side, long now) {
+            return expiry != null && expiry[side.ordinal()] > now;
+        }
+        public int offset(Direction side) { return offsets[side.ordinal()] & 3; }
+        public boolean incoming(Direction side) { return offsets[side.ordinal()] >= 4; }
+        public boolean needsPulse(int in, int out, int distance, long now) {
+            return expiry == null || expiry[in] <= now+4 || expiry[out] <= now+4
+                    || offsets[in] != (distance | 4) || offsets[out] != distance;
+        }
         BlockPos center;
         public Node(BlockPos p, BlockState s) { super(TheKerllos.LINE_BE.get(), p, s); }
         @Override public void onLoad() {
@@ -135,9 +147,19 @@ public abstract class ConstructLine extends BaseEntityBlock {
             }
         }
         @Override public boolean triggerEvent(int event, int data) {
-            if (event != 1 || level == null) return super.triggerEvent(event,data);
-            flow = data;
-            until = level.getGameTime()+6;
+            if (event < 1 || event > 4 || level == null || !(getBlockState().getBlock() instanceof Dust))
+                return super.triggerEvent(event,data);
+            int in = data & 7, out = data >> 3;
+            if (in >= 6 || out < 0 || out >= 6) return false;
+            if (expiry == null) {
+                expiry = new long[6];
+                offsets = new int[6];
+            }
+            phase = event-1;
+            until = level.getGameTime()+9;
+            expiry[in] = expiry[out] = until;
+            offsets[in] = phase | 4;
+            offsets[out] = phase;
             return true;
         }
         @Override protected void saveAdditional(CompoundTag tag) {
