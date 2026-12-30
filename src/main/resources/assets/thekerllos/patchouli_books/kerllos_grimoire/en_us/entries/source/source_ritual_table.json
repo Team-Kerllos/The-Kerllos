@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:source_ritual_table",
-      "text": "本源仪式阵的中枢，用于主持各类高阶本源造物与兵器的锻造。"
+      "text": "本源线最重要的物品，本源仪式阵结构的主方块。有了它，本源魔力的奥秘便不再是不可破解的难题。",
+      "recipe": "thekerllos:source_ritual_table"
     },
     {
       "type": "patchouli:text",
-      "text": "以引力法杖右键即可从背包自动搭建整座大阵。成阵后开启台面排布核心材料，再以本源引力法杖潜行启动仪式。"
+      "text": "按照配方在四边基座和仪式台内摆放材料，内圈四角基座放带本源魔力的物品用于给仪式供给魔力。拿本源引力法杖潜行右键仪式台即可开始仪式。"
     }
   ],
   "extra_recipe_mappings": {

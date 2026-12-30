@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:void_blade",
-      "text": "在虚无仪式中以虚无黑曜石砖与回响碎片铸就的细长幽刃。"
+      "text": "虚无吞噬 · 20 秒冷却$(br)近战命中施加虚无标记，持续 15 秒。$(br)右键即可释放，将半径 20 格内的标记转为湮灭 I，持续 8 秒。",
+      "item": "thekerllos:void_blade"
     },
     {
       "type": "patchouli:text",
-      "text": "利刃挥过会在敌身留下虚无标记，右键施展「虚无吞噬」即可将四周标记尽数引爆为凶险的湮灭侵蚀。"
+      "text": "湮灭每 1.5 秒扣除当前生命值的 20%。$(br)自然结束时造成最大生命值 15% 的真实伤害，每提升一级多 5 个百分点。"
     }
   ],
   "extra_recipe_mappings": {

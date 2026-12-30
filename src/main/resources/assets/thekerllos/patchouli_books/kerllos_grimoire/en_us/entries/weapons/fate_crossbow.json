@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:fate_crossbow",
-      "text": "于虚无仪式中成型的重弩，不食凡箭，唯以施法者的鲜血上弦。"
+      "text": "血肉装填 · 消耗 4 点生命装填此弩，无需箭矢$(br)造成 12 点伤害附加凋零Ⅱ 5 秒，可破盾，自带穿透效果。",
+      "item": "thekerllos:fate_crossbow"
     },
     {
       "type": "patchouli:text",
-      "text": "射出的蓝箭破盾穿透且留毒雾；若敢押上半条性命发动「命运对赌」，击杀便全数奉还并获愈合，失手则须自尝湮灭苦果。"
+      "text": "$(k:key.thekerllos.active_a) · 命运对赌 · 献祭当前生命的一半装填箭矢，冷却 30 秒。$(br)让命中目标受到其最大生命值的 30% + 15 点伤害。$(br)击杀目标返还全部献祭生命并获得生命恢复Ⅲ 5 秒。$(br)命中未击杀返还一半献祭生命，自身失明 10 秒。$(br)未命中锁定目标，自身受到湮灭III 15 秒。"
     }
   ],
   "extra_recipe_mappings": {

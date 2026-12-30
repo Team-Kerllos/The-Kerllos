@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:redglow_crystal_grindstone",
-      "text": "于本源仪式阵中锻成的华贵砂轮，兼具修补去附魔与「重铸洗净」之能。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "将刻有不满意词条的兵器与一瓶「瓶装源质果汁」一同放入，便能彻底洗净刻印、重置机会，且分毫不损原有附魔与魔力。"
+      "text": "具有普通砂轮的用途，同时可以去除武器上的刻印。$(br)需要一瓶源质果汁作为消耗材料去除刻印。、$(br)取出武器时，所有刻印都会被去除，该武器三次蚀刻机会全部恢复，附魔和魔力保留。",
+      "item": "thekerllos:redglow_crystal_grindstone"
     }
   ],
   "extra_recipe_mappings": {

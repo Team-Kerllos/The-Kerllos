@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:etching_pedestal",
-      "text": "承托聚魔水晶的专用金属基座，是唤醒水晶扩容之力的前提。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "将其布置在蚀刻台周围并放上聚魔水晶，即可自动建立能量连结。目前其生存配方尚待后续补齐。"
+      "text": "激活聚魔水晶的必备方块，让其识别蚀刻台的唯一途径。$(br)把基座放在蚀刻台附近，再把聚魔水晶放到基座正上方。$(br)看到水晶和蚀刻台之间出现粒子则说明已连接。",
+      "item": "thekerllos:etching_pedestal"
     }
   ],
   "extra_recipe_mappings": {

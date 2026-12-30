@@ -1,17 +1,17 @@
 {
-  "name": "本源建筑方块套",
+  "name": "本源系方块",
   "icon": "thekerllos:source_crystal_stone_bricks",
   "category": "thekerllos:source",
   "sortnum": 8,
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:source_crystal_stone_bricks",
-      "text": "以本源结晶在富集池中催化原版石砖、錾制石砖与石英柱而成的晶纹建材。"
+      "text": "本源系方块可用于搭建仪式阵，本源结晶作催化剂，让各种建筑材料吸收本源魔力即可得到它们。",
+      "item": "thekerllos:source_crystal_stone_bricks"
     },
     {
       "type": "patchouli:text",
-      "text": "它们可进一步加工为楼梯、台阶与围墙，既可用于装饰，也是搭建本源仪式阵的必备石材。"
+      "text": "往池里丢石砖、錾制石砖或石英柱，每块消耗20 mB，受本源之力的影响，石头开始泛白了。$(br)本源镶晶石砖还能做成楼梯、台阶和墙，一应俱全。据说平衡者钟爱这闪闪发光的方块。"
     }
   ],
   "extra_recipe_mappings": {

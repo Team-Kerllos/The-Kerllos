@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:wind_perch_bow",
-      "text": "以生机锭与魔力秘叶在本源仪式中织就的轻灵长弓。"
+      "text": "顺风而行 · 手持每 20 秒移速提高 20%，持续 5 秒。$(br)每 10 秒使下一支箭的重力减半，不叠加。",
+      "item": "thekerllos:wind_perch_bow"
     },
     {
       "type": "patchouli:text",
-      "text": "手持时自有清风助行与轻箭相随；发动主动技能更可张开风场拦下迎面而来的弹射物，再一键齐射奉还给敌人。"
+      "text": "逆风而栖 · 按 $(k:key.thekerllos.active_a) 展开半径 5 格的风场，持续 10 秒，冷却 30 秒。$(br)最多捕获12个弹射物，可右键发射或技能结束后粉碎弹射物。"
     }
   ],
   "extra_recipe_mappings": {

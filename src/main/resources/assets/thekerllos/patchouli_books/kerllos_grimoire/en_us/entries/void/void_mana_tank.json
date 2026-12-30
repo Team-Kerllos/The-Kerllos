@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:void_mana_tank",
-      "text": "专用于封存液态虚无魔力的特制玻璃储罐，破坏搬运时罐内魔力不会流失。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "可置于献祭台附近承接脉冲、立于虚无仪式阵柱顶供魔，或为引力法杖与蚀刻台提供虚无之源。"
+      "text": "存储虚无魔力之用。虚无反应核心可以很好的稳定聚集这种不稳定的可怕力量，因此拆除它以后虚无魔力不会消散",
+      "recipe": "thekerllos:void_mana_tank"
     }
   ],
   "extra_recipe_mappings": {

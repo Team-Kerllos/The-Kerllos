@@ -1,17 +1,13 @@
 {
-  "name": "虚无黑曜石套",
+  "name": "虚无系方块",
   "icon": "thekerllos:void_obsidian",
   "category": "thekerllos:void",
   "sortnum": 6,
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:void_obsidian",
-      "text": "汲取灵魂沙土中的幽魂与黑曜石熔合而成的深蓝石材，沙土本体仍会归还。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "坚硬抗爆不输黑曜石，可进一步磨制、砌砖并切割出楼梯、台阶与围墙，是虚无建筑的脊梁。"
+      "text": "搭虚无献祭法阵和虚无仪式阵都要用到虚无黑曜石及其衍生方块$(br)据说平衡者曾经生吞过一块虚无黑曜石。祂咀嚼了吗？显然没有。",
+      "recipe": "thekerllos:void_obsidian"
     }
   ],
   "extra_recipe_mappings": {

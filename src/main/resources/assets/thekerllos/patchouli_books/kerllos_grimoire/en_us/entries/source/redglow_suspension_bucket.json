@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:redglow_suspension_bucket",
-      "text": "以空桶自满锅镶晶炼药锅中舀出的荧红悬浊液。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "将其源头倾倒在寒冰或岩浆块之畔，便会见证一整片流浆逐格凝结为荧红结晶的奇景。"
+      "text": "将悬浊液放置于世界，然后在其旁边放置极高温或极低温的方块，即可发生结晶",
+      "item": "thekerllos:redglow_suspension_bucket"
     }
   ],
   "extra_recipe_mappings": {

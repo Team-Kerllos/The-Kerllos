@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:disorder_star",
-      "text": "于虚无仪式阵中以磅礴魔力铸就的奇星，是合成聚魔水晶的核心。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "闲暇时手持右键，它还能凭空凝出一枚可供短暂穿梭的「无序珍珠」。"
+      "text": "虚无造物，无序的象征。$(br)拿着无序之星右键，可以得到一枚无序珍珠。$(br)同时也是蚀刻家们的心头好，可制作强力的魔力存储装置",
+      "item": "thekerllos:disorder_star"
     }
   ],
   "extra_recipe_mappings": {

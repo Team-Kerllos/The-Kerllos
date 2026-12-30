@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:ice_blade",
-      "text": "踏入本源之路的第一柄利剑，于本源仪式中以冰霜钢与蓝冰铸成。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "近战斩击自带霜寒，长按右键蓄力则能倾泻一连串无视无敌帧的冰弹，是极佳的前期过渡与压制武器。"
+      "text": "基础本源武器，长按释放连发冰弹攻击你的敌人",
+      "item": "thekerllos:ice_blade"
     }
   ],
   "extra_recipe_mappings": {

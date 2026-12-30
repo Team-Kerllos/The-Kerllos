@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:smoothstone_source_enrichment_basin",
-      "text": "本源体系的起点，用来收集液态本源魔力并催化各类灵材。"
+      "text": "富集池最多存500 mB本源魔力。在主世界放一分钟就能从世界汲取1mB本源魔力",
+      "recipe": "thekerllos:smoothstone_source_enrichment_basin"
     },
     {
       "type": "patchouli:text",
-      "text": "安放于主世界即可缓缓自聚灵息，也可直接投入花草作物、冰之碎片或本源结晶加速蓄魔。在池前置物台摆好引子后投料，便可将凡材点化为本源奇物。"
+      "text": "嫌慢的话直接往里丢物品。可查询JEI窥探那些富含本源之力的物品$(br)池前的置物台上的物品可催化某些转化，将原料丢进池子里让原料吸收本源之力触发转化，催化物可以反复用，在转化过程不消耗。"
     }
   ],
   "extra_recipe_mappings": {

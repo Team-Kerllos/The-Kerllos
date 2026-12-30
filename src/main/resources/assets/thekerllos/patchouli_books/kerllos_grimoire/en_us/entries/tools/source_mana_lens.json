@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:source_mana_lens",
-      "text": "一面嵌有本源结晶的轻巧镜片，专用于窥见体内的魔力流转。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "手持右键即可佩戴进凯尔洛斯饰品槽，让清晰的四色魔力条常驻视野之中。它只负责观测，不耗魔力，亦不增减上限。"
+      "text": "拿在手上右键，把透镜戴进凯尔洛斯饰品栏。$(br)现在你可以直接看到自己还有多少魔力了。戴上它不会产生任何$(#884321)特殊效果$()，除非......",
+      "recipe": "thekerllos:source_mana_lens"
     }
   ],
   "extra_recipe_mappings": {

@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:construct_pedestal",
-      "text": "立于衍构装配阵四角的供料台，可整堆存放外围材料。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "右键整堆放上，空手右键整组取回，装配启动时仅取走所需的一份。"
+      "text": "衍构装配过程的物品载体。可存储最多一组方块。",
+      "recipe": "thekerllos:construct_pedestal"
     }
   ],
   "extra_recipe_mappings": {

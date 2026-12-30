@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:construction_mana_tank",
-      "text": "大容量衍构魔力储罐，支持管道、萤红导魔线与蚀刻台绑定。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "拿着空形态的引力法杖站上罐顶片刻，便能为法杖唤出绯红的衍构形态。"
+      "text": "一个能装4000 mB衍构魔力的带“电”。可以直接接萤红混合粉传递衍构魔力，但它自己绝对不认为它传输的是“Pybqo Oxobqi”",
+      "recipe": "thekerllos:construction_mana_tank"
     }
   ],
   "extra_recipe_mappings": {

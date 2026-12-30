@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:primal_badge",
-      "text": "旅人初入世界时获赠的唯一信物，用于测定你的凯尔洛斯魔力天赋。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "寻一处空地右键使用，它便会为你唤醒魔力脉络并回满魔力。切记，每人每界仅此一枚，且天赋既定后万万不可再试。"
+      "text": "在你创生于世之初平衡者给予你的造物，右键以享受这份恩惠。其决定你的三系魔力初始上限，加起来一共1000点，每系至少100点，最高的那一系就是你被赋予的天赋。",
+      "item": "thekerllos:primal_badge"
     }
   ],
   "extra_recipe_mappings": {

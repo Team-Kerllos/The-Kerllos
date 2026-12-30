@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:construct_port",
-      "text": "用来为衍构装配阵接入萤红导魔线的专属端口。"
+      "text": "装配阵等衍构多方块结构输入输出衍构魔力的接口。",
+      "recipe": "thekerllos:construct_port"
     },
     {
       "type": "patchouli:text",
-      "text": "它可替换阵中任意衍构合金块，统一收发全部装配核心的魔力；潜行空手右键可在输入与金色输出模式间自由切换。"
+      "text": "放下时默认输入。空手潜行右键，接口变成金色则为输出模式。"
     }
   ],
   "extra_recipe_mappings": {

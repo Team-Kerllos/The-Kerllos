@@ -6,12 +6,16 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:void_sacrifice_altar",
-      "text": "将逝去生灵的余息化为虚无魔力的祭坛。"
+      "text": "用于献祭一切的工具方块。你与它将会见证世界上最残酷，最黑暗的事情。",
+      "recipe": "thekerllos:void_sacrifice_altar"
     },
     {
       "type": "patchouli:text",
-      "text": "在台面置入一枚虚无反应核心，近处生灵陨落时便会向周围无遮挡的虚无储罐发出幽蓝脉冲。以引力法杖右键祭坛可自动筑起虚无献祭法阵，扩大范围并开启灵魂献祭。"
+      "text": "将虚无反应核心摆上去，附近5格内有生物死亡，其灵魂会转化成带有50 mB魔力的脉冲为虚无魔力储罐所存。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "用引力法杖右键搭好献祭法阵，献祭范围会扩大到7.5格。其也具有物品转化的功能。"
     }
   ],
   "extra_recipe_mappings": {

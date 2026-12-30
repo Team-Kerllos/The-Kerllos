@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:source_sapling",
-      "text": "在富集池中借树苗与自然灵材催化出的奇异树种，可单株亦可合种成巨树。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "本源树干与木质构件送入熔炉即可烧出「本源结晶」，是本源魔力永不枯竭的根基；自然叶片之下还会不时结出源质果。"
+      "text": "融合本源魔力后产生的树种。$(br)一根本源原木能烧出四颗本源结晶，本源树叶可自然生长出源质果，其可为抹去刻印提供帮助。",
+      "item": "thekerllos:source_sapling"
     }
   ],
   "extra_recipe_mappings": {

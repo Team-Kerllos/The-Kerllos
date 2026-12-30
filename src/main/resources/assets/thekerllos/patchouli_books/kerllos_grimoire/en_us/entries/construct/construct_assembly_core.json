@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:construct_assembly_core",
-      "text": "衍构装配阵的能量心脏，每座都拥有极为可观的独立储魔空间。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "既可用单元或储罐逐座手动充放，也能在成阵后经由衍构接口统一调度。"
+      "text": "装配阵运行的核心部件，具有强大的魔力场以与外界进行高能链接。$(br)可与衍构魔力单元交互，装配阵搭好以后可自动存储接口收入的衍构魔力。",
+      "recipe": "thekerllos:construct_assembly_core"
     }
   ],
   "extra_recipe_mappings": {

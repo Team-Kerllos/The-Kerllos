@@ -6,12 +6,16 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:dissociator",
-      "text": "衍构工坊的第一台核心机器，无需燃料即可拆解各类红石与机关造物。"
+      "text": "磨碎任何红石元件，基础材料，甚至是铁砧，你捡到什么东西都可以试着给它大口嚼一嚼，它能不能产生衍构魔力另说",
+      "recipe": "thekerllos:dissociator"
     },
     {
       "type": "patchouli:text",
-      "text": "它一边将机巧化作衍构魔力，一边又能把本源结晶与萤红混合粉熔合为衍构结晶。顺带提醒，千万别好奇去踩机顶那对高速旋转的双辊……"
+      "text": "追求衍构的人就是要勇于探索与尝试，直到......"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "你站在了它的上面。（）"
     }
   ],
   "extra_recipe_mappings": {

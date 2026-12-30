@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:construct_assembly_table",
-      "text": "衍构装配阵的主控台，以精密光束逐层构筑高阶造物。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "备好建材后以引力法杖右键即可从背包自动搭阵。成阵后排好材料，用衍构引力法杖启动，便可打印出三相蚀刻台。"
+      "text": "衍构线最重要的物品，衍构装配阵结构的主方块。有了它，衍构魔力的无边创造力和可能性将让你的光环更加耀眼。",
+      "recipe": "thekerllos:construct_assembly_table"
     }
   ],
   "extra_recipe_mappings": {

@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:source_ritual_pedestal",
-      "text": "用于承托仪式外围材料与四角供魔载体的精致晶座。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "右键摆放物品，潜行右键取回。单置一座于主世界露天处，还能替镀源金锭汲取日月精华。"
+      "text": "右键放上一件物品，潜行右键取回，可用于展示物品，也可作为本源仪式的原料承载处。",
+      "recipe": "thekerllos:source_ritual_pedestal"
     }
   ],
   "extra_recipe_mappings": {

@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:heart_of_ancient_plants",
-      "text": "传闻中蕴含古木生机的本源秘宝，目前世间尚无稳定的生存获取途径。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "右键可展开广阔的古植领域，既令良田瞬息丰茂，又赐予施法者强效愈合，同时以剧毒与凋零吞噬领域内的一切来犯之敌。"
+      "text": "右键展开半径 20 格的古植领域，持续 15 秒并催熟范围内作物。",
+      "item": "thekerllos:heart_of_ancient_plants"
     }
   ],
   "extra_recipe_mappings": {

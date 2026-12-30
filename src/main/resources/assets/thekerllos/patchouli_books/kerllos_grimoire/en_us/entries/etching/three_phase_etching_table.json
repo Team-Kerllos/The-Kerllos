@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:three_phase_etching_table",
-      "text": "由衍构装配阵打印而成的魔导工台，用来为凯尔洛斯兵器铭刻五档词条。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "在棋盘上谨慎连结正面、负面与交换刻印，再以无序结晶与单系魔力完成铭刻，便能让兵器脱胎换骨。"
+      "text": "让三种魔力相融相生的衍构产物。通过付出代价让武器得到不同的能力，甚至让一个武器可以使用三种魔力。$(br)没人知道它是如何被发明出来的，太可怕了，那些衍构家们。",
+      "item": "thekerllos:three_phase_etching_table"
     }
   ],
   "extra_recipe_mappings": {

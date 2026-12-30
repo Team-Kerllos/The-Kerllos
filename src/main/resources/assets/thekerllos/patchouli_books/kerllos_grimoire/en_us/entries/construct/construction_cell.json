@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:construction_cell",
-      "text": "轻巧便携的随身衍构魔力容器，适合在工坊各设备之间手动调配魔力。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "直接右键或潜行右键解离机、储罐、装配核心与蚀刻台，即可顺畅地抽取或注入衍构魔力。"
+      "text": "便捷存储衍构魔力单元的物品，绝对不是电池，我们连电都不知道是什么物质。$(br)一个单元最多装1000 mB衍构魔力，对着解离机右键取魔。",
+      "recipe": "thekerllos:construction_cell"
     }
   ],
   "extra_recipe_mappings": {

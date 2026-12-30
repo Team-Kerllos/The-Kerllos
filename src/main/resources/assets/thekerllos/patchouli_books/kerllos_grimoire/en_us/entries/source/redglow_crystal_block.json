@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:redglow_crystal_block",
-      "text": "荧红悬浊液源头触及冰系方块或岩浆块后连锁凝成的微光晶块。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "它自带暗金微芒却不照亮四周，用镐开采即可完整收回，是装配三相蚀刻台的重要构件。"
+      "text": "荧红悬浊液结晶后，用镐挖下来就能拿到完整的结晶块。$(br)与紫水晶块长得极为相似，这是为什么呢？没人知道。",
+      "item": "thekerllos:redglow_crystal_block"
     }
   ],
   "extra_recipe_mappings": {

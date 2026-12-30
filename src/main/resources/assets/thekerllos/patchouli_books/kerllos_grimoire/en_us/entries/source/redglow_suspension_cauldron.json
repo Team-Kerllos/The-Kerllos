@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:redglow_suspension_cauldron",
-      "text": "以满池本源点化原版炼药锅与水桶所得，能盛放世间任意流体。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "它不仅是方便的流体容器，更是制备「荧红悬浊液」的唯一器皿——向盛水的锅口投入粘液球与纯正的充能萤红混合粉，清水便会化作红金流浆。"
+      "text": "一口充满“自然气息”的锅，主要用途为制造荧红悬浊液，先装水，再往锅口丢粘液球和充能萤红混合粉，即可获得一锅神奇的悬浊液。",
+      "item": "thekerllos:redglow_suspension_cauldron"
     }
   ],
   "extra_recipe_mappings": {

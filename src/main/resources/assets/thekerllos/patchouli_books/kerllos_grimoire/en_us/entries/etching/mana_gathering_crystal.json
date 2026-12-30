@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:mana_gathering_crystal",
-      "text": "以玻璃封存无序之星而成的悬浮晶簇，专用于扩展蚀刻台的储魔上限。"
+      "text": "高密度魔力载体，通过反向利用虚无魔力的不稳定性换取稳定存储任何魔力的强悍性能，衍构家们由此窥见了玻璃在某些方面的特殊用途......",
+      "recipe": "thekerllos:mana_gathering_crystal"
     },
     {
       "type": "patchouli:text",
-      "text": "唯有将它安放在蚀刻台附近蚀刻基座的正上方，才会拉出绚丽的魔力流光，助你承担更苛刻的精刻代价。"
+      "text": "可以扩展蚀刻台魔力储量上限。"
     }
   ],
   "extra_recipe_mappings": {

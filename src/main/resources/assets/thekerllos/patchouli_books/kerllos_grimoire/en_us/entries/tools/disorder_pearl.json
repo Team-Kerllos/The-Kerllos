@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:disorder_pearl",
-      "text": "由无序之星唤出的奇异珍珠，掷出后能如末影珍珠般将你送往落点。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "不过时空并未真正放你离去——片刻之后，你便会被一股无形之力稳稳拉回起跳时的原地，极适合探险取物与抽身脱困。"
+      "text": "和末影珍珠一样，扔到哪，你就会被传送到哪。$(br)然而在5秒后，你的传送将会被逆转，回到$(#884321)最初的起点$()",
+      "item": "thekerllos:disorder_pearl"
     }
   ],
   "extra_recipe_mappings": {

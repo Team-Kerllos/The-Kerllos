@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "thekerllos:void_sand",
-      "text": "于虚无献祭法阵中经灵魂献祭蜕变而成的深渊细沙。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "将虚无反应核心右键埋入其中，便可化作坚不可摧的埋核虚无沙，用以镇守虚无仪式阵；空手右键随时可取回核心。"
+      "text": "献祭玩家，村民或亡灵生物的生命后得到的物品，获得方式请参考虚无线指引。$(br)拿着虚无反应核心右键虚无沙，就能把核心埋进去。$(br)搭建完整虚无仪式阵时要用埋了核心的虚无沙，空手右键可取出虚无反应核心。",
+      "item": "thekerllos:void_sand"
     }
   ],
   "extra_recipe_mappings": {

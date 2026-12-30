@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:void_ritual_pedestal",
-      "text": "承接虚无仪式外围材料的深色石座。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "既立于虚无仪式阵外圈，也可摆在虚无献祭法阵四角承放凡沙，用于施行灵魂献祭。"
+      "text": "虚无仪式阵和虚无献祭阵的必要组成部分，同样可以展示物品。",
+      "recipe": "thekerllos:void_ritual_pedestal"
     }
   ],
   "extra_recipe_mappings": {

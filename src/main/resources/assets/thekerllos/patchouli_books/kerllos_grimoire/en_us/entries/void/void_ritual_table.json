@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:void_ritual_table",
-      "text": "虚无仪式阵的中枢，由钻石与虚无黑曜石筑成，无需凡俗书卷。"
+      "text": "虚无线最重要的物品，虚无仪式阵结构的主方块。有了它，虚无魔力的黑暗将会渐渐吞噬你，你无法回头了。",
+      "recipe": "thekerllos:void_ritual_table"
     },
     {
       "type": "patchouli:text",
-      "text": "手持引力法杖右键可从行囊自动搭阵。成阵后于中央排布核心材料，以虚无引力法杖潜行启动，即可锻造深渊武装与无序之星。"
+      "text": "与本源仪式阵的运作机制类似，但你需要虚无化的引力法杖来激活仪式，仪式耗魔也需要从储罐中汲取。"
     }
   ],
   "extra_recipe_mappings": {

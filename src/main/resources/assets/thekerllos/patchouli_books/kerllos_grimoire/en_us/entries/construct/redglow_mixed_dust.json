@@ -6,12 +6,8 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:redglow_mixed_dust",
-      "text": "红石与萤石调和的灵粉，既可充能制备荧红悬浊液，又能直接铺地充当导魔线。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "铺出的萤红导魔线能攀爬一格高差，且不与普通红石串线，是串联整座衍构工坊的血脉。"
+      "text": "直接铺在地上就能传输衍构魔力，运作方式学习了“铜制水管”。",
+      "recipe": "thekerllos:redglow_mixed_dust"
     }
   ],
   "extra_recipe_mappings": {
