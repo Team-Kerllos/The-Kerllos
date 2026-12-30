@@ -22,3 +22,9 @@
 - **湮灭持续与爆裂粒子**：`src/main/resources/assets/thekerllos/textures/particle/carian_spark.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/main/images/carian_spark.png) 的 `images/carian_spark.png`。保留原图轮廓和透明度，重映射为虚无深靛蓝外缘与亮紫核心，运行时使用全亮度渲染。该库的 MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。
 
 - **湮灭脚下旋涡**：`src/main/resources/assets/thekerllos/textures/particle/annihilation_ground.png` 修改自 [shuimo0413 的 nebula_cloud_core.png](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/bd21d7aa63315228aaf9cd5a436dafde455a0240/images/nebula_cloud_core.png)。保留原图透明通道和形状，按亮度映射为虚无色。MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。
+
+- **猪咪方块与猪蜻蜓 / 飞天猪咪（Pigmee Craft / AE2 Lightning Tech Reborn）**：
+  - 来源：源自从 **AE2 闪电科技（AE2 Lightning Tech / AE2-Lightning-Tech-Reborn，`b5b6f286`）** 独立拆分出的模组 **猪咪工艺（Pigmee Craft，v1.2.2，1.20.1 Forge）**，发布页 <https://www.curseforge.com/minecraft/mc-mods/pigmee-craft>，Issue Tracker <https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/issues>。
+  - 原作者署名：MOAKIEE、CystrySU、gjmhmm8、_leng、TedXenon、MHanHanBing（其中普通猪咪基础几何模型与原版贴图由 **TedXenon** 制作，木棍翅膀与飞天猪咪模型/贴图由 Pigmee Craft 团队制作）。
+  - 迁入范围：普通猪咪（`pigmee_fumo`）、木棍翅膀（`wooden_pigmee_wings`）、装着木棍翅膀的猪咪（`winged_pigmee_fumo`）与飞天猪咪（`flying_pigmee_fumo`）的模型、贴图、方块状态、战利品表、文案及对应的可放置/原地旋转/头盔槽穿戴/头顶猪咪旋转（猪蜻蜓）/高空坠落试炼与 1/4 创造飞行逻辑（相关代码位于 `io.github.andrewnovkerllos.thekerllos.pigmee`、`client.pigmee` 与对应 Mixin，不含 AE2/闪电科技/银行/储罐/彩虹/超维等其他系统）。
+  - 许可条款：上述迁入与改编的素材及代码沿用上游 **GNU Lesser General Public License version 3（GNU LGPL 3.0）** 许可，不受本仓库根目录 MIT 许可覆盖；完整 LGPL-3.0 许可原文归档于 [third_party/pigmee-craft/LICENSE.txt](third_party/pigmee-craft/LICENSE.txt) 并随分发 JAR 打包至 `META-INF/licenses/pigmee-craft-LICENSE.txt`。

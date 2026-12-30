@@ -1138,6 +1138,7 @@ public final class TheKerllos {
                         output.accept(REDGLOW_SUSPENSION_BUCKET.get());
                         output.accept(REDGLOW_SUSPENSION_CAULDRON_ITEM.get());
                         output.accept(REDGLOW_CRYSTAL_BLOCK_ITEM.get());
+                        io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeRegistry.appendToCreativeTab(output);
                     })
                     .build());
 
@@ -1169,6 +1170,7 @@ public final class TheKerllos {
         // 会让无 ldlib2 的环境每次加载刷缺失引用错误）；LDLib2 类型只出现在 DemoGuiBridge，
         // 未装 ldlib2 时右键不打开 GUI 且桥接类永不加载。
         io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry.register(modEventBus);
+        io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeRegistry.register(modEventBus);
     }
 
     /** Game-bus hooks that only exist on the logical server. */

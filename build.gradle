@@ -233,6 +233,10 @@ tasks.named('jar', Jar).configure {
         into 'META-INF/licenses'
         rename { 'iron-elden-ring-particle-library-LICENSE.txt' }
     }
+    from('third_party/pigmee-craft/LICENSE.txt') {
+        into 'META-INF/licenses'
+        rename { 'pigmee-craft-LICENSE.txt' }
+    }
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'

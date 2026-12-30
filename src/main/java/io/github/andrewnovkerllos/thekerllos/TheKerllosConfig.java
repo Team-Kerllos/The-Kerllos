@@ -86,11 +86,31 @@ public final class TheKerllosConfig {
             .comment("魔力 HUD 相对默认位置（快捷栏正右方、与快捷栏垂直居中）的垂直偏移，单位 GUI 像素，正数向下。")
             .defineInRange("hudYOffset", 0, -2000, 2000);
 
+    public static final ForgeConfigSpec.BooleanValue HEAD_PIGMEE_SPIN = CLIENT_BUILDER
+            .comment("佩戴在头顶的猪咪是否持续原地旋转（猪蜻蜓效果，默认 false），也可在游戏中按快捷键切换。")
+            .define("headPigmeeSpin", false);
+
+    private static boolean fallbackHeadPigmeeSpin = false;
+
     public static final ForgeConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private TheKerllosConfig() {
+    }
+
+    public static boolean headPigmeeSpin() {
+        return CLIENT_SPEC.isLoaded() ? HEAD_PIGMEE_SPIN.get() : fallbackHeadPigmeeSpin;
+    }
+
+    public static boolean toggleHeadPigmeeSpin() {
+        final boolean next = !headPigmeeSpin();
+        fallbackHeadPigmeeSpin = next;
+        if (CLIENT_SPEC.isLoaded()) {
+            HEAD_PIGMEE_SPIN.set(next);
+            CLIENT_SPEC.save();
+        }
+        return next;
     }
 
     public static void register() {
