@@ -1,0 +1,40 @@
+{
+  "name": "特种锻锭一览",
+  "icon": "thekerllos:confluence_ingot",
+  "category": "thekerllos:materials",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)冰霜钢锭$()：富集池冰片催化 + 铁锭 + 100 mB（标准 100 本源）。用于《冰之刃》。$(br)$(#884321)镀源金锭$()：富集池无催化 + 金锭 + 500 mB（标准 500 本源）。用于露天淬炼同辉锭及装配三相蚀刻台。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)同辉锭$()：镀源金锭置主世界露天本源仪式基座，累计 12000 刻日辉 + 12000 刻月华自动转化（保留 500 本源）。用于《昼夜轮生》与《无序之星》。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)生机锭$()：本源仪式阵（耗 25 本源）：中央四边绿宝石（$(#884321)仪式后原位保留不消耗$()）+ 正中铁锭；外围 12 株任意树苗。用于《风栖弦》。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)魂焰锭$()：铁锭右键摆上点燃的$(#884321)灵魂营火$()烘烤 600 刻（30 秒），保留原魔力。用于《逆命之弩》《收割者》《无序之星》。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)熔金锭$()：金锭入$(#884321)高炉$()煅烧 100 刻（5 秒），普通熔炉无效，保留原魔力。用于《篡位者》、萤红结晶砂轮与三相蚀刻台。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)闪长合金粗胚与闪长合金锭$()：闪长岩+铁锭+铜锭工作台合 4 枚粗胚；粗胚入$(#884321)高炉$() 100 刻煅成闪长合金锭，衍构线核心建材。"
+    },
+    {
+      "type": "patchouli:blasting",
+      "recipe": "thekerllos:molten_gold_ingot",
+      "recipe2": "thekerllos:diorite_alloy_ingot"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:confluence_ingot": 0
+  }
+}

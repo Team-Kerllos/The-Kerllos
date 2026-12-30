@@ -1,0 +1,23 @@
+{
+  "name": "虚无仪式基座",
+  "icon": "thekerllos:void_ritual_pedestal",
+  "category": "thekerllos:void",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:void_ritual_pedestal"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)获取$()：工作台上排「磨制安山岩台阶 ×3」，中排居中「安山岩墙」，下排「虚无黑曜石台阶 ×3」，一次产出 $(#884321)4 座$()。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键放物，潜行右键取回。既用于 9×7×9 虚无仪式阵外圈 8 位放料，也用于 3×2×3 虚无献祭法阵四角承放普通沙子以执行$(#884321)灵魂献祭$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_ritual_pedestal": 0
+  }
+}

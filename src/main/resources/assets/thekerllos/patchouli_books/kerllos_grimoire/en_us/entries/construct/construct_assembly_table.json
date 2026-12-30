@@ -1,0 +1,32 @@
+{
+  "name": "衍构装配台",
+  "icon": "thekerllos:construct_assembly_table",
+  "category": "thekerllos:construct",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:construct_assembly_table"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)获取$()：工作台上排「合、晶、合」，中排「活、核、活」，下排「合、工作台、合」（合=闪长合金锭、晶=衍构结晶、活=活塞、核=衍构核心）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：$(#884321)15×13×15 衍构装配阵（622～631 块）$()的主控方块。成阵后右键打开界面（中央 9 格可交互 + 四角 12 金框只读镜像置物台，左右箭头直达 JEI 配方与 13 层阵图）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "主手持衍构引力法杖右键启动，160 刻打印成品（当前装配$(#884321)三相蚀刻台$()）。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "查看阵图",
+      "text": "在 JEI 中查找$(#884321)衍构装配台$()，切换到对应的多方块结构预览，逐层核对方块的位置与朝向。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:construct_assembly_table": 0
+  }
+}

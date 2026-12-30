@@ -1,0 +1,23 @@
+{
+  "name": "虚无黑曜石套",
+  "icon": "thekerllos:void_obsidian",
+  "category": "thekerllos:void",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:void_obsidian"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)获取$()：工作台四角放灵魂沙或灵魂土（可混放）、四边放青金石、中心放黑曜石，产出 $(#884321)4 块虚无黑曜石$()；$(#884321)灵魂沙原位返还普通沙子、灵魂土返还普通泥土$()。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)衍生$()：2×2 虚无黑曜石 → 4 块$(#884321)磨制虚无黑曜石$()（支持三轴朝向）；2×2 磨制 → 4 块$(#884321)虚无黑曜石砖$()（自发光晶缝）。两者均可工作台或切石机无损制成楼梯、台阶与墙，挖掘硬度、防爆值与钻石镐采集要求均对齐原版黑曜石。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_obsidian": 0
+  }
+}

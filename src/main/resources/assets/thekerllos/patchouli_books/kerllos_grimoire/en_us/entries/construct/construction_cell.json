@@ -1,0 +1,24 @@
+{
+  "name": "衍构魔力单元",
+  "icon": "thekerllos:construction_cell",
+  "category": "thekerllos:construct",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:construction_cell",
+      "text": "$(#884321)获取$()：工作台正中萤红混合粉、上金粒、下铜锭、左右闪长合金锭。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：不可放置的便携储魔器，容量 $(#884321)1000 mB$()，按图标五档显示余量。手动即时转移规则（储罐手持同理）：$(br)对解离机：右键抽魔（保留融合用 100 mB），禁回灌；$(br)对衍构储罐：右键取魔，潜行右键存入；"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "对装配核心：右键存入，潜行右键取出；$(br)对蚀刻台：右键注魔，禁反抽。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:construction_cell": 0
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "引力法杖",
+  "icon": "thekerllos:gravity_staff",
+  "category": "thekerllos:tools",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:gravity_staff",
+      "text": "$(#884321)获取$()：工作台左下、正中放木棍，右上放玻璃瓶。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)充能切换$()（$(#884321)仅空形态可充能$()，魔力须全部归零才可切换，均需 40 刻）：$(br)本源：主手持杖 + 副手持本源结晶长按右键，单次最多吸 25 点；$(br)虚无：主手持杖瞄准虚无魔力储罐长按右键，吸 25 mB；"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "衍构：主/副手持杖站在衍构魔力储罐顶面 40 刻，自动吸 25 点。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)用途$()：① 潜行右键启动对应仪式阵（扣自身 5 mB，不汇入成品，放四角会被跳过）；② 衍构形态右键启动衍构装配阵；③ 潜行右键储罐再潜行右键蚀刻台，建立外部供能绑定（最远 16 格）。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:gravity_staff": 0
+  }
+}

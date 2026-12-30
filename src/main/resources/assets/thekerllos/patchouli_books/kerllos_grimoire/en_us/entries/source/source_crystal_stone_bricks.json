@@ -1,0 +1,20 @@
+{
+  "name": "本源建筑方块套",
+  "icon": "thekerllos:source_crystal_stone_bricks",
+  "category": "thekerllos:source",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:source_crystal_stone_bricks",
+      "text": "$(#884321)获取$()：富集池以本源结晶催化，消耗 20 mB 将原版石砖、錾制石砖、石英柱分别转为$(#884321)本源镶晶石砖$()、$(#884321)本源錾制石砖$()与$(#884321)本源石英柱$()（均固有 20 本源）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：本源镶晶石砖可在工作台或切石机进一步制成楼梯（20 本源）、台阶（10 本源）、墙（20 本源）及錾制石砖，全程魔力守恒且免 NBT 自由堆叠。主要用于搭建本源仪式阵与制作仪式设备。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:source_crystal_stone_bricks": 0
+  }
+}

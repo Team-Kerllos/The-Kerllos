@@ -1,0 +1,20 @@
+{
+  "name": "衍构魔力储罐",
+  "icon": "thekerllos:construction_mana_tank",
+  "category": "thekerllos:construct",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:construction_mana_tank",
+      "text": "$(#884321)获取$()：工作台四角闪长合金锭、四边玻璃、中心衍构结晶（标准初始含 125 mB）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：容量 $(#884321)4000 mB$()（仅存衍构），支持管道、拆下保魔、绑定蚀刻台、接入萤红流网（自动补差、储罐间不互灌）。手持空引力法杖$(#884321)站上罐顶 40 刻$()自动抽 25 点转为衍构形态。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:construction_mana_tank": 0
+  }
+}

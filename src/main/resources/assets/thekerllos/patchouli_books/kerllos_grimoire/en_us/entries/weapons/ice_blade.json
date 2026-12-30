@@ -1,0 +1,20 @@
+{
+  "name": "冰之刃",
+  "icon": "thekerllos:ice_blade",
+  "category": "thekerllos:weapons",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:ice_blade",
+      "text": "$(#884321)获取$()：本源仪式阵（耗 100 本源）：中央四角冰霜钢锭、四边蓝冰、正中钻石剑；外围 12 枚冰之碎片（标准成品 500 本源）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)属性与技能$()：基础近战伤害 7，命中附加霜冻与 1 秒缓慢 Ⅰ。$(#884321)长按右键$()蓄力 16 刻消耗 $(#884321)50 本源$()发射连发冰弹（单发 1 点伤害，$(#884321)无视受击无敌帧$()；中途松手或切槽不扣费）。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:ice_blade": 0
+  }
+}

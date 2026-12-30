@@ -1,0 +1,20 @@
+{
+  "name": "衍构接口",
+  "icon": "thekerllos:construct_port",
+  "category": "thekerllos:construct",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:construct_port",
+      "text": "$(#884321)获取$()：工作台正中闪长合金块，上下左右各放 1 份萤红混合粉。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：可替换衍构装配阵中任意数量的闪长合金块，仅成阵后生效，自身不储魔。默认$(#884321)输入模式$()（优先补余额最低的装配核心），$(#884321)潜行空手右键$()切为$(#884321)输出模式$()（金色端点，优先抽余额最高的核心）。收发时六面中心自发光。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:construct_port": 0
+  }
+}

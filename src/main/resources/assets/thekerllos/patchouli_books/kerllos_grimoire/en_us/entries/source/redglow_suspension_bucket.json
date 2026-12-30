@@ -1,0 +1,20 @@
+{
+  "name": "荧红悬浊液桶",
+  "icon": "thekerllos:redglow_suspension_bucket",
+  "category": "thekerllos:source",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:redglow_suspension_bucket",
+      "text": "$(#884321)获取$()：用空桶右键装满 1000 mB 荧红悬浊液的本源镶晶炼药锅，或舀取世界中的悬浊液源头。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：可在世界中倒出红金流光状的荧红悬浊液源头，用于接触冰系方块或岩浆块触发连锁结晶。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:redglow_suspension_bucket": 0
+  }
+}

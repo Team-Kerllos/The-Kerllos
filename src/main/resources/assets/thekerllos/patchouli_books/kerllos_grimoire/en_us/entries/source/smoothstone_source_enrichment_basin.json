@@ -1,0 +1,32 @@
+{
+  "name": "本源富集池",
+  "icon": "thekerllos:smoothstone_source_enrichment_basin",
+  "category": "thekerllos:source",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:smoothstone_source_enrichment_basin",
+      "text": "$(#884321)获取$()：工作台上排「金粒、空、金粒」，中排「磨制闪长岩、绿宝石、磨制闪长岩」，下排「磨制闪长岩 ×3」。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：容量 $(#884321)500 mB$()，只处理本源魔力，全向可接流体管道，主世界每分钟被动 +1 mB。有魔力时晶纹由绿宝石色转为本源结晶色。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)投料产魔$()：堆肥物 5 mB、冰之碎片 10 mB、本源结晶 25 mB、带本源 NBT 物按 1:1 mB 部分填充；武器/饰品在黑名单内免吸。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)前置物台催化$()（催化剂不消耗，成品从池沿弹出，四侧堵死时暂缓扣费）：冰片+铁锭(100)→冰霜钢锭；本源结晶+石砖/錾制石砖/石英柱(20)→对应本源建筑块；树苗+非本源树苗+秘叶/冰片/蜜脾(500)→本源树苗；"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "红石火把+萤红混合粉(500)→充能粉；干海绵+本源结晶(500)→潮汐结晶；无催化+金锭(500)→镀源金锭；无催化+炼药锅+水桶(500)→本源镶晶炼药锅+空桶。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:smoothstone_source_enrichment_basin": 0
+  }
+}

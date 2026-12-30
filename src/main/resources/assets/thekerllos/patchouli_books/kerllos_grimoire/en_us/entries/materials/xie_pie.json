@@ -1,0 +1,24 @@
+{
+  "name": "屑派与切块屑派",
+  "icon": "thekerllos:xie_pie",
+  "category": "thekerllos:materials",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:xie_pie",
+      "text": "$(#884321)获取$()：工作台上排「裂瓣、糖、裂瓣」，中排「果屑、裂瓣、果屑」，下排「苹果、下界之星、苹果」。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：可食用 $(#884321)114 次$()（满饱食可吃），每次回 8 饱食、6 饱和，冷却 10 秒；若本源魔力充足则消耗 $(#884321)50 本源$()击退 6 格内敌对生物并施加 4 秒眩晕、10 秒虚弱 Ⅱ 与 10 秒屑脆 Ⅱ（魔力不足仅果腹）。铁砧可用$(#884321)果屑$()修补（每个 +35 耐久）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "工作台单放 1 个屑派可无序切为 $(#884321)4 块切块屑派$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:xie_pie": 0
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "三相蚀刻台",
+  "icon": "thekerllos:three_phase_etching_table",
+  "category": "thekerllos:etching",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:three_phase_etching_table",
+      "text": "$(#884321)获取$()：$(#884321)衍构装配阵$()装配：中央上排「熔金锭、荧红结晶块、熔金锭」，中排「闪长合金锭、附魔台、闪长合金锭」，"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "下排「闪长合金锭、衍构核心、闪长合金锭」；外围任选 8 座置物台分别放镀源金锭、本源结晶、衍构核心、衍构结晶、虚无反应核心、虚无黑曜石、无序结晶、充能萤红混合粉。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：基础储魔上限 $(#884321)2000 mB$()，仅存单系魔力（归零才可换系，拒收混色）。左槽放无序结晶或供能原料，中槽放可蚀刻武器（支持全部 9 把武器），4×4 棋盘相连 2～4 格写入五档刻印。拆台仅保留基础 2000 mB 余额，超出部分永久消失。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:three_phase_etching_table": 0
+  }
+}

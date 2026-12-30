@@ -1,0 +1,20 @@
+{
+  "name": "虚无之刃",
+  "icon": "thekerllos:void_blade",
+  "category": "thekerllos:weapons",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:void_blade",
+      "text": "$(#884321)获取$()：虚无仪式阵（耗 750 mB）：中央四角虚无黑曜石砖、上末影之眼、下虚无反应核心、左右回响碎片、正中钻石剑；外围 4 虚无沙 + 4 末影珍珠。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)属性与技能$()：基础伤害 11、攻速 1.6、耐久 1561。近战命中施加 15 秒$(#884321)虚无标记$()。$(br)$(#884321)虚无吞噬$()：右键耗 $(#884321)150 虚无$()（冷却 20 秒；半径 20 格内无存活标记目标则拒绝释放且不扣蓝），将范围内全部标记引爆为 8 秒$(#884321)湮灭 Ⅰ$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_blade": 0
+  }
+}

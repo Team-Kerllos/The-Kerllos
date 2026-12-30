@@ -1,0 +1,20 @@
+{
+  "name": "虚无魔力储罐",
+  "icon": "thekerllos:void_mana_tank",
+  "category": "thekerllos:void",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:void_mana_tank",
+      "text": "$(#884321)获取$()：工作台四角青金石、上下虚无黑曜石、左右玻璃板、中央留空。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：容量 $(#884321)1000 mB$()，仅存虚无魔力，六面支持管道；破坏时罐内魔力$(#884321)完整保留在掉落物中$()。既是虚无仪式阵柱顶供魔源（1～16 座），也可供空引力法杖长按抽取 25 mB，或绑定至蚀刻台自动供魔。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_mana_tank": 0
+  }
+}

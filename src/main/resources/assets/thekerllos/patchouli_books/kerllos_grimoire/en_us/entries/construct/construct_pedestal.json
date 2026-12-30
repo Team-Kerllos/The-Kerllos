@@ -1,0 +1,23 @@
+{
+  "name": "衍构置物台",
+  "icon": "thekerllos:construct_pedestal",
+  "category": "thekerllos:construct",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:construct_pedestal"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)获取$()：工作台上排「金粒、玻璃、金粒」，中排居中「闪长合金锭」，下排「磨制闪长岩 ×3」，一次产 $(#884321)4 座$()（整阵需 12 座）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键放入手中整堆物品（上限一组，同类可续加），空手右键整组取回。装配阵运行时每座外围参与槽仅消耗 1 件。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:construct_pedestal": 0
+  }
+}

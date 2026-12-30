@@ -1,0 +1,20 @@
+{
+  "name": "无序之星",
+  "icon": "thekerllos:disorder_star",
+  "category": "thekerllos:tools",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:disorder_star",
+      "text": "$(#884321)获取$()：虚无仪式阵（耗 $(#884321)8000 mB$() 虚无）：中央四角虚无黑曜石 + 四边相邻 2 同辉锭 / 2 魂焰锭（允许 90° 旋转） + 正中无序结晶；外围 4 本源结晶 + 4 充能萤红混合粉。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：① 合成$(#884321)聚魔水晶$()的核心材料；② 手持右键无条件获得 $(#884321)1 枚无序珍珠$()，独立冷却 $(#884321)60 秒$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:disorder_star": 0
+  }
+}

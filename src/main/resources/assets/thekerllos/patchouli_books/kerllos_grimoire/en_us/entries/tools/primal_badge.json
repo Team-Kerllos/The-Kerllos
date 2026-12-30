@@ -1,0 +1,20 @@
+{
+  "name": "原初徽章",
+  "icon": "thekerllos:primal_badge",
+  "category": "thekerllos:tools",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:primal_badge",
+      "text": "$(#884321)获取$()：每名玩家首次进入存档自动获得 1 枚（满包掉脚边），不可合成，消耗或遗失后不补发。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键立即将本源、虚无、衍构基础上限覆写为总和 1000、每项至少 100 且互不相等的数值，最大项定为天赋，同时回满当前魔力。若玩家已确定天赋（或总额度不足），使用时不弹提示、$(#884321)原地触发半径 4 格的生物型爆炸$()并照常消耗徽章。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:primal_badge": 0
+  }
+}

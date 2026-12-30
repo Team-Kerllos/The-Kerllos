@@ -1,0 +1,20 @@
+{
+  "name": "虚无魂晶",
+  "icon": "thekerllos:void_soul_crystal",
+  "category": "thekerllos:materials",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:void_soul_crystal",
+      "text": "$(#884321)获取$()：① 虚无献祭台每次运转 1% 概率掉落；② 持有《收割者》击杀非玩家、非首领生物 10% 概率触发「灵魂摄取」获得。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：既是锻造《篡位者》的关键材料，也可直接食用（满饱食亦可），$(#884321)立即回复当前虚无之力上限的 40%$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_soul_crystal": 0
+  }
+}

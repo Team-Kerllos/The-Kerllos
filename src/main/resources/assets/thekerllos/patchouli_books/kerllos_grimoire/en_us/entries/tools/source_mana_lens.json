@@ -1,0 +1,20 @@
+{
+  "name": "本源魔力透镜",
+  "icon": "thekerllos:source_mana_lens",
+  "category": "thekerllos:tools",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:source_mana_lens",
+      "text": "$(#884321)获取$()：工作台以 4 颗本源结晶围绕 1 片玻璃板合成（标准继承 100 本源）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键自动装备至 Curios「凯尔洛斯」饰品槽（需安装 Curios）。佩戴后在屏幕显示 136×18 魔力条。纯观测饰品，$(#884321)不增加魔力上限，不消耗魔力$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:source_mana_lens": 0
+  }
+}

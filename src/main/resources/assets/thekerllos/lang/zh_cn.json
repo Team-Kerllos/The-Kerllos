@@ -1,4 +1,7 @@
 {
+  "item.thekerllos.kerllos_grimoire": "凯尔洛斯魔导典",
+  "message.thekerllos.grimoire_missing": "请安装帕秋莉手册（Patchouli）后再翻阅魔导典。",
+  "message.thekerllos.grimoire_error": "魔导典打开失败，请检查帕秋莉手册版本和日志。",
   "item.thekerllos.diorite_alloy_blank": "闪长合金粗胚",
   "item.thekerllos.construction_crystal": "衍构结晶",
   "item.thekerllos.construction_core": "衍构核心",

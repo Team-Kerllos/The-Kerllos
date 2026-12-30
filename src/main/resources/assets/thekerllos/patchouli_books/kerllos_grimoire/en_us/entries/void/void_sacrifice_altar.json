@@ -1,0 +1,29 @@
+{
+  "name": "虚无献祭台",
+  "icon": "thekerllos:void_sacrifice_altar",
+  "category": "thekerllos:void",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:void_sacrifice_altar",
+      "text": "$(#884321)获取$()：工作台上排居中蓝色地毯，中排「铁砧、虚无反应核心、铁砧」，下排「金粒、磨制闪长岩台阶、金粒」。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键放置献祭物（须放$(#884321)虚无反应核心$()），潜行右键取回。半径 $(#884321)5 格$()（搭成 $(#884321)3×2×3 虚无献祭法阵$()后扩至 $(#884321)7.5 格$()）内有生物死亡时，向 $(#884321)9×9×9$() 内无阻挡的虚无储罐发射 50 mB 物理脉冲（遇阻炸散，"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "满罐/受阻自动改道），每次运转有 $(#884321)1%$() 概率额外掉 1 枚$(#884321)虚无魂晶$()。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "查看阵图",
+      "text": "在 JEI 中查找$(#884321)虚无献祭台$()，切换到对应的多方块结构预览，逐层核对方块的位置与朝向。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_sacrifice_altar": 0
+  }
+}

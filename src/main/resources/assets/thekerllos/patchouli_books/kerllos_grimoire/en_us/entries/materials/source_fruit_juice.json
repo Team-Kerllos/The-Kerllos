@@ -1,0 +1,23 @@
+{
+  "name": "源质果与瓶装源质果汁",
+  "icon": "thekerllos:source_fruit_juice",
+  "category": "thekerllos:materials",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:source_fruit_juice"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)源质果$()：非持久、未含水的自然本源树叶下方随机刻 1/64 概率生长，经幼果/膨大/成熟三态，采收分别得 $(#884321)1 / 1 / 3 枚$()（不可种植、不可食用、时运不增产）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)瓶装源质果汁$()：1 枚源质果 + 1 瓶水无序合成（堆叠上限 16）。专用于$(#884321)萤红结晶砂轮$()洗净武器刻印并返还空瓶。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:source_fruit_juice": 0
+  }
+}

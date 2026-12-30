@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thekerllos:item/kerllos_grimoire"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "thekerllos:fourth_known": 1
+      },
+      "model": "thekerllos:item/kerllos_grimoire_known"
+    }
+  ]
+}

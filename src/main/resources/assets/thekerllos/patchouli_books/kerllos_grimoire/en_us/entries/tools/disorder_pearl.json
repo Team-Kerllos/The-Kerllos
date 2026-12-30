@@ -1,0 +1,16 @@
+{
+  "name": "无序珍珠",
+  "icon": "thekerllos:disorder_pearl",
+  "category": "thekerllos:tools",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:disorder_pearl",
+      "text": "$(#884321)获取$()：右键使用$(#884321)无序之星$()获得。$(br)$(#884321)机制$()：右键投掷，落地时像末影珍珠一样将投掷者传送至落点；$(#884321)传送成功 5 秒后，强制将你传回起跳时的初始位置$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:disorder_pearl": 0
+  }
+}

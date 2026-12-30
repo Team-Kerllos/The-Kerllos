@@ -1,0 +1,23 @@
+{
+  "name": "勇敢果实、裂瓣与果屑",
+  "icon": "thekerllos:brave_fruit",
+  "category": "thekerllos:materials",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:brave_fruit"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)获取$()：工作台六种原版原木（橡、白桦、深色橡、丛林、金合欢、云杉）+ 苹果 + 2 颗本源结晶（自带 50 本源）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：可食用 $(#884321)100 次$()；每次回 5 饱食、4 饱和，得 10 秒抗性提升 Ⅱ，令 6 格敌对生物中毒 Ⅱ（5 秒）并催熟作物，$(#884321)5%$() 概率掉 $(#884321)1 份果屑$()。生存第 100 口原地变为 $(#884321)3 枚裂成瓣的勇敢果实$()（单瓣回 6 饱食、6 饱和）。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:brave_fruit": 0
+  }
+}

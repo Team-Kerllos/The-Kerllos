@@ -1,0 +1,24 @@
+{
+  "name": "本源镶晶炼药锅",
+  "icon": "thekerllos:redglow_suspension_cauldron",
+  "category": "thekerllos:source",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:redglow_suspension_cauldron",
+      "text": "$(#884321)获取$()：满池（500 mB）本源富集池无催化剂同时投入原版炼药锅与水桶（返还空桶，锅自带 500 本源且放置挖回守恒）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：通用流体容器，容量 $(#884321)1000 mB$()（三档液面，比较器输出 1～15），可装任意流体，六面支持管道；空桶仅在满 1000 mB 时可舀取。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "锅内有水时，向锅口同时投入 1 粘液球（无附魔力）+ 1 标准充能萤红混合粉（恰 500 本源、无杂魔），水等量转化为$(#884321)荧红悬浊液$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:redglow_suspension_cauldron": 0
+  }
+}

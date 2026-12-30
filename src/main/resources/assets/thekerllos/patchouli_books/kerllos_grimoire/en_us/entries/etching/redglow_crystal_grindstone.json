@@ -1,0 +1,20 @@
+{
+  "name": "萤红结晶砂轮",
+  "icon": "thekerllos:redglow_crystal_grindstone",
+  "category": "thekerllos:etching",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:redglow_crystal_grindstone",
+      "text": "$(#884321)获取$()：本源仪式阵（耗 $(#884321)50 本源$()）：中央正中砂轮、四角熔金锭；外围 4 份充能萤红混合粉。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：① 兼容原版砂轮功能（合并本模组工具耐久、清除常规附魔）；② $(#884321)重铸洗净$()：放入已蚀刻武器 + $(#884321)1 瓶瓶装源质果汁$()（上下槽不限），取出时彻底清空全部刻印并重置满额蚀刻机会，保留原附魔、耐久、改名与自带魔力，并返还空玻璃瓶。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:redglow_crystal_grindstone": 0
+  }
+}

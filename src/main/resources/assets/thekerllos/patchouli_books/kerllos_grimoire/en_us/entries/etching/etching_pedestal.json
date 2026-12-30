@@ -1,0 +1,20 @@
+{
+  "name": "蚀刻基座",
+  "icon": "thekerllos:etching_pedestal",
+  "category": "thekerllos:etching",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:etching_pedestal",
+      "text": "$(#884321)获取$()：*（注：生存获取配方正在收口中，详见后续版本更新或数据包配置。）*"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：$(#884321)聚魔水晶$()的专用承托底座。只有安放在蚀刻基座正上方的聚魔水晶才能激活扩容链接与能量粒子连线。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:etching_pedestal": 0
+  }
+}

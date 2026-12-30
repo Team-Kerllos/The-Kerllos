@@ -1,0 +1,13 @@
+{
+  "name": "凯尔洛斯魔导典",
+  "landing_text": "本书收录凯尔洛斯的三相魔力体系：$(#884321)本源$()、$(#884321)虚无$()与$(#884321)衍构$()。$(br2)$(#884321)前篇$()梳理从开荒到终局蚀刻的完整主线玩法；$(#884321)后篇$()按类别逐一列出所有器物、装置、武装与素材的精确规则。具体摆放与 3D 阵图可随时配合 $(#884321)JEI$() 查阅。",
+  "use_resource_pack": true,
+  "custom_book_item": "thekerllos:kerllos_grimoire",
+  "dont_generate_book": true,
+  "book_texture": "thekerllos:textures/gui/kerllos_grimoire.png",
+  "show_progress": false,
+  "header_color": "302E57",
+  "text_color": "42304A",
+  "link_color": "78401F",
+  "link_hover_color": "385792"
+}

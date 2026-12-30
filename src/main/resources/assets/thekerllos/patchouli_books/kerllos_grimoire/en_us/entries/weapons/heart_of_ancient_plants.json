@@ -1,0 +1,20 @@
+{
+  "name": "古植之心",
+  "icon": "thekerllos:heart_of_ancient_plants",
+  "category": "thekerllos:weapons",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:heart_of_ancient_plants",
+      "text": "$(#884321)获取$()：*（注：效果已实装，当前尚无生存合成或掉落入口。）*"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键消耗 $(#884321)250 本源$()展开半径 20 格、持续 15 秒的古植领域，持续脉冲催熟范围内作物（魔力不足不展开、不进冷却）。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:heart_of_ancient_plants": 0
+  }
+}

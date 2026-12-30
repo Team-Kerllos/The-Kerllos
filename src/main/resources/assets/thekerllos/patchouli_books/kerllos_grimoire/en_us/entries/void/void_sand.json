@@ -1,0 +1,24 @@
+{
+  "name": "虚无沙（与埋核虚无沙）",
+  "icon": "thekerllos:void_sand",
+  "category": "thekerllos:void",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:void_sand",
+      "text": "$(#884321)获取$()：在已成型的 3×2×3 虚无献祭法阵上，献祭台放反应核心、四角基座放普通沙子；"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "当$(#884321)玩家、村民或亡灵生物$()在放沙基座 5 格内死亡时，同阵全部基座沙子同步转为虚无沙（单次最多 4 块）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)埋核形态$()：手持$(#884321)虚无反应核心$()右键纯虚无沙即变为$(#884321)埋有虚无反应核心的虚无沙$()（爆炸抗性跃升至黑曜石级 1200，为虚无仪式阵必需方块）；空手右键可取回核心，破坏或坠落自动弹出核心。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:void_sand": 0
+  }
+}

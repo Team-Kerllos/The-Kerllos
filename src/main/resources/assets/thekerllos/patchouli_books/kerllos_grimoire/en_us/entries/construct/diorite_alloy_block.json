@@ -1,0 +1,23 @@
+{
+  "name": "装配平台与合金建筑套",
+  "icon": "thekerllos:diorite_alloy_block",
+  "category": "thekerllos:construct",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:diorite_alloy_block"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)闪长合金块$()：磨制闪长岩 8 块围 1 闪长合金锭，产 $(#884321)8 块$()（建筑用，不可拆锭）。可经切石机或工作台制成$(#884321)衍构合金砖、楼梯、台阶、墙、錾制砖与合金柱$()（建阵主力耗材）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)衍构装配平台$()：四角闪长合金锭、四边磨制闪长岩、正中红石粉，产 $(#884321)8 块$()。装配台周围 8 块必需，阵顶 3×3 九块可按需逐格省去。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:diorite_alloy_block": 0
+  }
+}

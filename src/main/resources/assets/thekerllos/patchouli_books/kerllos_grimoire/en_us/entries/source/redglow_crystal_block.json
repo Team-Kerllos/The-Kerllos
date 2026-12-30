@@ -1,0 +1,20 @@
+{
+  "name": "荧红结晶块",
+  "icon": "thekerllos:redglow_crystal_block",
+  "category": "thekerllos:source",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "thekerllos:redglow_crystal_block",
+      "text": "$(#884321)获取$()：世界中的$(#884321)荧红悬浊液源头$()与冰、浮冰、蓝冰或岩浆块共面接触即原地凝结（触发方块不消耗），并沿六方向相邻源头每 $(#884321)8 刻$()连锁传播一格（流动液、斜角与手动放置块不传链）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：视觉自发光（实际世界光照 0）。挖掘速度同紫水晶块，须用合格镐开采，固定掉落 1 块本体（时运/精准采集不改掉落）。用于装配$(#884321)三相蚀刻台$()。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:redglow_crystal_block": 0
+  }
+}

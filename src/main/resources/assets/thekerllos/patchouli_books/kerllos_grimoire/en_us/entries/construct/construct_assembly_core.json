@@ -1,0 +1,20 @@
+{
+  "name": "衍构装配核心",
+  "icon": "thekerllos:construct_assembly_core",
+  "category": "thekerllos:construct",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:construct_assembly_core",
+      "text": "$(#884321)获取$()：工作台上排「合、玻、合」，中排「玻、核、玻」，下排「合、活、合」，一次产 $(#884321)2 座$()（整阵需 8 座）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：单座具备 $(#884321)16000 mB$() 独立工作容量（与自身材料魔力分开，拆阵后余额留在各自核心内）。可通过单元/储罐手动存取，或在成阵后借衍构接口统一自动收发。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:construct_assembly_core": 0
+  }
+}

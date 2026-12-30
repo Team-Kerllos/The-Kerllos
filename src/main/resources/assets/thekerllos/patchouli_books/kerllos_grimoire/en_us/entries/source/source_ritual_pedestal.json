@@ -1,0 +1,23 @@
+{
+  "name": "本源仪式基座",
+  "icon": "thekerllos:source_ritual_pedestal",
+  "category": "thekerllos:source",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "thekerllos:source_ritual_pedestal"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)获取$()：工作台上排「金粒、本源结晶、金粒」，中排「本源结晶、本源石英柱、本源结晶」，下排「本源镶晶石砖、本源结晶、本源镶晶石砖」，一次产出 $(#884321)4 座$()（每座标准带 40 本源）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(#884321)机制$()：右键展示 1 件物品，潜行右键取回。既用于本源仪式阵（外圈 12 座放料、内圈 4 座供魔），也可单独置于主世界露天处为$(#884321)镀源金锭$()进行日月淬炼。"
+    }
+  ],
+  "extra_recipe_mappings": {
+    "thekerllos:source_ritual_pedestal": 0
+  }
+}
