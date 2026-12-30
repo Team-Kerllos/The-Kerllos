@@ -1,5 +1,5 @@
 {
-  "name": "装配平台与衍构合金建材",
+  "name": "衍构合金建材与装配平台",
   "icon": "thekerllos:diorite_alloy_block",
   "category": "thekerllos:construct",
   "sortnum": 9,
@@ -7,15 +7,11 @@
     {
       "type": "patchouli:crafting",
       "recipe": "thekerllos:diorite_alloy_block",
-      "text": "8 块磨制闪长岩围 1 枚衍构合金锭出 8 块衍构合金块（纯建材，拆不回锭）。"
+      "text": "由衍构合金锭与磨制闪长岩筑成的结构块，可在切石机加工为全套合金砖、柱、楼梯、台阶与墙。"
     },
     {
       "type": "patchouli:text",
-      "text": "衍构合金块丢切石机或工作台能切成一整套$(#884321)衍构合金砖、楼梯、台阶、墙、錾制砖和合金柱$()，是搭 15×13×15 装配阵的大头材料。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(#884321)衍构装配平台$()用四角衍构合金锭、四边磨制闪长岩加中间红石粉合成，一锅 8 块。装配台脚下周围 8 块必须摆，顶层 3×3 那 9 块顶盖嫌麻烦可以直接省掉。"
+      "text": "搭配红石制成的「衍构装配平台」则用来托起装配台周围的阵面；顶层九块顶盖可视喜好自由留空。"
     }
   ],
   "extra_recipe_mappings": {

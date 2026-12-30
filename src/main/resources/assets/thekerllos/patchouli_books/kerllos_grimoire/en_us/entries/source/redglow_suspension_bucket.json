@@ -7,11 +7,11 @@
     {
       "type": "patchouli:spotlight",
       "item": "thekerllos:redglow_suspension_bucket",
-      "text": "用空桶右键装满 1000 mB 荧红悬浊液的镶晶炼药锅，或直接在世界里舀悬浊液源头。"
+      "text": "以空桶自满锅镶晶炼药锅中舀出的荧红悬浊液。"
     },
     {
       "type": "patchouli:text",
-      "text": "倒出来的红金流浆本身就是流体源头，把它倒在冰、浮冰、蓝冰或岩浆块旁边，就会触发一连串的荧红结晶反应。"
+      "text": "将其源头倾倒在寒冰或岩浆块之畔，便会见证一整片流浆逐格凝结为荧红结晶的奇景。"
     }
   ],
   "extra_recipe_mappings": {

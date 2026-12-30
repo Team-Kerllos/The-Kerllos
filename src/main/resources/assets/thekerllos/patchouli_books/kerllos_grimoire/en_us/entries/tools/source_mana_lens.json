@@ -7,11 +7,11 @@
     {
       "type": "patchouli:crafting",
       "recipe": "thekerllos:source_mana_lens",
-      "text": "4 颗本源结晶围 1 片玻璃板合成，标准继承 100 本源。"
+      "text": "一面嵌有本源结晶的轻巧镜片，专用于窥见体内的魔力流转。"
     },
     {
       "type": "patchouli:text",
-      "text": "拿在手里右键就会自动戴进 Curios 的「凯尔洛斯」饰品槽（需要装 Curios）。戴上后屏幕边角就会多出一根紧凑的四色魔力条。它纯看数用，不加魔力上限也不耗魔。"
+      "text": "手持右键即可佩戴进凯尔洛斯饰品槽，让清晰的四色魔力条常驻视野之中。它只负责观测，不耗魔力，亦不增减上限。"
     }
   ],
   "extra_recipe_mappings": {

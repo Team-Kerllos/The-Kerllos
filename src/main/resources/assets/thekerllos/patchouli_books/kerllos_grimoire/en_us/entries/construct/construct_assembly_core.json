@@ -7,11 +7,11 @@
     {
       "type": "patchouli:crafting",
       "recipe": "thekerllos:construct_assembly_core",
-      "text": "衍构合金锭、玻璃、衍构核心加活塞一锅出 2 座，整座装配阵要摆 8 座。"
+      "text": "衍构装配阵的能量心脏，每座都拥有极为可观的独立储魔空间。"
     },
     {
       "type": "patchouli:text",
-      "text": "每座核心有独立的 16000 mB 工作容量（跟自身材料魔力分开算，拆阵后余额留在各自核心里）。平时拿单元或储罐就能直接手动存取，成阵后还能靠衍构接口自动均衡收发。"
+      "text": "既可用单元或储罐逐座手动充放，也能在成阵后经由衍构接口统一调度。"
     }
   ],
   "extra_recipe_mappings": {
