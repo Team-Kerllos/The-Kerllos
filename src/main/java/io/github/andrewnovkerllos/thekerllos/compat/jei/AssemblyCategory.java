@@ -37,11 +37,14 @@ final class AssemblyCategory implements IRecipeCategory<AssemblyCategory.Trial> 
         arrow = gui.getRecipeArrow();
     }
 
+    private static final int OUTPUT_X = 165;
+    private static final int OUTPUT_Y = 56;
+
     @Override public RecipeType<Trial> getRecipeType() { return TYPE; }
     @Override public Component getTitle() { return Component.translatable("jei.thekerllos.construct_assembly"); }
     @Override public IDrawable getIcon() { return icon; }
-    @Override public int getWidth() { return 180; }
-    @Override public int getHeight() { return 151; }
+    @Override public int getWidth() { return 210; }
+    @Override public int getHeight() { return 132; }
 
     private static ItemStack sample(Item item) {
         if (item == TheKerllos.CONSTRUCTION_CORE.get()) return DissociatorBlockEntity.standardCore();
@@ -51,7 +54,7 @@ final class AssemblyCategory implements IRecipeCategory<AssemblyCategory.Trial> 
         return new ItemStack(item);
     }
 
-    private static int coord(int offset) { return 55 + offset * 18; }
+    private static int coord(int offset) { return 56 + offset * 18; }
 
     @Override public void setRecipe(IRecipeLayoutBuilder builder, Trial recipe, IFocusGroup focuses) {
         long[] mana = new long[4];
@@ -68,10 +71,10 @@ final class AssemblyCategory implements IRecipeCategory<AssemblyCategory.Trial> 
             ManaConservation.addItemMana(mana, stack);
         }
         var staff = io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem.constructionSample();
-        builder.addSlot(CATALYST, 148, 12).setStandardSlotBackground().addItemStack(staff);
+        builder.addSlot(CATALYST, OUTPUT_X, 18).setStandardSlotBackground().addItemStack(staff);
         var result = new ItemStack(TheKerllos.THREE_PHASE_ETCHING_TABLE.get());
         var sample = ManaConservation.applyExact(result, mana);
-        builder.addSlot(OUTPUT, 155, 55).setOutputSlotBackground().addItemStack(sample.isEmpty() ? result : sample);
+        builder.addSlot(OUTPUT, OUTPUT_X, OUTPUT_Y).setOutputSlotBackground().addItemStack(sample.isEmpty() ? result : sample);
     }
 
     @Override public void draw(Trial recipe, IRecipeSlotsView slots, GuiGraphics g, double mx, double my) {
@@ -81,11 +84,11 @@ final class AssemblyCategory implements IRecipeCategory<AssemblyCategory.Trial> 
         for (var offset : ConstructAssemblyArray.STANDS) {
             g.blit(PANEL, coord(offset.getX())-1, coord(offset.getZ())-1, 13, 12, 18, 18, 1056, 888);
         }
-        arrow.draw(g, 127, 55);
+        arrow.draw(g, 133, OUTPUT_Y);
         var font = Minecraft.getInstance().font;
-        g.drawString(font, "本源杖启动", 131, 34, 0x14644b, false);
-        g.drawString(font, "消耗魔力 0", 130, 90, 0x882727, false);
-        g.drawString(font, "用时 " + AssemblyEntity.DURATION / 20 + " 秒", 134, 106, 0x404040, false);
-        g.drawString(font, "装配完成后右键主台取件", 2, 135, 0x404040, false);
+        var cost = Component.translatable("jei.thekerllos.construct_assembly.cost", 0);
+        int textWidth = font.width(cost);
+        int textX = Math.max(2, Math.min(OUTPUT_X + 8 - textWidth / 2, getWidth() - textWidth - 2));
+        g.drawString(font, cost, textX, OUTPUT_Y + 28, 0x882727, false);
     }
 }

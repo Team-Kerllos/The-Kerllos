@@ -45,8 +45,11 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
     @Override public RecipeType<RitualRecipe> getRecipeType() { return source ? SOURCE : VOID; }
     @Override public Component getTitle() { return text(source ? "source" : "void"); }
     @Override public IDrawable getIcon() { return icon; }
-    @Override public int getWidth() { return 180; }
+    @Override public int getWidth() { return 200; }
     @Override public int getHeight() { return source ? 104 : 151; }
+
+    private int outputX() { return source ? 152 : 154; }
+    private int outputY() { return source ? 44 : 61; }
 
     private static Component text(String name, Object... args) {
         return Component.translatable("jei.thekerllos.ritual." + name, args);
@@ -81,7 +84,7 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
                 }
             }
         }
-        builder.addSlot(OUTPUT, source ? 150 : 154, source ? 44 : 61)
+        builder.addSlot(OUTPUT, outputX(), outputY())
                 .setOutputSlotBackground().addItemStack(recipe.baseResult());
     }
 
@@ -97,15 +100,15 @@ final class RitualCategory implements IRecipeCategory<RitualRecipe> {
             }
         }
         var font = Minecraft.getInstance().font;
-        int bottom = getHeight() - 15;
         if (source) arrow.draw(graphics, 112, 44);
-        int center = source ? 142 : 155;
+        int center = outputX() + 8;
         if (!recipe.shaped()) {
             var mode = text("unordered");
             graphics.drawString(font, mode, center - font.width(mode) / 2, source ? 21 : 29, 0x404040, false);
         }
         var cost = text(source ? "source_cost" : "void_cost", recipe.cost());
-        graphics.drawString(font, cost, source ? center - font.width(cost) / 2 : 4,
-                source ? 76 : bottom, source ? 0x00634B : 0x252570, false);
+        int textWidth = font.width(cost);
+        int textX = Math.max(2, Math.min(center - textWidth / 2, getWidth() - textWidth - 2));
+        graphics.drawString(font, cost, textX, outputY() + 28, source ? 0x00634B : 0x252570, false);
     }
 }
