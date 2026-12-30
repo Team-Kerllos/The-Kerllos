@@ -11,6 +11,8 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoCraftingBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.demo.RitualCrafting;
+import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
+import io.github.andrewnovkerllos.thekerllos.multiblock.MultiblockAutoBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -148,6 +150,42 @@ public final class GravityStaffItem extends Item {
         final CompoundTag current = ManaStorage.peekItemTag(staff);
         return !ManaStorage.itemCapped()
                 || ManaStorage.totalExcept(current, attribute) + value <= ManaStorage.itemMax();
+    }
+
+    @Override
+    public InteractionResult onItemUseFirst(final ItemStack stack, final UseOnContext context) {
+        final Player player = context.getPlayer();
+        if (player == null || player.isSpectator() || player.isShiftKeyDown()
+                || context.getHand() != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        final Level level = context.getLevel();
+        final BlockPos clickedPos = context.getClickedPos();
+        final var state = level.getBlockState(clickedPos);
+        if (!MultiblockAutoBuilder.isController(state)) {
+            return InteractionResult.PASS;
+        }
+        // 已成型的衍构装配台手持衍构杖右键，或台面已有成品时，优先走取件/启动装配逻辑。
+        if (state.is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get())
+                && level.getBlockEntity(clickedPos) instanceof io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity assembly
+                && (!assembly.result().isEmpty()
+                        || (modelForm(stack) == 0.75F && ConstructAssemblyArray.formed(level, clickedPos)))) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            if (MultiblockAutoBuilder.canPlaceAny(level, clickedPos, player)) {
+                return InteractionResult.sidedSuccess(true);
+            }
+            return state.is(TheKerllos.VOID_SACRIFICE_ALTAR.get())
+                    ? InteractionResult.CONSUME : InteractionResult.PASS;
+        }
+        final int placed = MultiblockAutoBuilder.buildFromInventory(level, clickedPos, player);
+        if (placed > 0) {
+            level.playSound(null, clickedPos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0F, 0.9F);
+            return InteractionResult.sidedSuccess(false);
+        }
+        return state.is(TheKerllos.VOID_SACRIFICE_ALTAR.get())
+                ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
     @Override

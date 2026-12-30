@@ -7,15 +7,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.StairsShape;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -88,6 +92,13 @@ public final class ConstructAssemblyArray {
         return state;
     }
 
+    public static boolean matchesPart(Part part, BlockState current) {
+        if (part.state.is(TheKerllos.DIORITE_ALLOY_BLOCK.get()) && current.is(TheKerllos.CONSTRUCT_PORT.get())) {
+            return true;
+        }
+        return current == part.state || normalize(current) == normalize(part.state);
+    }
+
     public static boolean formed(Level level, BlockPos center) {
         if (!level.hasChunksAt(center.offset(-7, -2, -7), center.offset(7, 10, 7))) return false;
         var target = new BlockPos.MutableBlockPos();
@@ -95,9 +106,78 @@ public final class ConstructAssemblyArray {
             target.setWithOffset(center, part.offset);
             var current = level.getBlockState(target);
             if (optional(part) && current.isAir()) continue;
-            if (part.state.is(TheKerllos.DIORITE_ALLOY_BLOCK.get()) && current.is(TheKerllos.CONSTRUCT_PORT.get())) continue;
-            if (current != part.state && normalize(current) != normalize(part.state)) return false;
+            if (!matchesPart(part, current)) return false;
         }
         return true;
+    }
+
+    /** 创造快速搭建结果：空间越界或存在非匹配已有方块时中止放置，绝不破坏已有方块。 */
+    public record BuildResult(boolean success, @Nullable BlockPos blockedPos, @Nullable Component blockingBlock,
+                              boolean outOfBounds) {
+        public static final BuildResult SUCCESS = new BuildResult(true, null, null, false);
+
+        public static BuildResult outOfBounds(final BlockPos pos) {
+            return new BuildResult(false, pos, null, true);
+        }
+
+        public static BuildResult blocked(final BlockPos pos, final Component blockName) {
+            return new BuildResult(false, pos, blockName, false);
+        }
+
+        public Component failureMessage() {
+            if (success || blockedPos == null) {
+                return Component.empty();
+            }
+            if (outOfBounds) {
+                return Component.translatable("message.thekerllos.construct_assembly_array.out_of_bounds",
+                        blockedPos.getX(), blockedPos.getY(), blockedPos.getZ());
+            }
+            return Component.translatable("message.thekerllos.construct_assembly_array.blocked",
+                    blockedPos.getX(), blockedPos.getY(), blockedPos.getZ(),
+                    blockingBlock == null ? Component.empty() : blockingBlock);
+        }
+    }
+
+    public static boolean canBuildInWorld(final Level level, final BlockPos centerPos) {
+        for (final Part part : parts()) {
+            final BlockPos target = centerPos.offset(part.offset);
+            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                return false;
+            }
+            final BlockState actual = level.getBlockState(target);
+            if (!matchesPart(part, actual) && !actual.isAir()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static BuildResult buildInWorld(final Level level, final BlockPos centerPos) {
+        if (level.isClientSide) {
+            return BuildResult.SUCCESS;
+        }
+        final List<Part> ordered = new ArrayList<>(parts());
+        ordered.sort(Comparator.comparingInt(p -> p.offset.getY()));
+        for (final Part part : ordered) {
+            final BlockPos target = centerPos.offset(part.offset);
+            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+                return BuildResult.outOfBounds(target);
+            }
+            final BlockState actual = level.getBlockState(target);
+            if (matchesPart(part, actual)) {
+                continue;
+            }
+            if (!actual.isAir()) {
+                return BuildResult.blocked(target, actual.getBlock().getName());
+            }
+        }
+        for (final Part part : ordered) {
+            final BlockPos target = centerPos.offset(part.offset);
+            if (matchesPart(part, level.getBlockState(target))) {
+                continue;
+            }
+            level.setBlock(target, part.state, Block.UPDATE_ALL);
+        }
+        return BuildResult.SUCCESS;
     }
 }

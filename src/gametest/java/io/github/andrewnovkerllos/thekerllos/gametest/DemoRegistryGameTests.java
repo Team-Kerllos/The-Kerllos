@@ -1727,7 +1727,6 @@ public final class DemoRegistryGameTests {
             }
         };
         final var grid = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 3, 3);
-        grid.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
         grid.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
         grid.setItem(4, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
         grid.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
@@ -1738,7 +1737,7 @@ public final class DemoRegistryGameTests {
         final var manager = helper.getLevel().getRecipeManager();
         final var matched = manager.getRecipeFor(
                 net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel());
-        helper.assertTrue(matched.isPresent(), "Void ritual table recipe must match valid 3x3 layout");
+        helper.assertTrue(matched.isPresent(), "Void ritual table recipe must match valid layout without book");
         helper.assertTrue(new ResourceLocation(TheKerllos.MODID, "void_ritual_table").equals(matched.get().getId()),
                 "Matched recipe id must be thekerllos:void_ritual_table");
         final var result = matched.get().assemble(grid, helper.getLevel().registryAccess());
@@ -1751,13 +1750,12 @@ public final class DemoRegistryGameTests {
                         net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
                 "Mixing vanilla obsidian into the pattern must not match any recipe");
 
-        // Misaligned book must not match.
+        // Extra book must not match now that book is removed from the recipe.
         grid.setItem(4, new net.minecraft.world.item.ItemStack(TheKerllos.VOID_OBSIDIAN_ITEM.get()));
-        grid.setItem(1, net.minecraft.world.item.ItemStack.EMPTY);
-        grid.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
+        grid.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
         helper.assertTrue(manager.getRecipeFor(
                         net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel()).isEmpty(),
-                "Misaligned book must not match void_ritual_table");
+                "Recipe with book must no longer match void_ritual_table");
     }
 
     @GameTest(template = "small_arena", timeoutTicks = 40)

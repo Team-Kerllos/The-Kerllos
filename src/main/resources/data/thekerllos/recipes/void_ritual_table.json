@@ -2,14 +2,10 @@
   "type": "thekerllos:mana_inheriting_shaped",
   "category": "misc",
   "pattern": [
-    " B ",
     "D#D",
     "###"
   ],
   "key": {
-    "B": {
-      "item": "minecraft:book"
-    },
     "D": {
       "item": "minecraft:diamond"
     },

@@ -6,6 +6,7 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.entity.VoidManaTankBlockEntity;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
+import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
 import io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock;
 import io.github.andrewnovkerllos.thekerllos.multiblock.VoidSacrificeCircleMultiblock;
@@ -108,11 +109,25 @@ public final class CreativeGravityStaffItem extends GlintingItem {
         }
         final var state = level.getBlockState(pos);
         if (!state.is(DemoRegistry.DEMO_BLOCK.get()) && !state.is(DemoRegistry.SOURCE_TABLE.get())
-                && !state.is(TheKerllos.VOID_SACRIFICE_ALTAR.get())) {
+                && !state.is(TheKerllos.VOID_SACRIFICE_ALTAR.get())
+                && !state.is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get())) {
             return InteractionResult.PASS;
         }
         if (!player.isCreative()) {
             return InteractionResult.FAIL;
+        }
+        if (state.is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get())) {
+            if (level.isClientSide) {
+                return ConstructAssemblyArray.canBuildInWorld(level, pos)
+                        ? InteractionResult.sidedSuccess(true) : InteractionResult.CONSUME;
+            }
+            final ConstructAssemblyArray.BuildResult result = ConstructAssemblyArray.buildInWorld(level, pos);
+            if (!result.success()) {
+                player.displayClientMessage(result.failureMessage(), true);
+                return InteractionResult.CONSUME;
+            }
+            level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 0.9f);
+            return InteractionResult.sidedSuccess(false);
         }
         if (state.is(DemoRegistry.DEMO_BLOCK.get())) {
             if (level.isClientSide) {

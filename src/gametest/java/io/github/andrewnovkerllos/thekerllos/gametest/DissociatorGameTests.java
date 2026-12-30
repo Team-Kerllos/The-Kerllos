@@ -417,8 +417,8 @@ public final class DissociatorGameTests {
         var d = Items.DIORITE;
         var i = Items.IRON_INGOT;
         var c = Items.COPPER_INGOT;
-        var blanks = craft(h, d,i,d,c,d,c,d,i,d);
-        h.assertTrue(blanks.is(TheKerllos.DIORITE_ALLOY_BLANK.get()) && blanks.getCount() == 4, "粗胚产量应为四");
+        var blanks = craft(h, d,i,d,c,Items.REDSTONE,c,d,i,d);
+        h.assertTrue(blanks.is(TheKerllos.DIORITE_ALLOY_BLANK.get()) && blanks.getCount() == 5, "粗胚产量应为五");
         var input = new SimpleContainer(blanks);
         var level = h.getLevel();
         var blast = level.getRecipeManager().getRecipeFor(RecipeType.BLASTING, input, level).orElseThrow();

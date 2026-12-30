@@ -1,6 +1,6 @@
 {
-  "name": "素材、锻锭与食粮",
+  "name": "材料、锻锭与食物",
   "icon": "thekerllos:confluence_ingot",
   "sortnum": 8,
-  "description": "$(#884321)后篇·逐物图鉴$()$(br2)全部采集掉落、核心结晶、特种锻锭、源质果、勇敢果实与屑派。"
+  "description": "野外采集和打怪掉的材料、各种结晶和锻锭，外加源质果、勇敢果实和屑派。"
 }

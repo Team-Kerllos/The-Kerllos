@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     "DID",
-    "CDC",
+    "CRC",
     "DID"
   ],
   "key": {
@@ -15,10 +15,13 @@
     },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {
     "item": "thekerllos:diorite_alloy_blank",
-    "count": 4
+    "count": 5
   }
 }

@@ -6,15 +6,12 @@
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:void_ritual_pedestal"
+      "recipe": "thekerllos:void_ritual_pedestal",
+      "text": "磨制安山岩台阶、安山岩墙和虚无黑曜石台阶合出来，一锅直接给 4 座。"
     },
     {
       "type": "patchouli:text",
-      "text": "$(#884321)获取$()：工作台上排「磨制安山岩台阶 ×3」，中排居中「安山岩墙」，下排「虚无黑曜石台阶 ×3」，一次产出 $(#884321)4 座$()。"
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(#884321)机制$()：右键放物，潜行右键取回。既用于 9×7×9 虚无仪式阵外圈 8 位放料，也用于 3×2×3 虚无献祭法阵四角承放普通沙子以执行$(#884321)灵魂献祭$()。"
+      "text": "右键摆物、潜行右键拿回。既放虚无仪式阵外圈 8 个槽位当料台，也放 3×2×3 虚无献祭法阵的四角承放普通沙子，用来灵魂献祭转虚无沙。"
     }
   ],
   "extra_recipe_mappings": {

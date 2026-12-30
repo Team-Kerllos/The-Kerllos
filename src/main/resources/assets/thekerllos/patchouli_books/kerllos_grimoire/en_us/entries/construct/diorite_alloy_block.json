@@ -1,20 +1,21 @@
 {
-  "name": "装配平台与合金建筑套",
+  "name": "装配平台与衍构合金建材",
   "icon": "thekerllos:diorite_alloy_block",
   "category": "thekerllos:construct",
   "sortnum": 9,
   "pages": [
     {
       "type": "patchouli:crafting",
-      "recipe": "thekerllos:diorite_alloy_block"
+      "recipe": "thekerllos:diorite_alloy_block",
+      "text": "8 块磨制闪长岩围 1 枚衍构合金锭出 8 块衍构合金块（纯建材，拆不回锭）。"
     },
     {
       "type": "patchouli:text",
-      "text": "$(#884321)闪长合金块$()：磨制闪长岩 8 块围 1 闪长合金锭，产 $(#884321)8 块$()（建筑用，不可拆锭）。可经切石机或工作台制成$(#884321)衍构合金砖、楼梯、台阶、墙、錾制砖与合金柱$()（建阵主力耗材）。"
+      "text": "衍构合金块丢切石机或工作台能切成一整套$(#884321)衍构合金砖、楼梯、台阶、墙、錾制砖和合金柱$()，是搭 15×13×15 装配阵的大头材料。"
     },
     {
       "type": "patchouli:text",
-      "text": "$(#884321)衍构装配平台$()：四角闪长合金锭、四边磨制闪长岩、正中红石粉，产 $(#884321)8 块$()。装配台周围 8 块必需，阵顶 3×3 九块可按需逐格省去。"
+      "text": "$(#884321)衍构装配平台$()用四角衍构合金锭、四边磨制闪长岩加中间红石粉合成，一锅 8 块。装配台脚下周围 8 块必须摆，顶层 3×3 那 9 块顶盖嫌麻烦可以直接省掉。"
     }
   ],
   "extra_recipe_mappings": {
