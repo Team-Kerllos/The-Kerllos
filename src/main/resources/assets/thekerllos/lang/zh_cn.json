@@ -8,6 +8,8 @@
   "block.thekerllos.construction_mana_tank": "衍构魔力储罐",
   "item.thekerllos.construction_cell": "衍构魔力单元",
   "block.thekerllos.dissociator": "衍构解离机",
+  "death.attack.thekerllos.dissociator": "%1$s被衍构解离机绞碎吞噬并转化为衍构魔力了，然而用生命换取的衍构魔力并不受世界所认可。",
+  "death.attack.thekerllos.dissociator.player": "%1$s被衍构解离机绞碎吞噬并转化为衍构魔力了，然而用生命换取的衍构魔力并不受世界所认可。",
   "jei.thekerllos.dissociation": "衍构解离",
   "jei.thekerllos.crystal_fusion": "衍构融合",
   "jei.thekerllos.dissociate_note": "每秒解离 1 件，产生 %s mB 衍构魔力。",

@@ -8,6 +8,8 @@
   "block.thekerllos.construction_mana_tank": "衍构魔力储罐",
   "item.thekerllos.construction_cell": "衍构魔力单元",
   "block.thekerllos.dissociator": "衍构解离机",
+  "death.attack.thekerllos.dissociator": "%1$s was ground up, devoured, and converted into Construct Mana by a Dissociator, yet Construct Mana paid for with life is not recognized by the world.",
+  "death.attack.thekerllos.dissociator.player": "%1$s was ground up, devoured, and converted into Construct Mana by a Dissociator, yet Construct Mana paid for with life is not recognized by the world.",
   "jei.thekerllos.dissociation": "衍构解离",
   "jei.thekerllos.crystal_fusion": "衍构融合",
   "jei.thekerllos.dissociate_note": "每秒解离 1 件，产生 %s mB 衍构魔力。",

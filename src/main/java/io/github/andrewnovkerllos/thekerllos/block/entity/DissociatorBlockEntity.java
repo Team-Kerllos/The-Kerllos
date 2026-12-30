@@ -9,10 +9,15 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,6 +43,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class DissociatorBlockEntity extends BlockEntity implements MenuProvider {
+    public static final ResourceKey<DamageType> GRIND_DAMAGE = ResourceKey.create(
+            Registries.DAMAGE_TYPE, new ResourceLocation(TheKerllos.MODID, "dissociator"));
     public static final int CAPACITY = 2000, COST = 100, GRIND_TIME = 20, FUSE_TIME = 40;
     public static final int FEED = 0, CRYSTAL = 1, DUST = 2, OUTPUT = 3;
     public static final int STANDARD = COST + SourceEnrichmentBasinBlockEntity.SOURCE_CRYSTAL_MB;
@@ -153,7 +160,10 @@ public final class DissociatorBlockEntity extends BlockEntity implements MenuPro
         spinningUntil = now + 2;
         if (++exposure.ticks % 10 == 0) {
             int step = Math.min(9, exposure.ticks / 10 - 1);
-            player.hurt(player.damageSources().generic(), 0.4F * (1 << step));
+            DamageSource source = new DamageSource(player.level().registryAccess()
+                    .registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(GRIND_DAMAGE));
+            player.hurt(source, 0.4F * (1 << step));
         }
     }
     private CompoundTag materialMana;

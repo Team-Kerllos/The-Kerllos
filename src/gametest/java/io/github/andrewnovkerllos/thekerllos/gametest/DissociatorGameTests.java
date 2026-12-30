@@ -407,6 +407,9 @@ public final class DissociatorGameTests {
             if (tick == 59) h.assertTrue(player.isAlive(), "不应提前致死");
             if (tick == 60) {
                 h.assertTrue(!player.isAlive(), "第六次伤害应致死");
+                var last = player.getLastDamageSource();
+                h.assertTrue(last != null && last.is(DissociatorBlockEntity.GRIND_DAMAGE)
+                        && "thekerllos.dissociator".equals(last.getMsgId()), "辊口致死应使用衍构解离机自定义伤害类型");
                 h.succeed();
             }
         });

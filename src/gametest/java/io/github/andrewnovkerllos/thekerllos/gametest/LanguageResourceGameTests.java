@@ -52,10 +52,15 @@ public final class LanguageResourceGameTests {
                     "message.thekerllos.mana.insufficient", "message.thekerllos.mana.insufficient_hidden",
                     "message.thekerllos.void_blade.no_target",
                     "tooltip.thekerllos.mana_cost", "tooltip.thekerllos.mana_cost_hidden",
-                    "tooltip.thekerllos.equip_max_mana", "tooltip.thekerllos.heart_of_ancient_plants.effect"}) {
+                    "tooltip.thekerllos.equip_max_mana", "tooltip.thekerllos.heart_of_ancient_plants.effect",
+                    "death.attack.thekerllos.dissociator", "death.attack.thekerllos.dissociator.player"}) {
                 assertTranslation(helper, language, key, locale);
             }
         }
+        final String dissociatorDeath = "%1$s被衍构解离机绞碎吞噬并转化为衍构魔力了，然而用生命换取的衍构魔力并不受世界所认可。";
+        helper.assertTrue(dissociatorDeath.equals(chinese.get("death.attack.thekerllos.dissociator").getAsString())
+                        && dissociatorDeath.equals(chinese.get("death.attack.thekerllos.dissociator.player").getAsString()),
+                "衍构解离机死亡提示中文文案须与约定一致");
         helper.assertTrue("本源仪式".equals(chinese.get("jei.thekerllos.ritual.source").getAsString())
                         && "虚无仪式".equals(chinese.get("jei.thekerllos.ritual.void").getAsString()),
                 "JEI 仪式配方组名称应为本源仪式与虚无仪式");
