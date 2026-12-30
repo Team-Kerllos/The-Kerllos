@@ -19,6 +19,9 @@ public final class LineRenderer implements BlockEntityRenderer<Node> {
             "textures/block/redglow_line.png");
     private static final RenderType BASE = RenderType.entityCutoutNoCull(TEXTURE);
     private static final RenderType GLOW = RenderType.entityTranslucentEmissive(TEXTURE);
+    // 每两格一个亮峰，沿用每刻 2 像素的速度。四格的路径相位包含两个完整脉冲。
+    private static final int PULSE_SPACING = 32;
+    private static final int SPEED = 2;
     private static final Direction[] SIDES = Direction.values();
     public LineRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -39,7 +42,7 @@ public final class LineRenderer implements BlockEntityRenderer<Node> {
 
     private static void draw(Node node, int links, PoseStack pose, VertexConsumer out, int light,
                              long now, float partial, boolean glow) {
-        float time = ((now & 31) + partial) * 2;
+        float time = ((now % (PULSE_SPACING / SPEED)) + partial) * SPEED;
         int center = 255;
         if (glow) {
             float fade = 0;
@@ -84,7 +87,7 @@ public final class LineRenderer implements BlockEntityRenderer<Node> {
     }
 
     private static int alpha(float distance, float fade) {
-        float x = .5f + .5f*Mth.cos(distance * (float)(Math.PI/32));
+        float x = .5f + .5f*Mth.cos(distance * (float)(2*Math.PI/PULSE_SPACING));
         return Math.round(fade*(52+193*x*x*x*x));
     }
 
