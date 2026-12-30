@@ -126,7 +126,7 @@ public abstract class ConstructLine extends BaseEntityBlock {
         private CompoundTag material = new CompoundTag();
         public long until;
         // 每条支路独立续亮，避免轮询多个目标时互相覆盖。仅粉线收到事件后分配。
-        private static final int FADE = 4, HOLD = 7;
+        private static final int FADE = 18, HOLD = 7;
         private long[] expiry, start;
         private float ramp(int i, long now, float partial) {
             return Math.max(0,Math.min(FADE,Math.min((now-start[i])+partial,(expiry[i]-now)-partial)));
@@ -139,7 +139,8 @@ public abstract class ConstructLine extends BaseEntityBlock {
         private void renew(int i, long now) {
             // 正在渐暗时重新收发，沿当前亮度回升。
             start[i] = now - (long)ramp(i,now,0);
-            expiry[i] = now + HOLD + FADE;
+            // 短脉冲也要先完成 18 刻渐入，再用 18 刻渐出。
+            expiry[i] = Math.max(start[i] + FADE, now + HOLD) + FADE;
         }
         private int[] offsets;
         public int phase;
@@ -191,7 +192,7 @@ public abstract class ConstructLine extends BaseEntityBlock {
             long now = level.getGameTime();
             renew(in,now);
             renew(out,now);
-            until = expiry[in];
+            until = Math.max(until,Math.max(expiry[in],expiry[out]));
             offsets[in] = phase | 4;
             offsets[out] = phase;
             return true;

@@ -91,9 +91,9 @@ public final class DissociatorGameTests {
         long start = l.getGameTime();
         sample.triggerEvent(1,Direction.WEST.ordinal() | (Direction.EAST.ordinal()<<3));
         var side = Direction.EAST;
-        h.assertTrue(sample.brightness(side,start,0)==0 && sample.brightness(side,start+2,0)==.5f
-                && sample.brightness(side,start+4,0)==1 && sample.brightness(side,start+9,0)==.5f
-                && sample.brightness(side,start+11,0)==0,"流光须平滑渐入、保持、渐出");
+        h.assertTrue(sample.brightness(side,start,0)==0 && sample.brightness(side,start+9,0)==.5f
+                && sample.brightness(side,start+18,0)==1 && sample.brightness(side,start+27,0)==.5f
+                && sample.brightness(side,start+36,0)==0,"即使仅传输一次，流光也须各用 18 刻渐入和渐出");
         l.setBlockAndUpdate(upper,wire);
         int east = 1 << Direction.EAST.get2DDataValue();
         int west = 1 << Direction.WEST.get2DDataValue();
@@ -112,6 +112,7 @@ public final class DissociatorGameTests {
                     && high.incoming(Direction.WEST) && !low.incoming(Direction.EAST),"爬升须计入立面长度");
             h.assertTrue(high.active(Direction.NORTH,l.getGameTime()) && high.active(Direction.SOUTH,l.getGameTime()),
                     "轮流供魔时两支路均应连续发光");
+            h.assertTrue(low.brightness(Direction.EAST,l.getGameTime(),0)==1,"持续供魔时渐入完成后保持满亮");
             l.removeBlock(upper,false);
             h.assertTrue(ConstructLine.visualLinks(l,p)==15,"断开后恢复十字");
             h.runAfterDelay(5, () -> {
