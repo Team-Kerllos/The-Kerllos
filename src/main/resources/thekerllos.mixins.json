@@ -6,17 +6,13 @@
   "mixins": [
     "CampfireBlockEntityMixin",
     "StonecutterMenuMixin",
-    "ItemStackEtchingDurabilityMixin",
-    "PigmeeFlightSpeedMixin",
-    "PigmeeTrialTeleportMixin",
-    "PigmeeWingActivationMixin"
+    "ItemStackEtchingDurabilityMixin"
   ],
   "client": [
     "client.EntityOutlineColorMixin",
     "client.MinecraftOutlineMixin",
     "client.ItemInHandLayerOffhandHideMixin",
-    "client.PlayerItemInHandLayerOffhandHideMixin",
-    "client.PigmeeVerticalFlightSpeedMixin"
+    "client.PlayerItemInHandLayerOffhandHideMixin"
   ],
   "injectors": {
     "defaultRequire": 1

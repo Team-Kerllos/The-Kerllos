@@ -39,5 +39,6 @@ public class PigmeeFumoBlockItem extends BlockItem implements Equipable {
         tooltip.add(Component.translatable(this.tooltipKey + ".2").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(this.tooltipKey + ".3").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(this.tooltipKey + ".4").withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltip.add(Component.translatable(this.tooltipKey + ".source").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

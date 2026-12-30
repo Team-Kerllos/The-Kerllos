@@ -1183,6 +1183,8 @@ public final class TheKerllos {
         public static void onMissingMappings(final net.minecraftforge.registries.MissingMappingsEvent event) {
             for (var mapping : event.getMappings(Registries.BLOCK, MODID)) {
                 switch (mapping.getKey().getPath()) {
+                    case "winged_pigmee_fumo", "flying_pigmee_fumo" ->
+                            mapping.remap(io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeRegistry.PIGMEE_FUMO.get());
                     case "source_reforging_table", "void_reforging_table", "construct_reforging_table" ->
                             mapping.remap(THREE_PHASE_ETCHING_TABLE.get());
                     case "four_phase_reforging_table" ->
@@ -1192,7 +1194,9 @@ public final class TheKerllos {
             }
             for (var mapping : event.getMappings(Registries.ITEM, MODID)) {
                 switch (mapping.getKey().getPath()) {
-                    case "multiblock_debug_tool" -> mapping.ignore();
+                    case "winged_pigmee_fumo", "flying_pigmee_fumo" ->
+                            mapping.remap(io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeRegistry.PIGMEE_FUMO_ITEM.get());
+                    case "multiblock_debug_tool", "wooden_pigmee_wings" -> mapping.ignore();
                     case "crumb_pie" -> mapping.remap(CRUMB_PIE.get());
                     case "crumb_pie_slice" -> mapping.remap(CRUMB_PIE_SLICE.get());
                     case "source_reforging_table", "void_reforging_table", "construct_reforging_table" ->
@@ -1217,6 +1221,16 @@ public final class TheKerllos {
         @SubscribeEvent
         public static void onLogin(final net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                // 旧版异常退出可能遗留猪咪授予的临时飞行权限。仅清理带原标记的存档。
+                final String legacyFlight = "thekerllos_pigmee_flight";
+                if (player.getPersistentData().getBoolean(legacyFlight)) {
+                    player.getPersistentData().remove(legacyFlight);
+                    if (!player.isCreative() && !player.isSpectator()) {
+                        player.getAbilities().mayfly = false;
+                        player.getAbilities().flying = false;
+                        player.onUpdateAbilities();
+                    }
+                }
                 PrimalBadgeItem.grantOnFirstLogin(player);
                 io.github.andrewnovkerllos.thekerllos.network.ManaSyncService.send(player);
                 DisorderPearlRecallManager.onLogin(player);

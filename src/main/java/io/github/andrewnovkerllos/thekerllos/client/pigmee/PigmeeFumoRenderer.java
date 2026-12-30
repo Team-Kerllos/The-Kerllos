@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeFumoBlock;
 import io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeFumoBlockEntity;
-import io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -28,7 +27,7 @@ import net.minecraftforge.client.model.data.ModelData;
 import java.util.List;
 
 /**
- * 猪咪方块实体渲染器：负责原地旋转中的猪咪以及常驻动态渲染的飞天猪咪。
+ * 猪咪方块实体渲染器：负责原地旋转中的猪咪。
  */
 public final class PigmeeFumoRenderer implements BlockEntityRenderer<PigmeeFumoBlockEntity> {
     private static final RandomSource RAND = RandomSource.create();
@@ -41,9 +40,7 @@ public final class PigmeeFumoRenderer implements BlockEntityRenderer<PigmeeFumoB
                        final MultiBufferSource bufferSource, final int packedLight, final int packedOverlay) {
         final BlockState state = blockEntity.getBlockState();
         final Level level = blockEntity.getLevel();
-        if (level != null
-                && !blockEntity.isAnimated()
-                && !PigmeeFumoBlock.alwaysUsesBlockEntityRenderer(state)) {
+        if (level != null && !blockEntity.isAnimated()) {
             return;
         }
 
@@ -59,40 +56,35 @@ public final class PigmeeFumoRenderer implements BlockEntityRenderer<PigmeeFumoB
             poseStack.translate(-0.5d, 0.0d, -0.5d);
         }
 
-        if (state.is(PigmeeRegistry.FLYING_PIGMEE_FUMO.get())) {
-            FlyingPigmeeRendererHelper.renderBlock(
-                    blockEntity, renderState, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-        } else {
-            final BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-            final BakedModel model = dispatcher.getBlockModel(renderState);
-            final ModelData modelData = ModelData.EMPTY;
-            final BlockPos pos = blockEntity.getBlockPos();
+        final BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
+        final BakedModel model = dispatcher.getBlockModel(renderState);
+        final ModelData modelData = ModelData.EMPTY;
+        final BlockPos pos = blockEntity.getBlockPos();
 
-            if (level != null) {
-                final ModelBlockRenderer blockRenderer = dispatcher.getModelRenderer();
-                for (final RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
-                    blockRenderer.tesselateBlock(
-                            level, model, renderState, pos, poseStack,
-                            bufferSource.getBuffer(renderType),
-                            false, RAND, 42L, packedOverlay, modelData, renderType);
-                }
-            } else {
-                final int color = Minecraft.getInstance().getBlockColors().getColor(renderState, null, null, 0);
-                final float r = ((color >> 16) & 0xFF) / 255.0f;
-                final float g = ((color >> 8) & 0xFF) / 255.0f;
-                final float b = (color & 0xFF) / 255.0f;
-                final PoseStack.Pose pose = poseStack.last();
-                for (final RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
-                    final VertexConsumer consumer = bufferSource.getBuffer(renderType);
-                    for (final Direction dir : Direction.values()) {
-                        RAND.setSeed(42L);
-                        renderQuads(pose, consumer, model.getQuads(renderState, dir, RAND, modelData, renderType),
-                                r, g, b, packedLight, packedOverlay);
-                    }
+        if (level != null) {
+            final ModelBlockRenderer blockRenderer = dispatcher.getModelRenderer();
+            for (final RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
+                blockRenderer.tesselateBlock(
+                        level, model, renderState, pos, poseStack,
+                        bufferSource.getBuffer(renderType),
+                        false, RAND, 42L, packedOverlay, modelData, renderType);
+            }
+        } else {
+            final int color = Minecraft.getInstance().getBlockColors().getColor(renderState, null, null, 0);
+            final float r = ((color >> 16) & 0xFF) / 255.0f;
+            final float g = ((color >> 8) & 0xFF) / 255.0f;
+            final float b = (color & 0xFF) / 255.0f;
+            final PoseStack.Pose pose = poseStack.last();
+            for (final RenderType renderType : model.getRenderTypes(renderState, RAND, modelData)) {
+                final VertexConsumer consumer = bufferSource.getBuffer(renderType);
+                for (final Direction dir : Direction.values()) {
                     RAND.setSeed(42L);
-                    renderQuads(pose, consumer, model.getQuads(renderState, null, RAND, modelData, renderType),
+                    renderQuads(pose, consumer, model.getQuads(renderState, dir, RAND, modelData, renderType),
                             r, g, b, packedLight, packedOverlay);
                 }
+                RAND.setSeed(42L);
+                renderQuads(pose, consumer, model.getQuads(renderState, null, RAND, modelData, renderType),
+                        r, g, b, packedLight, packedOverlay);
             }
         }
         poseStack.popPose();

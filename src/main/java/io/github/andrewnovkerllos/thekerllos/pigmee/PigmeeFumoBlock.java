@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -141,15 +140,6 @@ public class PigmeeFumoBlock extends Block implements EntityBlock, SimpleWaterlo
             case EAST -> SHAPE_EAST;
             default -> SHAPE_NORTH;
         };
-    }
-
-    public static boolean alwaysUsesBlockEntityRenderer(final BlockState state) {
-        return state.is(PigmeeRegistry.FLYING_PIGMEE_FUMO.get());
-    }
-
-    @Override
-    public RenderShape getRenderShape(final BlockState state) {
-        return alwaysUsesBlockEntityRenderer(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
     @Override
