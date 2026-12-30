@@ -105,11 +105,42 @@ public abstract class ConstructLine extends BaseEntityBlock {
         return null;
     }
 
+    // 低四位为水平臂，其次四位为向上爬墙的臂。孤立十字仅影响外观。
+    public static int visualLinks(Level l, BlockPos p) {
+        int dust = 0, machines = 0, walls = 0;
+        for (var d : Direction.Plane.HORIZONTAL) {
+            int bit = 1 << d.get2DDataValue();
+            var q = link(l,p,d);
+            if (q != null) {
+                dust |= bit;
+                if (q.getY() > p.getY()) walls |= bit;
+            } else {
+                var side = p.relative(d);
+                if (l.hasChunkAt(side) && endpoint(l.getBlockState(side).getBlock())) machines |= bit;
+            }
+        }
+        return dust == 0 ? 15 : dust | machines | (walls << 4);
+    }
+
     public static final class Node extends BlockEntity {
         private CompoundTag material = new CompoundTag();
         public long until;
         // 每条支路独立续亮，避免轮询多个目标时互相覆盖。仅粉线收到事件后分配。
-        private long[] expiry;
+        private static final int FADE = 4, HOLD = 7;
+        private long[] expiry, start;
+        private float ramp(int i, long now, float partial) {
+            return Math.max(0,Math.min(FADE,Math.min((now-start[i])+partial,(expiry[i]-now)-partial)));
+        }
+        public float brightness(Direction side, long now, float partial) {
+            if (expiry == null) return 0;
+            float t = ramp(side.ordinal(),now,partial) / FADE;
+            return t*t*(3-2*t);
+        }
+        private void renew(int i, long now) {
+            // 正在渐暗时重新收发，沿当前亮度回升。
+            start[i] = now - (long)ramp(i,now,0);
+            expiry[i] = now + HOLD + FADE;
+        }
         private int[] offsets;
         public int phase;
         public boolean active(Direction side, long now) {
@@ -118,7 +149,7 @@ public abstract class ConstructLine extends BaseEntityBlock {
         public int offset(Direction side) { return offsets[side.ordinal()] & 3; }
         public boolean incoming(Direction side) { return offsets[side.ordinal()] >= 4; }
         public boolean needsPulse(int in, int out, int distance, long now) {
-            return expiry == null || expiry[in] <= now+4 || expiry[out] <= now+4
+            return expiry == null || expiry[in] <= now+FADE+2 || expiry[out] <= now+FADE+2
                     || offsets[in] != (distance | 4) || offsets[out] != distance;
         }
         BlockPos center;
@@ -153,11 +184,14 @@ public abstract class ConstructLine extends BaseEntityBlock {
             if (in >= 6 || out < 0 || out >= 6) return false;
             if (expiry == null) {
                 expiry = new long[6];
+                start = new long[6];
                 offsets = new int[6];
             }
             phase = event-1;
-            until = level.getGameTime()+9;
-            expiry[in] = expiry[out] = until;
+            long now = level.getGameTime();
+            renew(in,now);
+            renew(out,now);
+            until = expiry[in];
             offsets[in] = phase | 4;
             offsets[out] = phase;
             return true;

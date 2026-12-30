@@ -10,6 +10,7 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructLine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -84,7 +85,19 @@ public final class DissociatorGameTests {
         l.setBlockAndUpdate(p.east(),Blocks.STONE.defaultBlockState());
         var upper = p.east().above();
         l.setBlockAndUpdate(p,wire);
+        h.assertTrue(ConstructLine.visualLinks(l,p)==15,"单独粉末即使紧邻设备也应显示十字");
+        var sample = new ConstructLine.Node(p,wire);
+        sample.setLevel(l);
+        long start = l.getGameTime();
+        sample.triggerEvent(1,Direction.WEST.ordinal() | (Direction.EAST.ordinal()<<3));
+        var side = Direction.EAST;
+        h.assertTrue(sample.brightness(side,start,0)==0 && sample.brightness(side,start+2,0)==.5f
+                && sample.brightness(side,start+4,0)==1 && sample.brightness(side,start+9,0)==.5f
+                && sample.brightness(side,start+11,0)==0,"流光须平滑渐入、保持、渐出");
         l.setBlockAndUpdate(upper,wire);
+        int east = 1 << Direction.EAST.get2DDataValue();
+        int west = 1 << Direction.WEST.get2DDataValue();
+        h.assertTrue(ConstructLine.visualLinks(l,p)==(east | west | east<<4),"接通后只显示实际线路与爬墙段");
         var tank = TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState();
         l.setBlockAndUpdate(upper.north(),tank);
         l.setBlockAndUpdate(upper.south(),tank);
@@ -100,6 +113,7 @@ public final class DissociatorGameTests {
             h.assertTrue(high.active(Direction.NORTH,l.getGameTime()) && high.active(Direction.SOUTH,l.getGameTime()),
                     "轮流供魔时两支路均应连续发光");
             l.removeBlock(upper,false);
+            h.assertTrue(ConstructLine.visualLinks(l,p)==15,"断开后恢复十字");
             h.runAfterDelay(5, () -> {
                 h.assertTrue(machine.stored()==1000,"断路不扣魔");
                 h.succeed();
