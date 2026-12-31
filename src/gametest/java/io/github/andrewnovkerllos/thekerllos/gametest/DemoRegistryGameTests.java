@@ -798,6 +798,71 @@ public final class DemoRegistryGameTests {
                         && RitualRecipe.ALL.contains(RitualRecipe.REDGLOW_CRYSTAL_GRINDSTONE),
                 "萤红结晶砂轮本源仪式配方必须注册且耗魔 50（2 颗本源结晶）");
 
+        // 8e. 萤红结晶砂轮三态放置（地板/贴墙/吸顶）与旋转碰撞箱校验。
+        final var gsBlock = TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE.get();
+        helper.assertTrue(gsState.getValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE)
+                        == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR
+                        && gsState.getValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING)
+                        == net.minecraft.core.Direction.NORTH,
+                "萤红结晶砂轮默认状态必须保持 FLOOR + NORTH 以兼容旧存档");
+        for (final var attachFace : net.minecraft.world.level.block.state.properties.AttachFace.values()) {
+            for (final var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                final var variantState = gsBlock.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE, attachFace)
+                        .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING, dir);
+                helper.assertTrue(variantState.canSurvive(level, gsPos),
+                        "萤红结晶砂轮在 " + attachFace + "/" + dir + " 形态下必须可悬空存活（与原版砂轮一致）");
+                final var bounds = variantState.getShape(level, gsPos).bounds();
+                helper.assertTrue(bounds.getXsize() > 0.5d && bounds.getYsize() > 0.5d && bounds.getZsize() > 0.5d,
+                        "萤红结晶砂轮在 " + attachFace + "/" + dir + " 形态下必须具有有效碰撞箱");
+            }
+        }
+        final var wallNorthBounds = gsBlock.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE,
+                        net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING,
+                        net.minecraft.core.Direction.NORTH)
+                .getShape(level, gsPos).bounds();
+        final var wallEastBounds = gsBlock.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE,
+                        net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING,
+                        net.minecraft.core.Direction.EAST)
+                .getShape(level, gsPos).bounds();
+        final var ceilingBounds = gsBlock.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE,
+                        net.minecraft.world.level.block.state.properties.AttachFace.CEILING)
+                .setValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING,
+                        net.minecraft.core.Direction.NORTH)
+                .getShape(level, gsPos).bounds();
+        helper.assertTrue(Math.abs(wallNorthBounds.maxZ - 1.0d) < 1e-6 && Math.abs(wallNorthBounds.minZ) < 1e-6
+                        && Math.abs(wallEastBounds.minX) < 1e-6 && Math.abs(wallEastBounds.maxX - 1.0d) < 1e-6
+                        && Math.abs(ceilingBounds.maxY - 1.0d) < 1e-6 && Math.abs(ceilingBounds.minY) < 1e-6,
+                "萤红结晶砂轮贴墙/吸顶碰撞箱旋转边界必须与方块模型严格对齐");
+        final var wallSupportRel = gsRel.west();
+        final var ceilingSupportRel = gsRel.above();
+        helper.setBlock(wallSupportRel, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(ceilingSupportRel, net.minecraft.world.level.block.Blocks.STONE);
+        final var wallPlaceCtx = new net.minecraft.world.item.context.BlockPlaceContext(
+                player, InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get()),
+                new BlockHitResult(Vec3.atCenterOf(gsPos), net.minecraft.core.Direction.EAST, gsPos.west(), false));
+        final var wallPlaced = gsBlock.getStateForPlacement(wallPlaceCtx);
+        final var ceilingPlaceCtx = new net.minecraft.world.item.context.BlockPlaceContext(
+                player, InteractionHand.MAIN_HAND, new ItemStack(TheKerllos.REDGLOW_CRYSTAL_GRINDSTONE_ITEM.get()),
+                new BlockHitResult(Vec3.atCenterOf(gsPos), net.minecraft.core.Direction.DOWN, gsPos.above(), false));
+        final var ceilingPlaced = gsBlock.getStateForPlacement(ceilingPlaceCtx);
+        helper.assertTrue(wallPlaced != null
+                        && wallPlaced.getValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE)
+                        == net.minecraft.world.level.block.state.properties.AttachFace.WALL
+                        && wallPlaced.getValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING)
+                        == net.minecraft.core.Direction.EAST
+                        && ceilingPlaced != null
+                        && ceilingPlaced.getValue(net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACE)
+                        == net.minecraft.world.level.block.state.properties.AttachFace.CEILING,
+                "点击实心侧墙应放置为 WALL 形态，点击实心方块底面应放置为 CEILING 形态");
+        helper.setBlock(wallSupportRel, net.minecraft.world.level.block.Blocks.AIR);
+        helper.setBlock(ceilingSupportRel, net.minecraft.world.level.block.Blocks.AIR);
+
         helper.setBlock(gsRel, net.minecraft.world.level.block.Blocks.AIR);
         helper.setBlock(tankRel, net.minecraft.world.level.block.Blocks.AIR);
         helper.setBlock(tableRel, net.minecraft.world.level.block.Blocks.AIR);

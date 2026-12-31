@@ -1,18 +1,56 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "thekerllos:block/redglow_crystal_grindstone"
+    "face=ceiling,facing=east": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 180,
+      "y": 270
     },
-    "facing=east": {
+    "face=ceiling,facing=north": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 180,
+      "y": 180
+    },
+    "face=ceiling,facing=south": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 180,
+      "y": 90
+    },
+    "face=floor,facing=east": {
       "model": "thekerllos:block/redglow_crystal_grindstone",
       "y": 90
     },
-    "facing=south": {
+    "face=floor,facing=north": {
+      "model": "thekerllos:block/redglow_crystal_grindstone"
+    },
+    "face=floor,facing=south": {
       "model": "thekerllos:block/redglow_crystal_grindstone",
       "y": 180
     },
-    "facing=west": {
+    "face=floor,facing=west": {
       "model": "thekerllos:block/redglow_crystal_grindstone",
+      "y": 270
+    },
+    "face=wall,facing=east": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 90,
+      "y": 90
+    },
+    "face=wall,facing=north": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 90
+    },
+    "face=wall,facing=south": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 90,
+      "y": 180
+    },
+    "face=wall,facing=west": {
+      "model": "thekerllos:block/redglow_crystal_grindstone",
+      "x": 90,
       "y": 270
     }
   }
