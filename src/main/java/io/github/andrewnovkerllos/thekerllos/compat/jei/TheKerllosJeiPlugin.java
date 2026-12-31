@@ -102,6 +102,27 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
                 Component.translatable("jei.thekerllos.disorder_crystal"));
         registration.addIngredientInfo(TheKerllos.DISORDER_PEARL.get(),
                 Component.translatable("jei.thekerllos.disorder_pearl"));
+        registration.addIngredientInfo(TheKerllos.ICE_SHARD.get(),
+                Component.translatable("jei.thekerllos.ice_shard"));
+        registration.addIngredientInfo(TheKerllos.MYSTIC_LEAF.get(),
+                Component.translatable("jei.thekerllos.mystic_leaf"));
+        registration.addIngredientInfo(TheKerllos.ISOMERIC_HONEYCOMB.get(),
+                Component.translatable("jei.thekerllos.isomeric_honeycomb"));
+        registration.addIngredientInfo(TheKerllos.FRUIT_CRUMB.get(),
+                Component.translatable("jei.thekerllos.fruit_crumb"));
+        registration.addIngredientInfo(TheKerllos.BRAVE_FRUIT_SLICE.get(),
+                Component.translatable("jei.thekerllos.brave_fruit_slice"));
+        registration.addIngredientInfo(TheKerllos.MANA_GATHERING_CRYSTAL_ITEM.get(),
+                Component.translatable("jei.thekerllos.mana_gathering_crystal.1"),
+                Component.translatable("jei.thekerllos.mana_gathering_crystal.2"));
+        registration.addIngredientInfo(TheKerllos.GRAVITY_STAFF.get(),
+                Component.translatable("jei.thekerllos.gravity_staff.1"),
+                Component.translatable("jei.thekerllos.gravity_staff.2"),
+                Component.translatable("jei.thekerllos.gravity_staff.3"),
+                Component.translatable("jei.thekerllos.gravity_staff.4"),
+                Component.translatable("jei.thekerllos.gravity_staff.5"));
+        registration.addIngredientInfo(TheKerllos.HEART_OF_ANCIENT_PLANTS.get(),
+                Component.translatable("jei.thekerllos.heart_of_ancient_plants"));
         registration.addRecipes(SoulSacrificeCategory.TYPE, List.of(SoulSacrificeRecipe.values()));
         registration.addRecipes(SoulCampfireCategory.TYPE, List.of(SoulCampfireCategory.Recipe.soulFlameIngot()));
         registration.addRecipes(ManaAbsorptionCategory.RECIPE_TYPE,

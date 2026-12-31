@@ -11,6 +11,8 @@ import io.github.andrewnovkerllos.thekerllos.mana.SourceCarrier;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -20,6 +22,7 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.fml.ModList;
@@ -27,6 +30,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @GameTestHolder(TheKerllos.MODID)
@@ -58,6 +63,12 @@ public final class GrimoireGameTests {
                 "魔力扣除器应已从物品注册表彻底删除");
         helper.assertFalse(SourceEnrichmentBasinBlockEntity.acceptsInput(new ItemStack(item)),
                 "魔导典应在富集黑名单中，不能被富集池吸收");
+        final List<Component> tooltip = new ArrayList<>();
+        item.appendHoverText(new ItemStack(item), helper.getLevel(), tooltip, TooltipFlag.Default.NORMAL);
+        helper.assertTrue(tooltip.stream().anyMatch(line ->
+                        line.getContents() instanceof TranslatableContents tc
+                                && "tooltip.thekerllos.kerllos_grimoire.author".equals(tc.getKey())),
+                "魔导典悬浮窗应显示作者署名键 tooltip.thekerllos.kerllos_grimoire.author");
         if (ModList.get().isLoaded("patchouli")) {
             final var get = Class.forName("vazkii.patchouli.api.PatchouliAPI").getMethod("get");
             // getBookStack 返回带书籍 ID 的通用手册，需再从书籍定义解析自定义物品。

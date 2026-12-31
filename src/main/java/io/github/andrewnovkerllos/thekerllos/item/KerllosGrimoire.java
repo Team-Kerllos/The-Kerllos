@@ -3,6 +3,7 @@ package io.github.andrewnovkerllos.thekerllos.item;
 
 import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -21,6 +23,8 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
+
+import java.util.List;
 
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class KerllosGrimoire extends Item {
@@ -100,5 +104,12 @@ public final class KerllosGrimoire extends Item {
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(final ItemStack stack, final Level level,
+                                final List<Component> tooltip, final TooltipFlag flag) {
+        tooltip.add(Component.translatable("tooltip.thekerllos.kerllos_grimoire.author")
+                .withStyle(ChatFormatting.GRAY));
     }
 }
