@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos;
 
+import io.github.andrewnovkerllos.thekerllos.item.SourceBuildingItem;
 import io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock;
 import io.github.andrewnovkerllos.thekerllos.block.AssemblyBlock;
 import io.github.andrewnovkerllos.thekerllos.block.AssemblyMenu;
@@ -941,7 +942,7 @@ public final class TheKerllos {
 
     public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICKS_ITEM =
             ITEMS.register("source_crystal_stone_bricks",
-                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICKS.get(), new Item.Properties()));
+                    () -> new SourceBuildingItem(SOURCE_CRYSTAL_STONE_BRICKS.get()));
 
     public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICK_STAIRS =
             BLOCKS.register("source_crystal_stone_brick_stairs",
@@ -950,7 +951,7 @@ public final class TheKerllos {
 
     public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICK_STAIRS_ITEM =
             ITEMS.register("source_crystal_stone_brick_stairs",
-                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_STAIRS.get(), new Item.Properties()));
+                    () -> new SourceBuildingItem(SOURCE_CRYSTAL_STONE_BRICK_STAIRS.get()));
 
     public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICK_SLAB =
             BLOCKS.register("source_crystal_stone_brick_slab",
@@ -958,7 +959,7 @@ public final class TheKerllos {
 
     public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICK_SLAB_ITEM =
             ITEMS.register("source_crystal_stone_brick_slab",
-                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_SLAB.get(), new Item.Properties()));
+                    () -> new SourceBuildingItem(SOURCE_CRYSTAL_STONE_BRICK_SLAB.get()));
 
     public static final RegistryObject<Block> SOURCE_CRYSTAL_STONE_BRICK_WALL =
             BLOCKS.register("source_crystal_stone_brick_wall",
@@ -966,7 +967,7 @@ public final class TheKerllos {
 
     public static final RegistryObject<Item> SOURCE_CRYSTAL_STONE_BRICK_WALL_ITEM =
             ITEMS.register("source_crystal_stone_brick_wall",
-                    () -> new BlockItem(SOURCE_CRYSTAL_STONE_BRICK_WALL.get(), new Item.Properties()));
+                    () -> new SourceBuildingItem(SOURCE_CRYSTAL_STONE_BRICK_WALL.get()));
 
     public static final RegistryObject<Block> SOURCE_CHISELED_STONE_BRICKS =
             BLOCKS.register("source_chiseled_stone_bricks",
@@ -974,7 +975,7 @@ public final class TheKerllos {
 
     public static final RegistryObject<Item> SOURCE_CHISELED_STONE_BRICKS_ITEM =
             ITEMS.register("source_chiseled_stone_bricks",
-                    () -> new BlockItem(SOURCE_CHISELED_STONE_BRICKS.get(), new Item.Properties()));
+                    () -> new SourceBuildingItem(SOURCE_CHISELED_STONE_BRICKS.get()));
 
     /** 本源石英柱：沿用原版石英柱三轴旋转与镐掘属性。 */
     public static final RegistryObject<Block> SOURCE_QUARTZ_PILLAR =
@@ -983,7 +984,7 @@ public final class TheKerllos {
 
     public static final RegistryObject<Item> SOURCE_QUARTZ_PILLAR_ITEM =
             ITEMS.register("source_quartz_pillar",
-                    () -> new BlockItem(SOURCE_QUARTZ_PILLAR.get(), new Item.Properties()));
+                    () -> new SourceBuildingItem(SOURCE_QUARTZ_PILLAR.get()));
 
     /**
      * Render-only item giving the ice bolt projectile its in-flight texture.

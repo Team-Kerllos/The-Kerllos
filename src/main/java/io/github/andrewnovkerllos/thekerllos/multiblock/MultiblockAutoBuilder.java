@@ -4,6 +4,7 @@ package io.github.andrewnovkerllos.thekerllos.multiblock;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.VoidSandBlock;
 import io.github.andrewnovkerllos.thekerllos.demo.DemoRegistry;
+import io.github.andrewnovkerllos.thekerllos.item.SourceBuildingItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,10 +20,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
- * 引力法杖多方块自动搭建器：无论生存、冒险或创造模式，均从玩家物品栏消耗对应方块搭建任意多方块结构；
+ * 引力法杖多方块自动搭建器：有建造权限时从玩家物品栏消耗对应方块搭建任意多方块结构；
  * 缺少方块或目标位已被非替换方块占用时直接跳过空置，不破坏已有方块。
  */
 public final class MultiblockAutoBuilder {
@@ -41,6 +43,7 @@ public final class MultiblockAutoBuilder {
 
     /** 仅用于客户端判断是否至少可放下一格（避免无材料时误触发挥手）。 */
     public static boolean canPlaceAny(final Level level, final BlockPos centerPos, final Player player) {
+        if (!player.mayBuild() || player.isSpectator()) return false;
         final List<Target> targets = collectTargets(level.getBlockState(centerPos));
         if (targets.isEmpty()) {
             return false;
@@ -51,14 +54,7 @@ public final class MultiblockAutoBuilder {
                 continue;
             }
             final BlockPos pos = centerPos.offset(target.offset);
-            if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
-                continue;
-            }
-            final BlockState actual = level.getBlockState(pos);
-            if (target.matcher.test(actual) || !isPlaceableInto(actual)) {
-                continue;
-            }
-            if (hasMaterial(inventory, target.targetState)) {
+            if (canPlace(level, pos, player, target) && materials(inventory, target.targetState) != null) {
                 return true;
             }
         }
@@ -67,7 +63,11 @@ public final class MultiblockAutoBuilder {
 
     /** 从玩家物品栏按层自下而上尝试补全多方块结构，返回本次实际放置的方块数。 */
     public static int buildFromInventory(final Level level, final BlockPos centerPos, final Player player) {
-        if (level.isClientSide) {
+        return buildFromInventory(level, centerPos, player, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
+    }
+
+    static int buildFromInventory(Level level, BlockPos centerPos, Player player, BiPredicate<BlockPos, BlockState> write) {
+        if (level.isClientSide || !player.mayBuild() || player.isSpectator()) {
             return 0;
         }
         final List<Target> targets = collectTargets(level.getBlockState(centerPos));
@@ -82,25 +82,11 @@ public final class MultiblockAutoBuilder {
                 continue;
             }
             final BlockPos pos = centerPos.offset(target.offset);
-            if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
-                continue;
-            }
-            final BlockState actual = level.getBlockState(pos);
-            if (target.matcher.test(actual) || !isPlaceableInto(actual)) {
-                continue;
-            }
-            // 受重力的埋核虚无沙下方若无实心支撑则暂不放置，避免悬空坠落导致核心弹出。
-            if (target.targetState.getBlock() instanceof VoidSandBlock) {
-                final BlockState below = level.getBlockState(pos.below());
-                if (below.isAir() || below.canBeReplaced()) {
-                    continue;
-                }
-            }
-            final ItemStack consumed = takeMaterial(inventory, target.targetState);
-            if (consumed.isEmpty()) {
-                continue;
-            }
-            level.setBlock(pos, target.targetState, Block.UPDATE_ALL);
+            if (!canPlace(level, pos, player, target)) continue;
+            final Materials selected = materials(inventory, target.targetState);
+            if (selected == null || !write.test(pos, target.targetState)
+                    || !level.getBlockState(pos).is(target.targetState.getBlock())) continue;
+            final ItemStack consumed = selected.consume();
             if (consumed.getItem() instanceof BlockItem) {
                 BlockItem.updateCustomBlockEntityTag(level, player, pos, consumed);
             }
@@ -114,8 +100,15 @@ public final class MultiblockAutoBuilder {
         return placed;
     }
 
-    private static boolean isPlaceableInto(final BlockState state) {
-        return state.isAir() || state.canBeReplaced();
+    private static boolean canPlace(Level level, BlockPos pos, Player player, Target target) {
+        if (!BuildPlacement.accessible(level, pos) || !level.mayInteract(player, pos)) return false;
+        BlockState actual = level.getBlockState(pos);
+        if (target.matcher.test(actual) || !(actual.isAir() || actual.canBeReplaced())) return false;
+        if (target.targetState.getBlock() instanceof VoidSandBlock) {
+            BlockState below = level.getBlockState(pos.below());
+            if (below.isAir() || below.canBeReplaced()) return false;
+        }
+        return BuildPlacement.clear(level, pos, target.targetState);
     }
 
     private static List<Target> collectTargets(final BlockState controllerState) {
@@ -152,68 +145,34 @@ public final class MultiblockAutoBuilder {
         return blockStateTag != null && "true".equals(blockStateTag.getString("has_core"));
     }
 
-    private static boolean hasMaterial(final Inventory inventory, final BlockState state) {
+    private record Materials(ItemStack block, ItemStack core) {
+        ItemStack consume() {
+            if (!core.isEmpty()) core.shrink(1);
+            return block.split(1);
+        }
+    }
+
+    @Nullable
+    private static Materials materials(Inventory inventory, BlockState state) {
         if (needsEmbeddedVoidSand(state)) {
-            if (findSlot(inventory, MultiblockAutoBuilder::isEmbeddedVoidSandStack) >= 0) {
-                return true;
-            }
-            return findSlot(inventory, s -> s.is(TheKerllos.VOID_SAND_ITEM.get()) && !isEmbeddedVoidSandStack(s)) >= 0
-                    && findSlot(inventory, s -> s.is(TheKerllos.VOID_REACTION_CORE.get())) >= 0;
+            ItemStack embedded = find(inventory, MultiblockAutoBuilder::isEmbeddedVoidSandStack);
+            if (!embedded.isEmpty()) return new Materials(embedded, ItemStack.EMPTY);
+            ItemStack sand = find(inventory, s -> s.is(TheKerllos.VOID_SAND_ITEM.get()));
+            ItemStack core = find(inventory, s -> s.is(TheKerllos.VOID_REACTION_CORE.get()));
+            return sand.isEmpty() || core.isEmpty() ? null : new Materials(sand, core);
         }
-        final Item item = state.getBlock().asItem();
-        return item != net.minecraft.world.item.Items.AIR && findSlot(inventory, s -> s.is(item)) >= 0;
+        Item item = state.getBlock().asItem();
+        ItemStack block = find(inventory, s -> s.is(item) && SourceBuildingItem.canPlaceBalance(s));
+        return block.isEmpty() ? null : new Materials(block, ItemStack.EMPTY);
     }
 
-    private static ItemStack takeMaterial(final Inventory inventory, final BlockState state) {
-        if (needsEmbeddedVoidSand(state)) {
-            final int embeddedSlot = findSlot(inventory, MultiblockAutoBuilder::isEmbeddedVoidSandStack);
-            if (embeddedSlot >= 0) {
-                return extractOne(inventory, embeddedSlot);
-            }
-            final int sandSlot = findSlot(inventory,
-                    s -> s.is(TheKerllos.VOID_SAND_ITEM.get()) && !isEmbeddedVoidSandStack(s));
-            final int coreSlot = findSlot(inventory, s -> s.is(TheKerllos.VOID_REACTION_CORE.get()));
-            if (sandSlot >= 0 && coreSlot >= 0) {
-                final ItemStack sand = extractOne(inventory, sandSlot);
-                extractOne(inventory, coreSlot);
-                return sand;
-            }
-            return ItemStack.EMPTY;
+    private static ItemStack find(Inventory inventory, Predicate<ItemStack> predicate) {
+        for (ItemStack stack : inventory.items) {
+            if (!stack.isEmpty() && predicate.test(stack)) return stack;
         }
-        final Item item = state.getBlock().asItem();
-        if (item == net.minecraft.world.item.Items.AIR) {
-            return ItemStack.EMPTY;
+        for (ItemStack stack : inventory.offhand) {
+            if (!stack.isEmpty() && predicate.test(stack)) return stack;
         }
-        final int slot = findSlot(inventory, s -> s.is(item));
-        return slot >= 0 ? extractOne(inventory, slot) : ItemStack.EMPTY;
-    }
-
-    /** 索引 0..35 为主背包与快捷栏，36 为副手。 */
-    private static int findSlot(final Inventory inventory, final Predicate<ItemStack> predicate) {
-        for (int i = 0; i < inventory.items.size(); i++) {
-            final ItemStack stack = inventory.items.get(i);
-            if (!stack.isEmpty() && predicate.test(stack)) {
-                return i;
-            }
-        }
-        for (int i = 0; i < inventory.offhand.size(); i++) {
-            final ItemStack stack = inventory.offhand.get(i);
-            if (!stack.isEmpty() && predicate.test(stack)) {
-                return inventory.items.size() + i;
-            }
-        }
-        return -1;
-    }
-
-    private static ItemStack extractOne(final Inventory inventory, final int index) {
-        final ItemStack stack = index < inventory.items.size()
-                ? inventory.items.get(index)
-                : inventory.offhand.get(index - inventory.items.size());
-        if (stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        final ItemStack single = stack.copyWithCount(1);
-        stack.shrink(1);
-        return single;
+        return ItemStack.EMPTY;
     }
 }

@@ -227,11 +227,11 @@ public final class VoidSacrificeCircleMultiblock {
     public static boolean canBuildInWorld(final Level level, final BlockPos centerPos) {
         for (final Entry entry : entries()) {
             final BlockPos target = entry.worldPos(centerPos);
-            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+            if (!BuildPlacement.accessible(level, target)) {
                 return false;
             }
             final BlockState actual = level.getBlockState(target);
-            if (!entry.matcher().test(actual) && !actual.isAir()) {
+            if (!entry.matcher().test(actual) && (!actual.isAir() || !BuildPlacement.clear(level, target, entry.previewState().get()))) {
                 return false;
             }
         }
@@ -249,28 +249,26 @@ public final class VoidSacrificeCircleMultiblock {
             return BuildResult.SUCCESS;
         }
         final List<Entry> ordered = new ArrayList<>(entries());
+        final BuildPlacement plan = new BuildPlacement();
         ordered.sort(java.util.Comparator.comparingInt(Entry::dy));
         for (final Entry entry : ordered) {
             final BlockPos target = entry.worldPos(centerPos);
-            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+            if (!BuildPlacement.accessible(level, target)) {
                 return BuildResult.outOfBounds(target);
             }
             final BlockState actual = level.getBlockState(target);
             if (entry.matcher().test(actual)) {
                 continue;
             }
-            if (!actual.isAir()) {
-                return BuildResult.blocked(target, actual.getBlock().getName());
+            if (!actual.isAir() || !BuildPlacement.clear(level, target, entry.previewState().get())) {
+                return BuildResult.blocked(target, actual.isAir()
+                        ? Component.translatable("message.thekerllos.build_entity") : actual.getBlock().getName());
             }
+            plan.add(target, actual, entry.previewState().get());
         }
-        for (final Entry entry : ordered) {
-            final BlockPos target = entry.worldPos(centerPos);
-            if (entry.matcher().test(level.getBlockState(target))) {
-                continue;
-            }
-            level.setBlock(target, entry.previewState().get(), Block.UPDATE_ALL);
-        }
-        return BuildResult.SUCCESS;
+        final BlockPos failed = plan.commit(level);
+        return failed == null ? BuildResult.SUCCESS : BuildResult.blocked(failed,
+                Component.translatable("message.thekerllos.build_failed"));
     }
 
     /** 汇总 JEI 预览底部显示的最低成型必选材料（末尾为中心主控方块；四角可选仪式基座最低 0 座，仅在 3D 场景展示）。 */

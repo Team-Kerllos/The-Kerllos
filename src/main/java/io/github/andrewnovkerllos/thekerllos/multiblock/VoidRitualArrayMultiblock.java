@@ -276,11 +276,11 @@ public final class VoidRitualArrayMultiblock {
     public static boolean canBuildInWorld(final Level level, final BlockPos centerPos) {
         for (final Entry entry : entries()) {
             final BlockPos target = entry.worldPos(centerPos);
-            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+            if (!BuildPlacement.accessible(level, target)) {
                 return false;
             }
             final BlockState actual = level.getBlockState(target);
-            if (!entry.matcher().test(actual) && !actual.isAir()) {
+            if (!entry.matcher().test(actual) && (!actual.isAir() || !BuildPlacement.clear(level, target, entry.previewState().get()))) {
                 return false;
             }
         }
@@ -299,28 +299,26 @@ public final class VoidRitualArrayMultiblock {
         }
         // 按 dy 升序逐层校验并放置，保证任何受重力方块（如 y=-1 的虚无沙）下方已有支撑。
         final List<Entry> ordered = new ArrayList<>(entries());
+        final BuildPlacement plan = new BuildPlacement();
         ordered.sort(java.util.Comparator.comparingInt(Entry::dy));
         for (final Entry entry : ordered) {
             final BlockPos target = entry.worldPos(centerPos);
-            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+            if (!BuildPlacement.accessible(level, target)) {
                 return BuildResult.outOfBounds(target);
             }
             final BlockState actual = level.getBlockState(target);
             if (entry.matcher().test(actual)) {
                 continue;
             }
-            if (!actual.isAir()) {
-                return BuildResult.blocked(target, actual.getBlock().getName());
+            if (!actual.isAir() || !BuildPlacement.clear(level, target, entry.previewState().get())) {
+                return BuildResult.blocked(target, actual.isAir()
+                        ? Component.translatable("message.thekerllos.build_entity") : actual.getBlock().getName());
             }
+            plan.add(target, actual, entry.previewState().get());
         }
-        for (final Entry entry : ordered) {
-            final BlockPos target = entry.worldPos(centerPos);
-            if (entry.matcher().test(level.getBlockState(target))) {
-                continue;
-            }
-            level.setBlock(target, entry.previewState().get(), Block.UPDATE_ALL);
-        }
-        return BuildResult.SUCCESS;
+        final BlockPos failed = plan.commit(level);
+        return failed == null ? BuildResult.SUCCESS : BuildResult.blocked(failed,
+                Component.translatable("message.thekerllos.build_failed"));
     }
 
     /** 轻量化短路成型校验：先检 102 块必选方块，16 个柱顶储罐位命中首座储罐即刻返回 true，避免无谓全扫与对象分配。 */

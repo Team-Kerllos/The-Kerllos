@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.StairsShape;
@@ -141,11 +140,11 @@ public final class ConstructAssemblyArray {
     public static boolean canBuildInWorld(final Level level, final BlockPos centerPos) {
         for (final Part part : parts()) {
             final BlockPos target = centerPos.offset(part.offset);
-            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+            if (!BuildPlacement.accessible(level, target)) {
                 return false;
             }
             final BlockState actual = level.getBlockState(target);
-            if (!matchesPart(part, actual) && !actual.isAir()) {
+            if (!matchesPart(part, actual) && (!actual.isAir() || !BuildPlacement.clear(level, target, part.state))) {
                 return false;
             }
         }
@@ -157,27 +156,25 @@ public final class ConstructAssemblyArray {
             return BuildResult.SUCCESS;
         }
         final List<Part> ordered = new ArrayList<>(parts());
+        final BuildPlacement plan = new BuildPlacement();
         ordered.sort(Comparator.comparingInt(p -> p.offset.getY()));
         for (final Part part : ordered) {
             final BlockPos target = centerPos.offset(part.offset);
-            if (!level.isInWorldBounds(target) || !level.isLoaded(target)) {
+            if (!BuildPlacement.accessible(level, target)) {
                 return BuildResult.outOfBounds(target);
             }
             final BlockState actual = level.getBlockState(target);
             if (matchesPart(part, actual)) {
                 continue;
             }
-            if (!actual.isAir()) {
-                return BuildResult.blocked(target, actual.getBlock().getName());
+            if (!actual.isAir() || !BuildPlacement.clear(level, target, part.state)) {
+                return BuildResult.blocked(target, actual.isAir()
+                        ? Component.translatable("message.thekerllos.build_entity") : actual.getBlock().getName());
             }
+            plan.add(target, actual, part.state);
         }
-        for (final Part part : ordered) {
-            final BlockPos target = centerPos.offset(part.offset);
-            if (matchesPart(part, level.getBlockState(target))) {
-                continue;
-            }
-            level.setBlock(target, part.state, Block.UPDATE_ALL);
-        }
-        return BuildResult.SUCCESS;
+        final BlockPos failed = plan.commit(level);
+        return failed == null ? BuildResult.SUCCESS : BuildResult.blocked(failed,
+                Component.translatable("message.thekerllos.build_failed"));
     }
 }
