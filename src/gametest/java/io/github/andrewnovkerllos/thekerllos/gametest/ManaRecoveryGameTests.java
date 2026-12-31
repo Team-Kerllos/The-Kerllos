@@ -15,7 +15,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
-/** Natural recovery, capacity clamping and the deducter item. */
+/** Natural recovery and capacity clamping. */
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class ManaRecoveryGameTests {
@@ -30,7 +30,6 @@ public final class ManaRecoveryGameTests {
     public static void manaRecoverySuite(final GameTestHelper helper) {
         checkRecoveryGainsOnePerAttributeUpToCapacity(helper);
         checkLoweringCapacityTrimsCurrentMana(helper);
-        checkDeducterRemovesOneFromEachAttribute(helper);
         checkRecoveryRateDefaultsToTwentyTicks(helper);
         helper.succeed();
     }
@@ -75,22 +74,6 @@ public final class ManaRecoveryGameTests {
 
         helper.assertTrue(ManaStorage.get(current, ManaAttribute.MANA1) == 120,
                 "Current mana must be trimmed to the lowered capacity");
-
-        player.discard();
-    }
-
-    private static void checkDeducterRemovesOneFromEachAttribute(final GameTestHelper helper) {
-        final FakePlayer player = newPlayer(helper, "deducter");
-        final CompoundTag current = ManaStorage.playerTag(player);
-        for (final ManaAttribute attribute : ManaAttribute.values()) {
-            ManaStorage.set(current, attribute, 5);
-        }
-
-        helper.assertTrue(ManaRecovery.deductOne(player), "The deducter must report a change");
-        for (final ManaAttribute attribute : ManaAttribute.values()) {
-            helper.assertTrue(ManaStorage.get(current, attribute) == 4,
-                    "Every attribute must lose exactly one point");
-        }
 
         player.discard();
     }

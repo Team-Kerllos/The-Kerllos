@@ -151,7 +151,6 @@
   "item.thekerllos.source_mana_lens.slot_occupied": "The Kerllos curio slot is occupied",
   "item.thekerllos.source_mana_lens.no_curios": "Curios is required to equip this",
   "item.thekerllos.source_mana_lens.failed": "Equip failed; see the log",
-  "item.thekerllos.mana_deducter": "Mana Deducter",
   "item.thekerllos.creative_gravity_staff": "Creative Gravity Staff",
   "item.thekerllos.creative_gravity_staff.reset": "In Creative mode, right-click to reset your weapon cooldowns",
   "item.thekerllos.creative_gravity_staff.build": "In Creative mode, sneak-right-click a controller to build its multiblock",

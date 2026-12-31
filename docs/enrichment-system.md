@@ -109,7 +109,7 @@
   - `heart_of_ancient_plants` 古植之心
   - `primal_badge` 原初徽章
   - `source_mana_lens` 本源魔力透镜
-  - `mana_deducter` 魔力扣除器
+  - `kerllos_grimoire` 凯尔洛斯魔导典
   - `smoothstone_source_enrichment_basin` 富集池本身
 - 原材料（冰之碎片、本源结晶、冰霜钢锭、魔力秘叶、萤红混合粉等）默认**不在**黑名单里，可被正常转化。
 - 其他模组可以通过数据包把自己的物品加入该标签。

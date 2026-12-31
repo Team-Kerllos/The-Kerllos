@@ -131,21 +131,6 @@ public final class ManaRecovery {
         return changed;
     }
 
-    /** Removes one point from each of the four attributes, never below the configured minimum. */
-    public static boolean deductOne(final ServerPlayer player) {
-        final CompoundTag current = ManaStorage.playerTag(player);
-        final int floor = ManaStorage.playerMin();
-        boolean changed = false;
-        for (final ManaAttribute attribute : ManaAttribute.values()) {
-            final int value = ManaStorage.get(current, attribute);
-            if (value > floor) {
-                ManaStorage.set(current, attribute, value - 1);
-                changed = true;
-            }
-        }
-        return changed;
-    }
-
     @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
     public static final class Events {
         private Events() {

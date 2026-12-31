@@ -6,13 +6,16 @@ import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -22,9 +25,46 @@ import net.minecraftforge.registries.RegisterEvent;
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class KerllosGrimoire extends Item {
     public static final ResourceLocation ID = new ResourceLocation(TheKerllos.MODID, "kerllos_grimoire");
+    private static final String FIRST_LOGIN_HANDLED = TheKerllos.MODID + ":kerllos_grimoire_login";
 
     private KerllosGrimoire() {
         super(new Properties().stacksTo(1));
+    }
+
+    public static void grantOnFirstLogin(final ServerPlayer player) {
+        final var data = player.getPersistentData();
+        final var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        if (persisted.getBoolean(FIRST_LOGIN_HANDLED)) {
+            return;
+        }
+        // Forge 在重生时保留此子标签。旧档玩家也只检查一次，不因版本更新补发。
+        persisted.putBoolean(FIRST_LOGIN_HANDLED, true);
+        data.put(Player.PERSISTED_NBT_TAG, persisted);
+        if (player.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) > 0
+                || player.getStats().getValue(Stats.CUSTOM.get(Stats.LEAVE_GAME)) > 0) {
+            return;
+        }
+        final Item item = ForgeRegistries.ITEMS.getValue(ID);
+        if (item == null || item == Items.AIR) {
+            return;
+        }
+        final ItemStack grimoire = new ItemStack(item);
+        if (player.getInventory().getFreeSlot() < 0 || !player.addItem(grimoire)) {
+            player.drop(grimoire, false);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
+    public static final class LoginEvents {
+        private LoginEvents() {
+        }
+
+        @SubscribeEvent
+        public static void onPlayerLoggedIn(final PlayerEvent.PlayerLoggedInEvent event) {
+            if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+                grantOnFirstLogin(serverPlayer);
+            }
+        }
     }
 
     @SubscribeEvent

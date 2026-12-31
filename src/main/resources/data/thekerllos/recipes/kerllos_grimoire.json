@@ -1,0 +1,12 @@
+{
+  "type": "thekerllos:mana_inheriting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "thekerllos:source_crystal"
+    }
+  ],
+  "result": {
+    "item": "thekerllos:kerllos_grimoire"
+  }
+}

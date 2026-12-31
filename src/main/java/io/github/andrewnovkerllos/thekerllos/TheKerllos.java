@@ -86,7 +86,6 @@ import io.github.andrewnovkerllos.thekerllos.item.GlintingItem;
 import io.github.andrewnovkerllos.thekerllos.item.CreativeGravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
 import io.github.andrewnovkerllos.thekerllos.item.KerllosBladeItem;
-import io.github.andrewnovkerllos.thekerllos.item.ManaDeducterItem;
 import io.github.andrewnovkerllos.thekerllos.item.PrimalBadgeItem;
 import io.github.andrewnovkerllos.thekerllos.item.SourceManaLensItem;
 import io.github.andrewnovkerllos.thekerllos.network.DomainNetwork;
@@ -431,10 +430,6 @@ public final class TheKerllos {
     /** Source mana lens: worn in the Kerllos curio slot; shows the mana HUD while equipped. */
     public static final RegistryObject<Item> SOURCE_MANA_LENS = ITEMS.register("source_mana_lens",
             () -> new SourceManaLensItem(new Item.Properties()));
-
-    /** Test-only mana deducter: right-click removes 10 points from each value, sneak removes 1. */
-    public static final RegistryObject<Item> MANA_DEDUCTER = ITEMS.register("mana_deducter",
-            () -> new ManaDeducterItem(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> CREATIVE_GRAVITY_STAFF = ITEMS.register(
             "creative_gravity_staff", CreativeGravityStaffItem::new);
@@ -1084,7 +1079,6 @@ public final class TheKerllos {
                         output.accept(SourceEnrichmentBasinBlockEntity.createChargedDust());
                         output.accept(SOURCE_ENRICHMENT_BASIN_ITEM.get());
                         output.accept(SOURCE_MANA_LENS.get());
-                        output.accept(MANA_DEDUCTER.get());
                         output.accept(VOID_REACTION_CORE.get());
                         output.accept(BOTTLED_LIGHTNING.get());
                         output.accept(VOID_MANA_TANK_ITEM.get());
@@ -1197,7 +1191,7 @@ public final class TheKerllos {
                 switch (mapping.getKey().getPath()) {
                     case "winged_pigmee_fumo", "flying_pigmee_fumo" ->
                             mapping.remap(io.github.andrewnovkerllos.thekerllos.pigmee.PigmeeRegistry.PIGMEE_FUMO_ITEM.get());
-                    case "multiblock_debug_tool", "wooden_pigmee_wings" -> mapping.ignore();
+                    case "multiblock_debug_tool", "wooden_pigmee_wings", "mana_deducter" -> mapping.ignore();
                     case "crumb_pie" -> mapping.remap(CRUMB_PIE.get());
                     case "crumb_pie_slice" -> mapping.remap(CRUMB_PIE_SLICE.get());
                     case "source_reforging_table", "void_reforging_table", "construct_reforging_table" ->
