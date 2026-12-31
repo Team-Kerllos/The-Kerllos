@@ -88,7 +88,7 @@ public final class VoidRitualArrayCategory
 
     private static ModularUI createPreviewUI(final PreviewRecipe ignored) {
         final TrackedDummyWorld world = new TrackedDummyWorld();
-        final List<BlockPos> allPositions = new ArrayList<>(118);
+        final List<BlockPos> allPositions = new ArrayList<>(218);
         for (final VoidRitualArrayMultiblock.Entry entry : VoidRitualArrayMultiblock.entries()) {
             final BlockPos local = entry.localPos();
             world.addBlock(local, BlockInfo.fromBlockState(entry.previewState().get()));
@@ -107,9 +107,9 @@ public final class VoidRitualArrayCategory
                 .setScalable(true)
                 .setShowHoverBlockTips(true)
                 .setAllowXEILookup(true)
-                .setCenter(new Vector3f(4.5f, 3.5f, 4.5f))
+                .setCenter(new Vector3f(8.5f, 3.5f, 8.5f))
                 .setCameraYawAndPitch(25.0f, -35.0f)
-                .setZoom(14.0f)
+                .setZoom(24.0f)
                 .layout(layout -> layout.width(WIDTH).height(SCENE_H));
         scene.getStyle().backgroundTexture(SCENE_BG);
         root.addChild(scene);

@@ -25,6 +25,7 @@ public final class ManaCloneEvents {
             ManaStorage.copyPlayerPools(original, newPlayer);
             ManaReforge.copyTalent(original, newPlayer);
             ManaRecovery.copyRate(original, newPlayer);
+            ManaRecovery.copyBoosts(original, newPlayer, event.isWasDeath());
         }
     }
 }

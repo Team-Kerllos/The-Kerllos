@@ -919,9 +919,9 @@ public final class TheKerllos {
     public static final RegistryObject<Block> HANGING_SOURCE_FRUIT = BLOCKS.register("hanging_source_fruit",
             io.github.andrewnovkerllos.thekerllos.block.SourceFruitBlock::new);
     public static final RegistryObject<Item> SOURCE_FRUIT = ITEMS.register("source_fruit",
-            () -> new Item(new Item.Properties()));
+            io.github.andrewnovkerllos.thekerllos.item.SourceFruitItem::new);
     public static final RegistryObject<Item> SOURCE_FRUIT_JUICE = ITEMS.register("source_fruit_juice",
-            () -> new Item(new Item.Properties().stacksTo(16)));
+            io.github.andrewnovkerllos.thekerllos.item.SourceFruitJuiceItem::new);
 
     public static final RegistryObject<Item> SOURCE_LEAVES_ITEM = ITEMS.register("source_leaves",
             () -> new BlockItem(SOURCE_LEAVES.get(), new Item.Properties()));

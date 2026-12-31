@@ -2,20 +2,20 @@
 
 ## 概述
 
-虚无仪式阵（`thekerllos:void_ritual_array`）是以**虚无仪式台**（`thekerllos:void_ritual_table`）为核心主控方块的 9×7×9 固定多方块结构（相对主方块坐标范围 `dx ∈ [-4, 4]`、`dy ∈ [-2, 4]`、`dz ∈ [-4, 4]`），呈 90° 四向旋转对称。结构内所有空气格均忽略不限制。
+虚无仪式阵（`thekerllos:void_ritual_array`）是以**虚无仪式台**（`thekerllos:void_ritual_table`）为核心主控方块的 **17×7×17** 固定多方块结构（相对主方块坐标范围 `dx ∈ [-8, 8]`、`dy ∈ [-2, 4]`、`dz ∈ [-8, 8]`），呈 90° 四向旋转对称。结构内所有空气格均忽略不限制。
 
 - **虚无仪式台合成**：工作台有序合成，两行排布、**不需要书本**（上排「钻石 / 虚无黑曜石 / 钻石」，下排「虚无黑曜石 ×3」）→ 产出 1 座虚无仪式台。
 
 ## 结构组成与严格校验规则
 
-完整 3D 预览共包含 **118** 个方块（**102 块必选结构方块** + **16 个柱顶可选储罐位**）：
+完整 3D 预览共包含 **218** 个方块（**202 块必选结构方块** + **16 个柱顶可选储罐位**）：
 
 | 方块 | 数量 | 状态要求 |
 | --- | --- | --- |
-| 磨制虚无黑曜石 (`thekerllos:polished_void_obsidian`) | 28 | 严格要求竖向放置（`axis=y`） |
-| 虚无黑曜石砖台阶 (`thekerllos:void_obsidian_brick_slab`) | 24 | 严格要求下置（`type=bottom`） |
-| 虚无黑曜石砖楼梯 (`thekerllos:void_obsidian_brick_stairs`) | 24 | 严格校验朝向（`facing`）与上下（`half`） |
-| 虚无黑曜石砖 (`thekerllos:void_obsidian_bricks`) | 9 | 无额外状态要求（含 `y=-2` 四块托沙底块） |
+| 虚无黑曜石砖楼梯 (`thekerllos:void_obsidian_brick_stairs`) | 76 | 严格校验上下（`half`）与朝向（`facing`）；底层 16 处内外拐角兼容视觉等价的两种朝向 |
+| 虚无黑曜石砖台阶 (`thekerllos:void_obsidian_brick_slab`) | 44 | 严格要求下置（`type=bottom`） |
+| 磨制虚无黑曜石 (`thekerllos:polished_void_obsidian`) | 36 | 严格要求竖向放置（`axis=y`） |
+| 虚无黑曜石砖 (`thekerllos:void_obsidian_bricks`) | 29 | 无额外状态要求（含 `y=-2` 托沙与四臂地台底块） |
 | 虚无仪式基座 (`thekerllos:void_ritual_pedestal`) | 8 | 位于外圈 8 个固定坐标，右键放物、潜行右键取物 |
 | 埋有虚无反应核心的虚无沙 (`thekerllos:void_sand`) | 4 | 严格要求已埋入核心（`has_core=true`） |
 | 虚无黑曜石砖墙 (`thekerllos:void_obsidian_brick_wall`) | 4 | 位于四根角柱顶端（`y=+4`） |
@@ -50,7 +50,7 @@
 
 ## 成型顶部法阵视觉特效
 
-- **虚无仪式阵**：当 9×7×9 虚无仪式阵成型时，在中心虚无仪式台上方与虚无献祭法阵一致的相对高度（中心方块顶面以上 **6.0 格**，即 `y + 7.0`，悬于四角黑曜石墙顶上方 2 格）呈现以虚无主题色（`#000080` → `#2B39B8` → `#5E6FC9` / `#7A8CE6`）渐变着色、稳定旋转的多层同心法阵（半径 **4.5 格**，基于 `sigil_void` 贴图 `thekerllos:void_ritual_array_sigil`）与中心辉光，并由 Lodestone 粒子系统持续生成环绕星辉微粒。
+- **虚无仪式阵**：当 17×7×17 虚无仪式阵成型时，在中心虚无仪式台上方与虚无献祭法阵一致的相对高度（中心方块顶面以上 **6.0 格**，即 `y + 7.0`，悬于四角黑曜石墙顶上方 2 格）呈现以虚无主题色（`#000080` → `#2B39B8` → `#5E6FC9` / `#7A8CE6`）渐变着色、稳定旋转的多层同心法阵（半径 **4.5 格**，基于 `sigil_void` 贴图 `thekerllos:void_ritual_array_sigil`）与中心辉光，并由 Lodestone 粒子系统持续生成环绕星辉微粒。
 - **本源仪式阵**：当 11×9×11 本源仪式阵成型时，在中心本源仪式台正上方略高位置（中心方块顶面以上 **8.0 格**，即 `y + 9.0`，悬于顶部石砖墙尖端上方 2 格）呈现以本源主题色（`#129A6E` → `#22E2A2` → `#5CF0C0` → `#9AFCE0`）渐变着色、稳定旋转的多层螺旋法阵（半径 **5.5 格**，基于 `sigil_spiral` 贴图 `thekerllos:source_ritual_array_vortex`）与中心辉光，并持续生成环绕星辉微粒。
 - **淡入淡出与光影兼容**：两套仪式阵均以多方块是否成型为界实现平滑过渡——成型时在 **1.0 秒（20 刻）**内伴随轻微缩放展开平滑淡入；任意必选方块或中心仪式台被破坏导致失成型时，主法阵与核心辉光在 **0.8 秒（16 刻）**内平滑淡出，在场环绕微粒同步缩短剩余寿命沿缓动曲线收敛消失（淡出中途重新补齐结构可无缝衔接淡回）。主法阵平面与核心辉光均在 `RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS` 阶段采用 `rendertype_eyes` + `depthMask(false)` 绘制，兼容原版渲染与 Oculus/Iris 光影管线。
 

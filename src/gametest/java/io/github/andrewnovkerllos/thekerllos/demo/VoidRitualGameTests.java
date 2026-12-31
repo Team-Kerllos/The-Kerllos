@@ -36,10 +36,10 @@ import java.util.UUID;
 @GameTestHolder(TheKerllos.MODID)
 @PrefixGameTestTemplate(false)
 public final class VoidRitualGameTests {
-    @GameTest(template = "small_arena", timeoutTicks = 25)
+    @GameTest(template = "tree_arena", timeoutTicks = 25)
     public static void voidBladeRitualUsesRealRecipeAndSeparateManaPayments(final GameTestHelper helper) {
         final var level = helper.getLevel();
-        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        final var pos = helper.absolutePos(new BlockPos(16, 4, 16));
         helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
         final var table = DemoCraftingBlockEntity.at(level, pos);
         final var core = table.getItems();
@@ -140,10 +140,10 @@ public final class VoidRitualGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tree_arena", timeoutTicks = 40)
     public static void fateCrossbowVoidRitualChecksLayoutAndFullTankCost(final GameTestHelper helper) {
         final var level = helper.getLevel();
-        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        final var pos = helper.absolutePos(new BlockPos(16, 4, 16));
         helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
         final var table = DemoCraftingBlockEntity.at(level, pos);
         final var core = table.getItems();
@@ -204,7 +204,7 @@ public final class VoidRitualGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tree_arena", timeoutTicks = 40)
     public static void moltenGoldBlastingCrystalDropAndAllWeaponRitualsAudit(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var recipeManager = level.getRecipeManager();
@@ -394,7 +394,7 @@ public final class VoidRitualGameTests {
                 "本源武器标准成品魔力数值应与配方守恒一致");
 
         // 4. 实际启动并完成篡位者（2000）与收割者（3000）虚无仪式。
-        final var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        final var pos = helper.absolutePos(new BlockPos(16, 4, 16));
         helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
         final var table = DemoCraftingBlockEntity.at(level, pos);
         final var core = table.getItems();
@@ -449,10 +449,10 @@ public final class VoidRitualGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 25)
+    @GameTest(template = "tree_arena", timeoutTicks = 25)
     public static void unorderedTankPaymentAndRemainders(GameTestHelper helper) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        var pos = helper.absolutePos(new BlockPos(16, 4, 16));
         helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
         var table = DemoCraftingBlockEntity.at(level, pos);
         var tanks = VoidRitualArrayMultiblock.TANK_OFFSETS;
@@ -499,10 +499,10 @@ public final class VoidRitualGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 25)
+    @GameTest(template = "tree_arena", timeoutTicks = 25)
     public static void canceledVoidRitualRefundsTanksAndPreservesDrops(GameTestHelper helper) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(new BlockPos(7, 4, 7));
+        var pos = helper.absolutePos(new BlockPos(16, 4, 16));
         helper.assertTrue(VoidRitualArrayMultiblock.buildInWorld(level, pos).success(), "搭建虚无阵");
         var table = DemoCraftingBlockEntity.at(level, pos);
         var tanks = VoidRitualArrayMultiblock.TANK_OFFSETS;

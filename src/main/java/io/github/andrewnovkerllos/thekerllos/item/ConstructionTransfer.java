@@ -9,15 +9,32 @@ import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity
 import io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 import static net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
 import static net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
@@ -27,9 +44,65 @@ public final class ConstructionTransfer {
     private ConstructionTransfer() {}
 
     public static final class Cell extends Item {
-        public Cell() { super(new Properties().stacksTo(1)); }
-        @Override public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+        /** 每次食用衍构魔力单元衰减的衍构魔力点数。 */
+        public static final int EAT_MANA_COST = 100;
+
+        public Cell() {
+            super(new Properties().stacksTo(1).food(new FoodProperties.Builder()
+                    .nutrition(2)
+                    .saturationMod(0.3F)
+                    .alwaysEat()
+                    .fast()
+                    .build()));
+        }
+
+        public static int storedConstructMana(final ItemStack stack) {
+            return ManaStorage.get(ManaStorage.peekItemTag(stack), ManaAttribute.MANA3);
+        }
+
+        @Override
+        public InteractionResult onItemUseFirst(final ItemStack stack, final UseOnContext context) {
             return ConstructionTransfer.use(stack, context);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand hand) {
+            final ItemStack stack = player.getItemInHand(hand);
+            if (storedConstructMana(stack) <= 0) {
+                return InteractionResultHolder.pass(stack);
+            }
+            return super.use(level, player, hand);
+        }
+
+        @Override
+        public ItemStack finishUsingItem(final ItemStack stack, final Level level, final LivingEntity eater) {
+            final int balance = storedConstructMana(stack);
+            if (balance <= 0) {
+                return stack;
+            }
+            if (!level.isClientSide && eater instanceof ServerPlayer serverPlayer) {
+                final int next = Math.max(0, balance - EAT_MANA_COST);
+                final var writable = ManaStorage.itemTag(stack);
+                ManaStorage.set(writable, ManaAttribute.MANA3, next);
+                if (ManaStorage.total(writable) == 0) {
+                    ManaConservation.clearManaTag(stack);
+                }
+                ManaRecovery.activateTripleRecovery(serverPlayer, ManaAttribute.MANA3);
+                serverPlayer.awardStat(Stats.ITEM_USED.get(this));
+                serverPlayer.getFoodData().eat(this, stack, serverPlayer);
+                level.playSound(null, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
+                        SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+                level.gameEvent(serverPlayer, GameEvent.EAT, serverPlayer.getEyePosition());
+                serverPlayer.getInventory().setChanged();
+            }
+            return stack;
+        }
+
+        @Override
+        public void appendHoverText(final ItemStack stack, @Nullable final Level level,
+                                    final List<Component> lines, final TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip.thekerllos.construction_cell.effect")
+                    .withStyle(style -> style.withColor(0xE33D3D)));
         }
     }
 

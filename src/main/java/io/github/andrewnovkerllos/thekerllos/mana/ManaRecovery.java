@@ -25,10 +25,57 @@ public final class ManaRecovery {
     public static final String RATE_KEY = "thekerllos:mana_recover";
     /** 昼夜轮生平衡状态 +50% 本源自然恢复时的 0.5 点余量标记，确保低恢复量也能精确提升 50%。 */
     private static final String SOURCE_HALF_CARRY_KEY = "thekerllos:source_recover_half_carry";
+    /** 食用源质果/虚无魂晶/衍构魔力单元后的 10 秒三倍恢复加速截止刻前缀。 */
+    private static final String BOOST_UNTIL_PREFIX = "thekerllos:mana_recover_boost_until_";
+    /** 三倍魔力恢复速率持续时长（10 秒 = 200 刻）。 */
+    public static final int BOOST_DURATION_TICKS = 200;
+    /** 食用三系加速物品后的恢复速率倍率。 */
+    public static final int BOOST_MULTIPLIER = 3;
     /** 20 ticks per point, i.e. one point per second. */
     public static final int DEFAULT_RATE = 20;
 
     private ManaRecovery() {
+    }
+
+    private static String boostKey(final ManaAttribute attribute) {
+        return BOOST_UNTIL_PREFIX + attribute.id();
+    }
+
+    /** 开启或刷新指定属性 10 秒内的三倍自然恢复速率（不叠加倍率，仅取较晚的截止刻）。 */
+    public static void activateTripleRecovery(final ServerPlayer player, final ManaAttribute attribute) {
+        final long until = player.level().getGameTime() + BOOST_DURATION_TICKS;
+        final long existing = player.getPersistentData().getLong(boostKey(attribute));
+        player.getPersistentData().putLong(boostKey(attribute), Math.max(existing, until));
+    }
+
+    /** 判断指定属性当前是否处于三倍恢复加速期内。 */
+    public static boolean hasTripleRecovery(final ServerPlayer player, final ManaAttribute attribute) {
+        return remainingBoostTicks(player, attribute) > 0L;
+    }
+
+    /** 返回指定属性剩余的三倍恢复加速刻数，未激活或已过期时返回 0。 */
+    public static long remainingBoostTicks(final ServerPlayer player, final ManaAttribute attribute) {
+        final long until = player.getPersistentData().getLong(boostKey(attribute));
+        final long remaining = until - player.level().getGameTime();
+        return Math.max(0L, remaining);
+    }
+
+    /** 跨维克隆时保留剩余加速时间，死亡重生时清除。 */
+    public static void copyBoosts(final ServerPlayer original, final ServerPlayer target, final boolean wasDeath) {
+        if (wasDeath) {
+            return;
+        }
+        final CompoundTag source = original.getPersistentData();
+        final CompoundTag dest = target.getPersistentData();
+        for (final ManaAttribute attribute : ManaAttribute.values()) {
+            final String key = boostKey(attribute);
+            if (source.contains(key, Tag.TAG_ANY_NUMERIC)) {
+                final long until = source.getLong(key);
+                if (until > original.level().getGameTime()) {
+                    dest.putLong(key, until);
+                }
+            }
+        }
     }
 
     public static void clearSourceHalfCarry(final Player player) {
@@ -110,6 +157,9 @@ public final class ManaRecovery {
                     nextCarry = (doubled & 1L) != 0L;
                 }
                 step = CastStats.recover(player, attribute, step);
+                if (step > 0 && hasTripleRecovery(player, attribute)) {
+                    step = (int) Math.min(Integer.MAX_VALUE, (long) step * BOOST_MULTIPLIER);
+                }
                 final int gain = (int) Math.min(step, Math.min(cap - value, poolMax - currentTotal));
                 if (gain > 0) {
                     if (current == null) {

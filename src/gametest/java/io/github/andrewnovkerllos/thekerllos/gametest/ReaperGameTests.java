@@ -8,6 +8,7 @@ import io.github.andrewnovkerllos.thekerllos.entity.SoulVortexEntity;
 import io.github.andrewnovkerllos.thekerllos.item.ReaperItem;
 import io.github.andrewnovkerllos.thekerllos.item.VoidSoulCrystalItem;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaRecovery;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaTooltipText;
 import io.github.andrewnovkerllos.thekerllos.mana.equipment.EquipmentManaRegistry;
@@ -56,7 +57,7 @@ public final class ReaperGameTests {
     @GameTest(template = "tiny", timeoutTicks = 20)
     public static void reaperStatsCrystalAndCastGuardsSuite(final GameTestHelper helper) {
         checkReaperStatsAndRegistry(helper);
-        checkVoidSoulCrystalRestoresFortyPercentCap(helper);
+        checkVoidSoulCrystalTriplesVoidRecovery(helper);
         checkSoulHarvestClearsDropsAndGrantsCrystal(helper);
         checkUnconditionalBacklash(helper);
         checkOffhandAndManaCastGuards(helper);
@@ -82,7 +83,7 @@ public final class ReaperGameTests {
                 "收割者应注册 300 点虚无魔力基础消耗");
     }
 
-    private static void checkVoidSoulCrystalRestoresFortyPercentCap(final GameTestHelper helper) {
+    private static void checkVoidSoulCrystalTriplesVoidRecovery(final GameTestHelper helper) {
         final FakePlayer player = newPlayer(helper, "soul-crystal-eat", new Vec3(0.5, 1, 0.5));
         try {
             final ItemStack crystal = new ItemStack(TheKerllos.VOID_SOUL_CRYSTAL.get(), 2);
@@ -90,18 +91,32 @@ public final class ReaperGameTests {
                             && crystal.getFoodProperties(player).canAlwaysEat(),
                     "虚无魂晶必须可食用且满饱食度也可随时吃下");
 
-            setVoidMana(player, 1000, 100);
-            final ItemStack afterFirst = crystal.finishUsingItem(helper.getLevel(), player);
-            final int manaAfterFirst = ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2);
-            helper.assertTrue(afterFirst.getCount() == 1 && manaAfterFirst == 500,
-                    "上限 1000 吃下虚无魂晶应恢复 400 至 500，实际 " + manaAfterFirst);
+            setVoidMana(player, 2000, 100);
+            ManaStorage.set(ManaStorage.playerMaxTag(player), ManaAttribute.MANA1, 2000);
+            ManaStorage.set(ManaStorage.playerTag(player), ManaAttribute.MANA1, 100);
 
-            // 再次食用不应超过上限 1000。
-            setVoidMana(player, 1000, 850);
+            final ItemStack afterFirst = crystal.finishUsingItem(helper.getLevel(), player);
+            final int manaAfterEat = ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2);
+            helper.assertTrue(afterFirst.getCount() == 1 && manaAfterEat == 100,
+                    "虚无魂晶已移除立即回 40% 机制，食用瞬间虚无魔力应保持 100，实际 " + manaAfterEat);
+            helper.assertTrue(ManaRecovery.hasTripleRecovery(player, ManaAttribute.MANA2)
+                            && ManaRecovery.remainingBoostTicks(player, ManaAttribute.MANA2) == ManaRecovery.BOOST_DURATION_TICKS,
+                    "食用虚无魂晶应激活 10 秒（200 刻）虚无魔力三倍恢复加速");
+            helper.assertFalse(ManaRecovery.hasTripleRecovery(player, ManaAttribute.MANA1),
+                    "虚无魂晶不得加速本源恢复");
+
+            // 上限 2000 默认单次恢复 6，三倍加速后虚无单次应恢复 18，本源仍为 6。
+            ManaRecovery.restoreOne(player);
+            helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2) == 118,
+                    "虚无三倍恢复单次应 +18 至 118，实际 " + ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2));
+            helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA1) == 106,
+                    "未加速的本源单次仍应 +6 至 106");
+
+            // 再次食用只刷新时长，不叠加为 9 倍。
             afterFirst.finishUsingItem(helper.getLevel(), player);
-            final int manaAfterSecond = ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2);
-            helper.assertTrue(manaAfterSecond == 1000,
-                    "虚无魂晶回蓝不得超过当前虚无上限，实际 " + manaAfterSecond);
+            ManaRecovery.restoreOne(player);
+            helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2) == 136,
+                    "重复食用应刷新时长而不叠加倍率，实际 " + ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2));
         } finally {
             player.discard();
         }

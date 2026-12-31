@@ -1371,28 +1371,28 @@ public final class DemoRegistryGameTests {
                 .isPresent(), "reviveCaps must restore item handler capability");
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tree_arena", timeoutTicks = 40)
     public static void voidRitualArrayMultiblockValidationAndStrictStates(final GameTestHelper helper) {
         final var entries = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.entries();
-        helper.assertTrue(entries.size() == 118, "Void ritual array must contain 118 non-air blocks");
+        helper.assertTrue(entries.size() == 218, "Void ritual array must contain 218 non-air blocks");
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PEDESTAL_OFFSETS.length == 8,
                 "Void ritual array must map 8 pedestals");
         final var ingredients = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.ingredients();
         helper.assertTrue(ingredients.size() == 9,
                 "JEI ingredient summary must list 9 block types");
-        helper.assertTrue(ingredients.stream().anyMatch(s -> s.is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()) && s.getCount() == 28)
-                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get()) && s.getCount() == 24)
-                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get()) && s.getCount() == 24)
-                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()) && s.getCount() == 9)
+        helper.assertTrue(ingredients.stream().anyMatch(s -> s.is(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get()) && s.getCount() == 36)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get()) && s.getCount() == 44)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get()) && s.getCount() == 76)
+                        && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get()) && s.getCount() == 29)
                         && ingredients.stream().anyMatch(s -> s.is(TheKerllos.VOID_OBSIDIAN_BRICK_WALL_ITEM.get()) && s.getCount() == 4),
-                "Void ritual array must use void obsidian bricks/stairs/slab/wall while retaining 28 polished pillars");
+                "Void ritual array must use 17x7x17 void obsidian brick counts (76 stairs, 44 slabs, 36 polished, 29 bricks, 4 walls)");
         helper.assertTrue(ingredients.stream()
                         .filter(stack -> stack.is(TheKerllos.VOID_MANA_TANK_ITEM.get()))
                         .mapToInt(net.minecraft.world.item.ItemStack::getCount)
                         .sum() == io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.MIN_VOID_TANKS,
                 "JEI ingredient summary must require MIN_VOID_TANKS (1) void mana tank");
 
-        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos centerRel = new BlockPos(16, 4, 16);
         final BlockPos center = helper.absolutePos(centerRel);
         helper.setBlock(centerRel, DemoRegistry.DEMO_BLOCK.get());
         final var incomplete = io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
@@ -1401,13 +1401,13 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(!incomplete.failureMessage().getString().isBlank(),
                 "Incomplete check must provide a user-facing hint");
 
-        // Build the exact 118-block multiblock around center.
+        // Build the exact 218-block multiblock around center.
         for (final var entry : entries) {
             helper.getLevel().setBlock(entry.worldPos(center), entry.previewState().get(), 2);
         }
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
                         .isFormed(helper.getLevel(), center),
-                "Complete 118-block void ritual array must validate as formed");
+                "Complete 218-block void ritual array must validate as formed");
 
         // Extra blocks in air spaces must be ignored.
         helper.getLevel().setBlock(center.offset(0, 1, 0), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
@@ -1456,6 +1456,35 @@ public final class DemoRegistryGameTests {
                         .isFormed(helper.getLevel(), center),
                 "Upside-down stairs where bottom stairs are required must invalidate formation");
         helper.getLevel().setBlock(stairsPos, validStairs, 2);
+
+        // 底层 16 处拐角楼梯兼容校验：外拐角 (-8,-2,-1) 接受 SOUTH/EAST、拒绝 WEST；内拐角 (-4,-2,-1) 接受 EAST/SOUTH、拒绝 NORTH。
+        final BlockPos outerCornerPos = center.offset(-8, -2, -1);
+        final var validOuterCorner = helper.getLevel().getBlockState(outerCornerPos);
+        helper.getLevel().setBlock(outerCornerPos, validOuterCorner.setValue(
+                net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.EAST), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Outer corner stair must accept visually equivalent alternate facing");
+        helper.getLevel().setBlock(outerCornerPos, validOuterCorner.setValue(
+                net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.WEST), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Outer corner stair must reject wrong facing");
+        helper.getLevel().setBlock(outerCornerPos, validOuterCorner, 2);
+
+        final BlockPos innerCornerPos = center.offset(-4, -2, -1);
+        final var validInnerCorner = helper.getLevel().getBlockState(innerCornerPos);
+        helper.getLevel().setBlock(innerCornerPos, validInnerCorner.setValue(
+                net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+        helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Inner corner stair must accept visually equivalent alternate facing");
+        helper.getLevel().setBlock(innerCornerPos, validInnerCorner.setValue(
+                net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.NORTH), 2);
+        helper.assertFalse(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
+                        .isFormed(helper.getLevel(), center),
+                "Inner corner stair must reject wrong facing");
+        helper.getLevel().setBlock(innerCornerPos, validInnerCorner, 2);
 
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock
                         .isFormed(helper.getLevel(), center),
@@ -1653,7 +1682,7 @@ public final class DemoRegistryGameTests {
         });
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tree_arena", timeoutTicks = 40)
     public static void voidRitualArrayLodestoneParticleLifecycle(final GameTestHelper helper) {
         final ResourceLocation sigilId = new ResourceLocation(TheKerllos.MODID, "void_ritual_array_sigil");
         helper.assertTrue(ForgeRegistries.PARTICLE_TYPES.containsKey(sigilId),
@@ -1668,7 +1697,7 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.PARTICLE_RADIUS == 4.5f,
                 "Void ritual array particle radius must be 4.5 blocks");
 
-        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos centerRel = new BlockPos(16, 4, 16);
         final BlockPos center = helper.absolutePos(centerRel);
         final Vec3 expectedCrown = new Vec3(center.getX() + 0.5d, center.getY() + 7.0d, center.getZ() + 0.5d);
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.VoidRitualArrayMultiblock.crownCenter(center)
@@ -1758,7 +1787,7 @@ public final class DemoRegistryGameTests {
                 "Recipe with book must no longer match void_ritual_table");
     }
 
-    @GameTest(template = "small_arena", timeoutTicks = 40)
+    @GameTest(template = "tree_arena", timeoutTicks = 40)
     public static void sourceRitualArrayMultiblockValidationAndNonDestructiveDebugTool(final GameTestHelper helper) {
         final var level = helper.getLevel();
         final var entries = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.entries();
@@ -1770,7 +1799,7 @@ public final class DemoRegistryGameTests {
         helper.assertTrue(io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock.ingredients().size() == 8,
                 "JEI ingredient summary must list 8 block types");
 
-        final BlockPos centerRel = new BlockPos(7, 4, 7);
+        final BlockPos centerRel = new BlockPos(16, 4, 16);
         final BlockPos center = helper.absolutePos(centerRel);
         helper.setBlock(centerRel, DemoRegistry.SOURCE_TABLE.get());
         final var incomplete = io.github.andrewnovkerllos.thekerllos.multiblock.SourceRitualArrayMultiblock

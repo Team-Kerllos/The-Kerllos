@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,25 +31,25 @@ import java.util.function.Supplier;
 /**
  * 固定多方块结构「虚无仪式阵」（{@code thekerllos:void_ritual_array}）。
  *
- * <p>尺寸 9×7×9（相对正中心主方块「虚无仪式台」为 {@code dx ∈ [-4, 4], dy ∈ [-2, 4], dz ∈ [-4, 4]}），
- * 完整预览共 118 个实体方块（102 块必选结构方块 + 16 个柱顶可选虚无魔力储罐位，成型至少需要
+ * <p>尺寸 17×7×17（相对正中心主方块「虚无仪式台」为 {@code dx ∈ [-8, 8], dy ∈ [-2, 4], dz ∈ [-8, 8]}），
+ * 完整预览共 218 个实体方块（202 块必选结构方块 + 16 个柱顶可选虚无魔力储罐位，成型至少需要
  * {@value #MIN_VOID_TANKS} 座储罐），呈完美 90° 四向旋转对称；结构内所有空气格均忽略不限制。</p>
  * <ul>
  *   <li>4 块虚无沙：严格要求已埋入虚无反应核心（{@code has_core=true}）。</li>
- *   <li>24 块虚无黑曜石砖楼梯：严格校验朝向（{@code facing}）与上下（{@code half}）。</li>
- *   <li>24 块虚无黑曜石砖台阶：严格校验下置（{@code type=bottom}）。</li>
- *   <li>28 块磨制虚无黑曜石：严格校验竖向轴（{@code axis=y}）。</li>
+ *   <li>76 块虚无黑曜石砖楼梯：严格校验上下（{@code half}）与朝向（{@code facing}；底层 16 处内外拐角兼容视觉几何完全等价的两种朝向）。</li>
+ *   <li>44 块虚无黑曜石砖台阶：严格校验下置（{@code type=bottom}）。</li>
+ *   <li>36 块磨制虚无黑曜石：严格校验竖向轴（{@code axis=y}）。</li>
  * </ul>
  */
 public final class VoidRitualArrayMultiblock {
     public static final ResourceLocation ID = new ResourceLocation(TheKerllos.MODID, "void_ritual_array");
-    public static final int SIZE_X = 9;
+    public static final int SIZE_X = 17;
     public static final int SIZE_Y = 7;
-    public static final int SIZE_Z = 9;
-    /** 中心主方块在 9×7×9 结构坐标中的基准位置。 */
-    public static final int CENTER_X = 4;
+    public static final int SIZE_Z = 17;
+    /** 中心主方块在 17×7×17 结构坐标中的基准位置。 */
+    public static final int CENTER_X = 8;
     public static final int CENTER_Y = 2;
-    public static final int CENTER_Z = 4;
+    public static final int CENTER_Z = 8;
     /** 成型后顶部悬空法阵粒子相对中心主方块顶面（y+1.0）的抬升高度（格），与虚无献祭法阵保持一致。 */
     public static final double PARTICLE_TOP_OFFSET_Y = VoidSacrificeCircleMultiblock.PARTICLE_TOP_OFFSET_Y;
     /** 成型后顶部悬空法阵粒子的基准半径（格）。 */
@@ -153,7 +154,7 @@ public final class VoidRitualArrayMultiblock {
         }
     }
 
-    /** 懒初始化完整 118 块预览/搭建条目（含 102 块必选方块与全部 16 座可选虚无魔力储罐）。 */
+    /** 懒初始化完整 218 块预览/搭建条目（含 202 块必选方块与全部 16 座可选虚无魔力储罐）。 */
     public static List<Entry> entries() {
         List<Entry> result = cachedPreviewEntries;
         if (result != null) {
@@ -178,17 +179,19 @@ public final class VoidRitualArrayMultiblock {
         }
     }
 
-    /** 102 块必选方块条目（不含 16 个可选虚无魔力储罐位）。 */
+    /** 202 块必选方块条目（不含 16 个可选虚无魔力储罐位）。 */
     public static List<Entry> requiredEntries() {
         entries();
         return cachedRequiredEntries;
     }
 
     private static List<Entry> buildRequiredEntries() {
-        final List<Entry> list = new ArrayList<>(102);
+        final List<Entry> list = new ArrayList<>(202);
 
-        // 1. 磨制虚无黑曜石 (28 块，严格要求 axis=y)
+        // 1. 磨制虚无黑曜石 (36 块，严格要求 axis=y：dy=-2 外扩 8 块 + 上层 28 块)
         addPillarY(list, new int[][]{
+                {-7, -2, 0}, {7, -2, 0}, {0, -2, -7}, {0, -2, 7},
+                {-4, -2, -4}, {4, -2, -4}, {-4, -2, 4}, {4, -2, 4},
                 {-3, -1, -3}, {0, -1, -3}, {3, -1, -3},
                 {-2, -1, -2}, {2, -1, -2},
                 {-3, -1, 0}, {3, -1, 0},
@@ -200,14 +203,24 @@ public final class VoidRitualArrayMultiblock {
                 {-3, 3, -3}, {3, 3, -3}, {-3, 3, 3}, {3, 3, 3}
         });
 
-        // 2. 虚无黑曜石砖 (9 块：y=-2 四块托沙 + y=-1 五块中心底座)
+        // 2. 虚无黑曜石砖 (29 块：优先放置 dy=-2 四块托沙底块，随后放置 20 块十字长臂与外角底块 + dy=-1 五块中心底座)
         addBlock(list, TheKerllos.VOID_OBSIDIAN_BRICKS, new int[][]{
                 {0, -2, -1}, {-1, -2, 0}, {1, -2, 0}, {0, -2, 1},
+                {-6, -2, 0}, {-5, -2, 0}, {-4, -2, 0},
+                {4, -2, 0}, {5, -2, 0}, {6, -2, 0},
+                {0, -2, -6}, {0, -2, -5}, {0, -2, -4},
+                {0, -2, 4}, {0, -2, 5}, {0, -2, 6},
+                {-4, -2, -3}, {-4, -2, 3}, {4, -2, -3}, {4, -2, 3},
+                {-3, -2, -4}, {-3, -2, 4}, {3, -2, -4}, {3, -2, 4},
                 {-1, -1, -1}, {1, -1, -1}, {0, -1, 0}, {-1, -1, 1}, {1, -1, 1}
         });
 
-        // 3. 虚无黑曜石砖台阶 (24 块，严格要求 type=bottom)
+        // 3. 虚无黑曜石砖台阶 (44 块，严格要求 type=bottom：dy=-2 四角 L 形包边 20 块 + 上层 24 块)
         addBottomSlab(list, new int[][]{
+                {-5, -2, -5}, {-5, -2, -4}, {-5, -2, -3}, {-4, -2, -5}, {-3, -2, -5},
+                {5, -2, -5}, {5, -2, -4}, {5, -2, -3}, {4, -2, -5}, {3, -2, -5},
+                {-5, -2, 5}, {-5, -2, 4}, {-5, -2, 3}, {-4, -2, 5}, {-3, -2, 5},
+                {5, -2, 5}, {5, -2, 4}, {5, -2, 3}, {4, -2, 5}, {3, -2, 5},
                 {-2, -1, -3}, {-1, -1, -3}, {1, -1, -3}, {2, -1, -3},
                 {-3, -1, -2}, {0, -1, -2}, {3, -1, -2},
                 {-3, -1, -1}, {3, -1, -1},
@@ -218,22 +231,57 @@ public final class VoidRitualArrayMultiblock {
                 {-1, 0, -1}, {1, 0, -1}, {-1, 0, 1}, {1, 0, 1}
         });
 
-        // 4. 虚无黑曜石砖楼梯 (24 块，严格要求 facing 与 half)
-        addStairs(list, Direction.EAST, Half.BOTTOM, new int[][]{{-2, -1, -1}, {-2, -1, 1}});
-        addStairs(list, Direction.EAST, Half.TOP, new int[][]{{-4, 2, -3}, {2, 2, -3}, {-4, 2, 3}, {2, 2, 3}});
-        addStairs(list, Direction.NORTH, Half.BOTTOM, new int[][]{{-1, -1, 2}, {1, -1, 2}});
-        addStairs(list, Direction.NORTH, Half.TOP, new int[][]{{-3, 2, -2}, {3, 2, -2}, {-3, 2, 4}, {3, 2, 4}});
-        addStairs(list, Direction.SOUTH, Half.BOTTOM, new int[][]{{-1, -1, -2}, {1, -1, -2}});
-        addStairs(list, Direction.SOUTH, Half.TOP, new int[][]{{-3, 2, -4}, {3, 2, -4}, {-3, 2, 2}, {3, 2, 2}});
-        addStairs(list, Direction.WEST, Half.BOTTOM, new int[][]{{2, -1, -1}, {2, -1, 1}});
-        addStairs(list, Direction.WEST, Half.TOP, new int[][]{{-2, 2, -3}, {4, 2, -3}, {-2, 2, 3}, {4, 2, 3}});
+        // 4. 虚无黑曜石砖楼梯 (76 块：严格要求 half 与 facing；底层 16 处内外拐角兼容视觉几何完全等价的两种朝向)
+        // dy=-2 正置直楼梯 (36 块)
+        addStairs(list, Direction.EAST, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{
+                {-8, -2, 0}, {-4, -2, -2}, {-4, -2, 2},
+                {-1, -2, -7}, {-1, -2, -6}, {-1, -2, -5},
+                {-1, -2, 5}, {-1, -2, 6}, {-1, -2, 7}
+        });
+        addStairs(list, Direction.WEST, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{
+                {8, -2, 0}, {4, -2, -2}, {4, -2, 2},
+                {1, -2, -7}, {1, -2, -6}, {1, -2, -5},
+                {1, -2, 5}, {1, -2, 6}, {1, -2, 7}
+        });
+        addStairs(list, Direction.SOUTH, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{
+                {0, -2, -8}, {-2, -2, -4}, {2, -2, -4},
+                {-7, -2, -1}, {-6, -2, -1}, {-5, -2, -1},
+                {5, -2, -1}, {6, -2, -1}, {7, -2, -1}
+        });
+        addStairs(list, Direction.NORTH, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{
+                {0, -2, 8}, {-2, -2, 4}, {2, -2, 4},
+                {-7, -2, 1}, {-6, -2, 1}, {-5, -2, 1},
+                {5, -2, 1}, {6, -2, 1}, {7, -2, 1}
+        });
+        // dy=-2 正置外拐角楼梯 (8 块：四臂末端两侧，兼容两种等价朝向)
+        addStairs(list, Direction.SOUTH, Direction.EAST, Half.BOTTOM, StairsShape.OUTER_LEFT, new int[][]{{-8, -2, -1}});
+        addStairs(list, Direction.NORTH, Direction.EAST, Half.BOTTOM, StairsShape.OUTER_RIGHT, new int[][]{{-8, -2, 1}});
+        addStairs(list, Direction.SOUTH, Direction.WEST, Half.BOTTOM, StairsShape.OUTER_RIGHT, new int[][]{{8, -2, -1}});
+        addStairs(list, Direction.WEST, Direction.NORTH, Half.BOTTOM, StairsShape.OUTER_RIGHT, new int[][]{{8, -2, 1}, {1, -2, 8}});
+        addStairs(list, Direction.EAST, Direction.SOUTH, Half.BOTTOM, StairsShape.OUTER_RIGHT, new int[][]{{-1, -2, -8}});
+        addStairs(list, Direction.WEST, Direction.SOUTH, Half.BOTTOM, StairsShape.OUTER_LEFT, new int[][]{{1, -2, -8}});
+        addStairs(list, Direction.EAST, Direction.NORTH, Half.BOTTOM, StairsShape.OUTER_LEFT, new int[][]{{-1, -2, 8}});
+        // dy=-2 正置内拐角楼梯 (8 块：四臂根部与中心圆盘交汇处，兼容两种等价朝向)
+        addStairs(list, Direction.EAST, Direction.SOUTH, Half.BOTTOM, StairsShape.INNER_RIGHT, new int[][]{{-4, -2, -1}, {-1, -2, -4}});
+        addStairs(list, Direction.NORTH, Direction.EAST, Half.BOTTOM, StairsShape.INNER_RIGHT, new int[][]{{-4, -2, 1}, {-1, -2, 4}});
+        addStairs(list, Direction.SOUTH, Direction.WEST, Half.BOTTOM, StairsShape.INNER_RIGHT, new int[][]{{4, -2, -1}, {1, -2, -4}});
+        addStairs(list, Direction.WEST, Direction.NORTH, Half.BOTTOM, StairsShape.INNER_RIGHT, new int[][]{{4, -2, 1}, {1, -2, 4}});
+        // 原上层楼梯 (24 块)
+        addStairs(list, Direction.EAST, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{{-2, -1, -1}, {-2, -1, 1}});
+        addStairs(list, Direction.EAST, null, Half.TOP, StairsShape.STRAIGHT, new int[][]{{-4, 2, -3}, {2, 2, -3}, {-4, 2, 3}, {2, 2, 3}});
+        addStairs(list, Direction.NORTH, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{{-1, -1, 2}, {1, -1, 2}});
+        addStairs(list, Direction.NORTH, null, Half.TOP, StairsShape.STRAIGHT, new int[][]{{-3, 2, -2}, {3, 2, -2}, {-3, 2, 4}, {3, 2, 4}});
+        addStairs(list, Direction.SOUTH, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{{-1, -1, -2}, {1, -1, -2}});
+        addStairs(list, Direction.SOUTH, null, Half.TOP, StairsShape.STRAIGHT, new int[][]{{-3, 2, -4}, {3, 2, -4}, {-3, 2, 2}, {3, 2, 2}});
+        addStairs(list, Direction.WEST, null, Half.BOTTOM, StairsShape.STRAIGHT, new int[][]{{2, -1, -1}, {2, -1, 1}});
+        addStairs(list, Direction.WEST, null, Half.TOP, StairsShape.STRAIGHT, new int[][]{{-2, 2, -3}, {4, 2, -3}, {-2, 2, 3}, {4, 2, 3}});
 
         // 5. 虚无黑曜石砖墙 (4 根，四柱顶端 y=+4)
         addBlock(list, TheKerllos.VOID_OBSIDIAN_BRICK_WALL, new int[][]{
                 {-3, 4, -3}, {3, 4, -3}, {-3, 4, 3}, {3, 4, 3}
         });
 
-        // 6. 虚无仪式基座 (8 座，与 PEDESTAL_OFFSETS 一致)
+        // 6. 虚无仪式基座 (8 座，与 PEDESTAL_OFFSETS 一致，补全西南角 (-2, 0, 2))
         for (final BlockPos offset : PEDESTAL_OFFSETS) {
             addBlock(list, TheKerllos.VOID_RITUAL_PEDESTAL,
                     new int[][]{{offset.getX(), offset.getY(), offset.getZ()}});
@@ -288,10 +336,10 @@ public final class VoidRitualArrayMultiblock {
     }
 
     /**
-     * 在世界中以 {@code centerPos} 为中心放置完整 118 块虚无仪式阵（含全部 16 座储罐）。
+     * 在世界中以 {@code centerPos} 为中心放置完整 218 块虚无仪式阵（含全部 16 座储罐）。
      * 放置前会原子校验全部目标位：超出世界高度范围、未加载或存在任何非匹配已有方块时中止放置，
      * 绝不破坏世界内已有方块；已有且满足目标状态的方块（含中心仪式台、已存魔力的储罐、已放物品的基座等）均原样保留。
-     * 供多方块调试工具使用。
+     * 供创造引力法杖使用。
      */
     public static BuildResult buildInWorld(final Level level, final BlockPos centerPos) {
         if (level.isClientSide) {
@@ -321,7 +369,7 @@ public final class VoidRitualArrayMultiblock {
                 Component.translatable("message.thekerllos.build_failed"));
     }
 
-    /** 轻量化短路成型校验：先检 102 块必选方块，16 个柱顶储罐位命中首座储罐即刻返回 true，避免无谓全扫与对象分配。 */
+    /** 轻量化短路成型校验：先检 202 块必选方块，16 个柱顶储罐位命中首座储罐即刻返回 true，避免无谓全扫与对象分配。 */
     public static boolean isFormed(final Level level, final BlockPos centerPos) {
         for (final Entry entry : requiredEntries()) {
             final BlockPos target = entry.worldPos(centerPos);
@@ -357,10 +405,10 @@ public final class VoidRitualArrayMultiblock {
     /** 汇总 JEI 预览底部显示的 9 种建筑材料（按最低成型数量降序，储罐为最少所需 {@value #MIN_VOID_TANKS} 座，末尾为中心主方块）。 */
     public static List<ItemStack> ingredients() {
         return List.of(
-                new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get(), 28),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get(), 24),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get(), 24),
-                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(), 9),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS_ITEM.get(), 76),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_SLAB_ITEM.get(), 44),
+                new ItemStack(TheKerllos.POLISHED_VOID_OBSIDIAN_ITEM.get(), 36),
+                new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICKS_ITEM.get(), 29),
                 new ItemStack(TheKerllos.VOID_RITUAL_PEDESTAL_ITEM.get(), 8),
                 VoidSandBlockItem.createEmbeddedCoreStack(4),
                 new ItemStack(TheKerllos.VOID_OBSIDIAN_BRICK_WALL_ITEM.get(), 4),
@@ -401,17 +449,24 @@ public final class VoidRitualArrayMultiblock {
         }
     }
 
-    private static void addStairs(final List<Entry> list, final Direction facing, final Half half,
-                                  final int[][] coords) {
+    private static void addStairs(final List<Entry> list, final Direction facing,
+                                  @Nullable final Direction altFacing, final Half half,
+                                  final StairsShape shape, final int[][] coords) {
         final String halfKey = half == Half.TOP ? "top" : "bottom";
         for (final int[] c : coords) {
             list.add(new Entry(c[0], c[1], c[2],
                     () -> TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get().defaultBlockState()
                             .setValue(StairBlock.FACING, facing)
-                            .setValue(StairBlock.HALF, half),
-                    state -> state.is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get())
-                            && state.getValue(StairBlock.FACING) == facing
-                            && state.getValue(StairBlock.HALF) == half,
+                            .setValue(StairBlock.HALF, half)
+                            .setValue(StairBlock.SHAPE, shape),
+                    state -> {
+                        if (!state.is(TheKerllos.VOID_OBSIDIAN_BRICK_STAIRS.get())
+                                || state.getValue(StairBlock.HALF) != half) {
+                            return false;
+                        }
+                        final Direction actual = state.getValue(StairBlock.FACING);
+                        return actual == facing || (altFacing != null && actual == altFacing);
+                    },
                     () -> Component.translatable("message.thekerllos.void_ritual_array.stairs." + halfKey,
                             Component.translatable("message.thekerllos.direction." + facing.getName()))));
         }
