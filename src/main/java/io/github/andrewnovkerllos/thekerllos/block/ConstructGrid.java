@@ -226,7 +226,7 @@ public final class ConstructGrid {
             if (be instanceof Node n) {
                 CoreEntity best = null;
                 for (var core : banks.get(n.center)) {
-                    if (best == null || (output ? core.amount()>best.amount() : core.amount()<best.amount()))
+                    if (best == null || (output ? core.available()>best.available() : core.amount()<best.amount()))
                         best = core;
                 }
                 return best;

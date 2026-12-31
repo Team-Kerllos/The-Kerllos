@@ -9,6 +9,10 @@ import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
 import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
 import io.github.andrewnovkerllos.thekerllos.block.ConstructLine.Port;
 import io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity;
+import io.github.andrewnovkerllos.thekerllos.recipe.AssemblyRecipe;
+import io.github.andrewnovkerllos.thekerllos.block.entity.DissociatorBlockEntity;
+import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -105,8 +109,8 @@ public final class AssemblyGameTests {
         h.succeed();
     }
 
-    @GameTest(batch = "constructAssembly", template = "construct_assembly_array", timeoutTicks = 210)
-    public static void assemblyTrial(GameTestHelper h) {
+    @GameTest(batch = "constructAssembly", template = "construct_assembly_array", timeoutTicks = 290)
+    public static void threePhaseAssembly(GameTestHelper h) {
         var materials = ConstructAssemblyArray.ingredients();
         h.assertTrue(materials.size() == 11 && materials.stream().mapToInt(ItemStack::getCount).sum() == 622,
                 "装配阵预览应按物品合并必需的 622 块方块");
@@ -137,14 +141,34 @@ public final class AssemblyGameTests {
         var gold = TheKerllos.MOLTEN_GOLD_INGOT.get();
         var alloy = TheKerllos.DIORITE_ALLOY_INGOT.get();
         var core = TheKerllos.CONSTRUCTION_CORE.get();
-        Item[] grid = {gold, TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get(), gold, alloy, Items.ENCHANTING_TABLE,
-                alloy, alloy, core, alloy};
-        Item[] outer = {TheKerllos.DISORDER_CRYSTAL.get(), core, TheKerllos.VOID_OBSIDIAN_ITEM.get(),
-                TheKerllos.SOURCE_GILDED_INGOT.get(), TheKerllos.POWERED_REDGLOW_MIXED_DUST.get(),
-                TheKerllos.VOID_REACTION_CORE.get(), TheKerllos.CONSTRUCTION_CRYSTAL.get(),
-                TheKerllos.SOURCE_CRYSTAL.get()};
+        Item[] grid = {gold, TheKerllos.DISORDER_CRYSTAL.get(), gold, alloy, Items.CRAFTING_TABLE,
+                alloy, alloy, Items.GOLD_BLOCK, alloy};
+        Item[] outer = {TheKerllos.SOURCE_CHISELED_STONE_BRICKS_ITEM.get(), core, TheKerllos.VOID_OBSIDIAN_ITEM.get(),
+                TheKerllos.SOURCE_GILDED_INGOT.get(), alloy, TheKerllos.VOID_REACTION_CORE.get(),
+                TheKerllos.CONSTRUCTION_CRYSTAL.get(), TheKerllos.SOURCE_CRYSTAL.get(),TheKerllos.SOUL_FLAME_INGOT.get()};
         for (int i = 0; i < 9; i++) tile.items.setItem(i, new ItemStack(grid[i], 2));
-        for (int i = 0; i < 8; i++) tile.stand(i*5%12).items.setItem(0, new ItemStack(outer[i], 2));
+        int[] clockwise = {0,3,1,2};
+        for (int gap=0; gap<4; gap++) {
+            int next = 0;
+            for (int i=0; i<12; i++) tile.stand(i).items.setItem(0,i/3==gap ? ItemStack.EMPTY : new ItemStack(outer[next++],2));
+            var plan = AssemblyRecipe.THREE_PHASE.match(tile);
+            h.assertTrue(plan!=null && plan.corner()==clockwise[gap],"空角顺时针编号错误");
+            for (int n=0; n<8; n++) {
+                int index = (2*clockwise[gap]+n)%8;
+                h.assertTrue(AssemblyRecipe.inwardChannel(index,plan.corner())==n/2-1,
+                        "空角两束关闭，顺时针每两道一色");
+            }
+        }
+        var bank = cores(h,pos);
+        player.setItemInHand(InteractionHand.MAIN_HAND,staff);
+        tile.activate(player);
+        h.assertTrue(!tile.running() && charge(staff)==25,"缺魔不得扣杖");
+        bank[0].refill();
+        tile.stand(9).items.setItem(0,tile.stand(8).items.removeItem(0,2));
+        tile.activate(player);
+        h.assertTrue(!tile.running() && charge(staff)==25,"零散三个空位不算空角");
+        tile.stand(8).items.setItem(0,tile.stand(9).items.removeItem(0,2));
+        player.setItemInHand(InteractionHand.MAIN_HAND,emptyStaff);
         var menu = new AssemblyMenu(1, player.getInventory(), tile);
         h.assertTrue(menu.slots.size() == 57 && menu.getSlot(9).getItem().is(outer[0]), "外围镜像错位");
         menu.clicked(9, 0, ClickType.PICKUP, player);
@@ -158,13 +182,19 @@ public final class AssemblyGameTests {
         tile.items.setItem(4, new ItemStack(Items.BOOK));
         tile.activate(player);
         h.assertTrue(!tile.running(), "中央配方错位不得启动");
-        tile.items.setItem(4, new ItemStack(Items.ENCHANTING_TABLE, 2));
-        tile.stand(2).items.setItem(0, new ItemStack(Items.STICK));
+        tile.items.setItem(4, new ItemStack(Items.CRAFTING_TABLE, 2));
+        tile.stand(9).items.setItem(0, new ItemStack(Items.STICK));
         tile.activate(player);
         h.assertTrue(!tile.running(), "多余材料必须拒绝");
-        tile.stand(2).items.clearContent();
+        tile.stand(9).items.clearContent();
         tile.activate(player);
         h.assertTrue(tile.running() && !menu.stillValid(player), "启动后锁定中央输入");
+        h.assertTrue(charge(staff)==20 && tile.emptyCorner()==2,"启动费与空角");
+        var client = new AssemblyEntity(pos,tile.getBlockState());
+        client.handleUpdateTag(tile.getUpdateTag());
+        h.assertTrue(client.recipe()==AssemblyRecipe.THREE_PHASE && client.emptyCorner()==2,"客户端空角同步");
+        for (var c : bank) h.assertTrue(c.reserved()==1000 &&
+                c.drain(16000,FluidAction.SIMULATE).getAmount()==c.amount()-1000,"不得取出预留");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         tile.stand(0).exchange(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
@@ -174,22 +204,115 @@ public final class AssemblyGameTests {
         level.removeBlock(corner, false);
         h.assertTrue(!tile.checkStructure() && !tile.running() && tile.items.getItem(7).getCount() == 2
                 && tile.stand(0).items.getItem(0).getCount() == 2, "拆阵不得吞料");
+        h.assertTrue(java.util.Arrays.stream(bank).mapToInt(CoreEntity::available).sum()==16000
+                && charge(staff)==20,"取消释放核心额度但不退启动费");
         level.setBlockAndUpdate(corner, original);
         tile.activate(player);
         h.assertTrue(tile.running(), "复原后应能重启");
-        h.runAfterDelay(155, () -> h.assertTrue(tile.running() && tile.result().isEmpty()
+        h.runAfterDelay(235, () -> h.assertTrue(tile.running() && tile.result().isEmpty()
                 && tile.stand(0).items.getItem(0).getCount() == 2, "装配完成前不能扣料或提前出件"));
-        h.runAfterDelay(165, () -> {
+        h.runAfterDelay(245, () -> {
             h.assertTrue(!tile.running() && tile.result().is(TheKerllos.THREE_PHASE_ETCHING_TABLE.get().asItem())
                     && tile.result().getCount() == 1, "应仅生成一台三相蚀刻台");
             for (int i = 0; i < 9; i++) h.assertTrue(tile.items.getItem(i).getCount() == 1, "中央扣费错误");
-            for (int i = 0; i < 8; i++) h.assertTrue(tile.stand(i*5%12).items.getItem(0).getCount() == 1, "外围扣费错误");
-            h.assertTrue(ManaStorage.get(ManaStorage.peekItemTag(staff), ManaAttribute.MANA3) == 25,
-                    "试装配方不应扣除法杖魔力");
+            for (int i = 0; i < 9; i++) h.assertTrue(tile.stand(i).items.getItem(0).getCount() == 1, "外围扣费错误");
+            h.assertTrue(charge(staff)==15 && charge(tile.result())==8000
+                    && java.util.Arrays.stream(bank).mapToInt(CoreEntity::amount).sum()==8000,"三相魔力结算");
             tile.collect(player);
             tile.collect(player);
             h.assertTrue(player.getInventory().countItem(TheKerllos.THREE_PHASE_ETCHING_TABLE.get().asItem()) == 1,
                     "重复取件不得复制");
+            h.succeed();
+        });
+    }
+
+    @GameTest(batch = "constructAssembly", template = "compact_arena")
+    public static void equipmentRetainsMaterials(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2,2,2));
+        var player = h.makeMockSurvivalPlayer();
+        for (var recipe : AssemblyRecipe.values()) {
+            var block = recipe.product;
+            var state = block.defaultBlockState();
+            var stack = recipe.result(new long[4]);
+            level.setBlockAndUpdate(pos,state);
+            block.setPlacedBy(level,pos,state,player,stack);
+            var be = level.getBlockEntity(pos);
+            be.load(be.saveWithoutMetadata());
+            if (be instanceof io.github.andrewnovkerllos.thekerllos.block.EtchingTableBlock.TableEntity table) {
+                h.assertTrue(table.getTotalMana()==0,"制作属性不得充入工作槽");
+                table.injectMana(ManaAttribute.MANA3,500);
+            }
+            var drop = net.minecraft.world.level.block.Block.getDrops(state,level,pos,be).get(0);
+            h.assertTrue(charge(drop)==recipe.cost/recipe.count,"拆除后应保留单件材料属性");
+            level.removeBlock(pos,false);
+        }
+        h.succeed();
+    }
+
+    private static int charge(ItemStack s) {
+        return ManaStorage.get(ManaStorage.peekItemTag(s),ManaAttribute.MANA3);
+    }
+
+    private static CoreEntity[] cores(GameTestHelper h, BlockPos pos) {
+        return ConstructAssemblyArray.parts().stream()
+                .filter(p -> p.state().is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get()))
+                .map(p -> (CoreEntity)h.getLevel().getBlockEntity(pos.offset(p.offset()))).toArray(CoreEntity[]::new);
+    }
+
+    @GameTest(batch = "constructAssembly", template = "construct_assembly_array", timeoutTicks = 180)
+    public static void etchingPedestalBatch(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = h.absolutePos(BlockPos.ZERO);
+        var pos = BlockPos.betweenClosedStream(origin, origin.offset(15,8,15))
+                .filter(p -> level.getBlockState(p).is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get()))
+                .findFirst().orElseThrow().immutable();
+        var tile = (AssemblyEntity)level.getBlockEntity(pos);
+        var player = h.makeMockSurvivalPlayer();
+        player.setPos(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5);
+        var staff = GravityStaffItem.constructionSample();
+        player.setItemInHand(InteractionHand.MAIN_HAND,staff);
+        var a = TheKerllos.DIORITE_ALLOY_INGOT.get();
+        var d = Items.POLISHED_DIORITE;
+        var grid = new Item[]{a,Items.AIR,a,d,d,d,a,d,a};
+        for (int i=0; i<9; i++) tile.items.setItem(i,new ItemStack(grid[i]));
+        tile.stand(1).items.setItem(0,new ItemStack(Items.COPPER_INGOT,5));
+        tile.stand(4).items.setItem(0,new ItemStack(Items.GOLD_NUGGET,4));
+        tile.stand(6).items.setItem(0,new ItemStack(TheKerllos.DISORDER_PEARL.get(),3));
+        tile.stand(9).items.setItem(0,DissociatorBlockEntity.standardCrystal().copyWithCount(2));
+        tile.stand(10).items.setItem(0,DissociatorBlockEntity.standardCrystal().copyWithCount(2));
+        var bank = cores(h,pos);
+        bank[0].refill();
+        tile.activate(player);
+        h.assertTrue(!tile.running() && charge(staff)==25,"少一颗珍珠应失败");
+        tile.stand(6).items.setItem(0,new ItemStack(TheKerllos.DISORDER_PEARL.get(),4));
+        ManaStorage.set(ManaStorage.itemTag(staff),ManaAttribute.MANA3,4);
+        tile.activate(player);
+        h.assertTrue(!tile.running() && charge(staff)==4,"不足五点不可装配");
+        ManaStorage.set(ManaStorage.itemTag(staff),ManaAttribute.MANA3,5);
+        tile.activate(player);
+        h.assertTrue(tile.running() && tile.emptyCorner()==-1 && GravityStaffItem.modelForm(staff)==0,
+                "基座启动耗尽法杖恢复空形态");
+        for (var c : bank) h.assertTrue(c.reserved()==50,"每核预留五十");
+        h.runAfterDelay(60, () -> {
+            for (var c : bank) {
+                c.load(c.saveWithoutMetadata());
+                var handler = c.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER)
+                        .resolve().orElseThrow();
+                h.assertTrue(handler.drain(16000,FluidAction.SIMULATE).getAmount()==c.amount()-50,
+                        "管道不得抽走重载后的预留魔力");
+            }
+            h.assertTrue(tile.running() && tile.result().isEmpty(),"基座提前出货");
+            tile.load(tile.saveWithoutMetadata());
+            h.assertTrue(tile.running(),"重载须保留任务");
+        });
+        h.runAfterDelay(125, () -> {
+            var stack = tile.result();
+            h.assertTrue(stack.is(TheKerllos.ETCHING_PEDESTAL_ITEM.get()) && stack.getCount()==4
+                    && charge(stack)==225,"基座平分材料及装配魔力");
+            h.assertTrue(tile.stand(1).items.getItem(0).getCount()==1 && tile.stand(10).items.isEmpty()
+                    && tile.items.isEmpty(),"仅扣所需数量");
+            h.assertTrue(java.util.Arrays.stream(bank).mapToInt(CoreEntity::available).sum()==15600,"核心只扣一次");
             h.succeed();
         });
     }

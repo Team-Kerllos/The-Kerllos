@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.client;
 
-import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import net.minecraft.client.Camera;
+import net.minecraft.world.level.block.Block;
+import java.util.IdentityHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -17,8 +18,8 @@ import java.util.List;
 /** 从实际烘焙模型的每个面采样坐标、UV 与颜色，资源刷新后按模型身份重建。 */
 final class AssemblyPrint {
     private record Dot(float x, float y, float z, int color) {}
-    private static BakedModel cached;
-    private static final List<Dot> DOTS = new ArrayList<>();
+    private record PrintModel(BakedModel model, List<Dot> dots) {}
+    private static final IdentityHashMap<Block,PrintModel> CACHE = new IdentityHashMap<>();
 
     private static float component(int[] data, int index, int field) {
         return Float.intBitsToFloat(data[index*(data.length/4)+field]);
@@ -35,7 +36,7 @@ final class AssemblyPrint {
         return Mth.clamp(Math.round(sum*32), 1, 48);
     }
 
-    private static void sampleFace(BakedQuad quad) {
+    private static void sampleFace(BakedQuad quad, List<Dot> dots) {
         int[] data = quad.getVertices();
         var sprite = quad.getSprite();
         int w = sprite.contents().width(), h = sprite.contents().height();
@@ -47,29 +48,32 @@ final class AssemblyPrint {
             int rgba = sprite.getPixelRGBA(0, Mth.clamp(px,0,w-1), Mth.clamp(py,0,h-1));
             if ((rgba>>>24) < 64) continue;
             int rgb = (rgba&255)<<16 | (rgba&0xff00) | (rgba>>16&255);
-            DOTS.add(new Dot((sample(data,0,u,v)-.5F)*3.04F, sample(data,1,u,v)*3.04F,
+            dots.add(new Dot((sample(data,0,u,v)-.5F)*3.04F, sample(data,1,u,v)*3.04F,
                     (sample(data,2,u,v)-.5F)*3.04F, rgb));
         }
     }
 
-    static void draw(AssemblyEffects field, Camera camera, float progress) {
-        var state = TheKerllos.THREE_PHASE_ETCHING_TABLE.get().defaultBlockState();
+    static void draw(AssemblyEffects field, Camera camera, float progress, Block product) {
+        var state = product.defaultBlockState();
         var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
-        if (cached != model) {
-            DOTS.clear();
+        var cached = CACHE.get(product);
+        if (cached==null || cached.model()!=model) {
+            var samples = new ArrayList<Dot>();
             var random = RandomSource.create(42);
             for (int side = -1; side < 6; side++) {
                 var face = side < 0 ? null : net.minecraft.core.Direction.from3DDataValue(side);
-                for (var quad : model.getQuads(state, face, random)) sampleFace(quad);
+                for (var quad : model.getQuads(state, face, random)) sampleFace(quad,samples);
             }
-            DOTS.sort(Comparator.comparingDouble(Dot::y));
-            cached = model;
+            samples.sort(Comparator.comparingDouble(Dot::y));
+            cached = new PrintModel(model,samples);
+            CACHE.put(product,cached);
         }
-        if (DOTS.isEmpty()) return;
-        float limit = progress * DOTS.get(DOTS.size()-1).y;
+        var dots = cached.dots();
+        if (dots.isEmpty()) return;
+        float limit = progress * dots.get(dots.size()-1).y;
         var right = new Vector3f(.039F,0,0).rotate(camera.rotation());
         var up = new Vector3f(0,.039F,0).rotate(camera.rotation());
-        for (var dot : DOTS) {
+        for (var dot : dots) {
             if (dot.y > limit) break;
             int color = progress < 1 && limit-dot.y < .065F ? 0xffcc68 : dot.color;
             double x = dot.x, y = 1.04+dot.y, z = dot.z;

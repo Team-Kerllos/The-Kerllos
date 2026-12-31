@@ -4,7 +4,9 @@ package io.github.andrewnovkerllos.thekerllos.block.entity;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.block.AssemblyMenu;
 import io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem;
-import io.github.andrewnovkerllos.thekerllos.mana.ManaConservation;
+import io.github.andrewnovkerllos.thekerllos.recipe.AssemblyRecipe;
+import io.github.andrewnovkerllos.thekerllos.block.ConstructAssemblyCoreBlock.CoreEntity;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import io.github.andrewnovkerllos.thekerllos.multiblock.ConstructAssemblyArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -18,18 +20,25 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.HashSet;
 import java.util.List;
 
 public final class AssemblyEntity extends BlockEntity implements MenuProvider {
-    public static final int DURATION = 160;
+    private static final class Layout {
+        static final List<BlockPos> CORES = ConstructAssemblyArray.parts().stream()
+                .filter(p -> p.state().is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get()))
+                .map(ConstructAssemblyArray.Part::offset).toList();
+    }
+    private AssemblyRecipe recipe;
+    private int emptyCorner = -1;
+    private int elapsed;
+    private ItemStack[] snapshot;
+    public AssemblyRecipe recipe() { return recipe; }
+    public int emptyCorner() { return emptyCorner; }
     public final boolean table;
     public final SimpleContainer items;
     private ItemStack result = ItemStack.EMPTY;
@@ -59,7 +68,7 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
     }
 
     public boolean formed() { return formed; }
-    public boolean running() { return start >= 0; }
+    public boolean running() { return recipe != null; }
     public long startTime() { return start; }
     public ItemStack result() { return result; }
 
@@ -106,85 +115,155 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
         boolean valid = table && level != null && ConstructAssemblyArray.formed(level, worldPosition);
         if (formed != valid || (!valid && running())) {
             formed = valid;
-            if (!valid) start = -1;
+            if (!valid) cancel();
             sync();
         }
         return valid;
     }
 
-    public static final class Recipe {
-        static final Item ALLOY = TheKerllos.DIORITE_ALLOY_INGOT.get();
-        static final Item GOLD = TheKerllos.MOLTEN_GOLD_INGOT.get();
-        public static final List<Item> GRID = List.of(
-                GOLD, TheKerllos.REDGLOW_CRYSTAL_BLOCK_ITEM.get(), GOLD,
-                ALLOY, Items.ENCHANTING_TABLE, ALLOY,
-                ALLOY, TheKerllos.CONSTRUCTION_CORE.get(), ALLOY);
-        public static final List<Item> OUTER = List.of(TheKerllos.SOURCE_GILDED_INGOT.get(),
-                TheKerllos.SOURCE_CRYSTAL.get(), TheKerllos.CONSTRUCTION_CORE.get(),
-                TheKerllos.CONSTRUCTION_CRYSTAL.get(), TheKerllos.VOID_REACTION_CORE.get(),
-                TheKerllos.VOID_OBSIDIAN_ITEM.get(), TheKerllos.DISORDER_CRYSTAL.get(),
-                TheKerllos.POWERED_REDGLOW_MIXED_DUST.get());
+    private CoreEntity core(BlockPos offset) {
+        var p = worldPosition.offset(offset);
+        return level.hasChunkAt(p) && level.getBlockEntity(p) instanceof CoreEntity core ? core : null;
     }
 
-    // 预检与结算走同一条路径。始终保留原料，直至最后一刻再统一扣除。
-    private ItemStack assemble(boolean consume) {
-        long[] totals = new long[4];
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = items.getItem(i);
-            if (!stack.is(Recipe.GRID.get(i))) return ItemStack.EMPTY;
-            ManaConservation.addItemMana(totals, stack);
+    private CoreEntity[] cores() {
+        if (Layout.CORES.size()!=8) return null;
+        var group = new CoreEntity[8];
+        for (int i=0; i<8; i++) {
+            group[i] = core(Layout.CORES.get(i));
+            if (group[i]==null) return null;
         }
-        var missing = new HashSet<>(Recipe.OUTER);
-        for (int i = 0; i < 12; i++) {
-            var tile = stand(i);
-            if (tile == null) return ItemStack.EMPTY;
-            var stack = tile.items.getItem(0);
-            if (stack.isEmpty()) continue;
-            if (!missing.remove(stack.getItem())) return ItemStack.EMPTY;
-            ManaConservation.addItemMana(totals, stack);
+        return group;
+    }
+
+    private ItemStack input(int index) {
+        return index<9 ? items.getItem(index) : stand(index-9).items.getItem(0);
+    }
+
+    // 启动前总量已经校验。只给缺额核心补足本单用量，所有余额仍保存在八座核心内。
+    private void reserve(CoreEntity[] group, int share) {
+        for (var target : group) {
+            for (var donor : group) {
+                int need = share-target.amount();
+                if (need<=0) break;
+                int give = Math.min(need,donor.amount()-share);
+                if (give>0) target.fill(donor.drain(give,FluidAction.EXECUTE),FluidAction.EXECUTE);
+            }
         }
-        if (!missing.isEmpty()) return ItemStack.EMPTY;
-        var output = ManaConservation.applyExact(new ItemStack(TheKerllos.THREE_PHASE_ETCHING_TABLE.get()), totals);
-        if (consume && !output.isEmpty()) {
-            for (int i = 0; i < 9; i++) items.removeItem(i, 1);
-            for (int i = 0; i < 12; i++) stand(i).items.removeItem(0, 1);
+        for (var c : group) c.reserve(worldPosition,share);
+    }
+
+    public void cancel() {
+        if (!running()) return;
+        for (var offset : Layout.CORES) {
+            var c = core(offset);
+            if (c!=null) c.release(worldPosition);
         }
-        return output;
+        recipe = null;
+        emptyCorner = -1;
+        start = -1;
+        elapsed = 0;
+        snapshot = null;
+    }
+
+    private void fail(Player player, String text) {
+        player.displayClientMessage(Component.literal(text),true);
     }
 
     public void activate(Player player) {
-        if (!table || level == null || level.isClientSide || running() || !result.isEmpty()) return;
+        if (!table || level == null || level.isClientSide || running() || !result.isEmpty()
+                || !player.mayBuild() || !level.mayInteract(player,worldPosition)) return;
         var staff = player.getMainHandItem();
-        if (!(staff.getItem() instanceof GravityStaffItem) || GravityStaffItem.modelForm(staff) != 0.75F) {
-            player.displayClientMessage(Component.literal("需要衍构形态的引力法杖"), true);
-        } else if (!checkStructure()) {
-            player.displayClientMessage(Component.literal("衍构装配阵尚未成型"), true);
-        } else if (assemble(false).isEmpty()) {
-            player.displayClientMessage(Component.literal("请检查中央配方、外围材料及魔力上限"), true);
-        } else {
-            start = level.getGameTime();
-            sync();
-            level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, .7F, 1.3F);
+        if (!(staff.getItem() instanceof GravityStaffItem) || GravityStaffItem.modelForm(staff)!=0.75F) {
+            fail(player,"需要衍构形态的引力法杖");
+            return;
         }
+        if (!checkStructure()) {
+            fail(player,"衍构装配阵尚未成型");
+            return;
+        }
+        var plan = AssemblyRecipe.PEDESTAL.match(this);
+        if (plan==null) plan = AssemblyRecipe.THREE_PHASE.match(this);
+        if (plan==null) {
+            fail(player,"请检查材料与魔力上限，三相蚀刻台须完整留空一角");
+            return;
+        }
+        var group = cores();
+        if (group==null) return;
+        int total = 0;
+        for (var c : group) {
+            if (c.reserved()>0) {
+                fail(player,"装配核心正在使用中");
+                return;
+            }
+            total += c.amount();
+        }
+        if (total<plan.recipe().cost) {
+            fail(player,"装配核心还需 "+(plan.recipe().cost-total)+" 点衍构魔力");
+            return;
+        }
+        if (!GravityStaffItem.payConstruction(staff,AssemblyRecipe.STAFF_COST)) {
+            fail(player,"引力法杖需要 5 点衍构魔力");
+            return;
+        }
+        player.getInventory().setChanged();
+        recipe = plan.recipe();
+        emptyCorner = plan.corner();
+        reserve(group,recipe.cost/8);
+        snapshot = new ItemStack[21];
+        for (int i=0; i<21; i++) snapshot[i] = input(i).copy();
+        start = level.getGameTime();
+        elapsed = 0;
+        sync();
+        level.playSound(null,worldPosition,SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.7F,1.3F);
+    }
+
+    private ItemStack finish() {
+        var plan = recipe.match(this);
+        if (plan==null || plan.corner()!=emptyCorner || snapshot==null) return ItemStack.EMPTY;
+        for (int i=0; i<21; i++) if (!ItemStack.matches(snapshot[i],input(i))) return ItemStack.EMPTY;
+        var group = cores();
+        int fee = recipe.cost/8;
+        if (group==null) return ItemStack.EMPTY;
+        for (var c : group) if (!c.holds(worldPosition,fee)) return ItemStack.EMPTY;
+        for (var c : group) {
+            c.release(worldPosition);
+            c.drain(fee,FluidAction.EXECUTE);
+        }
+        for (int i=0; i<9; i++) if (!items.getItem(i).isEmpty()) items.removeItem(i,1);
+        for (int i=0; i<12; i++) if (plan.take()[i]>0) stand(i).items.removeItem(0,plan.take()[i]);
+        return plan.output();
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, AssemblyEntity tile) {
         if (level.isClientSide) {
-            if (tile.formed) io.github.andrewnovkerllos.thekerllos.client.AssemblyEffects.tick(tile);
+            if (tile.formed && (!tile.running() || tile.start>=0))
+                io.github.andrewnovkerllos.thekerllos.client.AssemblyEffects.tick(tile);
             return;
         }
         if (!tile.running()) {
-            if ((level.getGameTime() + pos.asLong()) % 20 == 0) tile.checkStructure();
+            if ((level.getGameTime()+pos.asLong())%20==0) tile.checkStructure();
             return;
         }
-        if (!tile.checkStructure()) return;
-        if (level.getGameTime() - tile.start < DURATION) return;
-        tile.result = tile.assemble(true);
-        tile.start = -1;
-        tile.sync();
-        if (!tile.result.isEmpty()) {
-            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, .8F, 1.5F);
+        if (!level.hasChunksAt(pos.offset(-7,-2,-7),pos.offset(7,10,7))) {
+            if (tile.formed) {
+                tile.formed = false;
+                tile.start = -1;
+                tile.sync();
+            }
+            return;
         }
+        if (!tile.formed) tile.start = level.getGameTime()-tile.elapsed;
+        if (!tile.checkStructure()) return;
+        if (++tile.elapsed < tile.recipe.duration) {
+            if (tile.elapsed%20==0) level.blockEntityChanged(pos);
+            return;
+        }
+        tile.result = tile.finish();
+        tile.cancel();
+        tile.sync();
+        if (!tile.result.isEmpty())
+            level.playSound(null,pos,SoundEvents.BEACON_POWER_SELECT,SoundSource.BLOCKS,.8F,1.5F);
     }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
@@ -211,6 +290,8 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
         var tag = new CompoundTag();
         tag.putBoolean("Formed", formed);
         tag.putLong("Start", start);
+        tag.putString("Recipe",running() ? recipe.name() : "");
+        tag.putInt("EmptyCorner",emptyCorner);
         tag.put("Display", (table ? result : items.getItem(0)).save(new CompoundTag()));
         return tag;
     }
@@ -218,6 +299,7 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
     @Override public void handleUpdateTag(CompoundTag tag) {
         formed = tag.getBoolean("Formed");
         start = tag.getLong("Start");
+        readJob(tag);
         var shown = ItemStack.of(tag.getCompound("Display"));
         if (table) result = shown;
         else items.setItem(0, shown);
@@ -236,9 +318,23 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
         super.saveAdditional(tag);
         if (!materialMana.isEmpty()) tag.put("MaterialMana", materialMana.copy());
         tag.put("Result", result.save(new CompoundTag()));
+        if (running() && snapshot!=null) {
+            tag.putString("Recipe",recipe.name());
+            tag.putInt("EmptyCorner",emptyCorner);
+            tag.putInt("Elapsed",elapsed);
+            for (int i=0; i<21; i++) tag.put("Input"+i,snapshot[i].save(new CompoundTag()));
+        }
         for (int i = 0; i < items.getContainerSize(); i++) {
             tag.put("Slot" + i, items.getItem(i).save(new CompoundTag()));
         }
+    }
+
+    private void readJob(CompoundTag tag) {
+        recipe = null;
+        if (table && tag.contains("Recipe")) {
+            for (var value : AssemblyRecipe.values()) if (value.name().equals(tag.getString("Recipe"))) recipe = value;
+        }
+        emptyCorner = running() ? tag.getInt("EmptyCorner") : -1;
     }
 
     @Override public void load(CompoundTag tag) {
@@ -247,6 +343,13 @@ public final class AssemblyEntity extends BlockEntity implements MenuProvider {
         start = -1;
         formed = false;
         result = ItemStack.of(tag.getCompound("Result"));
+        readJob(tag);
+        snapshot = null;
+        if (running() && result.isEmpty()) {
+            elapsed = Math.max(0,Math.min(recipe.duration-1,tag.getInt("Elapsed")));
+            snapshot = new ItemStack[21];
+            for (int i=0; i<21; i++) snapshot[i] = ItemStack.of(tag.getCompound("Input"+i));
+        } else recipe = null;
         loading = true;
         try {
             for (int i = 0; i < items.getContainerSize(); i++) {

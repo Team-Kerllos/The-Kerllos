@@ -86,7 +86,7 @@ public final class TheKerllosJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
-        registration.addRecipes(AssemblyCategory.TYPE, List.of(AssemblyCategory.Trial.THREE_PHASE));
+        registration.addRecipes(AssemblyCategory.TYPE, List.of(io.github.andrewnovkerllos.thekerllos.recipe.AssemblyRecipe.values()));
         registration.addRecipes(AssemblyArrayCategory.TYPE, List.of(AssemblyArrayCategory.Preview.INSTANCE));
         registration.addRecipes(WorldProcessCategory.DISSOCIATION, WorldProcessCategory.dissociation());
         registration.addRecipes(WorldProcessCategory.FUSION, WorldProcessCategory.fusion());

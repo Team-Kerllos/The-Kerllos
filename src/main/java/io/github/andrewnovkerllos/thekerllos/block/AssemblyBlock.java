@@ -69,6 +69,7 @@ public final class AssemblyBlock extends BaseEntityBlock {
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(state.getBlock()) && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof AssemblyEntity tile) {
+            tile.cancel();
             Containers.dropContents(level, pos, tile.items);
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), tile.result());
         }

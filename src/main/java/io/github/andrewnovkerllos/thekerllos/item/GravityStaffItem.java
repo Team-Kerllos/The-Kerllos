@@ -75,6 +75,19 @@ public final class GravityStaffItem extends Item {
                 && ManaStorage.get(mana, ManaAttribute.MANA3) > tag.getInt(CONSTRUCTION_BASE) ? 0.75F : 0F;
     }
 
+    public static boolean payConstruction(ItemStack staff, int cost) {
+        if (!(staff.getItem() instanceof GravityStaffItem) || modelForm(staff)!=0.75F || cost<=0) return false;
+        var tag = staff.getTag();
+        int base = Math.max(0,tag.getInt(CONSTRUCTION_BASE));
+        var mana = ManaStorage.itemTag(staff);
+        int current = ManaStorage.get(mana,ManaAttribute.MANA3);
+        if (current-base < cost) return false;
+        ManaStorage.set(mana,ManaAttribute.MANA3,current-cost);
+        if (current-cost==base) tag.remove(CONSTRUCTION_BASE);
+        if (ManaStorage.total(mana)==0) io.github.andrewnovkerllos.thekerllos.mana.ManaConservation.clearManaTag(staff);
+        return true;
+    }
+
     private static final class StandingCharge {
         ItemStack staff;
         ConstructionTankBlock.Tank tank;

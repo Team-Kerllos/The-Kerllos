@@ -15,6 +15,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import io.github.andrewnovkerllos.thekerllos.recipe.AssemblyRecipe;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -45,6 +46,21 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
     private Matrix4f pose;
     private final double[] heights = new double[97];
     private static final int[][] TOP = {{-6,-6},{6,-6},{6,6},{-6,6}};
+    private static final int[] COLORS = {0x22e2a2,0x000080,0xe33d3d};
+
+    private static int mix(int a, int b, float t) {
+        int r = Math.round((a>>16)*(1-t)+(b>>16)*t);
+        int g = Math.round(((a>>8)&255)*(1-t)+((b>>8)&255)*t);
+        int blue = Math.round((a&255)*(1-t)+(b&255)*t);
+        return r<<16 | g<<8 | blue;
+    }
+
+    private static int ringColor(float age) {
+        int index = (int)(age/20)%3;
+        float t = Math.max(0,(age%20-14)/6);
+        return mix(COLORS[index],COLORS[(index+1)%3],t*t*(3-2*t));
+    }
+
     private static final int[][] CORES = {{-4,-3},{-3,-4},{3,-4},{4,-3},{4,3},{3,4},{-3,4},{-4,3}};
     private final AssemblyEntity tile;
     private final Vec3 center;
@@ -149,17 +165,21 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
         }
         if (tile.running()) {
             float age = Math.max(0, level.getGameTime() - tile.startTime() + partial);
+            boolean colored = tile.recipe()==AssemblyRecipe.THREE_PHASE;
+            int ring = colored ? ringColor(age) : -1;
             for (int i = 0; i < CORES.length; i++) {
                 int[] a = CORES[i], b = CORES[(i+1)%8];
-                arc(a[0], a[1], b[0], b[1], 1.04, i);
-                arc(a[0], a[1], 0, 0, 1.04, 8+i);
+                arc(a[0], a[1], b[0], b[1], 1.04, i,ring);
+                int channel = AssemblyRecipe.inwardChannel(i,tile.emptyCorner());
+                if (!colored || channel>=0)
+                    arc(a[0], a[1], 0, 0, 1.04, 8+i,colored ? COLORS[channel] : -1);
             }
             final int layers = 18;
             for (int i = 0; i < layers; i++) {
                 double phase = (age / 48.0 + (double)i / layers) % 1.0;
                 square(camera, 1.5, 4.0 - phase*(4.0 - .94), 48, .037, (int)(30+220*phase), 0xff432a);
             }
-            AssemblyPrint.draw(this, camera, Math.min(1, age/(AssemblyEntity.DURATION-10)));
+            AssemblyPrint.draw(this,camera,Math.min(1,age/(tile.recipe().duration-10)),tile.recipe().product);
         }
         if (tile.completionTime() >= 0) {
             float elapsed = level.getGameTime() - tile.completionTime() + partial;
@@ -242,16 +262,16 @@ public final class AssemblyEffects implements LodestoneBehaviorComponent, Lodest
         }
     }
 
-    private void arc(double ax, double az, double bx, double bz, double height, int seed) {
+    private void arc(double ax, double az, double bx, double bz, double height, int seed, int color) {
         int n = Math.max(5, (int)(Math.hypot(ax-bx, az-bz)*3));
-        line(ax, height, az, bx, height, bz, .076, 0xff0811, 80);
-        line(ax, height, az, bx, height, bz, .028, 0xff1925, 226);
+        line(ax, height, az, bx, height, bz, .076, color<0 ? 0xff0811 : color, 80);
+        line(ax, height, az, bx, height, bz, .028, color<0 ? 0xff1925 : color, 226);
         double last = 0;
         for (int i = 1; i <= n; i++) {
             double delta = i == n ? 0 : Math.sin(time*Math.PI/5 + i*42.23 + seed*5.3)*.048;
             double a = (i-1.0)/n, b = (double)i/n;
             line(ax+(bx-ax)*a, height+last, az+(bz-az)*a,
-                    ax+(bx-ax)*b, height+delta, az+(bz-az)*b, .012, 0xffb697, 245);
+                    ax+(bx-ax)*b, height+delta, az+(bz-az)*b, .012, color<0 ? 0xffb697 : mix(color,0xffffff,.42f), 245);
             last = delta;
         }
     }

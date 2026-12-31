@@ -104,6 +104,36 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
             setChanged();
         }
 
+        // 预约只限制抽取，实际工作余额在出货时才扣除。
+        private BlockPos owner;
+        private int held;
+
+        public int reserved() {
+            if (owner != null && level != null && level.hasChunkAt(owner)
+                    && (!(level.getBlockEntity(owner) instanceof io.github.andrewnovkerllos.thekerllos.block.entity.AssemblyEntity table)
+                    || !table.running())) release(owner);
+            return held;
+        }
+
+        public boolean holds(BlockPos pos, int fee) {
+            return pos.equals(owner) && held==fee && amount()>=fee;
+        }
+
+        public void reserve(BlockPos pos, int fee) {
+            owner = pos.immutable();
+            held = fee;
+            setChanged();
+        }
+
+        public void release(BlockPos pos) {
+            if (!pos.equals(owner)) return;
+            owner = null;
+            held = 0;
+            setChanged();
+        }
+
+        public int available() { return Math.max(0,amount()-reserved()); }
+
         private static final String TAG_TANK = "Tank";
 
         private final FluidTank tank = new FluidTank(CAPACITY, this::isConstructMana) {
@@ -115,7 +145,7 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
                 }
             }
         };
-        private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> tank);
+        private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> this);
 
         public CoreEntity(final BlockPos pos, final BlockState state) {
             super(TheKerllos.CONSTRUCT_ASSEMBLY_CORE_BE.get(), pos, state);
@@ -161,6 +191,10 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
         @Override
         protected void saveAdditional(final CompoundTag tag) {
             super.saveAdditional(tag);
+            if (owner != null) {
+                tag.putLong("AssemblyOwner",owner.asLong());
+                tag.putInt("Reserved",held);
+            }
             if (!materialMana.isEmpty()) tag.put("MaterialMana", materialMana.copy());
             if (!tank.getFluid().isEmpty()) {
                 tag.put(TAG_TANK, tank.writeToNBT(new CompoundTag()));
@@ -170,6 +204,8 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
         @Override
         public void load(final CompoundTag tag) {
             super.load(tag);
+            owner = tag.contains("AssemblyOwner") ? BlockPos.of(tag.getLong("AssemblyOwner")) : null;
+            held = owner==null ? 0 : Math.max(0,Math.min(CAPACITY,tag.getInt("Reserved")));
             materialMana = tag.getCompound("MaterialMana").copy();
             if (!tag.contains(TAG_TANK, Tag.TAG_COMPOUND)) {
                 tank.setFluid(FluidStack.EMPTY);
@@ -233,7 +269,7 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
         @Override
         public void reviveCaps() {
             super.reviveCaps();
-            fluidHandler = LazyOptional.of(() -> tank);
+            fluidHandler = LazyOptional.of(() -> this);
         }
 
         @Override
@@ -263,12 +299,12 @@ public final class ConstructAssemblyCoreBlock extends BaseEntityBlock {
 
         @Override
         public @NotNull FluidStack drain(final FluidStack resource, final FluidAction action) {
-            return tank.drain(resource, action);
+            return resource.isFluidEqual(tank.getFluid()) ? drain(resource.getAmount(),action) : FluidStack.EMPTY;
         }
 
         @Override
         public @NotNull FluidStack drain(final int maxDrain, final FluidAction action) {
-            return tank.drain(maxDrain, action);
+            return tank.drain(Math.min(maxDrain,available()), action);
         }
     }
 }

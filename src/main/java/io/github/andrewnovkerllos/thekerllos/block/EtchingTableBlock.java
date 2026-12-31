@@ -154,6 +154,15 @@ public class EtchingTableBlock extends BaseEntityBlock {
         }
     }
 
+    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+            net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level,pos,state,placer,stack);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof TableEntity table) {
+            table.materialMana = ManaStorage.peekItemTag(stack).copy();
+            table.setChanged();
+        }
+    }
+
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         final List<ItemStack> drops = super.getDrops(state, params);
@@ -367,6 +376,7 @@ public class EtchingTableBlock extends BaseEntityBlock {
         }
         private int leftMana;
         private int rightMana;
+        private CompoundTag materialMana = new CompoundTag();
         private int manaCapacity = DEFAULT_MANA_CAPACITY;
         @Nullable
         private ManaAttribute storedAttribute;
@@ -1064,12 +1074,14 @@ public class EtchingTableBlock extends BaseEntityBlock {
         @Override
         protected void saveAdditional(CompoundTag tag) {
             super.saveAdditional(tag);
+            if (!materialMana.isEmpty()) tag.put("MaterialMana", materialMana.copy());
             writeState(tag);
         }
 
         @Override
         public void load(CompoundTag tag) {
             super.load(tag);
+            materialMana = tag.getCompound("MaterialMana").copy();
             if (tag.contains(TAG_ITEMS)) {
                 suppressingSlotCallback = true;
                 try {

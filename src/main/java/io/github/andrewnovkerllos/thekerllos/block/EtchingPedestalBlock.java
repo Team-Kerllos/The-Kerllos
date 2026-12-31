@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MIT
 package io.github.andrewnovkerllos.thekerllos.block;
 
+import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.mana.ManaStorage;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import io.github.andrewnovkerllos.thekerllos.etching.EtchingCrystalLinkManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -16,7 +21,32 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 蚀刻基座方块：与蚀刻台同源暗靛金属与黄铜镶边工艺。
  * 聚魔水晶只有直接以方块形式放置于蚀刻基座正上方时，才会被 9×9 范围内的蚀刻台识别并建立有效链接。
  */
-public final class EtchingPedestalBlock extends Block {
+public final class EtchingPedestalBlock extends Block implements EntityBlock {
+    // 只保存制作材料属性，不能向蚀刻台供魔。
+    public static final class Material extends BlockEntity {
+        private CompoundTag mana = new CompoundTag();
+        public Material(BlockPos pos, BlockState state) {
+            super(TheKerllos.ETCHING_PEDESTAL_BE.get(),pos,state);
+        }
+        @Override protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
+            if (!mana.isEmpty()) tag.put("MaterialMana",mana.copy());
+        }
+        @Override public void load(CompoundTag tag) {
+            super.load(tag);
+            mana = tag.getCompound("MaterialMana").copy();
+        }
+    }
+
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Material(pos,state); }
+    @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+            net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof Material be) {
+            be.mana = ManaStorage.peekItemTag(stack).copy();
+            be.setChanged();
+        }
+    }
+
     private static final VoxelShape SHAPE = Shapes.or(
             box(2, 0, 2, 14, 2, 14),
             box(5, 0, 1, 11, 3, 4),

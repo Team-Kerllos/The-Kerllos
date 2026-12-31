@@ -480,6 +480,10 @@ public final class TheKerllos {
                             .requiresCorrectToolForDrops()
                             .noOcclusion()));
 
+    public static final RegistryObject<BlockEntityType<io.github.andrewnovkerllos.thekerllos.block.EtchingPedestalBlock.Material>>
+            ETCHING_PEDESTAL_BE = BLOCK_ENTITY_TYPES.register("etching_pedestal", () -> BlockEntityType.Builder.of(
+                    io.github.andrewnovkerllos.thekerllos.block.EtchingPedestalBlock.Material::new,
+                    ETCHING_PEDESTAL.get()).build(null));
     public static final RegistryObject<Item> ETCHING_PEDESTAL_ITEM = ITEMS.register("etching_pedestal",
             () -> new BlockItem(ETCHING_PEDESTAL.get(), new Item.Properties()));
 
