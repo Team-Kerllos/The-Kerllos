@@ -84,7 +84,7 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 - [虚无与本源仪式阵](docs/void-ritual-array.md)：两套仪式阵结构门禁、LDLib2 界面、顶部特效与引力法杖自动搭阵。
 - [仪式合成](docs/ritual-crafting.md)：本源/虚无仪式全套配方、营火摄魂与高炉煅烧。
 - [衍构解离与储运](docs/dissociator.md)：双辊解离机、结晶融合、储罐/单元、萤红粉线与衍构接口自动储运。
-- [衍构装配阵](docs/construct-assembly.md)：15×13×15 装配阵结构、测试配方与粒子打印。
+- [衍构装配阵](docs/construct-assembly.md)：15×13×15 装配阵结构、八核供魔正式装配配方与粒子打印。
 - [蚀刻系统](docs/etching-system.md)：三相/四相蚀刻台、4×4 棋盘五档刻印、无序系列、聚魔水晶扩容与砂轮洗净。
 - [第四态保密机制](docs/fourth-state.md)：第四态物品标签、玩家标记、JEI 隐藏、悬浮窗乱码与魔导典双态封面。
 - [物品自定义悬浮窗](docs/item-tooltip.md)：逐字符流光数值、武器霓虹边框与 Modern UI 兼容实现。
@@ -95,7 +95,7 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 .\gradlew.bat build runGameTestServer --offline
 ```
 
-GameTest 使用独立的 `run-gametest/` 世界，当前包含 **133 项**服务端行为与序列化回归测试，真实加载 LDLib2、Kotlin for Forge 与 Lodestone；测试源码和结构资源不会进入发布 JAR，完整说明见 [物品能力回归测试](src/gametest/RUNNING.md)。客户端视觉与真实多人性能仍需单独验收。
+GameTest 使用独立的 `run-gametest/` 世界，当前包含 **135 项**服务端行为与序列化回归测试，真实加载 LDLib2、Kotlin for Forge 与 Lodestone；测试源码和结构资源不会进入发布 JAR，完整说明见 [物品能力回归测试](src/gametest/RUNNING.md)。客户端视觉与真实多人性能仍需单独验收。
 
 ## 目录结构
 

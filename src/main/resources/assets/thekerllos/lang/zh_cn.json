@@ -420,5 +420,6 @@
   "jei.thekerllos.gravity_staff.3": "虚无化：主手持引力法杖瞄准虚无魔力储罐右键长按强制汲取虚无。",
   "jei.thekerllos.gravity_staff.4": "衍构化：主手持引力法杖踩在衍构魔力储罐上感受衍构魔力的脉冲。",
   "jei.thekerllos.gravity_staff.5": "更换法杖魔力请先用尽已有魔力以避免神秘事件发生。",
-  "jei.thekerllos.heart_of_ancient_plants": "击败***后掉落，为$*#%^&的必备材料。"
+  "jei.thekerllos.heart_of_ancient_plants": "击败***后掉落，为$*#%^&的必备材料。",
+  "message.thekerllos.construct_assembly.incomplete": "衍构装配阵尚未成型"
 }

@@ -60,7 +60,7 @@ public final class AssemblyBlock extends BaseEntityBlock {
             if (!table) tile.exchange(player);
             else if (!tile.result().isEmpty()) tile.collect(player);
             else if (player.getMainHandItem().getItem() instanceof GravityStaffItem) tile.activate(player);
-            else if (!tile.checkStructure()) player.displayClientMessage(Component.literal("衍构装配阵尚未成型"), true);
+            else if (!tile.checkStructure()) player.displayClientMessage(Component.translatable("message.thekerllos.construct_assembly.incomplete"), true);
             else if (!tile.running()) player.openMenu(tile);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

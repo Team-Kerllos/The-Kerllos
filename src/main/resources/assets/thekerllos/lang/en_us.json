@@ -420,5 +420,6 @@
   "jei.thekerllos.gravity_staff.3": "Void form: aim at a Void Mana Tank with Gravity Staff in mainhand and hold right-click to draw Void.",
   "jei.thekerllos.gravity_staff.4": "Construct form: stand atop a Construct Mana Tank holding Gravity Staff in mainhand to absorb its pulse.",
   "jei.thekerllos.gravity_staff.5": "Deplete the staff's current mana before switching forms to avoid mysterious incidents.",
-  "jei.thekerllos.heart_of_ancient_plants": "Dropped after defeating ***, an essential material for $*#%^&."
+  "jei.thekerllos.heart_of_ancient_plants": "Dropped after defeating ***, an essential material for $*#%^&.",
+  "message.thekerllos.construct_assembly.incomplete": "Construct Assembly Array is not formed yet"
 }
