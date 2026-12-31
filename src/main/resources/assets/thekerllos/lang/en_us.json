@@ -372,7 +372,7 @@
   "message.thekerllos.line_limit": "Network exceeds 128 segments. Split the line.",
   "block.thekerllos.construct_port": "Construct Port",
   "block.thekerllos.redglow_mixed_dust": "Redglow Mixed Dust",
-  "jei.thekerllos.construct_port": "Replaces any alloy blocks in an assembly array. The nine upper platforms are optional. Sneak and use with an empty hand to switch from input to output (gold tips). Mixed dust transfers 1000 mB/s per network.",
+  "jei.thekerllos.construct_port": "Replaces any alloy blocks and any 1st- or 2nd-layer stairs in an assembly array. The nine upper platforms are optional. Sneak and use with an empty hand to switch from input to output (gold tips). Mixed dust transfers 1000 mB/s per network.",
   "block.thekerllos.diorite_alloy_block": "Construct Alloy Block",
   "block.thekerllos.construct_alloy_bricks": "Construct Alloy Bricks",
   "block.thekerllos.construct_alloy_brick_stairs": "Construct Alloy Brick Stairs",

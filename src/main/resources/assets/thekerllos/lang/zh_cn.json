@@ -372,7 +372,7 @@
   "message.thekerllos.line_limit": "线路超过 128 段，请分网",
   "block.thekerllos.construct_port": "衍构接口",
   "block.thekerllos.redglow_mixed_dust": "萤红混合粉",
-  "jei.thekerllos.construct_port": "可替换装配阵中任意数量的衍构合金块。顶部九块平台可省略。默认输入，潜行空手右键切换方向，金色端点表示输出。接入萤红混合粉，整网每秒传输 1000 mB。",
+  "jei.thekerllos.construct_port": "可替换装配阵中任意数量的衍构合金块，以及第一、二层的任意楼梯。顶部九块平台可省略。默认输入，潜行空手右键切换方向，金色端点表示输出。接入萤红混合粉，整网每秒传输 1000 mB。",
   "block.thekerllos.diorite_alloy_block": "衍构合金块",
   "block.thekerllos.construct_alloy_bricks": "衍构合金砖",
   "block.thekerllos.construct_alloy_brick_stairs": "衍构合金砖楼梯",

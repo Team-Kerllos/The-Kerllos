@@ -35,25 +35,42 @@ public final class AssemblyGameTests {
                 .filter(p -> level.getBlockState(p).is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get()))
                 .findFirst().orElseThrow().immutable();
         var port = TheKerllos.CONSTRUCT_PORT.get().defaultBlockState();
-        int count = 0, roof = 0;
+        int alloyCount = 0, stairCount = 0, roof = 0;
+        BlockPos highStairPos = null;
+        BlockPos lowerStairPort = null;
         for (var part : ConstructAssemblyArray.parts()) {
             if (ConstructAssemblyArray.optional(part)) {
                 level.removeBlock(pos.offset(part.offset()),false);
                 roof++;
                 h.assertTrue(ConstructAssemblyArray.formed(level,pos),"顶盖应逐格可省");
             }
-            if (part.state().is(TheKerllos.DIORITE_ALLOY_BLOCK.get())) {
-                level.setBlockAndUpdate(pos.offset(part.offset()),port);
-                count++;
+            if (ConstructAssemblyArray.allowsPort(part)) {
+                var target = pos.offset(part.offset());
+                level.setBlockAndUpdate(target,port);
+                if (part.state().is(TheKerllos.DIORITE_ALLOY_BLOCK.get())) alloyCount++;
+                else {
+                    stairCount++;
+                    if (part.offset().getY() == -1 && level.isEmptyBlock(target.above()) && level.isEmptyBlock(target.above(2))) {
+                        lowerStairPort = target;
+                    }
+                }
+            } else if (highStairPos == null && part.state().is(TheKerllos.CONSTRUCT_ALLOY_BRICK_STAIRS.get())) {
+                highStairPos = pos.offset(part.offset());
             }
         }
-        h.assertTrue(count==52 && roof==9 && ConstructAssemblyArray.formed(level,pos),"允许全换接口并移除顶盖");
+        h.assertTrue(alloyCount==52 && stairCount==92 && roof==9 && ConstructAssemblyArray.formed(level,pos),
+                "允许全部合金块及第一、二层楼梯换接口并移除顶盖");
+        h.assertTrue(highStairPos != null && lowerStairPort != null, "应定位到高层楼梯与第二层可接线楼梯接口位");
+        var oldHighStair = level.getBlockState(highStairPos);
+        level.setBlockAndUpdate(highStairPos, port);
+        h.assertTrue(!ConstructAssemblyArray.formed(level, pos), "第三层及以上楼梯不得替换为接口");
+        level.setBlockAndUpdate(highStairPos, oldHighStair);
         var base = pos.east();
         var old = level.getBlockState(base);
         level.setBlockAndUpdate(base,port);
         h.assertTrue(!ConstructAssemblyArray.formed(level,pos),"底部装配平台仍为必需");
         level.setBlockAndUpdate(base,old);
-        var input = pos.offset(-3,-1,0);
+        var input = lowerStairPort;
         var wire = input.above();
         h.assertTrue(level.isEmptyBlock(wire) && level.isEmptyBlock(wire.above()),"测试接线位置应为空");
         level.setBlockAndUpdate(wire.above(),TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState());
@@ -63,18 +80,31 @@ public final class AssemblyGameTests {
                 io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.CONSTRUCT.source.get(),1000),
                 net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
         level.setBlockAndUpdate(wire,TheKerllos.REDGLOW_LINE.get().defaultBlockState());
+        var alloyPort = pos.offset(-3, -1, 0);
+        var alloyWire = alloyPort.above();
         h.runAfterDelay(8, () -> {
-            h.assertTrue(tank.amount()==600 && level.getBlockState(input).getValue(Port.LIT),"接口输入应亮起并均分八核");
+            h.assertTrue(tank.amount()==600 && level.getBlockState(input).getValue(Port.LIT),"楼梯位接口输入应亮起并均分八核");
             for (var part : ConstructAssemblyArray.parts()) if (part.state().is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get()))
                 h.assertTrue(((CoreEntity)level.getBlockEntity(pos.offset(part.offset()))).amount()==50,"八核均衡");
             level.setBlockAndUpdate(input,level.getBlockState(input).cycle(Port.OUTPUT));
             h.runAfterDelay(8, () -> {
-                h.assertTrue(tank.amount()==1000 && level.getBlockState(input).getValue(Port.LIT),"输出时发光并返还全部魔力");
+                h.assertTrue(tank.amount()==1000 && level.getBlockState(input).getValue(Port.LIT),"楼梯位接口输出时发光并返还全部魔力");
                 h.runAfterDelay(7, () -> {
                     h.assertTrue(!level.getBlockState(input).getValue(Port.LIT),"空闲必须熄灭");
-                    level.setBlockAndUpdate(wire.north(),TheKerllos.REDGLOW_LINE.get().defaultBlockState());
+                    level.removeBlock(wire, false);
+                    level.removeBlock(wire.above(), false);
+                    level.setBlockAndUpdate(alloyPort, port);
+                    level.setBlockAndUpdate(alloyPort.north(), port.cycle(Port.OUTPUT));
+                    level.setBlockAndUpdate(alloyWire.above(), TheKerllos.CONSTRUCTION_TANK.get().defaultBlockState());
+                    var tank2 = (io.github.andrewnovkerllos.thekerllos.block.ConstructionTankBlock.Tank)
+                            level.getBlockEntity(alloyWire.above());
+                    tank2.fill(new net.minecraftforge.fluids.FluidStack(
+                            io.github.andrewnovkerllos.thekerllos.fluid.ManaFluids.CONSTRUCT.source.get(), 1000),
+                            net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    level.setBlockAndUpdate(alloyWire, TheKerllos.REDGLOW_LINE.get().defaultBlockState());
+                    level.setBlockAndUpdate(alloyWire.north(), TheKerllos.REDGLOW_LINE.get().defaultBlockState());
                     h.runAfterDelay(24, () -> {
-                        h.assertTrue(tank.amount()==0,"同阵输入输出接在同一网时不得借储罐回流");
+                        h.assertTrue(tank2.amount()==0,"同阵输入输出接在同一网时不得借储罐回流");
                         h.succeed();
                     });
                 });

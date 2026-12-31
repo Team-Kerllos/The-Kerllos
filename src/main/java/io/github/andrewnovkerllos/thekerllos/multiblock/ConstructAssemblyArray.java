@@ -91,8 +91,16 @@ public final class ConstructAssemblyArray {
         return state;
     }
 
+    public static boolean allowsPort(Part part) {
+        if (part.state.is(TheKerllos.DIORITE_ALLOY_BLOCK.get())) {
+            return true;
+        }
+        int y = part.offset.getY();
+        return (y == -2 || y == -1) && part.state.is(TheKerllos.CONSTRUCT_ALLOY_BRICK_STAIRS.get());
+    }
+
     public static boolean matchesPart(Part part, BlockState current) {
-        if (part.state.is(TheKerllos.DIORITE_ALLOY_BLOCK.get()) && current.is(TheKerllos.CONSTRUCT_PORT.get())) {
+        if (allowsPort(part) && current.is(TheKerllos.CONSTRUCT_PORT.get())) {
             return true;
         }
         return current == part.state || normalize(current) == normalize(part.state);

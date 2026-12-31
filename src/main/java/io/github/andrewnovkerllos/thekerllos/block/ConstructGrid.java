@@ -120,12 +120,12 @@ public final class ConstructGrid {
     }
 
     private static class Layout {
-        static List<BlockPos> offsets(net.minecraft.world.level.block.Block block) {
-            return ConstructAssemblyArray.parts().stream().filter(p -> p.state().is(block))
-                    .map(ConstructAssemblyArray.Part::offset).toList();
-        }
-        static final List<BlockPos> ALLOY = offsets(TheKerllos.DIORITE_ALLOY_BLOCK.get());
-        static final List<BlockPos> CORES = offsets(TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get());
+        static final List<BlockPos> PORTS = ConstructAssemblyArray.parts().stream()
+                .filter(ConstructAssemblyArray::allowsPort)
+                .map(ConstructAssemblyArray.Part::offset).toList();
+        static final List<BlockPos> CORES = ConstructAssemblyArray.parts().stream()
+                .filter(p -> p.state().is(TheKerllos.CONSTRUCT_ASSEMBLY_CORE.get()))
+                .map(ConstructAssemblyArray.Part::offset).toList();
     }
 
     private static class Network {
@@ -141,7 +141,7 @@ public final class ConstructGrid {
             if (node.center == null || !l.hasChunkAt(node.center)
                     || !l.getBlockState(node.center).is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get())) {
                 node.center = null;
-                for (var offset : Layout.ALLOY) {
+                for (var offset : Layout.PORTS) {
                     var p = node.getBlockPos().subtract(offset);
                     if (l.hasChunkAt(p) && l.getBlockState(p).is(TheKerllos.CONSTRUCT_ASSEMBLY_TABLE.get())
                             && ConstructAssemblyArray.formed(l,p)) {
