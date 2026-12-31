@@ -71,6 +71,8 @@ manaRecoveryPercent = 0.0025
 
 改动后重启服务端生效。`/mana rules` 会直接打印当前生效的上下限。
 
+客户端另生成 `config/thekerllos-client.toml`（仅本地生效），提供魔力 HUD 相对默认位置的偏移（`hudXOffset`、`hudYOffset`）与头顶猪咪旋转开关（`headPigmeeSpin`，默认 `false`）。
+
 ## 玩家指令
 
 ```

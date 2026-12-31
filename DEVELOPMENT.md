@@ -4,6 +4,7 @@
 
 ## 版本
 
+- 模组版本: **0.1.0**（Beta）
 - Minecraft: **1.20.1**
 - Forge: **47.3.0**
 - Java: **JDK 17**
@@ -42,7 +43,7 @@ $env:JAVA_TOOL_OPTIONS = '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7890 -Dhtt
 
 ### 强制前置依赖（LDLib2 / Lodestone / Kotlin for Forge，仅本机步骤）
 
-`mods.toml` 已将 **LDLib2**（`ldlib2`，`[2.2,2.3)`）与 **Lodestone**（`lodestone`，`[1.20.1-1.6.4,)`）设为**强制前置**；`build.gradle` 通过 `fg.deobf` 引用它们，并在开发/GameTest 运行时加载 `kotlinforforge`（LDLib2 运行时依赖）。Modrinth/CurseForge 分发的生产 jar 为 SRG 命名，当前本机做法是把三个 jar 装进 `mavenLocal`。**新环境/CI 构建前必须安装一次**（jar 可从测试实例 `mods/` 目录取出）：
+`mods.toml` 已将 **Kotlin for Forge**（`kotlinforforge`，`[4.11.0,)`）、**LDLib2**（`ldlib2`，`[2.2,2.3)`）与 **Lodestone**（`lodestone`，`[1.20.1-1.6.4,1.20.1-1.7)`）设为**强制前置**；`build.gradle` 通过 `fg.deobf` 引用 LDLib2 与 Lodestone，并在开发/GameTest 运行时加载 `kotlinforforge`（Patchouli 仅作可选软联动，不作为依赖声明）。Modrinth/CurseForge 分发的生产 jar 为 SRG 命名，当前本机做法是把三个 jar 装进 `mavenLocal`。**新环境/CI 构建前必须安装一次**（jar 可从测试实例 `mods/` 目录取出）：
 
 ```powershell
 # 1. LDLib2 2.2.41
@@ -71,24 +72,30 @@ Linux/macOS 请自行配置 JDK 17，并使用 `./gradlew` 代替。
 
 ## 机制说明
 
-[原初徽章](docs/primal-badge.md)：一次性资质判定道具的重铸规则、失败爆炸与天赋状态。
-
-[富集系统](docs/enrichment-system.md)：富集池的储液容量、掉落物转化规则、富集黑名单与液面映射。
-
-[荧红悬浊液](docs/redglow-suspension.md)：材料流体的注册信息、桶与「水中粘液球 + 充能粉」转化来源。
-
-[第四态保密机制](docs/fourth-state.md)：第四态物品标签、玩家标记与指令、JEI 隐藏与悬浮窗乱码。
-
-[蚀刻系统](docs/etching-system.md)：三相/四相蚀刻台结构、双无色魔力槽、4×4 相连选路、能源接入与工程规范。
+- [当前生存发展流程](docs/survival-progression.md)：从开荒到三系仪式、衍构装配与魔导典的完整生存进度与当前缺口。
+- [原初徽章](docs/primal-badge.md)：一次性资质判定道具的重铸规则、失败爆炸与天赋状态。
+- [装备魔力消耗与上限系统](docs/equipment-mana.md)：玩家四系总上限、自然恢复、各武器耗魔与配置项。
+- [魔力守恒](docs/mana-conservation.md)：全链路工作台、熔炉、高炉、切石、富集池与仪式守恒规则。
+- [富集系统](docs/enrichment-system.md)：本源富集池储液、掉落物转化、各类催化反应与黑名单。
+- [荧红悬浊液](docs/redglow-suspension.md)：流体、本源镶晶炼药锅投水转化、连锁结晶与萤红混合粉。
+- [本源树与源质果](docs/source-tree.md)：1×1 / 2×2 树形参数、源质果再生、果汁、本源木套与防误枯萎。
+- [异构蜜脾](docs/isomeric-honeycomb.md)：自然蜂巢全局战利品修改器与首保规则。
+- [虚无机器与灵魂献祭](docs/void-machines.md)：虚无储罐、献祭台物理脉冲、3×2×3 献祭法阵与虚无沙。
+- [虚无与本源仪式阵](docs/void-ritual-array.md)：两套仪式阵结构门禁、LDLib2 界面、顶部特效与引力法杖自动搭阵。
+- [仪式合成](docs/ritual-crafting.md)：本源/虚无仪式全套配方、营火摄魂与高炉煅烧。
+- [衍构解离与储运](docs/dissociator.md)：双辊解离机、结晶融合、储罐/单元、萤红粉线与衍构接口自动储运。
+- [衍构装配阵](docs/construct-assembly.md)：15×13×15 装配阵结构、测试配方与粒子打印。
+- [蚀刻系统](docs/etching-system.md)：三相/四相蚀刻台、4×4 棋盘五档刻印、无序系列、聚魔水晶扩容与砂轮洗净。
+- [第四态保密机制](docs/fourth-state.md)：第四态物品标签、玩家标记、JEI 隐藏、悬浮窗乱码与魔导典双态封面。
+- [物品自定义悬浮窗](docs/item-tooltip.md)：逐字符流光数值、武器霓虹边框与 Modern UI 兼容实现。
 
 ## 回归测试
 
 ```powershell
-.\gradlew.bat build
-.\gradlew.bat runGameTestServer
+.\gradlew.bat build runGameTestServer --offline
 ```
 
-GameTest 使用独立的 `run-gametest/` 世界，覆盖冰弹碰撞销毁、取消蓄力、连射间隔、冻结持续时间、古植之心效果与催熟、领域包序列化。测试源码和结构资源不会进入发布 JAR；完整说明见 [物品能力回归测试](src/gametest/RUNNING.md)。客户端视觉与真实多人性能仍需使用 `runClient` 单独验证。
+GameTest 使用独立的 `run-gametest/` 世界，当前包含 **133 项**服务端行为与序列化回归测试，真实加载 LDLib2、Kotlin for Forge 与 Lodestone；测试源码和结构资源不会进入发布 JAR，完整说明见 [物品能力回归测试](src/gametest/RUNNING.md)。客户端视觉与真实多人性能仍需单独验收。
 
 ## 目录结构
 

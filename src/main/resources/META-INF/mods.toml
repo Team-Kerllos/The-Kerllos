@@ -1,12 +1,15 @@
 # Values are expanded from gradle.properties during processResources.
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
+# 原创代码与文档采用 MIT 许可；迁入自 Pigmee Craft 的普通猪咪部件沿用 LGPL-3.0，详见 META-INF/licenses/THIRD_PARTY_NOTICES.md。
 license="${mod_license}"
+issueTrackerURL="https://github.com/Team-Kerllos/The-Kerllos/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+displayURL="https://github.com/Team-Kerllos/The-Kerllos"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
@@ -33,7 +36,7 @@ versionRange="[5.14.0,6)"
 ordering="AFTER"
 side="BOTH"
 
-# Optional: JEI 魔力吸收 recipe page. The plugin class is only loaded by JEI.
+# Optional: JEI 配方与多方块 3D 预览页。插件类仅在 JEI 存在时加载。
 [[dependencies.${mod_id}]]
 modId="jei"
 mandatory=false
@@ -41,7 +44,7 @@ versionRange="[15.39.0,16)"
 ordering="AFTER"
 side="CLIENT"
 
-# Optional: Jade tooltip providers for blocks that hold an item.
+# Optional: Jade 方块信息提示适配。
 [[dependencies.${mod_id}]]
 modId="jade"
 mandatory=false
@@ -49,7 +52,15 @@ versionRange="[11,12)"
 ordering="AFTER"
 side="BOTH"
 
-# 必需依赖：LDLib2（虚无仪式台 GUI、多方块 JEI 3D 预览等核心界面与渲染依赖；运行时需同时安装 Kotlin for Forge）。
+# 必需依赖：Kotlin for Forge（LDLib2 运行时前置依赖，显式声明以避免漏装导致启动失败）。
+[[dependencies.${mod_id}]]
+modId="kotlinforforge"
+mandatory=true
+versionRange="[4.11.0,)"
+ordering="AFTER"
+side="BOTH"
+
+# 必需依赖：LDLib2（仪式台、蚀刻台、砂轮、解离机、装配台 GUI 与多方块 JEI 3D 预览核心前置）。
 [[dependencies.${mod_id}]]
 modId="ldlib2"
 mandatory=true
@@ -57,10 +68,12 @@ versionRange="[2.2,2.3)"
 ordering="AFTER"
 side="BOTH"
 
-# 必需依赖：Lodestone（Lodestar 渲染与特效前置库）。
+# 必需依赖：Lodestone（Lodestar 渲染与粒子特效前置库）。
 [[dependencies.${mod_id}]]
 modId="lodestone"
 mandatory=true
 versionRange="[1.20.1-1.6.4,1.20.1-1.7)"
 ordering="AFTER"
 side="BOTH"
+
+# 说明：Patchouli（帕秋莉手册）仅作纯可选软联动，不列入依赖声明；未安装不影响模组加载，安装后可右键翻阅《凯尔洛斯魔导典》。

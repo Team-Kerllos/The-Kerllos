@@ -33,14 +33,15 @@
 
 - **JEI 物品列表**：未标记玩家看不到标签内的物品；标记后立即恢复。
 - **配方页**：JEI 的配方内容不随物品列表移除，所以配方里仍会出现该物品；但它的悬浮窗名称会保留、简介会被替换为两行原版滚动乱码（`§k` 混淆效果）。
-- **任意悬浮窗**：未标记玩家在任何界面看向该物品，简介都会被乱码覆盖；标记后恢复正常。
+- **任意悬浮窗与边框**：未标记玩家在任何界面看向第四态物品，简介都会被乱码覆盖；普通物品若携带 `mana4`，未标记玩家不显示第四态数值行也不占武器流光边框周长；标记后恢复正常。
+- **HUD、蚀刻台与魔导典**：未标记玩家的魔力 HUD 不显示第四态读条与上限；四相蚀刻台光球、无色魔力槽与水晶光束对未标记玩家做脱敏隐藏；《凯尔洛斯魔导典》的封面与物品外观依据观察者的 `ClientFourthState.isKnown()` 在黑白微晶双态间动态切换。
 
 ## 实现位置
 
 | 职责 | 类 |
 | --- | --- |
 | 标记与物品标签 | `mana/FourthState` |
-| 服务端同步 | `network/FourthStateSyncService`、`FourthStateSyncPacket`（协议 4） |
+| 服务端同步 | `network/FourthStateSyncService`、`FourthStateSyncPacket`（当前网络协议 13） |
 | 客户端状态 | `client/ClientFourthState` |
 | 悬浮窗乱码 | `client/FourthStateTooltip` |
 | JEI 隐藏 | `compat/jei/FourthStateJeiPlugin`、`FourthStateJeiHider` |

@@ -1,30 +1,60 @@
-# 第三方声明
+# 第三方声明与许可边界
 
-仓库根目录的 [MIT 许可证](LICENSE) 仅覆盖本项目的原创内容，**不涵盖** Minecraft、Minecraft Forge、Gradle 或其他第三方拥有的代码、数据或素材。
+仓库根目录的 [MIT 许可证](LICENSE)（© 2026 AndrewNovKerllos）**仅覆盖本项目的原创代码、资源与文档**，不涵盖 Minecraft、Minecraft Forge、Gradle、以下第三方运行时依赖或上游迁入作品。分发 JAR 的 `META-INF/licenses/` 目录内随包附带本声明、本项目 MIT 许可原文及全部必需的上游许可文本。
 
-- **Minecraft Forge MDK**：随 MDK 分发的 Forge 许可证原文与致谢原文归档于 [third_party/forge/LICENSE.txt](third_party/forge/LICENSE.txt) 和 [third_party/forge/CREDITS.txt](third_party/forge/CREDITS.txt)。这些声明针对 Forge 及其包含的第三方内容；对 Forge 的普通依赖不会使模组的原创代码受 Forge LGPL 约束。
+## 一、许可证边界说明
+
+- **原创内容（MIT License）**：本模组除下文明确单列的第三方迁入部分外，其余代码、贴图、模型、配方与文档均以 MIT 许可发布。
+- **迁入部件（GNU LGPL-3.0）**：普通猪咪（`pigmee_fumo`）相关代码（`io.github.andrewnovkerllos.thekerllos.pigmee` 与 `client.pigmee`）及对应模型、贴图、战利品表沿用上游 **GNU LGPL-3.0**，并随 JAR 打包完整许可文本 `META-INF/licenses/pigmee-craft-LICENSE.txt`。
+- **外部独立前置（未修改、未打包、未分发）**：LDLib2（LGPL-3.0）、Kotlin for Forge（LGPL）与 Lodestone（GPLv3）均由玩家或整合包独立安装，本项目仅在运行时通过公开接口联动，不包含其任何源码或二进制文件；本项目原创代码在 MIT 许可下与上述 LGPL-3.0 / GPLv3 外部依赖兼容组合使用。
+
+## 二、构建基础与平台组件
+
+- **Minecraft Forge MDK**：随 MDK 分发的 Forge 许可证原文与致谢原文归档于 [third_party/forge/LICENSE.txt](third_party/forge/LICENSE.txt) 和 [third_party/forge/CREDITS.txt](third_party/forge/CREDITS.txt)。对 Forge 的普通依赖不会使模组原创代码受 Forge LGPL 约束。
 - **Gradle Wrapper**：`gradlew`、`gradlew.bat` 与 `gradle/wrapper/gradle-wrapper.jar` 来自 Gradle 发行版。Gradle 的许可信息见 <https://gradle.org/licensing/>；wrapper 脚本自带 Apache License 2.0 版权头。根目录的 MIT 许可不会改变 Gradle 的授权。
-- **Minecraft 与 Mojang 映射**：Minecraft 以构建/运行依赖的形式下载，本仓库不分发其内容。相关条款见 <https://www.minecraft.net/en-us/eula> 与 <https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md>。Forge MDK 声明中也说明了 MCP 数据的再分发限制；在未核对相应许可之前，请勿把 Forge/Minecraft/MCP 的源码或素材复制进模组发布物。
-- **古植之心领域法阵贴图**：`src/main/resources/assets/thekerllos/textures/effect/domain_sigil.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/sigil_octagram.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt)）。
-- **本源吸收粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/source_absorption_particle.png` 修改自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/glintstone_spark.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt)）。修改内容为按本源主题色 `#22E2A2` 重映射色阶（原图四档色 → `#117151` / `#22E2A2` / `#82F0CC` / `#EEFFF8`），alpha 保留。
-- **虚无吸收粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/void_absorption_particle.png` 修改自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/glintstone_spark.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt)）。修改内容为按虚无主题色 `#000080` 重映射色阶（原图四档色 → `#000080` / `#2430B2` / `#6C7EE0` / `#DAE2FF`），alpha 保留。
-- **荧红结晶粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/redglow_crystallization_particle.png` 沿用上述 `glintstone_spark.png` 的轮廓与透明度，四档颜色改为 `#831019` / `#DE262B` / `#FF5C4D` / `#FFE0C1`，沿用同一 MIT 许可。
-- **古植之心领域侧壁粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/domain_wall_particle.png` 修改自上述 `glintstone_spark.png`（MIT License，Copyright (c) 2026 shuimo0413），保留原始轮廓与透明度，四档色阶重映射为植翠绿 `#168024` / `#30DA48` / `#84F692` / `#ECFFEE`。
-- **虚无献祭法阵顶部旋涡粒子基准贴图**：`src/main/resources/assets/thekerllos/textures/particle/void_circle_spiral_particle.png` 修改自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/carian_spiral.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt)）。修改内容为提取原图相对亮度归一化为中性灰度基准贴图、保留原始 alpha 透明通道，由 Lodestone 粒子系统按虚无基准色 `#000080` 及其渐变光效在运行时动态着色。
-- **虚无仪式阵顶部法阵粒子基准贴图**：`src/main/resources/assets/thekerllos/textures/particle/void_ritual_array_sigil_particle.png` 修改自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/sigil_void.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt)）。修改内容为提取原图最大通道明度归一化为中性灰度基准贴图、保留原始 alpha 透明通道，由 Lodestone 粒子系统按虚无主题色 `#000080` 及其渐变光效在运行时动态着色。
-- **本源仪式阵顶部旋涡粒子基准贴图**：`src/main/resources/assets/thekerllos/textures/particle/source_ritual_array_vortex_particle.png` 修改自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library) 的 `images/sigil_spiral.png`，该库以 MIT License 发布（Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt)）。修改内容为提取原图最大通道明度归一化为中性灰度基准贴图、保留原始 alpha 透明通道，由渲染层与 Lodestone 粒子系统按本源主题色 `#22E2A2` 及其渐变光效在运行时动态着色。
-- **LDLib2**：本模组的**强制前置依赖**（`modId = "ldlib2"`，`[2.2,2.3)`），用于虚无仪式台 GUI 与多方块 JEI 3D 预览，来源 [weiliangyan/LDLib2-1.20.1-Forge](https://github.com/weiliangyan/LDLib2-1.20.1-Forge)，以 **LGPL-3.0** 发布。本项目不修改、不打包、不分发 LDLib2 的任何代码；玩家运行时需独立安装 LDLib2 与其依赖 Kotlin for Forge。仪式台的代码与 GUI 贴图（176×222 `demo_panel.png`）均为本项目原创。
-- **Lodestone（Lodestar）**：本模组的**强制前置依赖**（`modId = "lodestone"`，`[1.20.1-1.6.4,1.20.1-1.7)`），由 Lodestar 团队开发，以 **GPLv3** 发布。本项目仅在运行时声明前置并在开发期调用其公开 API，不修改、不打包、不分发 Lodestone 的任何代码；玩家运行时需独立安装 Lodestone。
-- **虚无仪式台模型**：`blockbench/虚无仪式台.bbmodel` 与对应 Java 模型以原版附魔台（Minecraft）的几何为底改造，六面贴图（含顶面五角星符文、深蓝桌布金边）为本项目自绘；该几何改造仅作占位演示，Minecraft 原版资源条款见上一条 Minecraft 条目。
+- **Minecraft 与 Mojang 映射**：Minecraft 以构建/运行依赖的形式下载，本仓库不分发其内容。相关条款见 <https://www.minecraft.net/en-us/eula> 与 <https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md>。请勿在未核对相应条款前将 Forge/Minecraft/MCP 源码或素材直接复制进模组发布物。
 
-未来引入的每一个第三方库、代码片段、音效、图片或贴图，请在分发前在此记录其来源与适用许可。
+## 三、外部运行时前置与可选联动
 
-- **湮灭持续与爆裂粒子**：`src/main/resources/assets/thekerllos/textures/particle/carian_spark.png` 取自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/main/images/carian_spark.png) 的 `images/carian_spark.png`。保留原图轮廓和透明度，重映射为虚无深靛蓝外缘与亮紫核心，运行时使用全亮度渲染。该库的 MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。
+### 强制前置依赖（`mods.toml` 中 `mandatory = true`）
 
-- **湮灭脚下旋涡**：`src/main/resources/assets/thekerllos/textures/particle/annihilation_ground.png` 修改自 [shuimo0413 的 nebula_cloud_core.png](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library/blob/bd21d7aa63315228aaf9cd5a436dafde455a0240/images/nebula_cloud_core.png)。保留原图透明通道和形状，按亮度映射为虚无色。MIT 许可原文见 [第三方许可证](third_party/iron-elden-ring-particle-library/LICENSE.txt)（Copyright (c) 2026 shuimo0413）。
+- **LDLib2（LowDragLib2）**：`modId = "ldlib2"`，要求 `[2.2, 2.3)`，作者 KilaBash，仓库 [Amotassic/LDLib2](https://github.com/Amotassic/LDLib2) / [weiliangyan/LDLib2-1.20.1-Forge](https://github.com/weiliangyan/LDLib2-1.20.1-Forge)，以 **LGPL-3.0** 发布。用于本源/虚无仪式台、蚀刻台、萤红结晶砂轮、衍构解离机、衍构装配台 GUI 与多方块 JEI 3D 预览。本项目不修改、不打包、不分发 LDLib2 的任何文件；所有面板贴图与界面逻辑均为本项目原创。
+- **Kotlin for Forge**：`modId = "kotlinforforge"`，要求 `[4.11.0, )`，作者 thedarkcolour，以 **LGPL** 发布。作为 LDLib2 的运行时前置，并在 `mods.toml` 中显式声明为必需依赖；本项目不打包、不分发其任何文件。
+- **Lodestone**：`modId = "lodestone"`，要求 `[1.20.1-1.6.4, 1.20.1-1.7)`，作者 Lodestar 团队，以 **GPLv3** 发布。用于多方块顶部法阵、献祭法阵旋涡、衍构装配阵光场等粒子与渲染特效。本项目仅声明外部前置并在运行时调用公开 API，不修改、不打包、不分发 Lodestone 的任何文件。
 
-- **普通猪咪（Pigmee Craft / AE2 Lightning Tech Reborn）**：
-  - 来源：源自从 **AE2 闪电科技（AE2 Lightning Tech / AE2-Lightning-Tech-Reborn，`b5b6f286`）** 独立拆分出的模组 **猪咪工艺（Pigmee Craft，v1.2.2，1.20.1 Forge）**，发布页 <https://www.curseforge.com/minecraft/mc-mods/pigmee-craft>，Issue Tracker <https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/issues>。
-  - 原作者署名：MOAKIEE、CystrySU、gjmhmm8、_leng、TedXenon、MHanHanBing（其中普通猪咪基础几何模型与原版贴图由 **TedXenon** 制作）。
-  - 迁入范围：普通猪咪（`pigmee_fumo`）的模型、贴图、方块状态、战利品表、文案及摆放、原地旋转、头盔槽穿戴和头顶旋转功能。相关代码位于 `io.github.andrewnovkerllos.thekerllos.pigmee` 和 `client.pigmee`。
-  - 许可条款：上述迁入与改编的素材及代码沿用上游 **GNU Lesser General Public License version 3（GNU LGPL 3.0）** 许可，不受本仓库根目录 MIT 许可覆盖；完整 LGPL-3.0 许可原文归档于 [third_party/pigmee-craft/LICENSE.txt](third_party/pigmee-craft/LICENSE.txt) 并随分发 JAR 打包至 `META-INF/licenses/pigmee-craft-LICENSE.txt`。
+### 可选联动（均不打包、不分发）
+
+- **Patchouli（帕秋莉手册）**：`modId = "patchouli"`，作者 Vazkii，以 **CC BY-NC-SA 3.0** 发布。**不作为模组依赖声明**，未安装不影响加载与游玩；安装后可右键打开游戏内《凯尔洛斯魔导典》（`thekerllos:kerllos_grimoire`），书页正文与双态封面贴图均为本项目原创。
+- **Just Enough Items（JEI）**：`modId = "jei"`，作者 mezz，以 **MIT License** 发布。可选联动，提供魔力吸收、本源魔力生产、荧红悬浊液/结晶、灵魂献祭、营火摄魂、仪式合成、衍构解离/融合/装配及四套多方块 3D 预览查询。
+- **Curios API**：`modId = "curios"`，作者 C4，以 **LGPL-3.0-or-later** 发布。纯数据包可选联动，注册凯尔洛斯饰品槽以穿戴本源魔力透镜。
+- **Jade**：`modId = "jade"`，作者 Snownee，以 **CC BY-NC-SA 4.0** 发布。可选联动，提供富集池、献祭台、基座、埋核虚无沙与衍构置物台的方块状态提示。
+
+## 四、仓库内引用的第三方素材与迁入代码
+
+### Iron-Elden-Ring-Particle-library（MIT License）
+
+以下粒子与法阵贴图取材或改编自 [shuimo0413/Iron-Elden-Ring-Particle-library](https://github.com/shuimo0413/Iron-Elden-Ring-Particle-library)（MIT License，Copyright (c) 2026 shuimo0413，许可原文归档于 [third_party/iron-elden-ring-particle-library/LICENSE.txt](third_party/iron-elden-ring-particle-library/LICENSE.txt) 并随 JAR 打包至 `META-INF/licenses/iron-elden-ring-particle-library-LICENSE.txt`）：
+
+- **古植之心领域法阵贴图**：`src/main/resources/assets/thekerllos/textures/effect/domain_sigil.png` 取自 `images/sigil_octagram.png`。
+- **本源吸收粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/source_absorption_particle.png` 修改自 `images/glintstone_spark.png`（按 `#22E2A2` 重映射色阶，保留 alpha）。
+- **虚无吸收粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/void_absorption_particle.png` 修改自 `images/glintstone_spark.png`（按 `#000080` 重映射色阶，保留 alpha）。
+- **荧红结晶粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/redglow_crystallization_particle.png` 沿用 `images/glintstone_spark.png` 轮廓与透明度，重映射为 `#831019` / `#DE262B` / `#FF5C4D` / `#FFE0C1`。
+- **古植之心领域侧壁粒子贴图**：`src/main/resources/assets/thekerllos/textures/particle/domain_wall_particle.png` 沿用 `images/glintstone_spark.png` 轮廓与透明度，重映射为植翠绿 `#168024` / `#30DA48` / `#84F692` / `#ECFFEE`。
+- **虚无献祭法阵顶部旋涡粒子基准贴图**：`src/main/resources/assets/thekerllos/textures/particle/void_circle_spiral_particle.png` 修改自 `images/carian_spiral.png`（提取相对亮度归一化为灰度基准贴图，运行时由 Lodestone 动态着色）。
+- **虚无仪式阵顶部法阵粒子基准贴图**：`src/main/resources/assets/thekerllos/textures/particle/void_ritual_array_sigil_particle.png` 修改自 `images/sigil_void.png`（归一化为灰度基准贴图，运行时按虚无色动态着色）。
+- **本源仪式阵顶部旋涡粒子基准贴图**：`src/main/resources/assets/thekerllos/textures/particle/source_ritual_array_vortex_particle.png` 修改自 `images/sigil_spiral.png`（归一化为灰度基准贴图，运行时按本源色动态着色）。
+- **湮灭持续与爆裂粒子**：`src/main/resources/assets/thekerllos/textures/particle/carian_spark.png` 修改自 `images/carian_spark.png`（保留轮廓与透明度，重映射为虚无深靛蓝外缘与亮紫核心）。
+- **湮灭脚下旋涡**：`src/main/resources/assets/thekerllos/textures/particle/annihilation_ground.png` 修改自 `images/nebula_cloud_core.png`（保留透明通道与形状，按亮度映射为虚无色）。
+
+### 普通猪咪（Pigmee Craft / AE2 Lightning Tech Reborn，GNU LGPL-3.0）
+
+- **来源**：源自从 **AE2 闪电科技（AE2 Lightning Tech / AE2-Lightning-Tech-Reborn，`b5b6f286`）** 独立拆分出的模组 **猪咪工艺（Pigmee Craft，v1.2.2，1.20.1 Forge）**，发布页 <https://www.curseforge.com/minecraft/mc-mods/pigmee-craft>，Issue Tracker <https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/issues>。
+- **原作者署名**：MOAKIEE、CystrySU、gjmhmm8、_leng、TedXenon、MHanHanBing（其中普通猪咪基础几何模型与原版贴图由 **TedXenon** 制作）。
+- **迁入范围**：普通猪咪（`pigmee_fumo`）的模型、贴图、方块状态、战利品表、文案及摆放、原地旋转、头盔槽穿戴和头顶旋转功能。相关代码位于 `io.github.andrewnovkerllos.thekerllos.pigmee` 和 `client.pigmee`。
+- **许可条款**：上述迁入与改编的素材及代码沿用上游 **GNU Lesser General Public License version 3（GNU LGPL 3.0）** 许可，不受本仓库根目录 MIT 许可覆盖；完整 LGPL-3.0 许可原文归档于 [third_party/pigmee-craft/LICENSE.txt](third_party/pigmee-craft/LICENSE.txt) 并随分发 JAR 打包至 `META-INF/licenses/pigmee-craft-LICENSE.txt`。
+
+### 其他模型来源说明
+
+- **虚无仪式台模型**：`blockbench/虚无仪式台.bbmodel` 与对应方块模型参考原版附魔台（Minecraft）的基础几何比例改造，六面贴图（含顶面五角星符文与深蓝金边桌布）均为本项目自绘；Minecraft 原版资源条款见上文 Minecraft 条目。
+
+未来引入的每一个第三方库、代码片段、音效、图片或贴图，均须在分发前在此记录其来源与适用许可。
