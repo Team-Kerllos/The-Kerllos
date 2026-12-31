@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="The Kerllos" width="100%" />
+</p>
+
 # The Kerllos
 
 ## 简介
