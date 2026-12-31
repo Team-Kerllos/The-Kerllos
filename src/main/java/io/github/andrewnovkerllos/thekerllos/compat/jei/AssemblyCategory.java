@@ -77,8 +77,6 @@ final class AssemblyCategory implements IRecipeCategory<AssemblyRecipe> {
             builder.addSlot(INPUT,coord(offset.getX()),coord(offset.getZ())).addItemStack(stack);
             for (int n=0; n<count; n++) ManaConservation.addItemMana(mana,stack);
         }
-        var staff = io.github.andrewnovkerllos.thekerllos.item.GravityStaffItem.constructionSample();
-        builder.addSlot(CATALYST, OUTPUT_X, 18).setStandardSlotBackground().addItemStack(staff);
         var sample = recipe.result(mana);
         builder.addSlot(OUTPUT,OUTPUT_X,OUTPUT_Y).setOutputSlotBackground()
                 .addItemStack(sample.isEmpty() ? new ItemStack(recipe.product,recipe.count) : sample);
