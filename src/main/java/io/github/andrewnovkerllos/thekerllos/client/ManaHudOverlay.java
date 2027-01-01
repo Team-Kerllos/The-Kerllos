@@ -4,6 +4,8 @@ package io.github.andrewnovkerllos.thekerllos.client;
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
 import io.github.andrewnovkerllos.thekerllos.TheKerllosConfig;
 import io.github.andrewnovkerllos.thekerllos.compat.CuriosCompat;
+import io.github.andrewnovkerllos.thekerllos.item.DayNightCycleItem;
+import io.github.andrewnovkerllos.thekerllos.item.TidalOathItem;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import io.github.andrewnovkerllos.thekerllos.mana.ManaAttribute;
@@ -86,6 +88,27 @@ public final class ManaHudOverlay {
                 graphics.drawCenteredString(game.font, net.minecraft.network.chat.Component.translatable(
                         "hud.thekerllos.usurper", (ticks + 19) / 20), width / 2, height - 85, 0xB8AEFF);
             }
+        });
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "weapon_layers", (gui, graphics, partial, width, height) -> {
+            var game = Minecraft.getInstance();
+            var player = game.player;
+            if (player == null || player.isSpectator() || game.options.hideGui) return;
+            var main = player.getMainHandItem();
+            var off = player.getOffhandItem();
+            var blade = main.getItem() instanceof DayNightCycleItem ? main : off;
+            var oath = main.getItem() instanceof TidalOathItem ? main : off;
+            int center = width / 2;
+            int y = height - 98;
+            boolean dual = blade.getItem() instanceof DayNightCycleItem;
+            boolean tide = oath.getItem() instanceof TidalOathItem;
+            if (dual) {
+                graphics.drawCenteredString(game.font, Integer.toString(DayNightCycleItem.sunLayers(blade)),
+                        center - (tide ? 20 : 10), y, 0xFFD357);
+                graphics.drawCenteredString(game.font, Integer.toString(DayNightCycleItem.moonLayers(blade)),
+                        center + (tide ? 0 : 10), y, 0xBCACFF);
+            }
+            if (tide) graphics.drawCenteredString(game.font, Integer.toString(TidalOathItem.layers(oath)),
+                    center + (dual ? 20 : 0), y, 0x4DE7FF);
         });
         LOGGER.info("Kerllos mana HUD overlay registered");
     }

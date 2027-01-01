@@ -71,8 +71,8 @@ public final class ReaperGameTests {
                 .mapToDouble(AttributeModifier::getAmount).sum();
         final double speedMod = mods.get(Attributes.ATTACK_SPEED).stream()
                 .mapToDouble(AttributeModifier::getAmount).sum();
-        helper.assertTrue(Math.abs((1.0D + damageMod) - 12.0D) < 1.0E-4D,
-                "收割者基础伤害必须为 12，实际 " + (1.0D + damageMod));
+        helper.assertTrue(Math.abs((1.0D + damageMod) - 25.0D) < 1.0E-4D,
+                "收割者基础伤害必须为 25，实际 " + (1.0D + damageMod));
         helper.assertTrue(Math.abs((4.0D + speedMod) - 1.2D) < 1.0E-4D,
                 "收割者攻速必须为 1.2，实际 " + (4.0D + speedMod));
         helper.assertTrue(ManaTooltipText.isManaFrameWeapon(reaper),
@@ -216,13 +216,13 @@ public final class ReaperGameTests {
             helper.assertTrue(!player.getCooldowns().isOnCooldown(TheKerllos.REAPER.get()),
                     "魔力不足时不得进入冷却");
 
-            // 3. 副手为空且虚无魔力充足：消耗 300 虚无、进入 30 秒冷却并生成掌魂漩涡。
+            // 3. 副手为空且虚无魔力充足：消耗 300 虚无、进入 20 秒冷却并生成掌魂漩涡。
             setVoidMana(player, 1000, 500);
             final var ok = reaper.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
             helper.assertTrue(ok.getResult().consumesAction(), "副手为空且魔力充足应成功释放掌魂漩涡");
             helper.assertTrue(ManaStorage.get(ManaStorage.peekPlayerTag(player), ManaAttribute.MANA2) == 200,
                     "掌魂漩涡应消耗 300 点虚无魔力");
-            helper.assertTrue(player.getCooldowns().isOnCooldown(TheKerllos.REAPER.get()),
+            helper.assertTrue(ReaperItem.COOLDOWN_TICKS == 400 && player.getCooldowns().isOnCooldown(TheKerllos.REAPER.get()),
                     "释放掌魂漩涡后必须进入冷却");
             final var spawned = helper.getLevel().getEntitiesOfClass(SoulVortexEntity.class,
                     player.getBoundingBox().inflate(4));

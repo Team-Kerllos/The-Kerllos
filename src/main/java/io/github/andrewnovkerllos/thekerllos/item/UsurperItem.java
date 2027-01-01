@@ -61,7 +61,7 @@ public final class UsurperItem extends Item {
             UsurperOrb orb = new UsurperOrb(player);
             CastStats.of(stack).launch(orb,false);
             if (!level.addFreshEntity(orb)) return InteractionResultHolder.fail(stack);
-            player.getCooldowns().addCooldown(this, 50);
+            player.getCooldowns().addCooldown(this, 25);
             level.playSound(null, player, SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.65F, 1.4F);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

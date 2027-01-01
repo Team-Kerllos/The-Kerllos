@@ -2,6 +2,10 @@
 package io.github.andrewnovkerllos.thekerllos.effect;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -39,6 +43,11 @@ public final class CrumbEffects {
     public static final RegistryObject<MobEffect> STUN =
             EFFECTS.register("stun", StunEffect::new);
 
+    public static final RegistryObject<MobEffect> DISSOLUTION =
+            EFFECTS.register("dissolution", () -> new MobEffect(MobEffectCategory.HARMFUL, 0x16C6BC) {});
+    private static final TagKey<DamageType> PHYSICAL = TagKey.create(Registries.DAMAGE_TYPE,
+            new ResourceLocation(TheKerllos.MODID, "physical"));
+
     private CrumbEffects() {
     }
 
@@ -56,6 +65,10 @@ public final class CrumbEffects {
         final LivingEntity target = event.getEntity();
         if (target.level().isClientSide || event.getAmount() <= 0.0F) {
             return;
+        }
+        var dissolution = target.getEffect(DISSOLUTION.get());
+        if (dissolution != null && event.getSource().is(PHYSICAL)) {
+            event.setAmount(event.getAmount() * (1F + 0.1F * (dissolution.getAmplifier() + 1)));
         }
         final MobEffectInstance fragile = target.getEffect(CRUMB_FRAGILE.get());
         if (fragile == null) {

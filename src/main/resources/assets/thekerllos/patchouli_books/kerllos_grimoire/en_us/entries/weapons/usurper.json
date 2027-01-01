@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "text": "右键发射魔力弹  ·  $(k:key.thekerllos.active_a) 权法压制$(br)魔力弹 · 冷却 2.5 秒，不消耗魔力。弹着点半径 2.5 格内造成 10 点魔法伤害。$(br)谋权篡位 · 命中施加虚无标记，再次命中提升一级，最高 Ⅳ 级，每次刷新至 12 秒。",
+      "text": "右键发射魔力弹  ·  $(k:key.thekerllos.active_a) 权法压制$(br)魔力弹 · 冷却 1.25 秒，不消耗魔力。弹着点半径 2.5 格内造成 10 点魔法伤害。$(br)谋权篡位 · 命中施加虚无标记，再次命中提升一级，最高 Ⅳ 级，每次刷新至 12 秒。",
       "item": "thekerllos:usurper"
     },
     {

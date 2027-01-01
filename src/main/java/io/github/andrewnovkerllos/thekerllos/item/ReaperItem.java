@@ -35,17 +35,17 @@ import java.util.function.Consumer;
 /**
  * 收割者：双手虚无锻钢长镰。
  *
- * <p>基础伤害 12（玩家基础 1 + 钻石等级 3 + 8）、攻速 1.2（4.0 - 2.8）。
+ * <p>基础伤害 25（玩家基础 1 + 钻石等级 3 + 21）、攻速 1.2（4.0 - 2.8）。
  * 手持时客户端隐藏副手物品并启用双手持镰姿势；主动技能「掌魂漩涡」要求主手施放且副手为空。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class ReaperItem extends SwordItem {
-    public static final int COOLDOWN_TICKS = 600;
+    public static final int COOLDOWN_TICKS = 400;
     public static final float SOUL_HARVEST_CHANCE = 0.10F;
 
     public ReaperItem() {
-        // 玩家基础伤害 1 + 钻石等级加成 3 + 8 = 12；基础攻速 4.0 - 2.8 = 1.2。
-        super(Tiers.DIAMOND, 8, -2.8F, new Properties());
+        // 玩家基础伤害 1 + 钻石等级加成 3 + 21 = 25；基础攻速 4.0 - 2.8 = 1.2。
+        super(Tiers.DIAMOND, 21, -2.8F, new Properties());
     }
 
     @Override

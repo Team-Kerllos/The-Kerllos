@@ -48,15 +48,14 @@ import java.util.UUID;
  * 05 · 昼夜轮生（双刃剑）：基础伤害 8，攻击速度 1.6。
  *
  * <p>被动「日养月息」：白昼近战额外造成随机 5%~30% 伤害并积累日辉；夜晚每次有效攻击吸收造成伤害的随机
- * 5%~30% 生命并积累月华；黎明与黄昏有 10% 概率同时触发双效。日辉与月华跨昼夜独立储存，每 5 次有效攻击
+ * 5%~30% 生命并积累月华；黎明与黄昏有 10% 概率同时触发双效。日辉与月华跨昼夜独立储存，每次有效攻击
  * 获得 1 层，各自最多储存 20 层。</p>
  *
- * <p>主动「日月同辉」：右键消耗 150 本源及日辉、月华各一层，进入不可刷新的 6 秒平衡状态：同时获得昼夜强化、
+ * <p>主动「日月同辉」：右键消耗 150 本源及已有属性各一层，进入不可刷新的 6 秒平衡状态：同时获得昼夜强化、
  * 15% 移动速度增益、本源魔力自然恢复速度提高 50%，且攻击交替释放射程 12 格的日辉与月华贯穿剑气，间隔至少 8 刻。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DayNightCycleItem extends SwordItem {
-    public static final int HITS_PER_LAYER = 5;
     public static final int MAX_LAYERS = 20;
     public static final int BALANCE_DURATION_TICKS = 120;
     public static final double BALANCE_SPEED_BONUS = 0.15d;
@@ -65,9 +64,9 @@ public final class DayNightCycleItem extends SwordItem {
     public static final float TWILIGHT_DUAL_CHANCE = 0.10F;
     public static final long SLASH_INTERVAL_TICKS = 8L;
 
-    private static final String TAG_SUN_HITS = "thekerllos:sun_hits";
+    private static final String TAG_CAST_SUN = "thekerllos:cast_sun";
     private static final String TAG_SUN_LAYERS = "thekerllos:sun_layers";
-    private static final String TAG_MOON_HITS = "thekerllos:moon_hits";
+    private static final String TAG_CAST_MOON = "thekerllos:cast_moon";
     private static final String TAG_MOON_LAYERS = "thekerllos:moon_layers";
     private static final String TAG_BALANCE_UNTIL = "thekerllos:day_night_balance_until";
     private static final String TAG_SLASH_PARITY = "thekerllos:day_night_slash_parity";
@@ -105,14 +104,6 @@ public final class DayNightCycleItem extends SwordItem {
         return stack.hasTag() ? Mth.clamp(stack.getTag().getInt(TAG_MOON_LAYERS), 0, MAX_LAYERS) : 0;
     }
 
-    public static int sunHits(ItemStack stack) {
-        return stack.hasTag() ? Mth.clamp(stack.getTag().getInt(TAG_SUN_HITS), 0, HITS_PER_LAYER - 1) : 0;
-    }
-
-    public static int moonHits(ItemStack stack) {
-        return stack.hasTag() ? Mth.clamp(stack.getTag().getInt(TAG_MOON_HITS), 0, HITS_PER_LAYER - 1) : 0;
-    }
-
     public static void setLayers(ItemStack stack, int sun, int moon) {
         CompoundTag tag = stack.getOrCreateTag();
         tag.putInt(TAG_SUN_LAYERS, Mth.clamp(sun, 0, MAX_LAYERS));
@@ -120,37 +111,11 @@ public final class DayNightCycleItem extends SwordItem {
     }
 
     public static void recordSunHit(ItemStack stack) {
-        int layers = sunLayers(stack);
-        if (layers >= MAX_LAYERS) {
-            if (stack.hasTag()) stack.getTag().putInt(TAG_SUN_HITS, 0);
-            return;
-        }
-        int hits = sunHits(stack) + 1;
-        CompoundTag tag = stack.getOrCreateTag();
-        if (hits >= HITS_PER_LAYER) {
-            layers = Math.min(MAX_LAYERS, layers + 1);
-            tag.putInt(TAG_SUN_LAYERS, layers);
-            tag.putInt(TAG_SUN_HITS, layers >= MAX_LAYERS ? 0 : hits - HITS_PER_LAYER);
-        } else {
-            tag.putInt(TAG_SUN_HITS, hits);
-        }
+        if (sunLayers(stack) < MAX_LAYERS) setLayers(stack, sunLayers(stack) + 1, moonLayers(stack));
     }
 
     public static void recordMoonHit(ItemStack stack) {
-        int layers = moonLayers(stack);
-        if (layers >= MAX_LAYERS) {
-            if (stack.hasTag()) stack.getTag().putInt(TAG_MOON_HITS, 0);
-            return;
-        }
-        int hits = moonHits(stack) + 1;
-        CompoundTag tag = stack.getOrCreateTag();
-        if (hits >= HITS_PER_LAYER) {
-            layers = Math.min(MAX_LAYERS, layers + 1);
-            tag.putInt(TAG_MOON_LAYERS, layers);
-            tag.putInt(TAG_MOON_HITS, layers >= MAX_LAYERS ? 0 : hits - HITS_PER_LAYER);
-        } else {
-            tag.putInt(TAG_MOON_HITS, hits);
-        }
+        if (moonLayers(stack) < MAX_LAYERS) setLayers(stack, sunLayers(stack), moonLayers(stack) + 1);
     }
 
     /** 按 24000 刻日周期判断白昼（[0, 12000) 为白昼，[12000, 24000) 为夜晚）。 */
@@ -182,6 +147,9 @@ public final class DayNightCycleItem extends SwordItem {
     public static void setBalanceUntil(Player player, long untilTick) {
         if (untilTick <= player.level().getGameTime()) {
             player.getPersistentData().remove(TAG_BALANCE_UNTIL);
+            player.getPersistentData().remove(TAG_CAST_SUN);
+            player.getPersistentData().remove(TAG_CAST_MOON);
+            player.getPersistentData().remove(TAG_SLASH_PARITY);
             player.getPersistentData().remove("thekerllos:balance_stats");
             if (!player.level().isClientSide) ManaRecovery.clearSourceHalfCarry(player);
         } else {
@@ -199,7 +167,7 @@ public final class DayNightCycleItem extends SwordItem {
         if (isBalanced(player)) return InteractionResultHolder.fail(stack);
         int sun = sunLayers(stack);
         int moon = moonLayers(stack);
-        if (sun < 1 || moon < 1) {
+        if (sun < 1 && moon < 1) {
             if (!level.isClientSide) EquipmentManaService.notifyFailure(player, "message.thekerllos.day_night_cycle.no_layers");
             return InteractionResultHolder.fail(stack);
         }
@@ -209,6 +177,10 @@ public final class DayNightCycleItem extends SwordItem {
                 return InteractionResultHolder.fail(stack);
             }
             setLayers(stack, sun - 1, moon - 1);
+            var data = player.getPersistentData();
+            data.putInt(TAG_CAST_SUN, sun);
+            data.putInt(TAG_CAST_MOON, moon);
+            data.remove(TAG_SLASH_PARITY);
             stats.saveBalance(player);
             setBalanceUntil(player, level.getGameTime() + stats.ticks("duration",BALANCE_DURATION_TICKS));
             level.playSound(null, player, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.35F);
@@ -234,10 +206,13 @@ public final class DayNightCycleItem extends SwordItem {
         if (last != null && now - last < SLASH_INTERVAL_TICKS) return false;
         LAST_SLASH_TICK.put(player.getUUID(), now);
 
-        boolean solar = !player.getPersistentData().getBoolean(TAG_SLASH_PARITY);
+        var data = player.getPersistentData();
+        int sun = data.getInt(TAG_CAST_SUN);
+        int moon = data.getInt(TAG_CAST_MOON);
+        boolean solar = moon == 0 || (sun > 0 && !data.getBoolean(TAG_SLASH_PARITY));
         player.getPersistentData().putBoolean(TAG_SLASH_PARITY, solar);
         float roll = solar ? -18.0F : 18.0F;
-        DayNightSlash slash = new DayNightSlash(player, roll, solar);
+        DayNightSlash slash = new DayNightSlash(player, roll, solar, solar ? sun : moon);
         CastStats.balance(player).attach(slash);
         if (!level.addFreshEntity(slash)) return false;
         level.playSound(null, player, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 1.25F);
@@ -338,9 +313,7 @@ public final class DayNightCycleItem extends SwordItem {
         syncSpeedModifier(player);
         if (!active) {
             if (player.getPersistentData().contains(TAG_BALANCE_UNTIL)) {
-                player.getPersistentData().remove(TAG_BALANCE_UNTIL);
-            player.getPersistentData().remove("thekerllos:balance_stats");
-                ManaRecovery.clearSourceHalfCarry(player);
+                setBalanceUntil(player, 0L);
             }
             return;
         }

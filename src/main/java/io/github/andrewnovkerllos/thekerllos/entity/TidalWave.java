@@ -4,6 +4,8 @@ package io.github.andrewnovkerllos.thekerllos.entity;
 import io.github.andrewnovkerllos.thekerllos.etching.CastStats;
 
 import io.github.andrewnovkerllos.thekerllos.TheKerllos;
+import io.github.andrewnovkerllos.thekerllos.effect.CrumbEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -35,7 +37,8 @@ public final class TidalWave extends Projectile {
     private final Set<Integer> hit = new HashSet<>();
     private Vec3 direction;
     private double baseY = Double.NaN;
-    private int damage;
+    private int layers;
+    public static final float VISUAL_SCALE = 1.75F;
     private boolean surfing;
 
     private static final EntityDataAccessor<Float> EXTENT = SynchedEntityData.defineId(TidalWave.class, EntityDataSerializers.FLOAT);
@@ -61,7 +64,7 @@ public final class TidalWave extends Projectile {
         direction = Vec3.directionFromRotation(0, getYRot());
         baseY = owner.getY();
         setPos(owner.position());
-        damage = 6 + 3 * layers;
+        this.layers = layers;
         surfing = owner.isInWaterOrBubble();
     }
 
@@ -83,7 +86,7 @@ public final class TidalWave extends Projectile {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(extent() + 1, 0, extent() + 1).expandTowards(0, MAX_HEIGHT, 0);
+        return getBoundingBox().inflate(extent() * VISUAL_SCALE + 1, 0, extent() * VISUAL_SCALE + 1).expandTowards(0, MAX_HEIGHT * VISUAL_SCALE, 0);
     }
 
     @Override
@@ -92,10 +95,11 @@ public final class TidalWave extends Projectile {
         if (level().isClientSide) {
             if (tickCount < LIFE) {
                 Vec3 forward = Vec3.directionFromRotation(0, getYRot());
-                for (int i = 0; i < 8; i++) {
-                    double side = (random.nextDouble() * 2 - 1) * extent();
+                for (int i = 0; i < 14; i++) {
+                    double offset = random.nextDouble() * 2 - 1;
+                    double side = offset * extent() * VISUAL_SCALE;
                     level().addParticle(ParticleTypes.SPLASH, getX() + side * forward.z,
-                            getY() + heightAt(tickCount) * (0.97 - 0.12 * side * side / Math.max(0.0001F, extent() * extent())), getZ() - side * forward.x,
+                            getY() + heightAt(tickCount) * VISUAL_SCALE * (0.97 - 0.12 * offset * offset), getZ() - side * forward.x,
                             forward.x * 0.1, 0.07, forward.z * 0.1);
                 }
             }
@@ -139,7 +143,10 @@ public final class TidalWave extends Projectile {
             if (!clear(front, center)) continue;
             if (target instanceof LivingEntity living) {
                 hit.add(target.getId());
-                if (living.hurt(damageSources().indirectMagic(this, caster), CastStats.from(this).skill(damage))) {
+                if (layers > 0) {
+                    living.addEffect(new MobEffectInstance(CrumbEffects.DISSOLUTION.get(), 200, layers - 1), caster);
+                }
+                if (living.hurt(damageSources().indirectMagic(this, caster), CastStats.from(this).skill(6 + 3 * layers))) {
                     living.knockback(1.35, -direction.x, -direction.z);
                     living.hurtMarked = true;
                 }

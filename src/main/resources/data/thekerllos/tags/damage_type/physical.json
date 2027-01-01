@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:player_attack",
+    "minecraft:mob_attack",
+    "minecraft:mob_attack_no_aggro",
+    "minecraft:arrow",
+    "minecraft:trident",
+    "minecraft:mob_projectile",
+    "minecraft:thrown",
+    "minecraft:sting",
+    "minecraft:thorns",
+    "minecraft:falling_block",
+    "minecraft:falling_anvil",
+    "minecraft:falling_stalactite",
+    "minecraft:stalagmite",
+    "minecraft:cactus",
+    "minecraft:sweet_berry_bush",
+    "minecraft:fly_into_wall",
+    "minecraft:cramming",
+    "minecraft:in_wall",
+    "#minecraft:is_fall",
+    "#minecraft:is_explosion",
+    "thekerllos:dissociator"
+  ]
+}

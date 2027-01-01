@@ -90,7 +90,7 @@ public final class DayNightCycleGameTests {
         FakePlayer player = newHolder(helper, "dn-passive");
         ItemStack weapon = player.getMainHandItem();
         try {
-            // 1. 白昼（6000）：额外 5%~30% 伤害 + 每 5 次攻击叠 1 层日辉，不回血
+            // 1. 白昼（6000）：额外 5%~30% 伤害 + 每次攻击叠 1 层日辉，不回血
             level.setDayTime(6000L);
             helper.assertTrue(DayNightCycleItem.isDay(level) && !DayNightCycleItem.isTwilight(level),
                     "6000 应判定为白昼非晨昏");
@@ -107,14 +107,14 @@ public final class DayNightCycleGameTests {
                 helper.assertTrue(dealt >= 8.0F * 1.049F && dealt <= 8.0F * 1.301F,
                         "白昼伤害应在 8.4..10.4 区间，实际 " + dealt);
             }
-            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.sunHits(weapon) == 0,
-                    "白昼 5 次有效攻击应获得 1 层日辉");
-            helper.assertTrue(DayNightCycleItem.moonLayers(weapon) == 0 && DayNightCycleItem.moonHits(weapon) == 0,
+            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 5,
+                    "白昼 5 次有效攻击应获得 5 层日辉");
+            helper.assertTrue(DayNightCycleItem.moonLayers(weapon) == 0,
                     "白昼不应积累月华");
             helper.assertTrue(Math.abs(player.getHealth() - 10.0F) < 1.0E-4F,
                     "白昼攻击不应触发夜晚吸血");
 
-            // 2. 夜晚（18000）：不加白昼伤，吸血造成伤害的 5%~30%，每 5 次叠 1 层月华，且保留日辉
+            // 2. 夜晚（18000）：不加白昼伤，吸血造成伤害的 5%~30%，每次叠 1 层月华，且保留日辉
             level.setDayTime(18000L);
             helper.assertTrue(!DayNightCycleItem.isDay(level) && !DayNightCycleItem.isTwilight(level),
                     "18000 应判定为夜晚非晨昏");
@@ -131,8 +131,8 @@ public final class DayNightCycleGameTests {
                 helper.assertTrue(healed >= 8.0F * 0.049F && healed <= 8.0F * 0.301F,
                         "夜晚吸血应在 0.4..2.4 区间，实际 " + healed);
             }
-            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
-                    "夜晚 5 次攻击后应拥有 1 层月华并跨昼夜保留 1 层日辉");
+            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 5 && DayNightCycleItem.moonLayers(weapon) == 5,
+                    "夜晚 5 次攻击后应拥有 5 层月华并跨昼夜保留 5 层日辉");
 
             // 3. 黎明与黄昏：验证 10% 概率双触发
             level.setDayTime(23500L);
@@ -151,7 +151,7 @@ public final class DayNightCycleGameTests {
             float dualDealt = beforeDual - dummy.getHealth();
             helper.assertTrue(dualDealt > 8.39F && player.getHealth() > 10.3F,
                     "黄昏命中 10% 双触发时应同时增伤与吸血");
-            helper.assertTrue(DayNightCycleItem.sunHits(weapon) == 1 && DayNightCycleItem.moonHits(weapon) == 1,
+            helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 6 && DayNightCycleItem.moonLayers(weapon) == 6,
                     "黄昏双触发应同时积累日辉与月华");
 
             // 4. 20 层上限验证
@@ -175,9 +175,9 @@ public final class DayNightCycleGameTests {
         double baseSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
 
         // 叠层不足时拒绝施放
-        DayNightCycleItem.setLayers(weapon, 1, 0);
+        DayNightCycleItem.setLayers(weapon, 0, 0);
         helper.assertTrue(weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL,
-                "缺少月华时应拒绝开启日月同辉");
+                "两种层数都为零时应拒绝开启日月同辉");
         helper.assertFalse(DayNightCycleItem.isBalanced(player), "失败后不应进入平衡状态");
 
         var mana = ManaStorage.playerTag(player);
@@ -214,7 +214,7 @@ public final class DayNightCycleGameTests {
         float dealt = 100.0F - target.getHealth();
         helper.assertTrue(dealt >= 8.0F * 1.049F && player.getHealth() > 10.3F,
                 "平衡期间攻击应同时触发增伤与吸血");
-        helper.assertTrue(DayNightCycleItem.sunHits(weapon) == 1 && DayNightCycleItem.moonHits(weapon) == 1,
+        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 2 && DayNightCycleItem.moonLayers(weapon) == 2,
                 "平衡期间攻击应同时积累日辉与月华");
 
         var weak = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(5.5, 2, 4.5));
@@ -303,6 +303,19 @@ public final class DayNightCycleGameTests {
         player.setXRot(0.0F);
         ItemStack weapon = player.getMainHandItem();
 
+        for (boolean solar : new boolean[]{true, false}) {
+            var single = newHolder(helper, solar ? "dn-sun" : "dn-moon");
+            var sword = single.getMainHandItem();
+            DayNightCycleItem.setLayers(sword, solar ? 1 : 0, solar ? 0 : 1);
+            helper.assertTrue(sword.use(level, single, HAND).getResult().consumesAction()
+                    && DayNightCycleItem.sunLayers(sword) + DayNightCycleItem.moonLayers(sword) == 0
+                    && DayNightCycleItem.tryLaunchSlash(single), "单属性最后一层应可发动");
+            var shots = level.getEntitiesOfClass(DayNightSlash.class, single.getBoundingBox().inflate(3));
+            helper.assertTrue(shots.size() == 1 && shots.get(0).isSolar() == solar, "应只发射已有属性");
+            shots.get(0).discard();
+            single.discard();
+        }
+
         // 非平衡状态下不应发射剑气
         helper.assertFalse(DayNightCycleItem.tryLaunchSlash(player), "未开启日月同辉时不应发射剑气");
 
@@ -356,10 +369,10 @@ public final class DayNightCycleGameTests {
             level.tickNonPassenger(slash);
         }
 
-        helper.assertTrue(Math.abs(mob1.getHealth() - 18.0F) < 0.01F
-                && Math.abs(mob2.getHealth() - 18.0F) < 0.01F
-                && Math.abs(mob3.getHealth() - 18.0F) < 0.01F,
-                "双色剑气应贯穿路径上全部三只生物并各造成一次 12 点伤害");
+        helper.assertTrue(Math.abs(mob1.getHealth() - 17.0F) < 0.01F
+                && Math.abs(mob2.getHealth() - 17.0F) < 0.01F
+                && Math.abs(mob3.getHealth() - 17.0F) < 0.01F,
+                "双色剑气应贯穿路径上全部三只生物并各造成一次 13 点伤害");
         helper.assertTrue(Math.abs(behindWall.getHealth() - 30.0F) < 0.01F,
                 "剑气遇石墙阻挡后应消散且不伤害墙后生物");
         helper.assertTrue(slash.isRemoved(), "撞墙后剑气实体应移除");

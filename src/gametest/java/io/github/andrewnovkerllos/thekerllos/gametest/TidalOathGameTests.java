@@ -206,14 +206,14 @@ public final class TidalOathGameTests {
         Holder player = new Holder(helper);
         double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         player.wet = true;
-        player.advance(199);
+        player.advance(79);
         player.wet = false;
         player.advance(250);
         player.weapon.getItem().hurtEnemy(player.weapon, helper.spawn(EntityType.PIG, 3, 2, 3), player);
         helper.assertTrue(TidalOathItem.layers(player.weapon) == 0, "离水与攻击不能叠层");
         player.wet = true;
         player.advance(1);
-        helper.assertTrue(TidalOathItem.layers(player.weapon) == 1, "累计 200 刻获得一层");
+        helper.assertTrue(TidalOathItem.layers(player.weapon) == 1, "累计 80 刻获得一层");
         player.advance(1050);
         helper.assertTrue(TidalOathItem.layers(player.weapon) == 5, "最多五层");
         helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed * 1.2) < 0.00001
@@ -227,7 +227,7 @@ public final class TidalOathGameTests {
     private static void checkUndertow(GameTestHelper helper) {
         Holder player = new Holder(helper);
         player.wet = true;
-        player.advance(1000);
+        player.advance(400);
         var target = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(6.5, 2, 5.5));
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60);
         target.setHealth(60);
@@ -247,6 +247,15 @@ public final class TidalOathGameTests {
             wave.tick();
         }
         helper.assertTrue(target.getHealth() == 39 && target.getDeltaMovement().z > 0, "满层造成一次 21 点伤害并击退");
+        var effect = target.getEffect(io.github.andrewnovkerllos.thekerllos.effect.CrumbEffects.DISSOLUTION.get());
+        helper.assertTrue(effect != null && effect.getAmplifier() == 4 && effect.getDuration() == 200,
+                "满潮应施加十秒溶解Ⅴ");
+        target.invulnerableTime = 0;
+        target.hurt(target.damageSources().mobAttack(target), 10);
+        helper.assertTrue(target.getHealth() == 24, "溶解Ⅴ应使其他来源物理伤害提高一半");
+        target.invulnerableTime = 0;
+        target.hurt(target.damageSources().magic(), 10);
+        helper.assertTrue(target.getHealth() == 14, "溶解不能放大魔法伤害");
         helper.assertTrue(snow.getDeltaMovement().z > 0, "反推迎面弹射物");
         helper.assertTrue(player.getDeltaMovement().z > 0.5, "在水中前冲");
         helper.assertTrue(helper.getBlockState(fire).isAir() && wave.isRemoved(), "应灭火且浪后移除实体");
@@ -379,8 +388,9 @@ public final class TidalOathGameTests {
         var level = player.level();
         player.weapon.use(level, player, HAND);
         helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 1
+                && player.getPersistentData().getLong("thekerllos:undertow_ready") == level.getGameTime() + 120
                 && !player.getCooldowns().isOnCooldown(player.weapon.getItem()), "满遮罩不能锁住投掷");
-        TidalOathItem.setCooldownEnd(player, level.getGameTime() + 150);
+        TidalOathItem.setCooldownEnd(player, level.getGameTime() + 60);
         helper.assertTrue(TidalOathItem.cooldownProgress(player, 0) == 0.5F
                 && TidalOathItem.cooldownProgress(player, 0.5F) < 0.5F, "逆流遮罩应按剩余时间连续下降");
         player.setShiftKeyDown(true);
@@ -432,7 +442,7 @@ public final class TidalOathGameTests {
         helper.assertTrue(!stack.hasFoil() && !stack.isEnchanted() && EnchantmentHelper.getLoyalty(stack) == 3,
                 "应自带不显示的忠诚 III");
         player.wet = true;
-        player.advance(420);
+        player.advance(180);
         player.setShiftKeyDown(true);
         stack.use(player.level(), player, HAND);
         helper.assertTrue(player.isUsingItem(), "潜行右键应蓄力");

@@ -39,8 +39,10 @@ import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class TidalOathItem extends TridentItem {
-    private static final String TICKS = "thekerllos:tide_ticks";
-    private static final int COOLDOWN_TICKS = 300;
+    private static final String TICKS = "thekerllos:tide_progress";
+    private static final int COOLDOWN_TICKS = 120;
+    private static final int LAYER_TICKS = 80;
+    private static final String LEGACY_TICKS = "thekerllos:tide_ticks";
     private static final String READY = "thekerllos:undertow_ready";
     private static final UUID SPEED = UUID.fromString("b00e2e58-2248-4d77-997a-a7f34607ac13");
     private static final UUID RESIST = UUID.fromString("02b9087d-3179-4c18-b42c-d2d32dfcda6b");
@@ -94,11 +96,21 @@ public final class TidalOathItem extends TridentItem {
     }
 
     private static int ticks(ItemStack stack) {
-        return stack.hasTag() ? Math.max(0, Math.min(1000, stack.getTag().getInt(TICKS))) : 0;
+        var tag = stack.getTag();
+        if (tag == null) return 0;
+        // 旧版每层 200 刻，按比例保留层数与零头。
+        if (!tag.contains(TICKS)) return Math.min(1000, Math.max(0, tag.getInt(LEGACY_TICKS))) * LAYER_TICKS / 200;
+        return Math.min(5 * LAYER_TICKS, Math.max(0, tag.getInt(TICKS)));
+    }
+
+    private static void setTicks(ItemStack stack, int ticks) {
+        var tag = stack.getOrCreateTag();
+        tag.remove(LEGACY_TICKS);
+        tag.putInt(TICKS, ticks);
     }
 
     public static int layers(ItemStack stack) {
-        return ticks(stack) / 200;
+        return ticks(stack) / LAYER_TICKS;
     }
 
     @SubscribeEvent
@@ -110,10 +122,10 @@ public final class TidalOathItem extends TridentItem {
         int count = 0;
         if (held.getItem() instanceof TidalOathItem && player.isAlive() && !player.isSpectator()) {
             int time = ticks(held);
-            if (time < 1000 && player.isInWaterRainOrBubble()) {
-                held.getOrCreateTag().putInt(TICKS, ++time);
+            if (time < 5 * LAYER_TICKS && player.isInWaterRainOrBubble()) {
+                setTicks(held, ++time);
             }
-            count = time / 200;
+            count = time / LAYER_TICKS;
         }
         update(player.getAttribute(Attributes.MOVEMENT_SPEED), SPEED, count * 0.04, AttributeModifier.Operation.MULTIPLY_TOTAL);
         update(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), RESIST, count * 0.05, AttributeModifier.Operation.ADDITION);
@@ -150,7 +162,7 @@ public final class TidalOathItem extends TridentItem {
             }
             int duration = stats.ticks("cd", COOLDOWN_TICKS);
             setCooldownEnd(player, now + duration, duration);
-            if (layers(stack) > 0) stack.getOrCreateTag().putInt(TICKS, ticks(stack) % 200);
+            if (layers(stack) > 0) setTicks(stack, ticks(stack) % LAYER_TICKS);
             level.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 1F, 1F);
             if (player instanceof ServerPlayer server) DomainNetwork.flashWeapon(server, 0x22E2A2);
         }

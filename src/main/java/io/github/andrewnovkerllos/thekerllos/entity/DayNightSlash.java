@@ -64,7 +64,13 @@ public final class DayNightSlash extends Projectile {
         this(owner, rollDegrees, rollDegrees <= 0.0F);
     }
 
+    private int castLayers;
+
     public DayNightSlash(Player owner, float rollDegrees, boolean solar) {
+        this(owner, rollDegrees, solar, 0);
+    }
+
+    public DayNightSlash(Player owner, float rollDegrees, boolean solar, int layers) {
         this(TheKerllos.DAY_NIGHT_SLASH.get(), owner.level());
         setOwner(owner);
         float yaw = owner.getYRot();
@@ -74,6 +80,7 @@ public final class DayNightSlash extends Projectile {
         entityData.set(DATA_YAW, yaw);
         entityData.set(DATA_PITCH, pitch);
         entityData.set(DATA_ROLL, rollDegrees);
+        castLayers = layers;
         entityData.set(DATA_SOLAR, solar);
         direction = Vec3.directionFromRotation(pitch, yaw).normalize();
         // 从眼位起算全程，首段也参与方块碰撞，不跳过贴身玻璃板。
@@ -199,7 +206,7 @@ public final class DayNightSlash extends Projectile {
 
             hitIds.add(candidate.getId());
             LivingEntity living = (LivingEntity) candidate;
-            if (living.hurt(damageSources().indirectMagic(this, caster), CastStats.from(this).skill(DAMAGE))) {
+            if (living.hurt(damageSources().indirectMagic(this, caster), CastStats.from(this).skill(DAMAGE + castLayers))) {
                 living.knockback(0.35d, -forward.x, -forward.z);
                 living.hurtMarked = true;
             }
