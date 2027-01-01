@@ -265,7 +265,7 @@ public final class TidalOathGameTests {
         Holder player = new Holder(helper);
         TidalWave wave = new TidalWave(player, 0);
         wave.tickCount = 8;
-        var pos = player.position().add(0, 8, 2);
+        var pos = player.position().add(0, 13.25, 2);
         var diving = new Snowball(player.level(), pos.x, pos.y, pos.z);
         var above = new Snowball(player.level(), pos.x + 1, pos.y, pos.z);
         diving.setDeltaMovement(0, -2, -2);
@@ -342,19 +342,22 @@ public final class TidalOathGameTests {
             wave.tick();
         }
         helper.assertTrue(wave.position().distanceTo(start.add(3, 0, 0)) < 0.001
-                && TidalWave.heightAt(6) == 7, "仰视不抬高浪底，浪峰应升至七格");
+                && wave.extent() == 8.75F && TidalWave.heightAt(6) == 12.25F, "仰视不抬高浪底，浪峰应升至 12.25 格");
         player.setYRot(90);
         player.setXRot(80);
         player.setPos(start.add(0, 2, 0));
-        var edge = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8.0, 8.5, 7.3));
-        var outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8.0, 2, 8.3));
-        var above = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8.0, 9.2, 2.5));
+        var edge = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8.0, 14.1, 11.1));
+        var outside = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8.0, 2, 11.9));
+        var above = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8.0, 14.4, 2.5));
         wave.tickCount++;
         wave.tick();
         helper.assertTrue(wave.position().distanceTo(start.add(3.5, 0, 0)) < 0.001 && wave.getYRot() == -90,
                 "转身后浪头仍应按释放时的方向和高度直线推进");
         helper.assertTrue(edge.getHealth() == 4 && outside.getHealth() == 10 && above.getHealth() == 10,
-                "转身后原方向上的浪面仍应宽十格、高七格");
+                "转身后原方向上的浪面仍应宽 17.5 格、高 12.25 格");
+        edge.discard();
+        outside.discard();
+        above.discard();
         wave.discard();
     }
 

@@ -29,8 +29,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class TidalWave extends Projectile {
-    public static final float HALF_WIDTH = 5F;
-    private static final float MAX_HEIGHT = 7F;
+    public static final float HALF_WIDTH = 8.75F;
+    private static final float MAX_HEIGHT = 12.25F;
     private static final double STEP = 0.5;
     private static final double HALF_DEPTH = 0.55;
     private static final int LIFE = 24;
@@ -38,7 +38,6 @@ public final class TidalWave extends Projectile {
     private Vec3 direction;
     private double baseY = Double.NaN;
     private int layers;
-    public static final float VISUAL_SCALE = 1.75F;
     private boolean surfing;
 
     private static final EntityDataAccessor<Float> EXTENT = SynchedEntityData.defineId(TidalWave.class, EntityDataSerializers.FLOAT);
@@ -86,7 +85,7 @@ public final class TidalWave extends Projectile {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(extent() * VISUAL_SCALE + 1, 0, extent() * VISUAL_SCALE + 1).expandTowards(0, MAX_HEIGHT * VISUAL_SCALE, 0);
+        return getBoundingBox().inflate(extent() + 1, 0, extent() + 1).expandTowards(0, MAX_HEIGHT, 0);
     }
 
     @Override
@@ -97,9 +96,9 @@ public final class TidalWave extends Projectile {
                 Vec3 forward = Vec3.directionFromRotation(0, getYRot());
                 for (int i = 0; i < 14; i++) {
                     double offset = random.nextDouble() * 2 - 1;
-                    double side = offset * extent() * VISUAL_SCALE;
+                    double side = offset * extent();
                     level().addParticle(ParticleTypes.SPLASH, getX() + side * forward.z,
-                            getY() + heightAt(tickCount) * VISUAL_SCALE * (0.97 - 0.12 * offset * offset), getZ() - side * forward.x,
+                            getY() + heightAt(tickCount) * (0.97 - 0.12 * offset * offset), getZ() - side * forward.x,
                             forward.x * 0.1, 0.07, forward.z * 0.1);
                 }
             }
