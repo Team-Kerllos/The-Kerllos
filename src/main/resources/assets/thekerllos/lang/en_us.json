@@ -123,7 +123,7 @@
   "tooltip.thekerllos.day_night_cycle.passive_day": "Cycle of Light · Day attacks deal +5%–30% bonus damage and build Solar.",
   "tooltip.thekerllos.day_night_cycle.passive_night": "Night hits leech 5%–30% of damage, including overkill, and build Lunar.",
   "tooltip.thekerllos.day_night_cycle.passive_stack": "10% chance at dawn/dusk for both; each hit grants 1 stack (max 20 each, persisted across days).",
-  "tooltip.thekerllos.day_night_cycle.active": "Solar-Lunar Confluence · Right-click to spend 1 stack of each available type for 6s of Balance. Cannot refresh while active.",
+  "tooltip.thekerllos.day_night_cycle.active": "Solar-Lunar Confluence · Spend all Solar and Lunar stacks (at least one of either) for 6s of Balance. Recasting refreshes Balance. Cooldown: 5s.",
   "tooltip.thekerllos.day_night_cycle.slash": "Piercing slashes alternate if both types were present. Damage: 12 + matching stacks before casting. Range: 12 blocks. Interval: 0.4s.",
   "tooltip.thekerllos.mana_free": "Mana Cost: Free",
   "tooltip.thekerllos.day_night_cycle.active_bonus": "Grants both day & night effects, +15% speed, and +50% Source mana recovery.",

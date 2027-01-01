@@ -51,12 +51,13 @@ import java.util.UUID;
  * 5%~30% 生命并积累月华；黎明与黄昏有 10% 概率同时触发双效。日辉与月华跨昼夜独立储存，每次有效攻击
  * 获得 1 层，各自最多储存 20 层。</p>
  *
- * <p>主动「日月同辉」：右键消耗 150 本源及已有属性各一层，进入不可刷新的 6 秒平衡状态：同时获得昼夜强化、
+ * <p>主动「日月同辉」：右键消耗 150 本源及全部日辉与月华，基础冷却 5 秒，进入或刷新 6 秒平衡状态：同时获得昼夜强化、
  * 15% 移动速度增益、本源魔力自然恢复速度提高 50%，且攻击交替释放射程 12 格的日辉与月华贯穿剑气，间隔至少 8 刻。</p>
  */
 @Mod.EventBusSubscriber(modid = TheKerllos.MODID)
 public final class DayNightCycleItem extends SwordItem {
     public static final int MAX_LAYERS = 20;
+    public static final int COOLDOWN_TICKS = 100;
     public static final int BALANCE_DURATION_TICKS = 120;
     public static final double BALANCE_SPEED_BONUS = 0.15d;
     public static final float MIN_RATIO = 0.05F;
@@ -164,7 +165,7 @@ public final class DayNightCycleItem extends SwordItem {
         if (!player.isAlive() || player.isSpectator()) {
             return InteractionResultHolder.fail(stack);
         }
-        if (isBalanced(player)) return InteractionResultHolder.fail(stack);
+        if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         int sun = sunLayers(stack);
         int moon = moonLayers(stack);
         if (sun < 1 && moon < 1) {
@@ -176,7 +177,8 @@ public final class DayNightCycleItem extends SwordItem {
             if (!EquipmentManaService.tryConsume(player, stack, EquipmentManaRegistry.DAY_NIGHT_CYCLE)) {
                 return InteractionResultHolder.fail(stack);
             }
-            setLayers(stack, sun - 1, moon - 1);
+            setLayers(stack, 0, 0);
+            player.getCooldowns().addCooldown(this, stats.ticks("cd", COOLDOWN_TICKS));
             var data = player.getPersistentData();
             data.putInt(TAG_CAST_SUN, sun);
             data.putInt(TAG_CAST_MOON, moon);

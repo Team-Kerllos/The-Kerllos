@@ -190,20 +190,14 @@ public final class DayNightCycleGameTests {
         ManaStorage.set(mana, ManaAttribute.MANA1, 300);
         helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction(),
                 "拥有日辉与月华各 1 层以上应能开启日月同辉");
-        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
-                "应各自消耗 1 层日辉与月华");
+        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 0 && DayNightCycleItem.moonLayers(weapon) == 0
+                && ManaStorage.get(mana, ManaAttribute.MANA1) == 150,
+                "应消耗全部日辉与月华及 150 本源");
         helper.assertTrue(DayNightCycleItem.isBalanced(player)
                 && DayNightCycleItem.balanceRemainingTicks(player) == 120L,
                 "应立即进入 120 刻（6 秒）平衡状态");
         helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - baseSpeed * 1.15d) < 1.0E-5d,
                 "平衡状态移速应提高 15%");
-
-        long until = DayNightCycleItem.balanceUntil(player);
-        helper.assertTrue(ManaStorage.get(mana, ManaAttribute.MANA1) == 150
-                && weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL
-                && DayNightCycleItem.balanceUntil(player) == until && ManaStorage.get(mana, ManaAttribute.MANA1) == 150
-                && DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
-                "平衡期间不可重启、续时或重复扣费");
 
         // 平衡期间攻击必同时触发白昼增伤 + 夜晚吸血 + 双计数
         var target = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 4.5));
@@ -214,7 +208,7 @@ public final class DayNightCycleGameTests {
         float dealt = 100.0F - target.getHealth();
         helper.assertTrue(dealt >= 8.0F * 1.049F && player.getHealth() > 10.3F,
                 "平衡期间攻击应同时触发增伤与吸血");
-        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 2 && DayNightCycleItem.moonLayers(weapon) == 2,
+        helper.assertTrue(DayNightCycleItem.sunLayers(weapon) == 1 && DayNightCycleItem.moonLayers(weapon) == 1,
                 "平衡期间攻击应同时积累日辉与月华");
 
         var weak = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(5.5, 2, 4.5));
@@ -245,6 +239,22 @@ public final class DayNightCycleGameTests {
         helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA1) == 3,
                 "低恢复基数下两次恢复应共得 3 点（精确 +50%），实际 " + ManaStorage.get(cur, ManaAttribute.MANA1));
 
+        ManaStorage.set(cur, ManaAttribute.MANA1, 150);
+        DayNightCycleItem.setBalanceUntil(player, player.level().getGameTime() + 20);
+        for (int tick = 0; tick < 99; tick++) player.getCooldowns().tick();
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult() == InteractionResult.FAIL
+                && DayNightCycleItem.balanceRemainingTicks(player) == 20
+                && ManaStorage.get(cur, ManaAttribute.MANA1) == 150
+                && DayNightCycleItem.sunLayers(weapon) == 2 && DayNightCycleItem.moonLayers(weapon) == 2,
+                "第 99 刻仍在冷却，不扣层、不扣魔、不刷新平衡");
+        player.getCooldowns().tick();
+        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction()
+                && ManaStorage.get(cur, ManaAttribute.MANA1) == 0
+                && DayNightCycleItem.sunLayers(weapon) == 0 && DayNightCycleItem.moonLayers(weapon) == 0
+                && DayNightCycleItem.balanceRemainingTicks(player) == 120
+                && player.getCooldowns().isOnCooldown(weapon.getItem()),
+                "第 100 刻可耗尽新层数并刷新平衡至 6 秒，重新进入冷却");
+
         // 平衡结束后，移速与本源恢复立即回归常态
         DayNightCycleItem.setBalanceUntil(player, player.level().getGameTime());
         DayNightCycleItem.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
@@ -257,9 +267,6 @@ public final class DayNightCycleGameTests {
         helper.assertTrue(ManaStorage.get(cur, ManaAttribute.MANA1) == 6,
                 "平衡结束后本源恢复应回归基础值 6");
 
-        ManaStorage.set(cur, ManaAttribute.MANA1, 150);
-        helper.assertTrue(weapon.use(player.level(), player, HAND).getResult().consumesAction()
-                && ManaStorage.get(cur, ManaAttribute.MANA1) == 0, "平衡结束后可立即消耗 150 本源再次启动");
         target.discard();
         weak.discard();
         player.discard();
@@ -319,7 +326,7 @@ public final class DayNightCycleGameTests {
         // 非平衡状态下不应发射剑气
         helper.assertFalse(DayNightCycleItem.tryLaunchSlash(player), "未开启日月同辉时不应发射剑气");
 
-        DayNightCycleItem.setLayers(weapon, 1, 1);
+        DayNightCycleItem.setLayers(weapon, 7, 3);
         weapon.use(level, player, HAND);
 
         var mob1 = helper.spawnWithNoFreeWill(EntityType.COW, new Vec3(4.5, 2.0, 2.8));
@@ -369,10 +376,10 @@ public final class DayNightCycleGameTests {
             level.tickNonPassenger(slash);
         }
 
-        helper.assertTrue(Math.abs(mob1.getHealth() - 17.0F) < 0.01F
-                && Math.abs(mob2.getHealth() - 17.0F) < 0.01F
-                && Math.abs(mob3.getHealth() - 17.0F) < 0.01F,
-                "双色剑气应贯穿路径上全部三只生物并各造成一次 13 点伤害");
+        helper.assertTrue(Math.abs(mob1.getHealth() - 11.0F) < 0.01F
+                && Math.abs(mob2.getHealth() - 11.0F) < 0.01F
+                && Math.abs(mob3.getHealth() - 11.0F) < 0.01F,
+                "双色剑气应贯穿路径上全部三只生物并按施放前七层日辉各造成一次 19 点伤害");
         helper.assertTrue(Math.abs(behindWall.getHealth() - 30.0F) < 0.01F,
                 "剑气遇石墙阻挡后应消散且不伤害墙后生物");
         helper.assertTrue(slash.isRemoved(), "撞墙后剑气实体应移除");
