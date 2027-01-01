@@ -53,6 +53,10 @@
 - **迁入范围**：普通猪咪（`pigmee_fumo`）的模型、贴图、方块状态、战利品表、文案及摆放、原地旋转、头盔槽穿戴和头顶旋转功能。相关代码位于 `io.github.andrewnovkerllos.thekerllos.pigmee` 和 `client.pigmee`。
 - **许可条款**：上述迁入与改编的素材及代码沿用上游 **GNU Lesser General Public License version 3（GNU LGPL 3.0）** 许可，不受本仓库根目录 MIT 许可覆盖；完整 LGPL-3.0 许可原文归档于 [third_party/pigmee-craft/LICENSE.txt](third_party/pigmee-craft/LICENSE.txt) 并随分发 JAR 打包至 `META-INF/licenses/pigmee-craft-LICENSE.txt`。
 
+- **修改记录**：凯尔洛斯开发组于 2026-12-30 迁入并适配猪咪的注册、渲染与交互，2026-12-31 精简为普通猪咪。2027-01-01 补充许可文本、分发声明与重建说明。上述改编部分按 LGPL-3.0-only 分发。[上游美术授权说明](https://github.com/AE2-Lightning-Tech-Reborn/Pigmee-Craft/blob/alpha/THIRD_PARTY_NOTICES.md)。
+- **随附文本**：GNU GPL 第 3 版见 `third_party/pigmee-craft/GPL-3.0.txt`，包内为 `META-INF/licenses/GPL-3.0.txt`。两份许可同时适用的具体范围见上文，用户可修改猪咪、重新组合构建并为调试修改进行逆向工程。
+- **对应源码**：从[发行页](https://github.com/Team-Kerllos/The-Kerllos/releases/tag/v0.1.0-beta)免费下载 `thekerllos-0.1.0-source.zip`。重建步骤见源码 `docs/pigmee-rebuild.md` 或包内 `META-INF/licenses/pigmee-rebuild.md`。
+
 ### 其他模型来源说明
 
 - **虚无仪式台模型**：`blockbench/虚无仪式台.bbmodel` 与对应方块模型参考原版附魔台（Minecraft）的基础几何比例改造，六面贴图（含顶面五角星符文与深蓝金边桌布）均为本项目自绘；Minecraft 原版资源条款见上文 Minecraft 条目。

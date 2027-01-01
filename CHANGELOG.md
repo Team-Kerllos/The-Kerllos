@@ -4,6 +4,14 @@
 
 ---
 
+## 2027-01-01 · Beta 0.1.0 许可修订
+
+保留普通猪咪，补齐 GNU GPLv3 全文、修改记录和重建说明。原创部分采用 MIT，普通猪咪沿用 LGPL-3.0-only。同步纳入主分支已有的模组标志与简介调整，游戏逻辑未变。
+
+- 修订版 `thekerllos-0.1.0.jar` 的 SHA-256 为 `3F1EE015E201D2B305E740E0C0E1B7C7515DC21D9E041E7923A9E04973985093`。
+- [下载修订版对应源码与构建脚本](https://github.com/Team-Kerllos/The-Kerllos/releases/download/v0.1.0-beta/thekerllos-0.1.0-source.zip)，重建步骤见压缩包内的 `docs/pigmee-rebuild.md`。
+- 原标签及 GitHub 自动生成的源码包对应 2026-12-31 首发文件。已下载首发版的用户可从修订包获取补充许可文件，也可直接替换原 JAR。
+
 ## [0.1.0-beta] - 2026-12-31
 
 The Kerllos 首个公开 Beta 测试版本（Minecraft **1.20.1** · Forge **47.3.0+** · Java **17**）。
@@ -46,4 +54,4 @@ The Kerllos 首个公开 Beta 测试版本（Minecraft **1.20.1** · Forge **47.
 
 - 本源、虚无、衍构主线及三相蚀刻台扩容闭环均已在生存模式下完整打通。
 - 少数高阶 / 占位 / 彩蛋内容（如古植之心、瓶装闪电、霜晶锭、四相蚀刻台、普通猪咪及篡位者重铸被动）暂未接入生存获取配方，可在创造栏体验或等待后续版本更新。
-- 构建产物 `thekerllos-0.1.0.jar` 的 SHA-256 校验值：`87F2FD75E96C2E5C0D4C915E0C3703B0E163E1576D4A398A10E2D87A7CB41CC0`。
+- 首发构建产物 `thekerllos-0.1.0.jar` 的 SHA-256 校验值：`87F2FD75E96C2E5C0D4C915E0C3703B0E163E1576D4A398A10E2D87A7CB41CC0`。
