@@ -4,12 +4,21 @@
 
 ---
 
-## 2027-01-01 · Beta 0.1.0 许可修订
+## 2027-01-01 · Beta 0.1.0 分类授权修订版
+
+原创代码、程序数据与文档采用 MIT，原创美术资产采用 CC BY-NC-SA 4.0，Logo 与品牌标识保留所有权利。普通猪咪沿用 LGPL-3.0-only，其他第三方内容保留原协议。此前已授予的权利继续有效。游戏代码与美术文件未变。
+
+[完整条款、署名示例与社区传播特别授权](LICENSING.md)涵盖百科收录、视频与直播收益、免费整合包及非商业服务器。发行包内见 `META-INF/licenses/LICENSING.md`。
+
+- 当前 `thekerllos-0.1.0.jar` 的 SHA-256 为 `028259EE2CFEE55E957F2B46BA95C603D048665BEADE6130185787951B5A2CCA`。
+- [下载当前对应源码及构建脚本](https://github.com/Team-Kerllos/The-Kerllos/releases/download/v0.1.0-beta/thekerllos-0.1.0-source.zip)。重建步骤见 `docs/pigmee-rebuild.md`。GitHub 自动生成的标签源码仍对应首发版。
+
+## 2027-01-01 · Beta 0.1.0 许可修订（历史版本）
 
 保留普通猪咪，补齐 GNU GPLv3 全文、修改记录和重建说明。原创部分采用 MIT，普通猪咪沿用 LGPL-3.0-only。同步纳入主分支已有的模组标志与简介调整，游戏逻辑未变。
 
 - 修订版 `thekerllos-0.1.0.jar` 的 SHA-256 为 `3F1EE015E201D2B305E740E0C0E1B7C7515DC21D9E041E7923A9E04973985093`。
-- [下载修订版对应源码与构建脚本](https://github.com/Team-Kerllos/The-Kerllos/releases/download/v0.1.0-beta/thekerllos-0.1.0-source.zip)，重建步骤见压缩包内的 `docs/pigmee-rebuild.md`。
+- [上一修订版源码与构建脚本](https://github.com/Team-Kerllos/The-Kerllos/tree/da0d7fc)，重建步骤见压缩包内的 `docs/pigmee-rebuild.md`。
 - 原标签及 GitHub 自动生成的源码包对应 2026-12-31 首发文件。已下载首发版的用户可从修订包获取补充许可文件，也可直接替换原 JAR。
 
 ## [0.1.0-beta] - 2026-12-31

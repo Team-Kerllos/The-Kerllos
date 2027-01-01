@@ -58,7 +58,8 @@ Minecraft世界，蕴含着一种不为人知的魔力，其名为凯尔洛斯�
 
 ## 许可与第三方声明
 
-- 本项目的原创代码、资源与文档采用 [MIT 许可证](LICENSE)（© 2026 AndrewNovKerllos）。构建出的发布 JAR 内自动附带 `META-INF/licenses/thekerllos-LICENSE.txt` 及全部必需的第三方许可原文。
+- 原创代码、程序数据与文档采用 [MIT](LICENSE)，原创美术资产采用 [CC BY-NC-SA 4.0](CC-BY-NC-SA-4.0.txt)，Logo 与品牌标识保留所有权利。第三方内容沿用原协议，既有授权继续有效。
+- [完整条款与署名范例](LICENSING.md)第四条另行允许百科收录、视频与直播正常收益、免费整合包分发等社区使用。发行包内见 `META-INF/licenses/`。
 - 仓库内迁入自 **Pigmee Craft（AE2 Lightning Tech Reborn）** 的普通猪咪部件（`pigmee/` 与对应资源）继续遵循上游 **GNU LGPL-3.0**，不受 MIT 许可覆盖；完整声明与许可原文归档于 [third_party/pigmee-craft/LICENSE.txt](third_party/pigmee-craft/LICENSE.txt)。
 - 外部强制前置（LDLib2 / Kotlin for Forge / Lodestone）与可选联动（Patchouli / JEI / Curios / Jade）均由用户独立安装，本仓库与分发 JAR **不修改、不打包、不分发**其任何代码或素材；详见 [第三方声明与许可边界](THIRD_PARTY_NOTICES.md)。
 

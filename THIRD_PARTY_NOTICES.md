@@ -1,10 +1,12 @@
 # 第三方声明与许可边界
 
-仓库根目录的 [MIT 许可证](LICENSE)（© 2026 AndrewNovKerllos）**仅覆盖本项目的原创代码、资源与文档**，不涵盖 Minecraft、Minecraft Forge、Gradle、以下第三方运行时依赖或上游迁入作品。分发 JAR 的 `META-INF/licenses/` 目录内随包附带本声明、本项目 MIT 许可原文及全部必需的上游许可文本。
+原创代码、程序数据与文档采用 [MIT](LICENSE)，原创美术资产采用 [CC BY-NC-SA 4.0](CC-BY-NC-SA-4.0.txt)，Logo 与品牌标识保留所有权利。第三方内容沿用原协议，既有授权继续有效。 授权边界、署名、社区传播特别授权及历史版本见 [版权与许可声明](LICENSING.md)。发行包内许可文件均位于 `META-INF/licenses/`。
 
 ## 一、许可证边界说明
 
-- **原创内容（MIT License）**：本模组除下文明确单列的第三方迁入部分外，其余代码、贴图、模型、配方与文档均以 MIT 许可发布。
+- **原创美术**：Team Kerllos、AndrewNovKerllos 及对应作者，来源为 [The Kerllos](https://github.com/Team-Kerllos/The-Kerllos)。原创贴图、视觉模型、界面与美术源文件按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 授权。例外见下文。
+- **品牌（LicenseRef-TheKerllos-Brand）**：`docs/assets/logo.png`、`docs/assets/banner.png`、`src/main/resources/logo.png`（包内 `logo.png`）适用 LICENSING.md 第五条。
+- **历史贡献**：Weave 名下提交的本源镶晶炼药锅模型与贴图（含 `redglow_cauldron_*`）、荧红悬浊液及桶贴图（`redglow_suspension_*`）等既有贡献保留原 MIT 授权。其他已通过 MIT 公开的资产及品牌图形同样保留既有授权。
 - **迁入部件（GNU LGPL-3.0）**：普通猪咪（`pigmee_fumo`）相关代码（`io.github.andrewnovkerllos.thekerllos.pigmee` 与 `client.pigmee`）及对应模型、贴图、战利品表沿用上游 **GNU LGPL-3.0**，并随 JAR 打包完整许可文本 `META-INF/licenses/pigmee-craft-LICENSE.txt`。
 - **外部独立前置（未修改、未打包、未分发）**：LDLib2（LGPL-3.0）、Kotlin for Forge（LGPL）与 Lodestone（GPLv3）均由玩家或整合包独立安装，本项目仅在运行时通过公开接口联动，不包含其任何源码或二进制文件；本项目原创代码在 MIT 许可下与上述 LGPL-3.0 / GPLv3 外部依赖兼容组合使用。
 

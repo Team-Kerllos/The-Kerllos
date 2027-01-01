@@ -218,6 +218,12 @@ tasks.named('jar', Jar).configure {
 
     // Third-party notices and the archived Forge license texts travel with the jar so the
     // distributed mod always carries the statements it relies on.
+    from('LICENSING.md') {
+        into 'META-INF/licenses'
+    }
+    from('CC-BY-NC-SA-4.0.txt') {
+        into 'META-INF/licenses'
+    }
     from('THIRD_PARTY_NOTICES.md') {
         into 'META-INF/licenses'
     }

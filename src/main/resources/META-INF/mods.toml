@@ -1,7 +1,7 @@
 # Values are expanded from gradle.properties during processResources.
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
-# 原创代码与文档采用 MIT 许可；迁入自 Pigmee Craft 的普通猪咪部件沿用 LGPL-3.0，详见 META-INF/licenses/THIRD_PARTY_NOTICES.md。
+# 各部分分别授权。品牌保留权利、社区传播特别授权及第三方例外详见 META-INF/licenses/ 下的 LICENSING.md 和 THIRD_PARTY_NOTICES.md。
 license="${mod_license}"
 issueTrackerURL="https://github.com/Team-Kerllos/The-Kerllos/issues"
 
